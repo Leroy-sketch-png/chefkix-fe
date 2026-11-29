@@ -100,24 +100,50 @@ function CreatePostContent() {
 	)
 	const searchParams = useSearchParams()
 	const requestedSessionId = searchParams.get('session')
-	const [draftSessionId, setDraftSessionId] = useState<string | null>(null)
-	const sessionId = requestedSessionId ?? draftSessionId
-
 	const {
 		user,
 		isAuthenticated,
 		isLoading: isAuthLoading,
 		isHydrated,
 	} = useAuth()
+	const ownerId = user?.userId
+	const draftRecoveryKey = JSON.stringify([
+		ownerId ?? null,
+		requestedSessionId ?? null,
+	])
+	const [draftSessionLink, setDraftSessionLink] = useState<{
+		key: string
+		sessionId: string
+	} | null>(null)
+	const sessionId =
+		requestedSessionId ??
+		(draftSessionLink?.key === draftRecoveryKey
+			? draftSessionLink.sessionId
+			: null)
+	const draftRecoveryKeyRef = useRef(draftRecoveryKey)
+	draftRecoveryKeyRef.current = draftRecoveryKey
+	const translationRef = useRef(t)
+	translationRef.current = t
 	const { showPostSuccess } = useCelebration()
-	const [session, setSession] = useState<SessionInfo | null>(null)
-	const [isLoadingSession, setIsLoadingSession] = useState(!!sessionId)
+	const sessionRequestKey =
+		sessionId && ownerId ? JSON.stringify([ownerId ?? null, sessionId]) : null
+	const [loadedSession, setLoadedSession] = useState<{
+		key: string
+		session: SessionInfo | null
+	} | null>(null)
+	const session =
+		sessionRequestKey && loadedSession?.key === sessionRequestKey
+			? loadedSession.session
+			: null
+	const isLoadingSession =
+		!!sessionRequestKey && loadedSession?.key !== sessionRequestKey
 
 	const [content, setContent] = useState('')
 	const [photos, setPhotos] = useState<LocalImagePreview[]>([])
 	const [isSubmitting, setIsSubmitting] = useState(false)
 	const [reviewRating, setReviewRating] = useState<number>(0)
 	const [isDraftHydrated, setIsDraftHydrated] = useState(false)
+	const [hydratedDraftKey, setHydratedDraftKey] = useState<string | null>(null)
 	const [recoveredDraftExists, setRecoveredDraftExists] = useState(false)
 
 	const nextPhotoId = useRef(0)
@@ -163,13 +189,20 @@ function CreatePostContent() {
 
 	// Load session info if sessionId is provided
 	useEffect(() => {
-		if (!sessionId) return
+		if (!sessionRequestKey) {
+			setLoadedSession(null)
+			return
+		}
+		const key = sessionRequestKey
 		let cancelled = false
-		setIsLoadingSession(true)
+		setLoadedSession(null)
+		const settleSession = (value: SessionInfo | null) => {
+			if (!cancelled) setLoadedSession({ key, session: value })
+		}
 
 		const loadSession = async () => {
 			try {
-				const response = await getSessionById(sessionId)
+				const response = await getSessionById(sessionId!)
 				if (cancelled) return
 				if (response.success && response.data) {
 					const s = response.data
@@ -179,7 +212,7 @@ function CreatePostContent() {
 						toast.error(t('toastSessionAlreadyLinked'), {
 							description: t('xpAlreadyAwarded'),
 						})
-						setIsLoadingSession(false)
+						settleSession(null)
 						return // Don't set session - user can still make a regular post
 					}
 
@@ -189,11 +222,11 @@ function CreatePostContent() {
 						toast.error(t('toastSessionCannotLink'), {
 							description: t('sessionMustBeCompleted'),
 						})
-						setIsLoadingSession(false)
+						settleSession(null)
 						return
 					}
 
-					setSession({
+					settleSession({
 						id: s.sessionId,
 						recipeId: s.recipeId ?? s.recipe?.id ?? '',
 						recipeTitle: s.recipe?.title ?? t('defaultRecipeTitle'),
@@ -204,13 +237,13 @@ function CreatePostContent() {
 					})
 				} else {
 					toast.error(t('toastSessionNotFound'))
+					settleSession(null)
 				}
 			} catch (error) {
 				if (cancelled) return
 				logDevError('Failed to load session:', error)
 				toast.error(t('toastSessionLoadFailed'))
-			} finally {
-				if (!cancelled) setIsLoadingSession(false)
+				settleSession(null)
 			}
 		}
 
@@ -218,7 +251,7 @@ function CreatePostContent() {
 		return () => {
 			cancelled = true
 		}
-	}, [sessionId, t])
+	}, [ownerId, sessionId, sessionRequestKey, t])
 
 	// ── Guest authentication redirect ────────────────────────────────
 	useEffect(() => {
@@ -232,16 +265,26 @@ function CreatePostContent() {
 
 	// ── Durable draft recovery ────────────────────────────────────────
 	useEffect(() => {
-		const ownerId = user?.userId
 		if (!isHydrated) return
-		if (!ownerId) {
-			setIsDraftHydrated(true)
-			return
-		}
-		const key = `${ownerId}:${requestedSessionId ?? 'latest'}`
+		const key = draftRecoveryKey
 		let cancelled = false
+		const isCurrentRecovery = () =>
+			!cancelled && draftRecoveryKeyRef.current === key
+
 		setIsDraftHydrated(false)
 		setRecoveredDraftExists(false)
+		setContent('')
+		setDraftSessionLink(null)
+		previewUrlRegistry.current.releaseAll()
+		setPhotos([])
+
+		if (!ownerId) {
+			setHydratedDraftKey(key)
+			setIsDraftHydrated(true)
+			return () => {
+				cancelled = true
+			}
+		}
 
 		const recoverDraft = async () => {
 			try {
@@ -249,18 +292,23 @@ function CreatePostContent() {
 					ownerId,
 					requestedSessionId,
 				)
-				if (cancelled || !draft) return
+				if (!isCurrentRecovery() || !draft) return
 				setContent(draft.content)
 				setPhotos(draft.photos.map(createPhotoPreview))
-				setDraftSessionId(draft.sessionId)
+				if (draft.sessionId) {
+					setDraftSessionLink({ key, sessionId: draft.sessionId })
+				}
 				setRecoveredDraftExists(true)
 			} catch (error) {
-				if (!cancelled) {
+				if (isCurrentRecovery()) {
 					logDevError('Failed to restore post draft:', error)
-					toast.info(t('toastPhotosNotRestored'))
+					toast.info(translationRef.current('toastPhotosNotRestored'))
 				}
 			} finally {
-				if (!cancelled) setIsDraftHydrated(true)
+				if (isCurrentRecovery()) {
+					setHydratedDraftKey(key)
+					setIsDraftHydrated(true)
+				}
 			}
 		}
 
@@ -268,15 +316,17 @@ function CreatePostContent() {
 		return () => {
 			cancelled = true
 		}
-	}, [isHydrated, requestedSessionId, t, user?.userId])
+	}, [draftRecoveryKey, isHydrated, ownerId, requestedSessionId])
+	const isDraftReadyForCurrentKey =
+		isDraftHydrated && hydratedDraftKey === draftRecoveryKey
 
 	const draftAutosave = usePostDraftAutosave({
-		ownerId: user?.userId,
+		ownerId,
 		sessionId,
 		content,
 		photos: photoFiles,
-		enabled: isDraftHydrated,
-		initiallyPersisted: recoveredDraftExists,
+		enabled: isDraftReadyForCurrentKey,
+		initiallyPersisted: isDraftReadyForCurrentKey && recoveredDraftExists,
 	})
 	useBeforeUnloadWarning(
 		draftAutosave.hasUnresolvedChanges && !isSubmitting,
@@ -478,7 +528,7 @@ function CreatePostContent() {
 		: false
 
 	// Guest guard — show skeleton while loading, hide on unauthenticated (redirect effect handles navigation)
-	if (!isHydrated || isAuthLoading || !isDraftHydrated)
+	if (!isHydrated || isAuthLoading || !isDraftReadyForCurrentKey)
 		return <CreatePostSkeleton />
 	if (!isAuthenticated) return null
 
