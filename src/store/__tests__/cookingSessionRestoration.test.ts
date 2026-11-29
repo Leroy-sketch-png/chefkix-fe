@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { useCookingStore } from '@/store/cookingStore'
+import { useAuthStore } from '@/store/authStore'
 import { abandonSession, getCurrentSession } from '@/services/cookingSession'
 import { getRecipeById } from '@/services/recipe'
 import type { Recipe } from '@/lib/types/recipe'
@@ -45,6 +46,14 @@ const restoredSession = {
 }
 const recipe = { id: 'recipe-1', title: 'Pho', steps: [] } as Recipe
 
+function deferred<T>() {
+	let resolve!: (value: T) => void
+	const promise = new Promise<T>(res => {
+		resolve = res
+	})
+	return { promise, resolve }
+}
+
 describe('cooking session restoration', () => {
 	beforeEach(() => {
 		jest.clearAllMocks()
@@ -59,6 +68,11 @@ describe('cooking session restoration', () => {
 			previewPreviousState: null,
 			checkedIngredients: {},
 			localTimers: new Map(),
+		})
+		useAuthStore.setState({
+			user: null,
+			accessToken: null,
+			isAuthenticated: false,
 		})
 	})
 
@@ -249,6 +263,91 @@ describe('cooking session restoration', () => {
 		expect(useCookingStore.getState().session).toEqual(restoredSession)
 		expect(useCookingStore.getState().recipe).toEqual(recipe)
 		expect(useCookingStore.getState().error).toBeNull()
+	})
+
+	it('does not let a pending restore overwrite a preview cooking session', async () => {
+		const currentResponse = deferred<{
+			success: boolean
+			data: typeof restoredSession
+		}>()
+		const recipeResponse = deferred<{
+			success: boolean
+			data: Recipe
+		}>()
+		mockCurrentSession.mockReturnValue(currentResponse.promise)
+		mockRecipe.mockReturnValue(recipeResponse.promise)
+		useCookingStore.setState({ session: null, recipe: null })
+
+		const restore = useCookingStore.getState().resumeExistingSession()
+		currentResponse.resolve({ success: true, data: restoredSession })
+		await Promise.resolve()
+
+		expect(mockRecipe).toHaveBeenCalledWith(restoredSession.recipeId)
+		useCookingStore.getState().startPreviewCooking({
+			...recipe,
+			id: 'preview-recipe',
+			title: 'Preview recipe',
+		} as Recipe)
+		const previewTimers = new Map([
+			[1, { initialDuration: 90, startedAt: 1000, remaining: 73 }],
+		])
+		useCookingStore.setState({ localTimers: previewTimers })
+		recipeResponse.resolve({ success: true, data: recipe })
+		await expect(restore).resolves.toBe(false)
+
+		expect(useCookingStore.getState()).toMatchObject({
+			session: expect.objectContaining({ recipeId: 'preview-recipe' }),
+			recipe: expect.objectContaining({ title: 'Preview recipe' }),
+			isPreviewMode: true,
+		})
+		expect(useCookingStore.getState().localTimers).toEqual(previewTimers)
+	})
+
+	it('does not fetch or commit a restore after the authenticated owner changes', async () => {
+		const currentResponse = deferred<{
+			success: boolean
+			data: typeof restoredSession
+		}>()
+		mockCurrentSession.mockReturnValue(currentResponse.promise)
+		useAuthStore.setState({
+			user: { userId: 'owner-a' } as never,
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: null, recipe: null })
+
+		const restore = useCookingStore.getState().resumeExistingSession()
+		useAuthStore.setState({ user: { userId: 'owner-b' } as never })
+		currentResponse.resolve({ success: true, data: restoredSession })
+
+		await expect(restore).resolves.toBe(false)
+		expect(mockRecipe).not.toHaveBeenCalled()
+		expect(useCookingStore.getState().session).toBeNull()
+	})
+
+	it('does not commit recipe data after the owner changes during recipe loading', async () => {
+		const currentResponse = deferred<{
+			success: boolean
+			data: typeof restoredSession
+		}>()
+		const recipeResponse = deferred<{ success: boolean; data: Recipe }>()
+		mockCurrentSession.mockReturnValue(currentResponse.promise)
+		mockRecipe.mockReturnValue(recipeResponse.promise)
+		useAuthStore.setState({
+			user: { userId: 'owner-a' } as never,
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: null, recipe: null })
+
+		const restore = useCookingStore.getState().resumeExistingSession()
+		currentResponse.resolve({ success: true, data: restoredSession })
+		await Promise.resolve()
+		expect(mockRecipe).toHaveBeenCalledWith(restoredSession.recipeId)
+
+		useAuthStore.setState({ user: { userId: 'owner-b' } as never })
+		recipeResponse.resolve({ success: true, data: recipe })
+		await expect(restore).resolves.toBe(false)
+		expect(useCookingStore.getState().session).toBeNull()
+		expect(useCookingStore.getState().recipe).toBeNull()
 	})
 
 	it('keeps failure, clear, and retry decisions in the global owner', () => {

@@ -162,6 +162,12 @@ interface CookingState {
 export const useCookingStore = create<CookingState>()(
 	persist(
 		(set, get) => {
+			let resumeGeneration = 0
+			const invalidatePendingResume = () => {
+				resumeGeneration += 1
+				return resumeGeneration
+			}
+
 			const rollbackRoomEntry = async (roomCode: string, error: string) => {
 				try {
 					const response = await apiLeaveRoom(roomCode)
@@ -247,6 +253,7 @@ export const useCookingStore = create<CookingState>()(
 				},
 
 				startCooking: async (recipeId: string) => {
+					invalidatePendingResume()
 					diag.action('cooking', 'START_COOKING clicked', { recipeId })
 					set({ isLoading: true, error: null })
 
@@ -392,6 +399,36 @@ export const useCookingStore = create<CookingState>()(
 						return false
 					}
 
+					const requestGeneration = invalidatePendingResume()
+					const authAtStart = useAuthStore.getState()
+					const isAuthenticatedAtStart = authAtStart.isAuthenticated
+					const userIdAtStart = authAtStart.user?.userId ?? null
+					const sessionIdAtStart = currentSession?.sessionId ?? null
+					const ownsResume = () => {
+						const authNow = useAuthStore.getState()
+						const stateNow = get()
+						return (
+							requestGeneration === resumeGeneration &&
+							!stateNow.isPreviewMode &&
+							(stateNow.session?.sessionId ?? null) === sessionIdAtStart &&
+							authNow.isAuthenticated === isAuthenticatedAtStart &&
+							(authNow.user?.userId ?? null) === userIdAtStart
+						)
+					}
+					const releaseLoadingIfOwnerChanged = () => {
+						const authNow = useAuthStore.getState()
+						const stateNow = get()
+						if (
+							requestGeneration === resumeGeneration &&
+							!stateNow.isPreviewMode &&
+							(stateNow.session?.sessionId ?? null) === sessionIdAtStart &&
+							(authNow.isAuthenticated !== isAuthenticatedAtStart ||
+								(authNow.user?.userId ?? null) !== userIdAtStart)
+						) {
+							set({ isLoading: false })
+						}
+					}
+
 					diag.action('cooking', 'RESUME_SESSION called', {})
 					set({ isLoading: true, error: null })
 
@@ -404,6 +441,10 @@ export const useCookingStore = create<CookingState>()(
 							response,
 							response.success,
 						)
+						if (!ownsResume()) {
+							releaseLoadingIfOwnerChanged()
+							return false
+						}
 
 						if (!response.success) {
 							set({
@@ -445,6 +486,10 @@ export const useCookingStore = create<CookingState>()(
 							recipeResponse,
 							recipeResponse.success,
 						)
+						if (!ownsResume()) {
+							releaseLoadingIfOwnerChanged()
+							return false
+						}
 
 						if (!recipeResponse.success || !recipeResponse.data) {
 							diag.error('cooking', 'Failed to load recipe for session', {
@@ -493,12 +538,17 @@ export const useCookingStore = create<CookingState>()(
 
 						return true
 					} catch (error) {
+						if (!ownsResume()) {
+							releaseLoadingIfOwnerChanged()
+							return false
+						}
 						set({ error: ct('storeFailedResume'), isLoading: false })
 						return false
 					}
 				},
 
 				loadSession: async (sessionId: string) => {
+					invalidatePendingResume()
 					set({ isLoading: true, error: null })
 
 					try {
@@ -832,6 +882,7 @@ export const useCookingStore = create<CookingState>()(
 				},
 
 				abandonCooking: async () => {
+					invalidatePendingResume()
 					const { session, isPreviewMode } = get()
 					if (!session) return
 
@@ -862,6 +913,7 @@ export const useCookingStore = create<CookingState>()(
 				},
 
 				clearSession: () => {
+					invalidatePendingResume()
 					const currentState = get()
 					if (
 						currentState.isPreviewMode ||
@@ -910,6 +962,7 @@ export const useCookingStore = create<CookingState>()(
 				 * Used by recipe creators to test-play their recipe before publishing.
 				 */
 				startPreviewCooking: (recipe: Recipe) => {
+					invalidatePendingResume()
 					const currentState = get()
 					const previewPreviousState = currentState.isPreviewMode
 						? currentState.previewPreviousState
@@ -949,6 +1002,7 @@ export const useCookingStore = create<CookingState>()(
 				 * Exit preview mode and clean up all state.
 				 */
 				exitPreview: () => {
+					invalidatePendingResume()
 					const { session, isPreviewMode, previewPreviousState } = get()
 					const photoState = useStepPhotoStore.getState()
 					const ownerId = useAuthStore.getState().user?.userId ?? null

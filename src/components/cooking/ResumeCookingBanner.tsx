@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useCookingStore } from '@/store/cookingStore'
+import { useAuthStore } from '@/store/authStore'
 import { useUiStore } from '@/store/uiStore'
 import { getCurrentSession, CookingSession } from '@/services/cookingSession'
 import { getRecipeById } from '@/services/recipe'
@@ -45,6 +46,7 @@ export const ResumeCookingBanner = ({
 	)
 	const [recipeName, setRecipeName] = useState<string>('')
 	const [recipeImage, setRecipeImage] = useState<string>('')
+	const [pendingOwnerId, setPendingOwnerId] = useState<string | null>(null)
 	const [isDismissed, setIsDismissed] = useState(false)
 	const [isLoading, setIsLoading] = useState(true)
 	const [isResuming, setIsResuming] = useState(false)
@@ -52,10 +54,23 @@ export const ResumeCookingBanner = ({
 	const { session: activeStoreSession, resumeExistingSession } =
 		useCookingStore()
 	const { expandCookingPanel, cookingMode } = useUiStore()
+	const userId = useAuthStore(state => state.user?.userId ?? null)
+	const ownerIdRef = useRef(userId)
 
-	// Check for pending session on mount
+	// Check for the current owner's pending session; never retain a prior owner's banner.
 	useEffect(() => {
 		let cancelled = false
+		const ownerChanged = ownerIdRef.current !== userId
+		ownerIdRef.current = userId
+		if (ownerChanged) {
+			setPendingSession(null)
+			setPendingOwnerId(null)
+			setRecipeName('')
+			setRecipeImage('')
+			setIsDismissed(false)
+			setIsResuming(false)
+		}
+		setIsLoading(true)
 
 		const checkForPendingSession = async () => {
 			// Skip if already have an active session in store or cooking UI is open
@@ -76,6 +91,7 @@ export const ResumeCookingBanner = ({
 					(response.data.status === 'in_progress' ||
 						response.data.status === 'paused')
 				) {
+					setPendingOwnerId(userId)
 					setPendingSession(response.data)
 
 					// Fetch recipe details for display
@@ -101,7 +117,7 @@ export const ResumeCookingBanner = ({
 		return () => {
 			cancelled = true
 		}
-	}, [activeStoreSession, cookingMode])
+	}, [activeStoreSession, cookingMode, userId])
 
 	const handleResume = async () => {
 		if (!pendingSession) return
@@ -136,6 +152,7 @@ export const ResumeCookingBanner = ({
 		isLoading ||
 		isDismissed ||
 		!pendingSession ||
+		pendingOwnerId !== userId ||
 		activeStoreSession ||
 		cookingMode !== 'hidden'
 	) {

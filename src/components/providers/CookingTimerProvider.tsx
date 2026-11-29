@@ -41,8 +41,9 @@ export const CookingTimerProvider = () => {
 		resumeExistingSession,
 	} = useCookingStore()
 	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
+	const userId = useAuthStore(state => state.user?.userId ?? null)
 	const { openCookingPanel, setCookingMode } = useUiStore()
-	const hasSyncedRef = useRef(false)
+	const syncedUserIdRef = useRef<string | null>(null)
 
 	// Timer completion notifications (toast + chime)
 	useTimerNotifications()
@@ -58,8 +59,17 @@ export const CookingTimerProvider = () => {
 	// This handles: cleared localStorage, different browser, out-of-sync state
 	// ALSO handles: partial session from localStorage (only has sessionId/recipeId, missing status)
 	useEffect(() => {
-		// Only sync if authenticated and haven't synced yet
-		if (!isAuthenticated || hasSyncedRef.current) return
+		// Wait for a concrete owner before restoring an owner-scoped session.
+		if (!isAuthenticated || !userId) {
+			syncedUserIdRef.current = null
+			return
+		}
+
+		// Preview is local-only. Allow the same owner to restore again after exiting it.
+		if (isPreviewMode) {
+			syncedUserIdRef.current = null
+			return
+		}
 
 		// CRITICAL GUARD: If localStorage has a completed/abandoned session, clear it immediately
 		// These should NEVER trigger cooking UI
@@ -75,13 +85,13 @@ export const CookingTimerProvider = () => {
 
 		// If FE already has a valid IN_PROGRESS session with recipeId, no need to sync
 		if (isCompleteActiveSession) return
+		if (syncedUserIdRef.current === userId) return
 
-		hasSyncedRef.current = true
+		syncedUserIdRef.current = userId
 
 		let cancelled = false
 		const restoreSession = async () => {
 			if (cancelled) return
-			hasSyncedRef.current = true
 
 			const resumed = await resumeExistingSession()
 			if (cancelled) return
@@ -124,19 +134,14 @@ export const CookingTimerProvider = () => {
 		}
 	}, [
 		isAuthenticated,
+		userId,
 		session,
+		isPreviewMode,
 		resumeExistingSession,
 		openCookingPanel,
 		setCookingMode,
 		t,
 	])
-
-	// Reset sync flag on logout so next login will sync
-	useEffect(() => {
-		if (!isAuthenticated) {
-			hasSyncedRef.current = false
-		}
-	}, [isAuthenticated])
 
 	// Centralized timer ticking - ONE interval for the entire app
 	useEffect(() => {
