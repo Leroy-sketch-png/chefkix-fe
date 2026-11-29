@@ -37,7 +37,9 @@ describe('Kitchen Scanner navigation', () => {
 			/const activeMoreMenuItems = isAuthenticated\s*\?\s*moreMenuItems\s*:\s*guestMoreMenuItems/,
 		)
 		expect(mobileSource).toContain('{activeMoreMenuItems.length > 0 && (')
-		expect(mobileSource).toContain('aria-expanded={showMore}')
+		expect(mobileSource).toContain('<DialogTrigger asChild>')
+		expect(mobileSource).toContain("<DialogTitle className='sr-only'>")
+		expect(mobileSource).toContain('open={showMore}')
 	})
 
 	it('groups the scanner with cooking tools and preserves drawer navigation behavior', () => {
@@ -47,7 +49,7 @@ describe('Kitchen Scanner navigation', () => {
 			mobileSource.indexOf("headingKey: 'moreGroupSocial'"),
 		)
 		expect(mobileSource).toMatch(
-			/setShowMore\(false\)\s+router\.push\(item\.href\)/,
+			/setShowMore\(false\)\s+setDrawerQuery\(''\)\s+router\.push\(item\.href\)/,
 		)
 		expect(mobileSource).toContain(
 			"pathname === item.href || pathname?.startsWith(item.href + '/')",

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
 	Home,
 	Compass,
@@ -34,7 +34,13 @@ import {
 	BUTTON_SUBTLE_TAP,
 } from '@/lib/motion'
 import { PATHS, isUserProfileRoutePath } from '@/constants'
-import { Portal } from '@/components/ui/portal'
+import {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogTrigger,
+	DialogTitle,
+} from '@/components/ui/dialog'
 import { useTranslations } from '@/i18n/hooks'
 import { useAuth } from '@/hooks/useAuth'
 
@@ -277,7 +283,7 @@ export const MobileBottomNav = () => {
 									<Link
 										href={href}
 										aria-label={t('signUp')}
-						className='flex h-11 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg bg-brand px-1 text-white shadow-card transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+										className='flex h-11 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg bg-brand px-1 text-white shadow-card transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
 									>
 										<Icon className='size-3.5 shrink-0' />
 										<span className='max-w-full whitespace-normal text-center text-[11px] font-semibold leading-tight'>
@@ -333,144 +339,135 @@ export const MobileBottomNav = () => {
 
 				{/* More exposes only public tools to guests and the full menu to members. */}
 				{activeMoreMenuItems.length > 0 && (
-					<button
-						type='button'
-						aria-label={t('more')}
-						aria-expanded={showMore}
-						onClick={() => {
-							setDrawerQuery('')
-							setShowMore(true)
+					<Dialog
+						open={showMore}
+						onOpenChange={open => {
+							setShowMore(open)
+							if (!open) setDrawerQuery('')
 						}}
-						className={cn(
-							'group relative flex min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50',
-							isMoreActive
-								? 'bg-brand/10 text-brand shadow-glow'
-								: 'text-text-secondary hover:bg-bg-elevated/70',
-						)}
 					>
-						<motion.div
-							className='absolute -top-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-brand'
-							initial={false}
-							animate={{
-								scale: isMoreActive ? 1 : 0,
-								opacity: isMoreActive ? 1 : 0,
-							}}
-							transition={TRANSITION_SPRING}
-						/>
-						<motion.div
-							whileHover={ICON_BUTTON_HOVER}
-							whileTap={ICON_BUTTON_TAP}
-							transition={TRANSITION_SPRING}
-							className='relative'
-						>
-							<Menu
+						<DialogTrigger asChild>
+							<button
+								type='button'
+								aria-label={t('more')}
+								onClick={() => setDrawerQuery('')}
 								className={cn(
-									'size-5 transition-all duration-300',
-									isMoreActive && 'drop-shadow-glow',
+									'group relative flex min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50',
+									isMoreActive
+										? 'bg-brand/10 text-brand shadow-glow'
+										: 'text-text-secondary hover:bg-bg-elevated/70',
 								)}
-							/>
-						</motion.div>
-						<span className='text-[10px] font-semibold leading-tight'>
-							{t('more')}
-						</span>
-					</button>
-				)}
-			</nav>
-
-			{/* More drawer */}
-			<AnimatePresence>
-				{showMore && (
-					<Portal>
-						{/* Backdrop */}
-						<motion.div
-							initial={{ opacity: 0 }}
-							animate={{ opacity: 1 }}
-							exit={{ opacity: 0 }}
-							className='fixed inset-0 z-modal bg-black/50 md:hidden'
-							onClick={() => setShowMore(false)}
-						/>
-						{/* Drawer */}
-						<motion.div
-							initial={{ y: '100%' }}
-							animate={{ y: 0 }}
-							exit={{ y: '100%' }}
-							transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-							className='fixed inset-x-0 bottom-0 z-modal overflow-hidden rounded-t-3xl border-t border-border-subtle/80 bg-gradient-to-b from-bg-card via-bg-card to-bg-elevated/70 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-warm ring-1 ring-white/10 backdrop-blur-xl md:hidden'
-						>
-							<div className='pointer-events-none absolute -left-8 -top-16 size-28 rounded-full bg-brand/10 blur-3xl' />
-							<div className='pointer-events-none absolute -right-8 -bottom-14 size-28 rounded-full bg-xp/10 blur-3xl' />
-							{/* Handle */}
-							<div className='relative flex items-center justify-between px-5 py-4'>
-								<span className='text-lg font-bold text-text-primary'>
+							>
+								<motion.div
+									className='absolute -top-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-brand'
+									initial={false}
+									animate={{
+										scale: isMoreActive ? 1 : 0,
+										opacity: isMoreActive ? 1 : 0,
+									}}
+									transition={TRANSITION_SPRING}
+								/>
+								<motion.div
+									whileHover={ICON_BUTTON_HOVER}
+									whileTap={ICON_BUTTON_TAP}
+									transition={TRANSITION_SPRING}
+									className='relative'
+								>
+									<Menu
+										className={cn(
+											'size-5 transition-all duration-300',
+											isMoreActive && 'drop-shadow-glow',
+										)}
+									/>
+								</motion.div>
+								<span className='text-[10px] font-semibold leading-tight'>
 									{t('more')}
 								</span>
-								<button
-									type='button'
-									onClick={() => setShowMore(false)}
-									aria-label={t('ariaCloseMenu')}
-									className='grid size-8 place-items-center rounded-xl text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:ring-2 focus-visible:ring-brand/50'
-								>
-									<X className='size-5' />
-								</button>
-							</div>
-							<div className='px-4 pb-3'>
-								<div className='relative'>
-									<Search className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted' />
-									<input
-										type='text'
-										value={drawerQuery}
-										onChange={event => setDrawerQuery(event.target.value)}
-										placeholder={t('moreQuickJumpPlaceholder')}
-										className='h-10 w-full rounded-xl border border-border-medium bg-bg-elevated pl-9 pr-3 text-sm text-text-primary outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/30'
-									/>
+							</button>
+						</DialogTrigger>
+						<DialogContent
+							showClose={false}
+							overlayClassName='bg-black/50 md:hidden'
+							className='!left-0 !top-auto !bottom-0 !translate-x-0 !translate-y-0 block w-full max-w-none gap-0 overflow-hidden border-0 bg-transparent p-0 shadow-none data-[state=open]:slide-in-from-bottom-full data-[state=closed]:slide-out-to-bottom-full md:hidden'
+						>
+							<DialogTitle className='sr-only'>{t('more')}</DialogTitle>
+							<div className='relative overflow-hidden rounded-t-3xl border-t border-border-subtle/80 bg-gradient-to-b from-bg-card via-bg-card to-bg-elevated/70 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-warm ring-1 ring-white/10 backdrop-blur-xl sm:rounded-t-3xl'>
+								<div className='pointer-events-none absolute -left-8 -top-16 size-28 rounded-full bg-brand/10 blur-3xl' />
+								<div className='pointer-events-none absolute -right-8 -bottom-14 size-28 rounded-full bg-xp/10 blur-3xl' />
+								<div className='relative flex items-center justify-between px-5 py-4'>
+									<span className='text-lg font-bold text-text-primary'>
+										{t('more')}
+									</span>
+									<DialogClose asChild>
+										<button
+											type='button'
+											aria-label={t('ariaCloseMenu')}
+											className='grid size-8 place-items-center rounded-xl text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:ring-2 focus-visible:ring-brand/50'
+										>
+											<X className='size-5' />
+										</button>
+									</DialogClose>
+								</div>
+								<div className='px-4 pb-3'>
+									<div className='relative'>
+										<Search className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted' />
+										<input
+											type='text'
+											value={drawerQuery}
+											onChange={event => setDrawerQuery(event.target.value)}
+											placeholder={t('moreQuickJumpPlaceholder')}
+											className='h-10 w-full rounded-xl border border-border-medium bg-bg-elevated pl-9 pr-3 text-sm text-text-primary outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/30'
+										/>
+									</div>
+								</div>
+								<div className='relative max-h-[60vh] space-y-4 overflow-y-auto px-4'>
+									{filteredGroupedMenu.length === 0 && (
+										<div className='rounded-xl border border-border-subtle bg-bg-elevated/60 p-3 text-sm text-text-muted'>
+											{t('moreNoMatches')}
+										</div>
+									)}
+									{filteredGroupedMenu.map(group => (
+										<section key={group.headingKey}>
+											<p className='mb-2 text-xs font-bold uppercase tracking-widest text-text-muted'>
+												{t(group.headingKey)}
+											</p>
+											<div className='grid grid-cols-3 gap-2 sm:grid-cols-4'>
+												{group.items.map(item => {
+													const Icon = item.icon
+													const active = isActive(item.href)
+													return (
+														<button
+															type='button'
+															key={item.href}
+															aria-current={active ? 'page' : undefined}
+															onClick={() => {
+																setShowMore(false)
+																setDrawerQuery('')
+																router.push(item.href)
+															}}
+															className={cn(
+																'flex flex-col items-center gap-2 rounded-xl border border-transparent p-3 transition-all focus-visible:ring-2 focus-visible:ring-brand/50',
+																active
+																	? 'border-brand/20 bg-brand/10 text-brand shadow-card'
+																	: 'text-text-secondary hover:border-border-subtle hover:bg-bg-elevated/70',
+															)}
+														>
+															<Icon className='size-5' />
+															<span className='text-xs font-medium'>
+																{t(item.labelKey)}
+															</span>
+														</button>
+													)
+												})}
+											</div>
+										</section>
+									))}
 								</div>
 							</div>
-							<div className='relative max-h-[60vh] space-y-4 overflow-y-auto px-4'>
-								{filteredGroupedMenu.length === 0 && (
-									<div className='rounded-xl border border-border-subtle bg-bg-elevated/60 p-3 text-sm text-text-muted'>
-										{t('moreNoMatches')}
-									</div>
-								)}
-								{filteredGroupedMenu.map(group => (
-									<section key={group.headingKey}>
-										<p className='mb-2 text-xs font-bold uppercase tracking-widest text-text-muted'>
-											{t(group.headingKey)}
-										</p>
-										<div className='grid grid-cols-3 gap-2 sm:grid-cols-4'>
-											{group.items.map(item => {
-												const Icon = item.icon
-												const active = isActive(item.href)
-												return (
-													<button
-														type='button'
-														key={item.href}
-														aria-current={active ? 'page' : undefined}
-														onClick={() => {
-															setShowMore(false)
-															router.push(item.href)
-														}}
-														className={cn(
-															'flex flex-col items-center gap-2 rounded-xl border border-transparent p-3 transition-all focus-visible:ring-2 focus-visible:ring-brand/50',
-															active
-																? 'border-brand/20 bg-brand/10 text-brand shadow-card'
-																: 'text-text-secondary hover:border-border-subtle hover:bg-bg-elevated/70',
-														)}
-													>
-														<Icon className='size-5' />
-														<span className='text-xs font-medium'>
-															{t(item.labelKey)}
-														</span>
-													</button>
-												)
-											})}
-										</div>
-									</section>
-								))}
-							</div>
-						</motion.div>
-					</Portal>
+						</DialogContent>
+					</Dialog>
 				)}
-			</AnimatePresence>
+			</nav>
 		</>
 	)
 }
