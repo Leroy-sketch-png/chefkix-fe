@@ -76,6 +76,10 @@ import { useAuth } from '@/hooks/useAuth'
 import { getAppScrollTop, scrollAppTo } from '@/lib/app-scroll'
 import { createAsyncRequestAuthority } from '@/lib/async-request-authority'
 import { isPositiveSocialMetric } from '@/lib/positive-social-proof'
+import {
+	hasMoreSearchResults,
+	mergeUniqueSearchResults,
+} from '@/lib/search-pagination'
 
 const RECIPES_PER_PAGE = 12
 const SEARCH_DEBOUNCE_MS = 300
@@ -978,15 +982,12 @@ function ExploreContent() {
 				const newRecipes = recipesResult.hits.map(h =>
 					toExploreSearchCard(h.document),
 				)
-				setRecipes(prev => {
-					const existingIds = new Set(prev.map(r => r.id))
-					const dedupedRecipes = newRecipes.filter(r => !existingIds.has(r.id))
-					return [...prev, ...dedupedRecipes]
-				})
+				const mergedRecipes = mergeUniqueSearchResults(recipes, newRecipes)
+				setRecipes(mergedRecipes)
 				setPage(nextPage + 1)
 				const totalFound = recipesResult.found ?? 0
 				setTotalCount(totalFound)
-				setHasMore(recipes.length + newRecipes.length < totalFound)
+				setHasMore(hasMoreSearchResults(mergedRecipes.length, totalFound))
 			} else {
 				// MongoDB path: browse / filter / trending (no search query)
 				const filterParams = buildBrowseFilterParams(
@@ -1048,7 +1049,7 @@ function ExploreContent() {
 		debouncedSearch,
 		filters,
 		sortBy,
-		recipes.length,
+		recipes,
 	])
 
 	// Infinite scroll - IntersectionObserver
