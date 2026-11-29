@@ -60,6 +60,12 @@ jobs:
           --project=mobile-iphone
           --grep "successful fixture sign-in returns to the intended recipe without starting a cook"
 
+      - name: Verify constrained recipe detail layout
+        run: >
+          npx playwright test tests/e2e/mobile-recipe-detail-responsive.spec.ts
+          --config=playwright.e2e.config.ts
+          --project=desktop-chromium
+
   publish:
     name: Build & Publish Staging Image
     needs: build
