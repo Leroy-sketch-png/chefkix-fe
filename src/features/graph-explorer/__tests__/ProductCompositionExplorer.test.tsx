@@ -76,6 +76,7 @@ beforeEach(() => {
 		isHydrated: true,
 		isLoading: false,
 		accessToken: 'fixture-token',
+		user: null,
 	})
 })
 
@@ -348,6 +349,154 @@ it('locks food choices while the comparison is loading', async () => {
 		composition('Avocado', '84', [relation('Shared record', '9')]),
 	)
 	expect(await screen.findByText('Shared record')).toBeInTheDocument()
+})
+
+it('does not let a comparison started before logout appear in the next session', async () => {
+	jest.mocked(searchProductFoods).mockImplementation(async query => ({
+		provenance,
+		foods: [food(query, query === 'Apple' ? '42' : '84')],
+	}))
+	let resolveFirst:
+		| ((value: ReturnType<typeof composition>) => void)
+		| undefined
+	let resolveSecond:
+		| ((value: ReturnType<typeof composition>) => void)
+		| undefined
+	jest.mocked(getProductFoodComposition).mockImplementation(
+		id =>
+			new Promise<ReturnType<typeof composition>>(resolve => {
+				if (id === '42') resolveFirst = resolve
+				else resolveSecond = resolve
+			}),
+	)
+	render(<GraphExplorer />)
+	await chooseFood('first', 'Apple')
+	await chooseFood('second', 'Avocado')
+	fireEvent.click(screen.getByRole('button', { name: /Show what they share/ }))
+	await waitFor(() =>
+		expect(getProductFoodComposition).toHaveBeenCalledTimes(2),
+	)
+
+	act(() =>
+		useAuthStore.setState({ isAuthenticated: false, accessToken: null }),
+	)
+	await act(async () => {
+		resolveFirst?.(
+			composition('Apple from prior session', '42', [
+				relation('Prior session link', '9'),
+			]),
+		)
+		resolveSecond?.(
+			composition('Avocado from prior session', '84', [
+				relation('Prior session link', '9'),
+			]),
+		)
+	})
+	act(() =>
+		useAuthStore.setState({
+			isAuthenticated: true,
+			isHydrated: true,
+			accessToken: 'next-session-token',
+		}),
+	)
+
+	expect(
+		screen.getByRole('textbox', { name: 'Search first food' }),
+	).toBeInTheDocument()
+	expect(
+		screen.queryByRole('region', { name: 'Food comparison results' }),
+	).not.toBeInTheDocument()
+	expect(screen.queryByText('Prior session link')).not.toBeInTheDocument()
+	await chooseFood('first', 'Apple')
+	await chooseFood('second', 'Avocado')
+	expect(
+		screen.getByRole('button', { name: /Show what they share/ }),
+	).toBeEnabled()
+})
+
+it('clears a pending comparison when the authenticated account changes', async () => {
+	jest.mocked(searchProductFoods).mockImplementation(async query => ({
+		provenance,
+		foods: [food(query, query === 'Apple' ? '42' : '84')],
+	}))
+	let resolveFirst:
+		| ((value: ReturnType<typeof composition>) => void)
+		| undefined
+	let resolveSecond:
+		| ((value: ReturnType<typeof composition>) => void)
+		| undefined
+	jest.mocked(getProductFoodComposition).mockImplementation(
+		id =>
+			new Promise<ReturnType<typeof composition>>(resolve => {
+				if (id === '42') resolveFirst = resolve
+				else resolveSecond = resolve
+			}),
+	)
+	useAuthStore.setState({ user: { userId: 'first-user' } as never })
+	render(<GraphExplorer />)
+	await chooseFood('first', 'Apple')
+	await chooseFood('second', 'Avocado')
+	fireEvent.click(screen.getByRole('button', { name: /Show what they share/ }))
+	await waitFor(() =>
+		expect(getProductFoodComposition).toHaveBeenCalledTimes(2),
+	)
+
+	act(() => useAuthStore.setState({ user: { userId: 'next-user' } as never }))
+	await waitFor(() =>
+		expect(
+			screen.getByRole('textbox', { name: 'Search first food' }),
+		).toHaveValue(''),
+	)
+	await act(async () => {
+		resolveFirst?.(
+			composition('Apple from prior account', '42', [
+				relation('Prior account link', '9'),
+			]),
+		)
+		resolveSecond?.(
+			composition('Avocado from prior account', '84', [
+				relation('Prior account link', '9'),
+			]),
+		)
+	})
+
+	expect(
+		screen.queryByRole('region', { name: 'Food comparison results' }),
+	).toBeNull()
+	expect(screen.queryByText('Prior account link')).not.toBeInTheDocument()
+})
+
+it('discards a pending food search when the authenticated account changes', async () => {
+	let resolveSearch:
+		| ((value: Awaited<ReturnType<typeof searchProductFoods>>) => void)
+		| undefined
+	jest.mocked(searchProductFoods).mockImplementation(
+		() =>
+			new Promise<Awaited<ReturnType<typeof searchProductFoods>>>(resolve => {
+				resolveSearch = resolve
+			}),
+	)
+	useAuthStore.setState({ user: { userId: 'first-user' } as never })
+	render(<GraphExplorer />)
+	fireEvent.change(screen.getByRole('textbox', { name: 'Search first food' }), {
+		target: { value: 'Apple' },
+	})
+	await waitFor(() => expect(searchProductFoods).toHaveBeenCalledWith('Apple'))
+
+	act(() => useAuthStore.setState({ user: { userId: 'next-user' } as never }))
+	await waitFor(() =>
+		expect(
+			screen.getByRole('textbox', { name: 'Search first food' }),
+		).toHaveValue(''),
+	)
+	await act(async () => {
+		resolveSearch?.({ provenance, foods: [food('Prior account Apple', '42')] })
+	})
+
+	expect(screen.queryByText('Prior account Apple')).not.toBeInTheDocument()
+	expect(
+		screen.queryByRole('button', { name: /Prior account Apple.*Choose/ }),
+	).toBeNull()
 })
 
 it('explains when a selected food cannot be compared from this subset', async () => {

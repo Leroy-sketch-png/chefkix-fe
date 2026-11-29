@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowDown, ArrowLeft, ArrowRight, Check, Search } from 'lucide-react'
 import { PATHS } from '@/constants'
@@ -31,7 +31,7 @@ function classifyRequestFailure(error: unknown): RequestFailure {
 	return 'unavailable'
 }
 
-function useFoodSearch(query: string) {
+function useFoodSearch(query: string, authSessionRevision: number) {
 	const [search, setSearch] = useState<ProductFoodSearchResponse | null>(null)
 	const [error, setError] = useState<RequestFailure | null>(null)
 	const [searching, setSearching] = useState(false)
@@ -62,7 +62,7 @@ function useFoodSearch(query: string) {
 			active = false
 			window.clearTimeout(timer)
 		}
-	}, [query])
+	}, [query, authSessionRevision])
 
 	return { search, error, searching }
 }
@@ -96,6 +96,7 @@ function AccessMessage({ failure }: { failure: RequestFailure }) {
 function FoodPicker({
 	side,
 	query,
+	authSessionRevision,
 	selectedFood,
 	otherFood,
 	isBusy,
@@ -104,13 +105,14 @@ function FoodPicker({
 }: {
 	side: PickerSide
 	query: string
+	authSessionRevision: number
 	selectedFood: ProductFoodCandidate | null
 	otherFood: ProductFoodCandidate | null
 	isBusy: boolean
 	onQueryChange: (value: string) => void
 	onSelect: (food: ProductFoodCandidate) => void
 }) {
-	const { search, error, searching } = useFoodSearch(query)
+	const { search, error, searching } = useFoodSearch(query, authSessionRevision)
 	const number = side === 'first' ? 'A' : 'B'
 	const label = side === 'first' ? 'First food' : 'Second food'
 	const accent = side === 'first' ? 'border-l-primary' : 'border-l-accent-teal'
@@ -300,6 +302,9 @@ function CompoundListDisclosure({
 export function ProductCompositionExplorer() {
 	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
 	const isAuthHydrated = useAuthStore(state => state.isHydrated)
+	const userId = useAuthStore(state => state.user?.userId ?? null)
+	const authSessionRevisionRef = useRef(0)
+	const [authSessionRevision, setAuthSessionRevision] = useState(0)
 	const [firstQuery, setFirstQuery] = useState('')
 	const [secondQuery, setSecondQuery] = useState('')
 	const [firstFood, setFirstFood] = useState<ProductFoodCandidate | null>(null)
@@ -313,15 +318,30 @@ export function ProductCompositionExplorer() {
 	const [compoundQuery, setCompoundQuery] = useState('')
 	const [loading, setLoading] = useState(false)
 	const [failure, setFailure] = useState<RequestFailure | null>(null)
+	useEffect(
+		() =>
+			useAuthStore.subscribe((state, previousState) => {
+				if (
+					state.isAuthenticated !== previousState.isAuthenticated ||
+					state.user?.userId !== previousState.user?.userId
+				) {
+					authSessionRevisionRef.current += 1
+					setAuthSessionRevision(authSessionRevisionRef.current)
+				}
+			}),
+		[],
+	)
 	useEffect(() => {
-		if (!isAuthHydrated || isAuthenticated) return
+		if (!isAuthHydrated) return
 		setFirstQuery('')
 		setSecondQuery('')
 		setFirstFood(null)
 		setSecondFood(null)
 		setComparison(null)
+		setCompoundQuery('')
+		setLoading(false)
 		setFailure(null)
-	}, [isAuthHydrated, isAuthenticated])
+	}, [isAuthHydrated, isAuthenticated, userId])
 	const firstProblem = comparison ? relationMessage(comparison.first) : null
 	const secondProblem = comparison ? relationMessage(comparison.second) : null
 	const sharedCompounds = useMemo(() => {
@@ -391,6 +411,16 @@ export function ProductCompositionExplorer() {
 	const compareFoods = async () => {
 		if (!firstFood || !secondFood || firstFood.foodId === secondFood.foodId)
 			return
+		const requestSessionRevision = authSessionRevisionRef.current
+		const requestUserId = useAuthStore.getState().user?.userId ?? null
+		const isCurrentSession = () => {
+			const currentAuth = useAuthStore.getState()
+			return (
+				requestSessionRevision === authSessionRevisionRef.current &&
+				currentAuth.isAuthenticated &&
+				(currentAuth.user?.userId ?? null) === requestUserId
+			)
+		}
 		setLoading(true)
 		setComparison(null)
 		setCompoundQuery('')
@@ -400,11 +430,13 @@ export function ProductCompositionExplorer() {
 				getProductFoodComposition(firstFood.foodId),
 				getProductFoodComposition(secondFood.foodId),
 			])
+			if (!isCurrentSession()) return
 			setComparison({ first, second })
 		} catch (error) {
+			if (!isCurrentSession()) return
 			setFailure(classifyRequestFailure(error))
 		} finally {
-			setLoading(false)
+			if (isCurrentSession()) setLoading(false)
 		}
 	}
 
@@ -545,6 +577,7 @@ export function ProductCompositionExplorer() {
 						<FoodPicker
 							side='first'
 							query={firstQuery}
+							authSessionRevision={authSessionRevision}
 							selectedFood={firstFood}
 							otherFood={secondFood}
 							isBusy={loading}
@@ -561,6 +594,7 @@ export function ProductCompositionExplorer() {
 						<FoodPicker
 							side='second'
 							query={secondQuery}
+							authSessionRevision={authSessionRevision}
 							selectedFood={secondFood}
 							otherFood={firstFood}
 							isBusy={loading}
