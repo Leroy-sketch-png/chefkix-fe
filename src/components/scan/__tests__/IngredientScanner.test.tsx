@@ -1,4 +1,5 @@
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -26,12 +27,25 @@ describe('IngredientScanner camera controls', () => {
 		'mediaDevices',
 	)
 	const getUserMedia = jest.fn()
-	const stream = {
-		getTracks: () => [{ stop: jest.fn() }],
-	} as unknown as MediaStream
+	const createStream = () => {
+		const stop = jest.fn()
+		return {
+			stream: { getTracks: () => [{ stop }] } as unknown as MediaStream,
+			stop,
+		}
+	}
+	const deferredStream = () => {
+		let resolve!: (value: MediaStream) => void
+		const promise = new Promise<MediaStream>(done => {
+			resolve = done
+		})
+		return { promise, resolve }
+	}
 
 	beforeEach(() => {
-		getUserMedia.mockReset().mockResolvedValue(stream)
+		getUserMedia
+			.mockReset()
+			.mockImplementation(async () => createStream().stream)
 		Object.defineProperty(navigator, 'mediaDevices', {
 			configurable: true,
 			value: { getUserMedia },
@@ -49,6 +63,12 @@ describe('IngredientScanner camera controls', () => {
 	})
 
 	it('switches from the back camera to the front camera', async () => {
+		const backCamera = createStream()
+		const frontCamera = createStream()
+		getUserMedia
+			.mockReset()
+			.mockResolvedValueOnce(backCamera.stream)
+			.mockResolvedValueOnce(frontCamera.stream)
 		render(<IngredientScanner />)
 
 		fireEvent.click(screen.getByRole('button', { name: 'scanUseCamera' }))
@@ -66,6 +86,8 @@ describe('IngredientScanner camera controls', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'scanFlipCamera' }))
 
 		await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(2))
+		expect(backCamera.stop).toHaveBeenCalledTimes(1)
+		expect(frontCamera.stop).not.toHaveBeenCalled()
 		expect(getUserMedia).toHaveBeenLastCalledWith(
 			expect.objectContaining({
 				video: expect.objectContaining({
@@ -73,6 +95,27 @@ describe('IngredientScanner camera controls', () => {
 				}),
 			}),
 		)
+	})
+
+	it('stops a late camera grant when the scanner unmounts during permission', async () => {
+		const pending = deferredStream()
+		const stopTrack = jest.fn()
+		getUserMedia.mockReturnValueOnce(pending.promise)
+		const { unmount } = render(<IngredientScanner />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'scanUseCamera' }))
+		await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(1))
+		unmount()
+
+		await act(async () => {
+			pending.resolve({
+				getTracks: () => [{ stop: stopTrack }],
+			} as unknown as MediaStream)
+			await pending.promise
+		})
+
+		expect(stopTrack).toHaveBeenCalledTimes(1)
+		expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
 	})
 
 	it('retains returned tofu and searches only confirmed detections without inventing a recipe', async () => {

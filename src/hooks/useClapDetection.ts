@@ -157,7 +157,9 @@ export function useClapDetection({
 
 				rafRef.current = requestAnimationFrame(detect)
 			} catch {
-				getKitchenAudioCoordinator().releaseMicrophone('clap')
+				if (mounted) {
+					getKitchenAudioCoordinator().releaseMicrophone('clap')
+				}
 				// ignored: media API non-critical
 			}
 		}

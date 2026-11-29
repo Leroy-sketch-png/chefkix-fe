@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { IoReadinessPanel } from '@/components/dev/IoReadinessPanel'
 import { getUserMediaBounded } from '@/lib/media/get-user-media-bounded'
 import { IO_CERTIFICATION_STORAGE_KEY } from '@/components/dev/io-certification'
@@ -18,6 +18,14 @@ jest.mock('@/lib/voice/KitchenAudioCoordinator', () => ({
 }))
 
 const mockedGetUserMedia = jest.mocked(getUserMediaBounded)
+
+function deferred<T>() {
+	let resolve!: (value: T) => void
+	const promise = new Promise<T>(done => {
+		resolve = done
+	})
+	return { promise, resolve }
+}
 
 class MockAudioContext {
 	static instances: MockAudioContext[] = []
@@ -56,6 +64,7 @@ describe('I/O readiness media preview lifecycle', () => {
 	beforeEach(() => {
 		window.localStorage.clear()
 		jest.clearAllMocks()
+		mockedGetUserMedia.mockReset()
 		MockAudioContext.instances = []
 		audioContextDescriptor = Object.getOwnPropertyDescriptor(
 			window,
@@ -142,6 +151,25 @@ describe('I/O readiness media preview lifecycle', () => {
 		expect(window.localStorage.getItem(IO_CERTIFICATION_STORAGE_KEY)).toContain(
 			'"status":"pass"',
 		)
+	})
+
+	it('stops a late media grant when the panel unmounts during permission', async () => {
+		const pending = deferred<MediaStream>()
+		const media = createMediaStream()
+		mockedGetUserMedia.mockReturnValueOnce(pending.promise)
+		const { unmount } = render(<IoReadinessPanel />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+		await waitFor(() => expect(mockedGetUserMedia).toHaveBeenCalledTimes(1))
+		unmount()
+
+		await act(async () => {
+			pending.resolve(media.stream)
+			await pending.promise
+		})
+		expect(media.audioTrack.stop).toHaveBeenCalledTimes(1)
+		expect(media.videoTrack.stop).toHaveBeenCalledTimes(1)
+		expect(MockAudioContext.instances).toHaveLength(0)
 	})
 
 	it('releases acquired media if audio analysis setup fails', async () => {

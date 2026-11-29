@@ -114,6 +114,10 @@ function mediaFailureState(error: unknown): MediaReadinessState {
 	return 'error'
 }
 
+function stopStreamTracks(stream: MediaStream) {
+	stream.getTracks().forEach(track => track.stop())
+}
+
 export function useWebRTC({
 	conversationId,
 	currentUserId,
@@ -124,6 +128,7 @@ export function useWebRTC({
 	const localVideoRef = useRef<HTMLVideoElement>(null)
 	const remoteVideoRef = useRef<HTMLVideoElement>(null)
 	const localStreamRef = useRef<MediaStream | null>(null)
+	const mediaAttemptRef = useRef(0)
 	const peerConnectionRef = useRef<RTCPeerConnection | null>(null)
 	const wsRef = useRef<WebSocket | null>(null)
 	const callTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -247,6 +252,7 @@ export function useWebRTC({
 	}, [])
 
 	const endCall = useCallback(() => {
+		mediaAttemptRef.current += 1
 		sendMessage('leave')
 		stopAllRingtones()
 		cleanupPeer()
@@ -394,16 +400,22 @@ export function useWebRTC({
 
 	const startMedia = useCallback(
 		async (videoEnabled = true) => {
+			const attempt = ++mediaAttemptRef.current
 			setMediaState('requesting')
 			try {
 				const stream = await getUserMediaBounded({
 					video: videoEnabled,
 					audio: true,
 				})
+				if (mediaAttemptRef.current !== attempt) {
+					stopStreamTracks(stream)
+					return false
+				}
 				attachStream(stream, videoEnabled)
 				connectWebSocket()
 				return true
 			} catch (error) {
+				if (mediaAttemptRef.current !== attempt) return false
 				const failure = mediaFailureState(error)
 				logDevError('[WebRTC] Media preflight failed', error)
 
@@ -416,6 +428,10 @@ export function useWebRTC({
 							video: false,
 							audio: true,
 						})
+						if (mediaAttemptRef.current !== attempt) {
+							stopStreamTracks(audioStream)
+							return false
+						}
 						attachStream(audioStream, false)
 						connectWebSocket()
 						toast.info(
@@ -423,6 +439,7 @@ export function useWebRTC({
 						)
 						return true
 					} catch (audioError) {
+						if (mediaAttemptRef.current !== attempt) return false
 						setMediaState(mediaFailureState(audioError))
 					}
 				} else {
@@ -564,6 +581,7 @@ export function useWebRTC({
 
 	useEffect(() => {
 		return () => {
+			mediaAttemptRef.current += 1
 			stopAllRingtones()
 			if (callTimeoutRef.current) clearTimeout(callTimeoutRef.current)
 			localStreamRef.current?.getTracks().forEach(track => track.stop())

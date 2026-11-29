@@ -54,6 +54,10 @@ const getCameraError = (error: unknown) => {
 	return 'scanCameraUnavailable'
 }
 
+const stopStreamTracks = (stream: MediaStream) => {
+	stream.getTracks().forEach(track => track.stop())
+}
+
 export function IngredientScanner({
 	className,
 	confirmedIngredients,
@@ -65,6 +69,7 @@ export function IngredientScanner({
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const canvasRef = useRef<HTMLCanvasElement>(null)
 	const streamRef = useRef<MediaStream | null>(null)
+	const cameraAttemptRef = useRef(0)
 	const cameraTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const detectionAbortRef = useRef<AbortController | null>(null)
 	const [cameraStatus, setCameraStatus] = useState<CameraStatus>('idle')
@@ -143,8 +148,9 @@ export function IngredientScanner({
 	}, [])
 
 	const stopCamera = useCallback(() => {
+		cameraAttemptRef.current += 1
 		clearCameraTimeout()
-		streamRef.current?.getTracks().forEach(track => track.stop())
+		if (streamRef.current) stopStreamTracks(streamRef.current)
 		streamRef.current = null
 		setHasVideoFrame(false)
 		if (videoRef.current) videoRef.current.srcObject = null
@@ -152,6 +158,8 @@ export function IngredientScanner({
 
 	const startCamera = useCallback(
 		async (requestedFacingMode: CameraFacingMode = cameraFacingMode) => {
+			stopCamera()
+			const attempt = cameraAttemptRef.current
 			if (!navigator.mediaDevices?.getUserMedia) {
 				setCameraStatus('unsupported')
 				setError(t('scanCameraUnsupported'))
@@ -161,7 +169,6 @@ export function IngredientScanner({
 			setError(null)
 			setCameraStatus('requesting')
 			setHasVideoFrame(false)
-			stopCamera()
 
 			try {
 				const stream = await getUserMediaBounded({
@@ -172,6 +179,10 @@ export function IngredientScanner({
 					},
 					audio: false,
 				})
+				if (cameraAttemptRef.current !== attempt) {
+					stopStreamTracks(stream)
+					return
+				}
 				streamRef.current = stream
 				const video = videoRef.current
 				if (!video) {
@@ -182,8 +193,20 @@ export function IngredientScanner({
 				}
 				video.srcObject = stream
 				await video.play()
+				if (
+					cameraAttemptRef.current !== attempt ||
+					streamRef.current !== stream
+				) {
+					stopStreamTracks(stream)
+					return
+				}
 				setCameraStatus('ready')
 				cameraTimeoutRef.current = setTimeout(() => {
+					if (
+						cameraAttemptRef.current !== attempt ||
+						streamRef.current !== stream
+					)
+						return
 					if (video.readyState < 2 || video.videoWidth === 0) {
 						stopCamera()
 						setCameraStatus('idle')
@@ -191,6 +214,7 @@ export function IngredientScanner({
 					}
 				}, 4000)
 			} catch (cameraError) {
+				if (cameraAttemptRef.current !== attempt) return
 				stopCamera()
 				setCameraStatus(
 					cameraError instanceof DOMException &&
@@ -212,6 +236,12 @@ export function IngredientScanner({
 	}, [cameraFacingMode, startCamera])
 
 	const handleVideoPlaying = useCallback(() => {
+		if (
+			!streamRef.current ||
+			videoRef.current?.srcObject !== streamRef.current
+		) {
+			return
+		}
 		setHasVideoFrame(true)
 		clearCameraTimeout()
 	}, [clearCameraTimeout])

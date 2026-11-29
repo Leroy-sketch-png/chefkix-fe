@@ -51,6 +51,7 @@ function statusClasses(status: IoCertificationStatus) {
 export function IoReadinessPanel() {
 	const videoRef = useRef<HTMLVideoElement>(null)
 	const streamRef = useRef<MediaStream | null>(null)
+	const mediaAttemptRef = useRef(0)
 	const audioContextRef = useRef<AudioContext | null>(null)
 	const analyserRef = useRef<AnalyserNode | null>(null)
 	const animationRef = useRef<number | null>(null)
@@ -80,6 +81,7 @@ export function IoReadinessPanel() {
 	}, [results])
 
 	const releaseMediaPreview = useCallback(() => {
+		mediaAttemptRef.current += 1
 		if (animationRef.current !== null) {
 			cancelAnimationFrame(animationRef.current)
 			animationRef.current = null
@@ -116,13 +118,18 @@ export function IoReadinessPanel() {
 		}))
 	}
 
-	const startMeter = async (stream: MediaStream) => {
+	const startMeter = async (stream: MediaStream, attempt: number) => {
 		if (animationRef.current !== null) {
 			cancelAnimationFrame(animationRef.current)
 			animationRef.current = null
 		}
 		if (audioContextRef.current) {
-			await audioContextRef.current.close()
+			const previousContext = audioContextRef.current
+			audioContextRef.current = null
+			await previousContext.close()
+		}
+		if (mediaAttemptRef.current !== attempt || streamRef.current !== stream) {
+			return false
 		}
 		const context = new AudioContext()
 		const analyser = context.createAnalyser()
@@ -141,9 +148,12 @@ export function IoReadinessPanel() {
 			animationRef.current = requestAnimationFrame(sample)
 		}
 		sample()
+		return true
 	}
 
 	const runMediaPreflight = async () => {
+		releaseMediaPreview()
+		const attempt = mediaAttemptRef.current
 		setResult('media', 'running', 'Waiting for camera and microphone')
 		try {
 			const stream = await getUserMediaBounded(
@@ -153,10 +163,25 @@ export function IoReadinessPanel() {
 				},
 				12_000,
 			)
+			if (mediaAttemptRef.current !== attempt) {
+				stream.getTracks().forEach(track => track.stop())
+				return
+			}
 			streamRef.current?.getTracks().forEach(track => track.stop())
 			streamRef.current = stream
 			if (videoRef.current) videoRef.current.srcObject = stream
-			await startMeter(stream)
+			const meterStarted = await startMeter(stream, attempt)
+			if (
+				!meterStarted ||
+				mediaAttemptRef.current !== attempt ||
+				streamRef.current !== stream
+			) {
+				if (streamRef.current === stream) {
+					stream.getTracks().forEach(track => track.stop())
+					streamRef.current = null
+				}
+				return
+			}
 			setPreviewActive(true)
 			setResult(
 				'media',
@@ -164,6 +189,7 @@ export function IoReadinessPanel() {
 				`${stream.getVideoTracks().length} camera and ${stream.getAudioTracks().length} microphone track ready`,
 			)
 		} catch (error) {
+			if (mediaAttemptRef.current !== attempt) return
 			releaseMediaPreview()
 			setMicLevel(0)
 			setPreviewActive(false)
