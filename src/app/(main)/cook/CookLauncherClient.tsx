@@ -134,51 +134,72 @@ export function CookLauncherClient() {
 			setRecipesLoading(true)
 			setRecipeLoadFailed(false)
 
-			try {
-				const [tonightsPickRes, trendingRes] = await Promise.all([
-					withLaunchpadTimeout(
-						getTonightsPick({ timeoutMs: 6000 }).catch(err => {
-							logDevError('Cook launcher: failed to load tonight pick', err)
-							return null
-						}),
-						null,
-					),
-					withLaunchpadTimeout(
-						getTrendingRecipes({ limit: 4 }).catch(err => {
-							logDevError(
-								'Cook launcher: failed to load trending recipes',
-								err,
-							)
-							return null
-						}),
-						null,
-					),
-				])
+			let tonightsPick: Recipe | null = null
+			let trendingRecipes: Recipe[] = []
+			let tonightsPickSettled = false
+			let trendingSettled = false
+			let sourceFailed = false
+			const recipesById = new Map<string, Recipe>()
+			let featuredRecipeId: string | null = null
 
+			const publishAvailableRecipes = () => {
 				if (cancelled) return
-
-				const recipesById = new Map<string, Recipe>()
-				const tonightsPick = tonightsPickRes?.success
-					? tonightsPickRes.data?.recipe
-					: null
-				if (tonightsPick?.id) {
-					recipesById.set(tonightsPick.id, tonightsPick)
+				if (!featuredRecipeId && recipesById.size > 0) {
+					featuredRecipeId = recipesById.keys().next().value ?? null
 				}
 
-				for (const recipe of trendingRes?.data ?? []) {
+				const orderedIds = [
+					featuredRecipeId,
+					tonightsPick?.id,
+					...recipesById.keys(),
+				].filter((id): id is string => Boolean(id))
+				const recipes = Array.from(new Set(orderedIds))
+					.map(id => recipesById.get(id))
+					.filter((recipe): recipe is Recipe => Boolean(recipe))
+					.slice(0, 4)
+				const allSourcesSettled = tonightsPickSettled && trendingSettled
+				setRecommendedRecipes(recipes)
+				setRecipesLoading(recipes.length === 0 && !allSourcesSettled)
+				setRecipeLoadFailed(
+					recipes.length === 0 && allSourcesSettled && sourceFailed,
+				)
+			}
+
+			void withLaunchpadTimeout(
+				getTonightsPick({ timeoutMs: 6000 }).catch(err => {
+					logDevError('Cook launcher: failed to load tonight pick', err)
+					return null
+				}),
+				null,
+			).then(tonightsPickRes => {
+				if (cancelled) return
+				tonightsPickSettled = true
+				sourceFailed ||= !tonightsPickRes?.success
+				tonightsPick = tonightsPickRes?.success
+					? (tonightsPickRes.data?.recipe ?? null)
+					: null
+				if (tonightsPick?.id) recipesById.set(tonightsPick.id, tonightsPick)
+				publishAvailableRecipes()
+			})
+
+			void withLaunchpadTimeout(
+				getTrendingRecipes({ limit: 4 }).catch(err => {
+					logDevError('Cook launcher: failed to load trending recipes', err)
+					return null
+				}),
+				null,
+			).then(trendingRes => {
+				if (cancelled) return
+				trendingSettled = true
+				sourceFailed ||= !trendingRes?.success
+				trendingRecipes = trendingRes?.success ? (trendingRes.data ?? []) : []
+				for (const recipe of trendingRecipes) {
 					if (recipe?.id && !recipesById.has(recipe.id)) {
 						recipesById.set(recipe.id, recipe)
 					}
 				}
-
-				const recipes = Array.from(recipesById.values()).slice(0, 4)
-				setRecommendedRecipes(recipes)
-				setRecipeLoadFailed(recipes.length === 0)
-			} finally {
-				if (!cancelled) {
-					setRecipesLoading(false)
-				}
-			}
+				publishAvailableRecipes()
+			})
 		}
 
 		void loadLaunchpadRecipes()
