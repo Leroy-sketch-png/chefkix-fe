@@ -54,8 +54,6 @@ export const QuickPostFAB = ({
 	const [previewUrls, setPreviewUrls] = useState<string[]>([])
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
-	useEscapeKey(isOpen && !isSubmitting, () => setIsOpen(false))
-
 	// Poll state
 	const [pollQuestion, setPollQuestion] = useState('')
 	const [pollOptionA, setPollOptionA] = useState('')
@@ -81,11 +79,23 @@ export const QuickPostFAB = ({
 
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const battleSearchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const battleSearchSequence = useRef(0)
 	const { user } = useAuthStore()
+
+	useEscapeKey(isOpen && !isSubmitting, () => {
+		battleSearchSequence.current += 1
+		if (battleSearchTimeout.current) clearTimeout(battleSearchTimeout.current)
+		setBattleSearching(false)
+		setBattleSearch('')
+		setBattleSearchResults([])
+		setBattlePickingSlot(null)
+		setIsOpen(false)
+	})
 
 	// Clean up battle search timeout on unmount
 	useEffect(() => {
 		return () => {
+			battleSearchSequence.current += 1
 			if (battleSearchTimeout.current) clearTimeout(battleSearchTimeout.current)
 		}
 	}, [])
@@ -121,6 +131,9 @@ export const QuickPostFAB = ({
 
 	const handleClose = () => {
 		if (isSubmitting) return
+		battleSearchSequence.current += 1
+		if (battleSearchTimeout.current) clearTimeout(battleSearchTimeout.current)
+		setBattleSearching(false)
 		setIsOpen(false)
 		setMode('post')
 		setCaption('')
@@ -177,16 +190,21 @@ export const QuickPostFAB = ({
 	}
 
 	const handleBattleSearch = (query: string) => {
+		const requestId = ++battleSearchSequence.current
 		setBattleSearch(query)
 		if (battleSearchTimeout.current) clearTimeout(battleSearchTimeout.current)
 		if (!query.trim()) {
 			setBattleSearchResults([])
+			setBattleSearching(false)
 			return
 		}
+		setBattleSearchResults([])
+		setBattleSearching(true)
 		battleSearchTimeout.current = setTimeout(async () => {
-			setBattleSearching(true)
 			try {
 				const res = await autocompleteSearch(query.trim(), 'recipes', 6)
+				if (requestId !== battleSearchSequence.current) return
+
 				if (res.success && res.data) {
 					const hits = res.data.recipes?.hits ?? []
 					const recipes = hits.map(h => ({
@@ -199,15 +217,21 @@ export const QuickPostFAB = ({
 					setBattleSearchResults([])
 				}
 			} catch (error) {
+				if (requestId !== battleSearchSequence.current) return
 				logDevError('[QuickPostFAB] battle recipe search failed:', error)
 				setBattleSearchResults([])
 			} finally {
-				setBattleSearching(false)
+				if (requestId === battleSearchSequence.current) {
+					setBattleSearching(false)
+				}
 			}
 		}, 300)
 	}
 
 	const selectBattleRecipe = (recipe: { id: string; title: string }) => {
+		battleSearchSequence.current += 1
+		if (battleSearchTimeout.current) clearTimeout(battleSearchTimeout.current)
+		setBattleSearching(false)
 		if (battlePickingSlot === 'A') {
 			if (battleRecipeB?.id === recipe.id) {
 				toast.error(t('fabBattleDifferentRecipe'))
@@ -851,6 +875,11 @@ export const QuickPostFAB = ({
 													<button
 														type='button'
 														onClick={() => {
+														battleSearchSequence.current += 1
+														if (battleSearchTimeout.current) {
+															clearTimeout(battleSearchTimeout.current)
+														}
+														setBattleSearching(false)
 															setBattlePickingSlot(null)
 															setBattleSearch('')
 															setBattleSearchResults([])

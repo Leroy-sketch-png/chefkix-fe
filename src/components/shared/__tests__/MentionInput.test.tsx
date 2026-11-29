@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MentionInput } from '@/components/shared/MentionInput'
 import { getFollowing } from '@/services/social'
+import { autocompleteSearch } from '@/services/search'
 
 jest.mock('next-intl', () => ({
 	useTranslations: () => (key: string) => key,
@@ -37,6 +38,15 @@ jest.mock('framer-motion', () => ({
 }))
 
 const mockedGetFollowing = jest.mocked(getFollowing)
+const mockedAutocompleteSearch = jest.mocked(autocompleteSearch)
+
+function deferred<T>() {
+	let resolve!: (value: T) => void
+	const promise = new Promise<T>(done => {
+		resolve = done
+	})
+	return { promise, resolve }
+}
 
 function Harness({ onTags }: { onTags: (ids: string[]) => void }) {
 	const [value, setValue] = useState('')
@@ -106,5 +116,68 @@ describe('MentionInput identity lifecycle', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
 
 		await waitFor(() => expect(onTags).toHaveBeenLastCalledWith([]))
+	})
+
+	it('does not show older remote matches after the mention query changes', async () => {
+		const older = deferred<Awaited<ReturnType<typeof autocompleteSearch>>>()
+		const newer = deferred<Awaited<ReturnType<typeof autocompleteSearch>>>()
+		mockedAutocompleteSearch.mockImplementation(query =>
+			query === 'li' ? older.promise : newer.promise,
+		)
+		const onTags = jest.fn()
+		render(<Harness onTags={onTags} />)
+		const input = screen.getByPlaceholderText('Write a caption')
+
+		fireEvent.change(input, { target: { value: '@li', selectionStart: 3 } })
+		await waitFor(() =>
+			expect(mockedAutocompleteSearch).toHaveBeenCalledWith('li', 'users', 5),
+		)
+
+		fireEvent.change(input, { target: { value: '@lin', selectionStart: 4 } })
+		await waitFor(() =>
+			expect(mockedAutocompleteSearch).toHaveBeenCalledWith('lin', 'users', 5),
+		)
+
+		await act(async () => {
+			newer.resolve({
+				success: true,
+				data: {
+					users: {
+						hits: [
+							{
+								document: {
+								id: 'new-user',
+								username: 'linhnew',
+								displayName: 'Newer match',
+								},
+							},
+						],
+					},
+				},
+			} as never)
+		})
+		await screen.findByRole('button', { name: /Newer match/ })
+
+		await act(async () => {
+			older.resolve({
+				success: true,
+				data: {
+					users: {
+						hits: [
+							{
+								document: {
+								id: 'old-user',
+								username: 'lisaolder',
+								 displayName: 'Older match',
+								},
+							},
+						],
+					},
+				},
+			} as never)
+		})
+
+		expect(screen.getByRole('button', { name: /Newer match/ })).toBeInTheDocument()
+		expect(screen.queryByRole('button', { name: /Older match/ })).toBeNull()
 	})
 })

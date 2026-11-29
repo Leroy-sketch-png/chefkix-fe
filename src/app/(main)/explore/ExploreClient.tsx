@@ -558,6 +558,7 @@ function ExploreContent() {
 		string[]
 	>([])
 	const [showAutocomplete, setShowAutocomplete] = useState(false)
+	const autocompleteSequence = useRef(0)
 
 	useEffect(() => {
 		let cancelled = false
@@ -700,15 +701,26 @@ function ExploreContent() {
 
 	// Autocomplete: faster debounce (150ms) - fires suggestions while user types
 	useEffect(() => {
+		const requestId = ++autocompleteSequence.current
+		const isCurrentRequest = () =>
+			requestId === autocompleteSequence.current
+		const invalidateRequest = () => {
+			if (isCurrentRequest()) autocompleteSequence.current += 1
+		}
+
 		if (!searchQuery.trim() || searchQuery.trim().length < 2) {
 			setAutocompleteSuggestions([])
 			setShowAutocomplete(false)
-			return
+			return invalidateRequest
 		}
+		setAutocompleteSuggestions([])
+		setShowAutocomplete(false)
 
 		const timeout = setTimeout(async () => {
 			try {
 				const res = await autocompleteSearch(searchQuery.trim(), 'recipes', 5)
+				if (!isCurrentRequest()) return
+
 				if (res.success && res.data?.recipes?.hits) {
 					const titles = res.data.recipes.hits
 						.map(h => h.document.title)
@@ -721,12 +733,16 @@ function ExploreContent() {
 					setShowAutocomplete(false)
 				}
 			} catch {
+				if (!isCurrentRequest()) return
 				setAutocompleteSuggestions([])
 				setShowAutocomplete(false)
 			}
 		}, 150)
 
-		return () => clearTimeout(timeout)
+		return () => {
+			clearTimeout(timeout)
+			invalidateRequest()
+		}
 	}, [searchQuery])
 
 	// Fetch trending searches from API on mount

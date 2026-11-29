@@ -86,6 +86,7 @@ export const MentionInput = forwardRef<MentionInputRef, MentionInputProps>(
 		const placeholder = placeholderProp ?? t('miDefaultPlaceholder')
 		const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
 		const containerRef = useRef<HTMLDivElement>(null)
+		const mentionSearchSequence = useRef(0)
 		const [showSuggestions, setShowSuggestions] = useState(false)
 		const [suggestions, setSuggestions] = useState<MentionSuggestion[]>([])
 		const [filteredSuggestions, setFilteredSuggestions] = useState<
@@ -167,10 +168,18 @@ export const MentionInput = forwardRef<MentionInputRef, MentionInputProps>(
 
 		// Filter suggestions: following list first, Typesense search as fallback
 		useEffect(() => {
+			const requestId = ++mentionSearchSequence.current
+			const isCurrentRequest = () =>
+				requestId === mentionSearchSequence.current
+			const invalidateRequest = () => {
+				if (isCurrentRequest()) mentionSearchSequence.current += 1
+			}
+
 			if (!mentionQuery) {
 				setFilteredSuggestions(suggestions.slice(0, 5))
 				setSelectedIndex(0)
-				return
+				setIsLoading(false)
+				return invalidateRequest
 			}
 
 			const query = mentionQuery.toLowerCase()
@@ -186,14 +195,19 @@ export const MentionInput = forwardRef<MentionInputRef, MentionInputProps>(
 				// Enough following matches — no need to hit search
 				setFilteredSuggestions(followingMatches)
 				setSelectedIndex(0)
-				return
+				setIsLoading(false)
+				return invalidateRequest
 			}
 
+			setFilteredSuggestions(followingMatches)
+			setSelectedIndex(0)
 			// Fall through to Typesense for broader user search
 			const searchTimeout = setTimeout(async () => {
 				setIsLoading(true)
 				try {
 					const res = await autocompleteSearch(mentionQuery, 'users', 5)
+					if (!isCurrentRequest()) return
+
 					if (res.success && res.data?.users?.hits) {
 						const searchResults: MentionSuggestion[] =
 							res.data.users.hits.flatMap(
@@ -233,13 +247,16 @@ export const MentionInput = forwardRef<MentionInputRef, MentionInputProps>(
 						setFilteredSuggestions(followingMatches)
 					}
 				} catch {
-					setFilteredSuggestions(followingMatches)
+					if (isCurrentRequest()) setFilteredSuggestions(followingMatches)
 				} finally {
-					setIsLoading(false)
+					if (isCurrentRequest()) setIsLoading(false)
 				}
 			}, 300)
 
-			return () => clearTimeout(searchTimeout)
+			return () => {
+				clearTimeout(searchTimeout)
+				invalidateRequest()
+			}
 		}, [mentionQuery, suggestions])
 
 		// Handle input change — detect @ mentions

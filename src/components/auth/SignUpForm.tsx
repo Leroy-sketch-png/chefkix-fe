@@ -59,10 +59,12 @@ export function SignUpForm() {
 	const [isSubmitting, setIsSubmitting] = useState(false)
 
 	// Username availability check state
-	const [usernameStatus, setUsernameStatus] = useState<
-		'idle' | 'checking' | 'available' | 'taken' | 'error'
-	>('idle')
+	const [usernameCheck, setUsernameCheck] = useState<{
+		username: string
+		status: 'idle' | 'checking' | 'available' | 'taken' | 'error'
+	}>({ username: '', status: 'idle' })
 	const usernameCheckTimeout = useRef<NodeJS.Timeout | null>(null)
+	const usernameCheckSequence = useRef(0)
 
 	const form = useForm<z.infer<typeof formSchema>>({
 		resolver: zodResolver(formSchema),
@@ -77,39 +79,62 @@ export function SignUpForm() {
 
 	// Watch username for live availability check
 	const usernameValue = form.watch('username')
+	const currentUsername = usernameValue ?? ''
+	const usernameStatus =
+		usernameCheck.username === currentUsername
+			? usernameCheck.status
+			: currentUsername.length >= 2
+				? 'checking'
+				: 'idle'
 
 	// Debounced username availability check
 	useEffect(() => {
+		const requestId = ++usernameCheckSequence.current
+		const checkedUsername = usernameValue ?? ''
+
 		// Clear any pending check
 		if (usernameCheckTimeout.current) {
 			clearTimeout(usernameCheckTimeout.current)
 		}
 
 		// Reset if username is too short
-		if (!usernameValue || usernameValue.length < 2) {
-			setUsernameStatus('idle')
-			return
+		if (checkedUsername.length < 2) {
+			setUsernameCheck({ username: checkedUsername, status: 'idle' })
+			return () => {
+				if (usernameCheckSequence.current === requestId) {
+					usernameCheckSequence.current += 1
+				}
+			}
 		}
 
-		setUsernameStatus('checking')
+		setUsernameCheck({ username: checkedUsername, status: 'checking' })
 
 		// Debounce: wait 500ms before checking
 		usernameCheckTimeout.current = setTimeout(async () => {
 			try {
-				const response = await checkUsernameAvailability(usernameValue)
+				const response = await checkUsernameAvailability(checkedUsername)
+				if (requestId !== usernameCheckSequence.current) return
+
 				if (response.success && response.data) {
-					setUsernameStatus(response.data.available ? 'available' : 'taken')
+					setUsernameCheck({
+						username: checkedUsername,
+						status: response.data.available ? 'available' : 'taken',
+					})
 				} else {
-					setUsernameStatus('error')
+					setUsernameCheck({ username: checkedUsername, status: 'error' })
 				}
 			} catch {
-				setUsernameStatus('error')
+				if (requestId !== usernameCheckSequence.current) return
+				setUsernameCheck({ username: checkedUsername, status: 'error' })
 			}
 		}, 500)
 
 		return () => {
 			if (usernameCheckTimeout.current) {
 				clearTimeout(usernameCheckTimeout.current)
+			}
+			if (usernameCheckSequence.current === requestId) {
+				usernameCheckSequence.current += 1
 			}
 		}
 	}, [usernameValue])
