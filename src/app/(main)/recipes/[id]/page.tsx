@@ -762,7 +762,10 @@ function RecipeDetailContent() {
 				>
 					<div className='relative mb-8 overflow-hidden rounded-2xl border border-border-subtle bg-bg-card shadow-2xl'>
 						{/* Hero Image with overlay */}
-						<div className='group relative h-[min(18rem,42dvh)] w-full overflow-hidden sm:h-[min(24rem,50dvh)] md:h-[min(34rem,70dvh)]'>
+						<div
+							data-testid='recipe-detail-hero-media'
+							className='group relative h-[min(18rem,42dvh)] w-full overflow-hidden sm:h-[min(24rem,50dvh)] md:h-[min(34rem,70dvh)]'
+						>
 							<motion.div
 								initial={{ scale: 1.1 }}
 								animate={{ scale: 1 }}
@@ -795,7 +798,8 @@ function RecipeDetailContent() {
 									initial={{ scale: 0, opacity: 0 }}
 									animate={{ scale: 1, opacity: 1 }}
 									transition={TRANSITION_SPRING}
-									className='absolute left-6 top-6 flex items-center gap-2 rounded-full bg-black/40 backdrop-blur-md border border-white/20 px-4 py-2 text-sm font-bold text-white shadow-xl'
+									className='recipe-detail-hero-desktop-xp absolute left-6 top-6 items-center gap-2 rounded-full bg-black/40 backdrop-blur-md border border-white/20 px-4 py-2 text-sm font-bold text-white shadow-xl'
+									data-testid='recipe-detail-desktop-xp'
 								>
 									<Zap className='size-4 text-streak' />
 									<span className='bg-gradient-to-r from-streak to-combo bg-clip-text text-transparent'>
@@ -810,9 +814,10 @@ function RecipeDetailContent() {
 								animate={{ scale: 1, opacity: 1 }}
 								transition={TRANSITION_SPRING}
 								className={cn(
-									'absolute right-6 top-6 rounded-full px-4 py-2 text-sm font-bold text-white shadow-xl backdrop-blur-md border border-white/20',
+									'recipe-detail-hero-desktop-difficulty absolute right-6 top-6 rounded-full px-4 py-2 text-sm font-bold text-white shadow-xl backdrop-blur-md border border-white/20',
 									difficultyBadgeClass,
 								)}
+								data-testid='recipe-detail-desktop-difficulty'
 							>
 								{recipe.difficulty}
 							</motion.div>
@@ -824,6 +829,7 @@ function RecipeDetailContent() {
 										<TooltipTrigger asChild>
 											<motion.button
 												type='button'
+												data-testid='recipe-detail-video-button'
 												onClick={() => {
 													const firstVideoUrl = recipe.videoUrl?.[0]
 													if (firstVideoUrl?.startsWith('http')) {
@@ -855,10 +861,14 @@ function RecipeDetailContent() {
 							)}
 
 							{/* Floating Content Block inside Hero */}
-							<div className='absolute bottom-0 left-0 right-0 p-6 md:p-10 flex flex-col justify-end z-10'>
+							<div
+								data-testid='recipe-detail-hero-copy-desktop'
+								className='recipe-detail-hero-copy-desktop absolute bottom-0 left-0 right-0 flex-col justify-end p-6 md:p-10 z-10'
+							>
 								<motion.h1
 									initial={{ opacity: 0, y: 10 }}
 									animate={{ opacity: 1, y: 0 }}
+									data-testid='recipe-detail-desktop-title'
 									className='mb-4 text-3xl font-black leading-[1.1] tracking-tight text-white drop-shadow-lg md:text-4xl'
 								>
 									{recipe.title}
@@ -874,6 +884,46 @@ function RecipeDetailContent() {
 						</div>
 
 						<div className='flex flex-col bg-bg-card px-6 pb-6 pt-6 md:px-10 md:pb-8 md:pt-8'>
+							<div
+								data-testid='recipe-detail-hero-copy-mobile'
+								className='recipe-detail-hero-copy-mobile mb-6 space-y-3'
+							>
+								<div className='flex flex-wrap items-center gap-2'>
+									<span
+										data-testid='recipe-detail-mobile-difficulty'
+										className={cn(
+											'inline-flex w-fit items-center rounded-full border border-border-subtle px-3 py-1.5 text-sm font-bold text-white shadow-md',
+											difficultyBadgeClass,
+										)}
+									>
+										{recipe.difficulty}
+									</span>
+									{recipe.xpReward != null && recipe.xpReward > 0 && (
+										<span
+											data-testid='recipe-detail-mobile-xp'
+											className='inline-flex w-fit items-center gap-1 rounded-full border border-xp/20 bg-xp/10 px-3 py-1.5 text-sm font-bold shadow-md'
+										>
+											<Zap className='size-4 text-streak' />
+											<span className='bg-gradient-to-r from-streak to-combo bg-clip-text text-transparent'>
+												+{recipe.xpReward} XP
+											</span>
+										</span>
+									)}
+								</div>
+								<h1
+									data-testid='recipe-detail-mobile-title'
+									className='break-words text-2xl font-black leading-tight tracking-tight text-text-primary'
+								>
+									{recipe.title}
+								</h1>
+								<p
+									data-testid='recipe-detail-mobile-description'
+									className='break-words text-base leading-relaxed text-text-secondary'
+								>
+									{recipe.description}
+								</p>
+							</div>
+
 							<div className='mb-6'>
 								{recipe.author && (
 									<motion.div

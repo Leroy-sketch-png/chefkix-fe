@@ -1695,6 +1695,35 @@ html.chefkix-demo-cockpit .animate-spin {
 	opacity: 0 !important;
 }
 
+/* Keep recipe identity in normal flow unless the hero has room for its overlay. */
+.recipe-detail-hero-copy-mobile {
+	display: block;
+}
+
+.recipe-detail-hero-copy-desktop,
+.recipe-detail-hero-desktop-xp,
+.recipe-detail-hero-desktop-difficulty {
+	display: none;
+}
+
+@media (min-width: 640px) and (min-height: 600px) {
+	.recipe-detail-hero-copy-mobile {
+		display: none;
+	}
+
+	.recipe-detail-hero-copy-desktop {
+		display: flex;
+	}
+
+	.recipe-detail-hero-desktop-xp {
+		display: flex;
+	}
+
+	.recipe-detail-hero-desktop-difficulty {
+		display: block;
+	}
+}
+
 /* Keep Explore's controls compact on short phone screens, including landscape. */
 @media (max-height: 500px) and (max-width: 900px) {
 	.explore-command-deck {
