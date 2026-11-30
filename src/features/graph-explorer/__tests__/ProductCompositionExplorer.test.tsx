@@ -71,6 +71,8 @@ function composition(
 
 beforeEach(() => {
 	jest.clearAllMocks()
+	window.history.replaceState({}, '', '/explore/graph')
+	window.sessionStorage.removeItem('chefkix:product-comparison-return:v1')
 	useAuthStore.setState({
 		isAuthenticated: true,
 		isHydrated: true,
@@ -170,6 +172,30 @@ it('turns two food selections into an honest shared-record comparison', async ()
 	expect(screen.getByText('foodb:1.0:food-id:42')).toBeInTheDocument()
 	expect(screen.getByText('foodb:1.0:food-id:84')).toBeInTheDocument()
 	expect(
+		screen.getByRole('link', { name: 'Search recipes for Apple' }),
+	).toHaveAttribute('href', '/explore?q=Apple')
+	expect(
+		screen.getByRole('link', { name: 'Search recipes for Avocado' }),
+	).toHaveAttribute('href', '/explore?q=Avocado')
+	const recipeSearchLink = screen.getByRole('link', {
+		name: 'Search recipes for Apple',
+	})
+	recipeSearchLink.addEventListener('click', event => event.preventDefault(), {
+		once: true,
+	})
+	fireEvent.click(recipeSearchLink)
+	expect(
+		JSON.parse(
+			window.sessionStorage.getItem('chefkix:product-comparison-return:v1') ??
+				'null',
+		),
+	).toEqual({
+		version: 1,
+		userId: null,
+		firstFoodId: '42',
+		secondFoodId: '84',
+	})
+	expect(
 		screen.getByText(/which compound links appear in both source records/i),
 	).toBeInTheDocument()
 	expect(
@@ -181,17 +207,97 @@ it('turns two food selections into an honest shared-record comparison', async ()
 	expect(screen.getByText(PRODUCT_GRAPH_MANIFEST_SHA256)).toBeInTheDocument()
 	expect(screen.getByText(PRODUCT_GRAPH_NODES_SHA256)).toBeInTheDocument()
 	expect(screen.getByText(PRODUCT_GRAPH_EDGES_SHA256)).toBeInTheDocument()
+	expect(window.location.search).toBe('')
 	fireEvent.click(screen.getByText('Browse 1 matching compound names'))
 	expect(screen.getByText('foodb:1.0:compound-id:9')).toBeInTheDocument()
 
 	act(() =>
 		useAuthStore.setState({ isAuthenticated: false, accessToken: null }),
 	)
+	await waitFor(() =>
+		expect(
+			window.sessionStorage.getItem('chefkix:product-comparison-return:v1'),
+		).toBeNull(),
+	)
 	expect(
 		screen.queryByRole('region', { name: 'Food comparison results' }),
 	).not.toBeInTheDocument()
 	expect(
 		screen.getByRole('link', { name: 'Sign in to compare' }),
+	).toBeInTheDocument()
+})
+
+it('restores the selected comparison after returning from recipe search', async () => {
+	window.sessionStorage.setItem(
+		'chefkix:product-comparison-return:v1',
+		JSON.stringify({
+			version: 1,
+			userId: null,
+			firstFoodId: '42',
+			secondFoodId: '84',
+		}),
+	)
+	jest
+		.mocked(getProductFoodComposition)
+		.mockImplementation(async id =>
+			id === '42'
+				? composition('Apple', id, [relation('Shared record', '9')])
+				: composition('Avocado', id, [relation('Shared record', '9')]),
+		)
+
+	render(<GraphExplorer />)
+
+	expect(await screen.findByText('Shared record')).toBeInTheDocument()
+	expect(screen.getByText('foodb:1.0:food-id:42')).toBeInTheDocument()
+	expect(screen.getByText('foodb:1.0:food-id:84')).toBeInTheDocument()
+	expect(getProductFoodComposition).toHaveBeenNthCalledWith(1, '42')
+	expect(getProductFoodComposition).toHaveBeenNthCalledWith(2, '84')
+	expect(
+		window.sessionStorage.getItem('chefkix:product-comparison-return:v1'),
+	).toBeNull()
+})
+
+it('rejects malformed or duplicate comparison IDs without requesting graph data', async () => {
+	window.sessionStorage.setItem(
+		'chefkix:product-comparison-return:v1',
+		JSON.stringify({
+			version: 1,
+			userId: null,
+			firstFoodId: '42',
+			secondFoodId: '42',
+		}),
+	)
+	render(<GraphExplorer />)
+
+	await waitFor(() =>
+		expect(
+			window.sessionStorage.getItem('chefkix:product-comparison-return:v1'),
+		).toBeNull(),
+	)
+	expect(getProductFoodComposition).not.toHaveBeenCalled()
+})
+
+it('does not restore another authenticated user’s comparison', async () => {
+	useAuthStore.setState({ user: { userId: 'current-user' } as never })
+	window.sessionStorage.setItem(
+		'chefkix:product-comparison-return:v1',
+		JSON.stringify({
+			version: 1,
+			userId: 'previous-user',
+			firstFoodId: '42',
+			secondFoodId: '84',
+		}),
+	)
+	render(<GraphExplorer />)
+
+	await waitFor(() =>
+		expect(
+			window.sessionStorage.getItem('chefkix:product-comparison-return:v1'),
+		).toBeNull(),
+	)
+	expect(getProductFoodComposition).not.toHaveBeenCalled()
+	expect(
+		screen.getByRole('textbox', { name: 'Search first food' }),
 	).toBeInTheDocument()
 })
 

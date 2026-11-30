@@ -20,6 +20,31 @@ import type {
 
 type RequestFailure = 'unauthenticated' | 'forbidden' | 'unavailable'
 type PickerSide = 'first' | 'second'
+const COMPARISON_RETURN_KEY = 'chefkix:product-comparison-return:v1'
+
+type ComparisonReturnState = {
+	version: 1
+	userId: string | null
+	firstFoodId: string
+	secondFoodId: string
+}
+
+function comparisonReturnState(value: unknown, userId: string | null) {
+	if (typeof value !== 'object' || value === null || Array.isArray(value))
+		return null
+	const state = value as Record<string, unknown>
+	if (
+		state.version !== 1 ||
+		state.userId !== userId ||
+		typeof state.firstFoodId !== 'string' ||
+		typeof state.secondFoodId !== 'string' ||
+		!/^[1-9]\d{0,18}$/.test(state.firstFoodId) ||
+		!/^[1-9]\d{0,18}$/.test(state.secondFoodId) ||
+		state.firstFoodId === state.secondFoodId
+	)
+		return null
+	return state as ComparisonReturnState
+}
 
 function classifyRequestFailure(error: unknown): RequestFailure {
 	const status =
@@ -304,6 +329,8 @@ export function ProductCompositionExplorer() {
 	const isAuthHydrated = useAuthStore(state => state.isHydrated)
 	const userId = useAuthStore(state => state.user?.userId ?? null)
 	const authSessionRevisionRef = useRef(0)
+	const authIdentityRef = useRef<string | null>(null)
+	const restoredComparisonRef = useRef(false)
 	const [authSessionRevision, setAuthSessionRevision] = useState(0)
 	const [firstQuery, setFirstQuery] = useState('')
 	const [secondQuery, setSecondQuery] = useState('')
@@ -333,6 +360,13 @@ export function ProductCompositionExplorer() {
 	)
 	useEffect(() => {
 		if (!isAuthHydrated) return
+		const identity = `${isAuthenticated ? 'authenticated' : 'guest'}:${userId ?? ''}`
+		if (authIdentityRef.current === null) {
+			authIdentityRef.current = identity
+			return
+		}
+		if (authIdentityRef.current === identity) return
+		authIdentityRef.current = identity
 		setFirstQuery('')
 		setSecondQuery('')
 		setFirstFood(null)
@@ -341,7 +375,87 @@ export function ProductCompositionExplorer() {
 		setCompoundQuery('')
 		setLoading(false)
 		setFailure(null)
+		try {
+			window.sessionStorage.removeItem(COMPARISON_RETURN_KEY)
+		} catch {
+			// Storage may be unavailable; account changes still clear in-memory state.
+		}
 	}, [isAuthHydrated, isAuthenticated, userId])
+	useEffect(() => {
+		if (!isAuthHydrated || !isAuthenticated || restoredComparisonRef.current)
+			return
+		restoredComparisonRef.current = true
+		let saved: ComparisonReturnState | null = null
+		try {
+			const raw = window.sessionStorage.getItem(COMPARISON_RETURN_KEY)
+			if (!raw) return
+			saved = comparisonReturnState(JSON.parse(raw), userId)
+			window.sessionStorage.removeItem(COMPARISON_RETURN_KEY)
+		} catch {
+			try {
+				window.sessionStorage.removeItem(COMPARISON_RETURN_KEY)
+			} catch {
+				// Ignore unavailable storage; the user can choose the foods again.
+			}
+			return
+		}
+		if (!saved) return
+		const { firstFoodId, secondFoodId } = saved
+		const requestSessionRevision = authSessionRevisionRef.current
+		const requestUserId = useAuthStore.getState().user?.userId ?? null
+		const isCurrentSession = () => {
+			const currentAuth = useAuthStore.getState()
+			return (
+				requestSessionRevision === authSessionRevisionRef.current &&
+				currentAuth.isAuthenticated &&
+				(currentAuth.user?.userId ?? null) === requestUserId
+			)
+		}
+		setLoading(true)
+		setFailure(null)
+		void Promise.all([
+			getProductFoodComposition(firstFoodId),
+			getProductFoodComposition(secondFoodId),
+		])
+			.then(([first, second]) => {
+				if (!isCurrentSession()) return
+				if (
+					!first.food ||
+					!second.food ||
+					first.food.id !== `foodb:1.0:food-id:${firstFoodId}` ||
+					second.food.id !== `foodb:1.0:food-id:${secondFoodId}`
+				) {
+					setFailure('unavailable')
+					return
+				}
+				setFirstFood({ foodId: firstFoodId, name: first.food.name })
+				setSecondFood({ foodId: secondFoodId, name: second.food.name })
+				setComparison({ first, second })
+			})
+			.catch(() => {
+				if (isCurrentSession()) setFailure('unavailable')
+			})
+			.finally(() => {
+				if (isCurrentSession()) setLoading(false)
+			})
+	}, [isAuthHydrated, isAuthenticated, userId])
+	const preserveComparisonForReturn = () => {
+		if (!firstFood || !secondFood) return
+		const state: ComparisonReturnState = {
+			version: 1,
+			userId,
+			firstFoodId: firstFood.foodId,
+			secondFoodId: secondFood.foodId,
+		}
+		try {
+			window.sessionStorage.setItem(
+				COMPARISON_RETURN_KEY,
+				JSON.stringify(state),
+			)
+		} catch {
+			// Navigation still works if this browser disables session storage.
+		}
+	}
 	const firstProblem = comparison ? relationMessage(comparison.first) : null
 	const secondProblem = comparison ? relationMessage(comparison.second) : null
 	const sharedCompounds = useMemo(() => {
@@ -667,6 +781,33 @@ export function ProductCompositionExplorer() {
 								</div>
 							) : (
 								<div className='p-5 sm:p-7'>
+									<div className='mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border-subtle pb-4'>
+										<p className='text-sm font-semibold text-text-primary'>
+											Take either food into recipe search
+										</p>
+										<Link
+											href={PATHS.EXPLORE_SEARCH(
+												comparison.first.food?.name ?? firstFood?.name ?? '',
+											)}
+											className='inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+											onClick={preserveComparisonForReturn}
+										>
+											Search recipes for{' '}
+											{comparison.first.food?.name ?? firstFood?.name}
+											<ArrowRight aria-hidden='true' className='size-4' />
+										</Link>
+										<Link
+											href={PATHS.EXPLORE_SEARCH(
+												comparison.second.food?.name ?? secondFood?.name ?? '',
+											)}
+											className='inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+											onClick={preserveComparisonForReturn}
+										>
+											Search recipes for{' '}
+											{comparison.second.food?.name ?? secondFood?.name}
+											<ArrowRight aria-hidden='true' className='size-4' />
+										</Link>
+									</div>
 									<div className='flex flex-wrap items-end justify-between gap-3'>
 										<div>
 											<p className='text-sm font-semibold text-text-secondary'>
