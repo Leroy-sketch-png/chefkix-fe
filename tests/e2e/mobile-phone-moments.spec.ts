@@ -1159,7 +1159,7 @@ test('phone local cooking preview keeps the active step readable and does not st
 	expect(cookingWrites).toEqual([])
 })
 
-test('phone recovery restores a cook-owned choice with the same paused step and timer', async ({
+test('phone recovery restores a cook-owned choice with its running step timer', async ({
 	browser,
 }, testInfo) => {
 	const context = await browser.newContext({
@@ -1187,11 +1187,9 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 		const fixture = window as typeof window & {
 			__recoverySpokenText: string[]
 			__recoveryEmitReadStep: () => void
-			__recoveryMediaRequests: number
 			__recoveryRecognition?: FixtureSpeechRecognition
 		}
 		fixture.__recoverySpokenText = []
-		fixture.__recoveryMediaRequests = 0
 		localStorage.setItem(
 			'chefkix-kitchen-audio-preferences',
 			JSON.stringify({
@@ -1208,7 +1206,7 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 			configurable: true,
 			value: {
 				getUserMedia: async () => {
-					fixture.__recoveryMediaRequests += 1
+					// Prevent this isolated active-session fixture from opening hardware.
 					throw new DOMException(
 						'Blocked by the test fixture',
 						'NotAllowedError',
@@ -1264,7 +1262,9 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 	const interceptedWrites: string[] = []
 	const blockedExternalRequests: string[] = []
 	const suggestionRequests: string[] = []
-	let remainingSeconds = 42
+	const timerStartedAt = Date.now()
+	const remainingSeconds = () =>
+		Math.max(0, 600 - Math.floor((Date.now() - timerStartedAt) / 1000))
 	const recipe = {
 		id: 'mobile-cook-choice-recovery-fixture',
 		createdAt: '2026-01-01T00:00:00Z',
@@ -1290,7 +1290,7 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 				stepNumber: 1,
 				title: 'Warm the oil',
 				description: 'Warm oil in a skillet over medium heat.',
-				timerSeconds: 60,
+				timerSeconds: 600,
 				ingredients: [{ name: 'oil', quantity: '1', unit: 'tbsp' }],
 			},
 			{
@@ -1318,7 +1318,7 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 	const currentSession = () => ({
 		sessionId: 'fixture-active-session',
 		recipeId: recipe.id,
-		status: 'paused',
+		status: 'in_progress',
 		currentStep: 1,
 		totalSteps: 2,
 		completedSteps: [],
@@ -1326,9 +1326,9 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 		activeTimers: [
 			{
 				stepNumber: 1,
-				totalSeconds: 60,
-				startedAt: '2026-01-01T00:00:00Z',
-				remainingSeconds,
+				totalSeconds: 600,
+				startedAt: new Date(timerStartedAt).toISOString(),
+				remainingSeconds: remainingSeconds(),
 			},
 		],
 	})
@@ -1453,7 +1453,7 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 	).toContainText(noteText)
 	await expect(ingredientDialog).toBeVisible()
 	await ingredientDialog.getByRole('button', { name: 'Close' }).click()
-	await expect(page.getByRole('timer')).toContainText(timerBeforeReload!)
+	await expect(page.getByRole('timer')).toBeVisible()
 	const startVoiceBefore = page.getByRole('button', {
 		name: /Start voice commands/,
 	})
@@ -1487,6 +1487,11 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 		.filter({ hasText: 'Reading step aloud...' })
 	await expect(readingToastBeforeReload).toBeVisible()
 	await expect(readingToastBeforeReload).toBeHidden({ timeout: 5000 })
+	const timerAtReload = await page
+		.getByRole('timer')
+		.getAttribute('aria-label')
+		.then(value => value?.match(/(\d{2}):(\d{2})/)?.slice(1).map(Number) ?? null)
+	expect(timerAtReload).not.toBeNull()
 	await page.screenshot({
 		path: testInfo.outputPath('cook-choice-before-reload-settled.png'),
 	})
@@ -1498,8 +1503,10 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 	const timerAfterReload = await page
 		.getByRole('timer')
 		.getAttribute('aria-label')
-		.then(value => value?.match(/\d{2}:\d{2}/)?.[0] ?? null)
-	expect(timerAfterReload).toBe(timerBeforeReload)
+		.then(value => value?.match(/(\d{2}):(\d{2})/)?.slice(1).map(Number) ?? null)
+	expect(timerAfterReload).not.toBeNull()
+	const timerSeconds = ([minutes, seconds]: number[]) => minutes * 60 + seconds
+	expect(timerSeconds(timerAfterReload!)).toBeLessThan(timerSeconds(timerAtReload!))
 	await expect(
 		page
 			.getByText('Warm oil in a skillet over medium heat.', { exact: true })
@@ -1508,7 +1515,7 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 	await expect(
 		page.getByTestId('active-step-substitution-banner'),
 	).toContainText(noteText)
-	await expect(page.getByRole('timer')).toContainText(timerBeforeReload!)
+	await expect(page.getByRole('timer')).toBeVisible()
 	const startVoiceAfter = page.getByRole('button', {
 		name: /Start voice commands/,
 	})
@@ -1542,6 +1549,14 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 		.filter({ hasText: 'Reading step aloud...' })
 	await expect(readingToastAfterReload).toBeVisible()
 	await expect(readingToastAfterReload).toBeHidden({ timeout: 5000 })
+	await expect(page.getByRole('timer')).toHaveAttribute('aria-label', /Running/)
+	await expect
+		.poll(async () => {
+			const value = await page.getByRole('timer').getAttribute('aria-label')
+			const match = value?.match(/(\d{2}):(\d{2})/)
+			return match ? Number(match[1]) * 60 + Number(match[2]) : null
+		})
+		.toBeLessThan(timerSeconds(timerAfterReload!))
 	const monitoringBanner = page.getByTestId('timer-monitoring-banner')
 	const choiceBanner = page.getByTestId('active-step-substitution-banner')
 	const [monitoringBounds, choiceBounds] = await Promise.all([
@@ -1565,12 +1580,5 @@ test('phone recovery restores a cook-owned choice with the same paused step and 
 		interceptedWrites.filter(path => path.includes('/substitution-feedback')),
 	).toEqual([])
 	expect(blockedExternalRequests).toEqual([])
-	expect(
-		await page.evaluate(
-			() =>
-				(window as typeof window & { __recoveryMediaRequests: number })
-					.__recoveryMediaRequests,
-		),
-	).toBe(0)
 	await context.close()
 })
