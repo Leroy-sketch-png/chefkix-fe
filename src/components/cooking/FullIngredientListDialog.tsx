@@ -19,12 +19,15 @@ interface FullIngredientListDialogProps {
 	ingredients: Ingredient[]
 	recipeTitle: string
 	sessionId?: string
+	stepNumber?: number
+	stepContext?: string
 	onSubstitutionChoice?: (
 		ingredientName: string,
 		choice: SubstitutionFeedbackChoice,
 		substituteIngredient?: string,
 		candidateReceipt?: string,
 		suggestionId?: string,
+		stepNumber?: number,
 	) => Promise<boolean>
 }
 
@@ -34,6 +37,8 @@ export function FullIngredientListDialog({
 	ingredients,
 	recipeTitle,
 	sessionId,
+	stepNumber,
+	stepContext,
 	onSubstitutionChoice,
 }: FullIngredientListDialogProps) {
 	const t = useTranslations('cooking')
@@ -56,6 +61,11 @@ export function FullIngredientListDialog({
 									recipe: recipeTitle,
 								})}
 							</DialogDescription>
+							{stepNumber != null && (
+								<p className='mt-1 text-xs text-text-secondary'>
+									{t('substitutionChoiceAppliesToStep', { stepNumber })}
+								</p>
+							)}
 						</div>
 					</div>
 				</DialogHeader>
@@ -81,14 +91,22 @@ export function FullIngredientListDialog({
 											<CookingSubstitutionButton
 												ingredientName={ingredient.name}
 												recipeTitle={recipeTitle}
+												stepNumber={stepNumber}
+												stepContext={stepContext}
 												sessionId={sessionId}
-												onChoice={(choice, substitute, candidateReceipt, suggestionId) =>
+												onChoice={(
+													choice,
+													substitute,
+													candidateReceipt,
+													suggestionId,
+												) =>
 													onSubstitutionChoice(
 														ingredient.name,
 														choice,
 														substitute,
 														candidateReceipt,
 														suggestionId,
+														stepNumber,
 													)
 												}
 											/>

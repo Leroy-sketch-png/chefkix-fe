@@ -30,9 +30,11 @@ const graphProvenance = {
 // browser context rather than letting the shared e2e default block registration.
 test.use({ serviceWorkers: 'allow' })
 
-async function installIsolatedSignedInFixture(page: Page) {
-	await page.addInitScript(() => {
-		const accessToken = 'isolated-mobile-visual-fixture'
+async function installIsolatedSignedInFixture(
+	page: Page,
+	accessToken = 'isolated-mobile-visual-fixture',
+) {
+	await page.addInitScript((accessToken: string) => {
 		localStorage.setItem(
 			'auth-storage',
 			JSON.stringify({
@@ -60,7 +62,7 @@ async function installIsolatedSignedInFixture(page: Page) {
 			}),
 		)
 		localStorage.setItem('accessToken', accessToken)
-	})
+	}, accessToken)
 }
 
 async function installApiFixture(page: Page) {
@@ -379,10 +381,7 @@ test('successful fixture sign-in returns to the intended recipe without starting
 			await route.fulfill({ status: 204, headers: corsHeaders })
 			return
 		}
-		if (
-			request.method() === 'POST' &&
-			url.pathname === '/api/v1/auth/login'
-		) {
+		if (request.method() === 'POST' && url.pathname === '/api/v1/auth/login') {
 			await route.fulfill({
 				status: 200,
 				headers: { ...corsHeaders, 'content-type': 'application/json' },
@@ -394,10 +393,7 @@ test('successful fixture sign-in returns to the intended recipe without starting
 			})
 			return
 		}
-		if (
-			request.method() === 'GET' &&
-			url.pathname === '/api/v1/auth/me'
-		) {
+		if (request.method() === 'GET' && url.pathname === '/api/v1/auth/me') {
 			await route.fulfill({
 				status: 200,
 				headers: { ...corsHeaders, 'content-type': 'application/json' },
@@ -474,8 +470,7 @@ test('successful fixture sign-in returns to the intended recipe without starting
 		}
 		if (
 			request.method() === 'GET' &&
-			url.pathname ===
-				'/api/v1/recipes/mobile-readiness-fixture/social-proof'
+			url.pathname === '/api/v1/recipes/mobile-readiness-fixture/social-proof'
 		) {
 			await route.fulfill({
 				status: 200,
@@ -508,9 +503,7 @@ test('successful fixture sign-in returns to the intended recipe without starting
 	await page.getByTestId('signin-username').fill('fixture@example.test')
 	await page.getByTestId('signin-password').fill('synthetic-only-password')
 	await page.getByTestId('signin-submit').click()
-	await expect(page).toHaveURL(
-		/\/recipes\/mobile-readiness-fixture$/,
-	)
+	await expect(page).toHaveURL(/\/recipes\/mobile-readiness-fixture$/)
 	await expect(
 		page.getByRole('heading', { name: 'Quick tomato chickpea skillet' }),
 	).toBeVisible()
@@ -606,10 +599,7 @@ test('fixture signup and email verification return to the intended recipe', asyn
 			})
 			return
 		}
-		if (
-			request.method() === 'GET' &&
-			url.pathname === '/api/v1/auth/me'
-		) {
+		if (request.method() === 'GET' && url.pathname === '/api/v1/auth/me') {
 			await route.fulfill({
 				status: 200,
 				headers: { ...corsHeaders, 'content-type': 'application/json' },
@@ -686,8 +676,7 @@ test('fixture signup and email verification return to the intended recipe', asyn
 		}
 		if (
 			request.method() === 'GET' &&
-			url.pathname ===
-				'/api/v1/recipes/mobile-readiness-fixture/social-proof'
+			url.pathname === '/api/v1/recipes/mobile-readiness-fixture/social-proof'
 		) {
 			await route.fulfill({
 				status: 200,
@@ -720,7 +709,9 @@ test('fixture signup and email verification return to the intended recipe', asyn
 	await page.getByLabel('First Name').fill('Signup')
 	await page.getByLabel('Last Name').fill('Fixture')
 	await page.getByLabel('Username').fill('signup-fixture')
-	await page.getByLabel('Email', { exact: true }).fill('signup-fixture@example.test')
+	await page
+		.getByLabel('Email', { exact: true })
+		.fill('signup-fixture@example.test')
 	await expect(
 		page.getByRole('checkbox', { name: /I accept the Terms of Service/ }),
 	).toBeVisible()
@@ -730,7 +721,9 @@ test('fixture signup and email verification return to the intended recipe', asyn
 		/\/auth\/verify-otp\?email=signup-fixture%40example\.test&returnTo=%2Frecipes%2Fmobile-readiness-fixture$/,
 	)
 	await page.getByLabel('One-Time Password').fill('123456')
-	await page.getByLabel('Password', { exact: true }).fill('Synthetic-only-password-123!')
+	await page
+		.getByLabel('Password', { exact: true })
+		.fill('Synthetic-only-password-123!')
 	await page.getByLabel('Confirm password').fill('Synthetic-only-password-123!')
 	await page.getByRole('button', { name: 'Verify and create account' }).click()
 	await expect(page).toHaveURL(/\/recipes\/mobile-readiness-fixture$/)
@@ -766,10 +759,38 @@ test('phone local cooking preview keeps the active step readable and does not st
 			__previewMediaRequests: number
 			__previewVoiceStarts: number
 			__previewWakeLockRequests: number
+			__previewSpokenText: string[]
+			__previewEmitReadStep: () => void
+			__previewRecognition?: FixtureSpeechRecognition
 		}
 		previewWindow.__previewMediaRequests = 0
 		previewWindow.__previewVoiceStarts = 0
 		previewWindow.__previewWakeLockRequests = 0
+		previewWindow.__previewSpokenText = []
+		localStorage.setItem(
+			'chefkix-kitchen-audio-preferences',
+			JSON.stringify({
+				preferences: {
+					spokenGuidanceEnabled: true,
+					timerVoiceEnabled: true,
+					timerChimesEnabled: false,
+					soundEffectsEnabled: false,
+				},
+				guidanceChoiceMade: true,
+			}),
+		)
+		Object.defineProperty(window, 'speechSynthesis', {
+			configurable: true,
+			value: {
+				speak: (utterance: SpeechSynthesisUtterance) => {
+					previewWindow.__previewSpokenText.push(utterance.text)
+					queueMicrotask(() =>
+						utterance.onend?.(new Event('end') as SpeechSynthesisEvent),
+					)
+				},
+				cancel: () => {},
+			},
+		})
 
 		Object.defineProperty(navigator, 'mediaDevices', {
 			configurable: true,
@@ -795,10 +816,23 @@ test('phone local cooking preview keeps the active step readable and does not st
 
 			start() {
 				previewWindow.__previewVoiceStarts += 1
+				previewWindow.__previewRecognition = this
 				return true
 			}
 
 			stop() {}
+		}
+		previewWindow.__previewEmitReadStep = () => {
+			const recognition = previewWindow.__previewRecognition
+			if (!recognition?.onresult) return
+			const result = Object.assign(
+				[{ transcript: 'hey chefkix read step', confidence: 0.99 }],
+				{ isFinal: true },
+			)
+			recognition.onresult({
+				resultIndex: 0,
+				results: [result],
+			} as unknown as Event)
 		}
 
 		Object.defineProperty(window, 'SpeechRecognition', {
@@ -815,7 +849,16 @@ test('phone local cooking preview keeps the active step readable and does not st
 			},
 		})
 	})
-	await installIsolatedSignedInFixture(page)
+	const fixtureJwtPayload = Buffer.from(
+		JSON.stringify({
+			exp: Math.floor(Date.now() / 1000) + 60 * 60,
+			sub: 'mobile-visual-fixture',
+		}),
+	).toString('base64')
+	await installIsolatedSignedInFixture(
+		page,
+		`fixture.${fixtureJwtPayload}.signature`,
+	)
 	const writeRequests: string[] = []
 	await page.route('**/api/v1/**', async route => {
 		const request = route.request()
@@ -855,18 +898,23 @@ test('phone local cooking preview keeps the active step readable and does not st
 						dietaryTags: [],
 						fullIngredientList: [
 							{ name: 'chickpeas', quantity: '1', unit: 'can' },
+							{ name: 'oil', quantity: '1', unit: 'tbsp' },
 						],
 						steps: [
 							{
 								stepNumber: 1,
 								title: 'Warm the pan',
 								description: 'Warm oil in a skillet over medium heat.',
+								ingredients: [{ name: 'oil', quantity: '1', unit: 'tbsp' }],
 								timerSeconds: 90,
 							},
 							{
 								stepNumber: 2,
 								title: 'Add the chickpeas',
-								description: 'Add the chickpeas and stir gently.',
+								description: 'Add the chickpeas and oil, then stir gently.',
+								ingredients: [
+									{ name: 'chickpeas', quantity: '1', unit: 'can' },
+								],
 							},
 						],
 						xpReward: 25,
@@ -900,6 +948,51 @@ test('phone local cooking preview keeps the active step readable and does not st
 					success: true,
 					statusCode: 200,
 					data: { cookCount: 0, postCount: 0, recentCookers: [] },
+				}),
+			})
+			return
+		}
+		if (
+			request.method() === 'POST' &&
+			url.pathname === '/api/v1/suggest_substitutions'
+		) {
+			await route.fulfill({
+				status: 200,
+				headers: { ...corsHeaders, 'content-type': 'application/json' },
+				body: JSON.stringify({
+					success: true,
+					statusCode: 200,
+					data: {
+						originalIngredient: 'oil',
+						reason: 'unavailable',
+						substitutions: [
+							{
+								name: 'olive oil',
+								ratio: null,
+								notes: 'Synthetic fixture only.',
+								confidenceScore: null,
+								suggestionId: 'preview-suggestion',
+								candidateReceipt: 'preview-candidate-receipt',
+							},
+						],
+					},
+				}),
+			})
+			return
+		}
+		if (
+			request.method() === 'POST' &&
+			/^\/api\/v1\/cooking-sessions\/preview-\d+\/substitution-feedback$/.test(
+				url.pathname,
+			)
+		) {
+			await route.fulfill({
+				status: 200,
+				headers: { ...corsHeaders, 'content-type': 'application/json' },
+				body: JSON.stringify({
+					success: true,
+					statusCode: 200,
+					data: 'synthetic-feedback-event',
 				}),
 			})
 			return
@@ -947,14 +1040,72 @@ test('phone local cooking preview keeps the active step readable and does not st
 		path: testInfo.outputPath('phone-cooking-preview-active-step.png'),
 	})
 
-	await page.keyboard.press('ArrowRight')
+	// An accepted choice is explicitly scoped to the active step. The note shown
+	// beside the unchanged recipe text must match a requested spoken reread.
+	await page.getByRole('button', { name: 'All ingredients' }).click()
+	const ingredientDialog = page.getByRole('dialog', { name: 'All ingredients' })
+	await expect(
+		ingredientDialog.getByText(
+			/This choice is for the current step \(step 1\)/,
+		),
+	).toBeVisible()
+	await page.getByRole('button', { name: 'Find a substitute for oil' }).click()
+	const substitutionDialog = page.getByRole('dialog', {
+		name: 'How did you handle oil?',
+	})
+	await expect(substitutionDialog).toBeVisible()
+	await expect(
+		substitutionDialog.getByText(
+			/This choice is for the current step \(step 1\)/,
+		),
+	).toBeVisible()
+	await page.getByRole('button', { name: 'Use this substitute' }).click()
+	await expect(
+		page.getByTestId('active-step-substitution-banner'),
+	).toContainText("Cook's choice: olive oil instead of oil.")
+	await expect(
+		page.getByText('Original recipe instruction (unchanged)'),
+	).toBeVisible()
+	await expect(firstInstruction).toBeVisible()
+	await ingredientDialog.getByRole('button', { name: 'Close' }).click()
+	await expect(ingredientDialog).toHaveCount(0)
+	await page.getByRole('button', { name: 'Start voice commands' }).click()
+	await page.evaluate(() => {
+		const fixture = window as typeof window & {
+			__previewSpokenText: string[]
+			__previewEmitReadStep: () => void
+		}
+		fixture.__previewSpokenText.length = 0
+		fixture.__previewEmitReadStep()
+	})
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(window as typeof window & { __previewSpokenText: string[] })
+						.__previewSpokenText,
+			),
+		)
+		.toContain(
+			"Warm oil in a skillet over medium heat. Cook's choice: olive oil instead of oil. This choice is separate from the original recipe.",
+		)
+
+	await nextStep.click()
 	await expect(
 		page
-			.getByText('Add the chickpeas and stir gently.', { exact: true })
+			.getByText('Add the chickpeas and oil, then stir gently.', {
+				exact: true,
+			})
 			.last(),
 	).toBeVisible()
-	await page.keyboard.press('ArrowLeft')
+	await expect(page.getByTestId('active-step-substitution-banner')).toHaveCount(
+		0,
+	)
+	await page.getByRole('button', { name: 'Back' }).last().click()
 	await expect(firstInstruction).toBeVisible()
+	await expect(
+		page.getByTestId('active-step-substitution-banner'),
+	).toContainText("Cook's choice: olive oil instead of oil.")
 
 	// The in-player Scan escape hatch should return the same preview state, not
 	// silently reset the instruction or start a real cooking session.
@@ -1001,7 +1152,7 @@ test('phone local cooking preview keeps the active step readable and does not st
 				]
 			}),
 		)
-		.toEqual([0, 0, 0])
+		.toEqual([0, 1, 0])
 	const previewBlocksNavigation = await page.evaluate(() => {
 		const event = new Event('beforeunload', { cancelable: true })
 		window.dispatchEvent(event)
@@ -1009,7 +1160,11 @@ test('phone local cooking preview keeps the active step readable and does not st
 	})
 	expect(previewBlocksNavigation).toBe(false)
 	expect(pageErrors).toEqual([])
-	expect(
-		writeRequests.filter(request => /\/cooking-sessions(?:\/|$)/.test(request)),
-	).toEqual([])
+	const cookingWrites = writeRequests.filter(request =>
+		/\/cooking-sessions(?:\/|$)/.test(request),
+	)
+	expect(cookingWrites).toHaveLength(1)
+	expect(cookingWrites[0]).toMatch(
+		/^POST \/api\/v1\/cooking-sessions\/preview-\d+\/substitution-feedback$/,
+	)
 })

@@ -654,9 +654,6 @@ export const CookingPlayer = () => {
 		}
 	}, [effectiveRenderMode, stepRenderMode, setStepRenderMode])
 
-	// Voice mode for hands-free cooking (spec: 22-voice-mode.txt)
-	const voice = useVoiceMode()
-
 	// Offline detection for cooking continuity
 	const { isOffline } = useOnlineStatus()
 	const { preferences: runtimePreferences, isReady: preferencesReady } =
@@ -671,6 +668,49 @@ export const CookingPlayer = () => {
 			!!session &&
 			session.status === 'in_progress',
 	)
+
+	// Derive current step data from session and recipe
+	const currentStepNumber = session?.currentStep ?? 1
+	const step = recipe?.steps?.[currentStepNumber - 1]
+	const totalSteps = recipe?.steps?.length ?? 0
+	const completedSteps = useMemo(
+		() => new Set(session?.completedSteps ?? []),
+		[session?.completedSteps],
+	)
+	const progress = totalSteps > 0 ? (completedSteps.size / totalSteps) * 100 : 0
+
+	const activeStepSubstitutions = useMemo(() => {
+		if (!step) return []
+		return substitutionFeedbacks.filter(
+			fb =>
+				fb.choice === 'accept' &&
+				fb.stepNumber === currentStepNumber &&
+				!!fb.substituteIngredient,
+		)
+	}, [substitutionFeedbacks, currentStepNumber, step])
+	const cookChoiceNoteForStep = useCallback(
+		(stepNumber: number) => {
+			const choices = substitutionFeedbacks.filter(
+				feedback =>
+					feedback.choice === 'accept' &&
+					feedback.stepNumber === stepNumber &&
+					feedback.substituteIngredient,
+			)
+			if (choices.length === 0) return undefined
+			return choices
+				.map(feedback =>
+					t('spokenCookChoiceNote', {
+						substitute: feedback.substituteIngredient!,
+						original: feedback.originalIngredient,
+					}),
+				)
+				.join(' ')
+		},
+		[substitutionFeedbacks, t],
+	)
+
+	// Voice rereads use the same cook-owned note shown beside the unchanged recipe step.
+	const voice = useVoiceMode({ getStepNote: cookChoiceNoteForStep })
 
 	// Auto-start continuous voice listening when cooking (Wave 2: Kitchen Protocol)
 	// Enables hands-free commands without pushing any button
@@ -698,29 +738,6 @@ export const CookingPlayer = () => {
 		voice,
 	])
 
-	// Derive current step data from session and recipe
-	const currentStepNumber = session?.currentStep ?? 1
-	const step = recipe?.steps?.[currentStepNumber - 1]
-	const totalSteps = recipe?.steps?.length ?? 0
-	const completedSteps = useMemo(
-		() => new Set(session?.completedSteps ?? []),
-		[session?.completedSteps],
-	)
-	const progress = totalSteps > 0 ? (completedSteps.size / totalSteps) * 100 : 0
-
-	const activeStepSubstitutions = useMemo(() => {
-		if (!step) return []
-		return substitutionFeedbacks.filter(
-			fb =>
-				fb.choice === 'accept' &&
-				(fb.stepNumber === currentStepNumber ||
-					(step.description &&
-						step.description
-							.toLowerCase()
-							.includes(fb.originalIngredient.toLowerCase()))),
-		)
-	}, [substitutionFeedbacks, currentStepNumber, step])
-
 	// Double-clap detection: re-reads current step via TTS (Wave 2: Kitchen Protocol)
 	// Hands-free wake — clap twice to hear the current step again
 	// Respects instructionDetail: detailed includes tips, condensed reads title only
@@ -741,12 +758,20 @@ export const CookingPlayer = () => {
 						instruction: step.description,
 						tips: tipsText,
 					})
-		void voice.speak(speech, {
+		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
+		void voice.speak(choiceNote ? `${speech} ${choiceNote}` : speech, {
 			channel: 'user-request',
 			dedupeKey: `repeat-step:${session?.sessionId}:${step.stepNumber}`,
 			interruption: 'replace-lower-priority',
 		})
-	}, [step, voice, instructionDetail, session?.sessionId, t])
+	}, [
+		step,
+		voice,
+		instructionDetail,
+		session?.sessionId,
+		t,
+		cookChoiceNoteForStep,
+	])
 
 	useClapDetection({
 		enabled:
@@ -800,8 +825,12 @@ export const CookingPlayer = () => {
 			instruction: step.description,
 			tips: tipsText,
 		})
+		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
+		const announcementWithChoice = choiceNote
+			? `${announcement} ${choiceNote}`
+			: announcement
 		// Update aria-live region for screen readers
-		setLiveAnnouncement(announcement)
+		setLiveAnnouncement(announcementWithChoice)
 
 		if (voice.hasTTS) {
 			const speech =
@@ -815,7 +844,7 @@ export const CookingPlayer = () => {
 							instruction: step.description,
 							tips: tipsText,
 						})
-			void voice.speak(speech, {
+			void voice.speak(choiceNote ? `${speech} ${choiceNote}` : speech, {
 				channel: 'step-guidance',
 				dedupeKey: `step-guidance:${session?.sessionId}:${step.stepNumber}:${instructionDetail}`,
 				interruption: 'replace-lower-priority',
@@ -831,6 +860,7 @@ export const CookingPlayer = () => {
 		session?.sessionId,
 		totalSteps,
 		t,
+		cookChoiceNoteForStep,
 	])
 
 	// PREP stays available for review until the cook starts or completes a step.
@@ -1277,6 +1307,7 @@ export const CookingPlayer = () => {
 	const handleSubstitutionChoice = useCallback(
 		async (
 			feedback: Omit<SessionSubstitutionFeedbackDraft, 'stepNumber'>,
+			stepNumber: number,
 		): Promise<boolean> => {
 			const sessionId = session?.sessionId
 			if (!sessionId) return false
@@ -1285,7 +1316,7 @@ export const CookingPlayer = () => {
 				const isAccepted = feedback.choice === 'accept'
 				const clientFeedbackId = feedback.suggestionId
 					? `sub:${feedback.suggestionId}:${feedback.choice}`
-					: `cooking:${sessionId}:${feedback.originalIngredient}:${Date.now()}`
+					: `cooking:${sessionId}:${stepNumber}:${feedback.originalIngredient}:${Date.now()}`
 
 				const command: SubstitutionFeedbackCommand = {
 					clientFeedbackId,
@@ -1311,14 +1342,16 @@ export const CookingPlayer = () => {
 
 			setSubstitutionFeedbacks(previous => [
 				...previous.filter(
-					item => item.originalIngredient !== feedback.originalIngredient,
+					item =>
+						item.stepNumber !== stepNumber ||
+						item.originalIngredient !== feedback.originalIngredient,
 				),
-				{ ...feedback, stepNumber: currentStepNumber },
+				{ ...feedback, stepNumber },
 			])
 			toast.success(t('substitutionRecorded'))
 			return true
 		},
-		[session?.sessionId, currentStepNumber, recipe?.cuisineType, t],
+		[session?.sessionId, recipe?.cuisineType, t],
 	)
 
 	const submitSessionSubstitutionOutcomes = useCallback(
@@ -2061,26 +2094,27 @@ export const CookingPlayer = () => {
 												{activeStepSubstitutions.length > 0 && (
 													<div
 														data-testid='active-step-substitution-banner'
+														role='note'
 														className='mx-auto mb-4 flex w-full max-w-lg items-center gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs text-text-primary shadow-xs'
 													>
 														<Sparkles className='size-4 text-emerald-600 dark:text-emerald-400 shrink-0' />
 														<div>
 															<span className='font-bold text-emerald-700 dark:text-emerald-300'>
-																Active Adaptive Substitution:{' '}
+																{t('cookChoiceForThisStep')}:{' '}
 															</span>
 															<span>
-																{activeStepSubstitutions
-																	.map(
-																		s =>
-																			`${s.substituteIngredient} (replacing ${s.originalIngredient})`,
-																	)
-																	.join(', ')}
+																{cookChoiceNoteForStep(currentStepNumber)}
 															</span>
 															<span className='ml-2 font-mono text-[10px] text-emerald-600 dark:text-emerald-400 font-bold'>
-																Allergen safety not established
+																{t('cookChoiceCaveat')}
 															</span>
 														</div>
 													</div>
+												)}
+												{activeStepSubstitutions.length > 0 && (
+													<p className='mx-auto mb-2 w-full max-w-lg text-xs text-text-secondary'>
+														{t('originalRecipeInstruction')}
+													</p>
 												)}
 												<StepV2Renderer
 													step={step}
@@ -2403,20 +2437,26 @@ export const CookingPlayer = () => {
 				ingredients={fullIngredients}
 				recipeTitle={recipe.title}
 				sessionId={session?.sessionId}
+				stepNumber={currentStepNumber}
+				stepContext={step?.description ?? ''}
 				onSubstitutionChoice={(
 					originalIngredient,
 					choice,
 					substituteIngredient,
 					candidateReceipt,
 					suggestionId,
+					stepNumber,
 				) =>
-					handleSubstitutionChoice({
-						originalIngredient,
-						choice,
-						substituteIngredient,
-						candidateReceipt,
-						suggestionId,
-					})
+					handleSubstitutionChoice(
+						{
+							originalIngredient,
+							choice,
+							substituteIngredient,
+							candidateReceipt,
+							suggestionId,
+						},
+						stepNumber ?? currentStepNumber,
+					)
 				}
 			/>
 

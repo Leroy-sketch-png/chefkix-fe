@@ -68,10 +68,18 @@ export interface UseVoiceModeReturn {
 	setShowHelp: (show: boolean) => void
 }
 
+interface UseVoiceModeOptions {
+	/** Adds cook-owned context to a spoken reread without changing recipe text. */
+	getStepNote?: (stepNumber: number) => string | undefined
+}
+
 let microphonePermissionDenied = false
 let voiceAutoStartEnabled = false
 
-export function useVoiceMode(): UseVoiceModeReturn {
+export function useVoiceMode(
+	options: UseVoiceModeOptions = {},
+): UseVoiceModeReturn {
+	const getStepNote = options.getStepNote
 	const [isListening, setIsListening] = useState(false)
 	const [isContinuous, setIsContinuous] = useState(false)
 	const [wakeWordArmed, setWakeWordArmed] = useState(false)
@@ -213,7 +221,10 @@ export function useVoiceMode(): UseVoiceModeReturn {
 					break
 
 				case 'READ_STEP': {
-					const text = stepData?.description || 'No instructions for this step'
+					const description =
+						stepData?.description || 'No instructions for this step'
+					const note = getStepNote?.(currentStep)
+					const text = note ? `${description} ${note}` : description
 					setLastEvent({
 						type: 'command',
 						message: 'Reading step aloud...',
@@ -321,6 +332,7 @@ export function useVoiceMode(): UseVoiceModeReturn {
 			interactionMode,
 			setInteractionMode,
 			audio,
+			getStepNote,
 		],
 	)
 
