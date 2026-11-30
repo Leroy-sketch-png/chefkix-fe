@@ -144,14 +144,6 @@ interface SessionSubstitutionFeedbackDraft {
 	supersededByCookChoice?: boolean
 }
 
-interface SessionCookChoiceNote {
-	sessionId: string
-	recipeId: string
-	stepNumber: number
-	originalIngredient: string
-	substituteIngredient: string
-}
-
 // Step Progress Dots (Interactive)
 const StepDots = ({
 	totalSteps,
@@ -547,6 +539,9 @@ export const CookingPlayer = () => {
 		checkedIngredients,
 		toggleIngredient,
 		isPreviewMode,
+		cookChoiceNotes,
+		recordCookChoiceNote,
+		removeCookChoiceNote,
 		exitPreview,
 		interactionMode,
 		setInteractionMode,
@@ -587,9 +582,6 @@ export const CookingPlayer = () => {
 	const [substitutionFeedbacks, setSubstitutionFeedbacks] = useState<
 		SessionSubstitutionFeedbackDraft[]
 	>([])
-	const [cookChoiceNotes, setCookChoiceNotes] = useState<
-		SessionCookChoiceNote[]
-	>([])
 	const [substitutionTasteFeedback, setSubstitutionTasteFeedback] = useState<
 		SubstitutionTasteFeedback | undefined
 	>()
@@ -600,7 +592,6 @@ export const CookingPlayer = () => {
 
 	useEffect(() => {
 		setSubstitutionFeedbacks([])
-		setCookChoiceNotes([])
 		setSubstitutionTasteFeedback(undefined)
 	}, [session?.sessionId, recipe?.id])
 	const [showIngredientList, setShowIngredientList] = useState(false)
@@ -696,13 +687,22 @@ export const CookingPlayer = () => {
 	)
 	const progress = totalSteps > 0 ? (completedSteps.size / totalSteps) * 100 : 0
 
+	const currentUserId = useAuthStore(state => state.user?.userId ?? null)
 	const currentCookChoiceNotes = useMemo(
 		() =>
 			cookChoiceNotes.filter(
 				note =>
-					note.sessionId === session?.sessionId && note.recipeId === recipe?.id,
+					note.sessionId === session?.sessionId &&
+					note.recipeId === recipe?.id &&
+					note.ownerId === (isPreviewMode ? null : currentUserId),
 			),
-		[cookChoiceNotes, session?.sessionId, recipe?.id],
+		[
+			cookChoiceNotes,
+			session?.sessionId,
+			recipe?.id,
+			isPreviewMode,
+			currentUserId,
+		],
 	)
 	const activeStepSubstitutions = useMemo(() => {
 		if (!step) return []
@@ -1403,20 +1403,23 @@ export const CookingPlayer = () => {
 				{ ...feedback, stepNumber, supersededByCookChoice: false },
 			])
 			if (feedback.choice === 'accept') {
-				setCookChoiceNotes(previous =>
-					previous.filter(
-						note =>
-							note.sessionId !== sessionId ||
-							note.recipeId !== recipeId ||
-							note.stepNumber !== stepNumber ||
-							note.originalIngredient !== feedback.originalIngredient,
-					),
-				)
+				removeCookChoiceNote({
+					sessionId,
+					recipeId,
+					stepNumber,
+					originalIngredient: feedback.originalIngredient,
+				})
 			}
 			toast.success(t('substitutionRecorded'))
 			return true
 		},
-		[session?.sessionId, recipe?.id, recipe?.cuisineType, t],
+		[
+			session?.sessionId,
+			recipe?.id,
+			recipe?.cuisineType,
+			removeCookChoiceNote,
+			t,
+		],
 	)
 
 	const handleOwnCookChoice = useCallback(
@@ -1429,6 +1432,14 @@ export const CookingPlayer = () => {
 			const recipeId = recipe?.id
 			const substitute = substituteIngredient.trim()
 			if (!sessionId || !recipeId || !substitute) return false
+			const recorded = recordCookChoiceNote({
+				sessionId,
+				recipeId,
+				stepNumber,
+				originalIngredient,
+				substituteIngredient: substitute,
+			})
+			if (!recorded) return false
 
 			setSubstitutionFeedbacks(previous =>
 				previous.map(feedback =>
@@ -1439,26 +1450,10 @@ export const CookingPlayer = () => {
 						: feedback,
 				),
 			)
-			setCookChoiceNotes(previous => [
-				...previous.filter(
-					note =>
-						note.sessionId !== sessionId ||
-						note.recipeId !== recipeId ||
-						note.stepNumber !== stepNumber ||
-						note.originalIngredient !== originalIngredient,
-				),
-				{
-					sessionId,
-					recipeId,
-					stepNumber,
-					originalIngredient,
-					substituteIngredient: substitute,
-				},
-			])
 			toast.success(t('ownCookChoiceRecorded'))
 			return true
 		},
-		[session?.sessionId, recipe?.id, t],
+		[session?.sessionId, recipe?.id, recordCookChoiceNote, t],
 	)
 
 	const submitSessionSubstitutionOutcomes = useCallback(

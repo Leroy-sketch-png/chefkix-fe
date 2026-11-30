@@ -64,12 +64,22 @@ export type KitchenInteractionMode =
 type CookingPreviewSnapshot = {
 	session: CookingSession | null
 	recipe: Recipe | null
+	cookChoiceNotes: CookChoiceNote[]
 	checkedIngredients: Record<string, boolean>
 	localTimers: Map<
 		number,
 		{ initialDuration: number; startedAt: number; remaining: number }
 	>
 	interactionMode: KitchenInteractionMode | null
+}
+
+export type CookChoiceNote = {
+	sessionId: string
+	recipeId: string
+	stepNumber: number
+	originalIngredient: string
+	substituteIngredient: string
+	ownerId: string | null
 }
 
 const isPreviewSessionId = (sessionId?: string | null) =>
@@ -94,6 +104,16 @@ interface CookingState {
 	// Ingredient checklist state — persisted to localStorage across step changes and minimize
 	// Key format: "${stepNumber}-${ingredientIndex}" (index, NOT name — avoids collision)
 	checkedIngredients: Record<string, boolean>
+	cookChoiceNotes: CookChoiceNote[]
+	recordCookChoiceNote: (note: Omit<CookChoiceNote, 'ownerId'>) => boolean
+	removeCookChoiceNote: (
+		note: Pick<
+			CookChoiceNote,
+			'sessionId' | 'recipeId' | 'stepNumber' | 'originalIngredient'
+		>,
+	) => void
+	clearCookChoiceNotes: () => void
+	retainCookChoiceNotesForOwner: (ownerId: string) => void
 
 	// Local timer state (UI-managed, synced on events)
 	// startedAt: original start time, initialDuration: total seconds
@@ -238,6 +258,7 @@ export const useCookingStore = create<CookingState>()(
 				previewPreviousState: null,
 				localTimers: new Map(),
 				checkedIngredients: {},
+				cookChoiceNotes: [],
 				stepRenderMode: 'full' as StepRenderMode,
 				roomCode: null,
 				participants: [],
@@ -246,6 +267,83 @@ export const useCookingStore = create<CookingState>()(
 
 				setInteractionMode: (mode: KitchenInteractionMode) => {
 					set({ interactionMode: mode })
+				},
+
+				recordCookChoiceNote: note => {
+					const state = get()
+					const auth = useAuthStore.getState()
+					const isPreview =
+						state.isPreviewMode || isPreviewSessionId(state.session?.sessionId)
+					const ownerId = auth.user?.userId ?? null
+					if (
+						!state.session ||
+						!state.recipe ||
+						state.session.sessionId !== note.sessionId ||
+						state.recipe.id !== note.recipeId ||
+						!Number.isInteger(note.stepNumber) ||
+						note.stepNumber < 1 ||
+						!note.originalIngredient.trim() ||
+						!note.substituteIngredient.trim() ||
+						(!isPreview && (!auth.isAuthenticated || !ownerId))
+					) {
+						return false
+					}
+
+					const savedNote: CookChoiceNote = {
+						...note,
+						ownerId: isPreview ? null : ownerId,
+					}
+					set({
+						cookChoiceNotes: [
+							...state.cookChoiceNotes.filter(
+								item =>
+									item.sessionId !== note.sessionId ||
+									item.recipeId !== note.recipeId ||
+									item.stepNumber !== note.stepNumber ||
+									item.originalIngredient !== note.originalIngredient,
+							),
+							savedNote,
+						],
+					})
+					return true
+				},
+
+				removeCookChoiceNote: note => {
+					set(state => ({
+						cookChoiceNotes: state.cookChoiceNotes.filter(
+							item =>
+								item.sessionId !== note.sessionId ||
+								item.recipeId !== note.recipeId ||
+								item.stepNumber !== note.stepNumber ||
+								item.originalIngredient !== note.originalIngredient,
+						),
+					}))
+				},
+
+				clearCookChoiceNotes: () => {
+					set(state => ({
+						cookChoiceNotes: [],
+						previewPreviousState: state.previewPreviousState
+							? { ...state.previewPreviousState, cookChoiceNotes: [] }
+							: null,
+					}))
+				},
+
+				retainCookChoiceNotesForOwner: ownerId => {
+					set(state => ({
+						cookChoiceNotes: state.cookChoiceNotes.filter(
+							note => note.ownerId === ownerId,
+						),
+						previewPreviousState: state.previewPreviousState
+							? {
+									...state.previewPreviousState,
+									cookChoiceNotes:
+										state.previewPreviousState.cookChoiceNotes.filter(
+											note => note.ownerId === ownerId,
+										),
+								}
+							: null,
+					}))
 				},
 
 				setStepRenderMode: (mode: StepRenderMode) => {
@@ -900,6 +998,7 @@ export const useCookingStore = create<CookingState>()(
 								localTimers: new Map(),
 								checkedIngredients: {},
 								interactionMode: null,
+								cookChoiceNotes: [],
 							})
 							toast.info(ct('toastSessionAbandoned'))
 						} else {
@@ -932,6 +1031,7 @@ export const useCookingStore = create<CookingState>()(
 						localTimers: new Map(),
 						checkedIngredients: {},
 						interactionMode: null,
+						cookChoiceNotes: [],
 					})
 				},
 
@@ -974,6 +1074,27 @@ export const useCookingStore = create<CookingState>()(
 									checkedIngredients: currentState.checkedIngredients,
 									localTimers: new Map(currentState.localTimers),
 									interactionMode: currentState.interactionMode,
+									cookChoiceNotes: (() => {
+										const auth = useAuthStore.getState()
+										const ownerId = auth.user?.userId ?? null
+										if (
+											!auth.isAuthenticated ||
+											!ownerId ||
+											!currentState.session ||
+											!currentState.recipe ||
+											!['in_progress', 'paused'].includes(
+												currentState.session.status,
+											)
+										) {
+											return []
+										}
+										return currentState.cookChoiceNotes.filter(
+											note =>
+												note.ownerId === ownerId &&
+												note.sessionId === currentState.session?.sessionId &&
+												note.recipeId === currentState.recipe?.id,
+										)
+									})(),
 								}
 					const mockSession: CookingSession = {
 						sessionId: `preview-${Date.now()}`,
@@ -995,6 +1116,7 @@ export const useCookingStore = create<CookingState>()(
 						localTimers: new Map(),
 						checkedIngredients: {},
 						interactionMode: 'PREP', // Preview starts in PREP too
+						cookChoiceNotes: [],
 					})
 				},
 
@@ -1025,6 +1147,10 @@ export const useCookingStore = create<CookingState>()(
 						localTimers: previewPreviousState?.localTimers ?? new Map(),
 						checkedIngredients: previewPreviousState?.checkedIngredients ?? {},
 						interactionMode: previewPreviousState?.interactionMode ?? null,
+						cookChoiceNotes:
+							previewPreviousState?.cookChoiceNotes.filter(
+								note => note.ownerId === ownerId,
+							) ?? [],
 					})
 				},
 
@@ -1326,6 +1452,34 @@ export const useCookingStore = create<CookingState>()(
 							: state.localTimers
 						).entries(),
 					),
+					cookChoiceNotes: (() => {
+						const auth = useAuthStore.getState()
+						const ownerId = auth.user?.userId ?? null
+						const activeSession = isPreview
+							? preservedState?.session
+							: state.session
+						const activeRecipe = isPreview
+							? preservedState?.recipe
+							: state.recipe
+						const notes = isPreview
+							? (preservedState?.cookChoiceNotes ?? [])
+							: state.cookChoiceNotes
+						if (
+							!auth.isAuthenticated ||
+							!ownerId ||
+							!activeSession ||
+							!activeRecipe ||
+							!['in_progress', 'paused'].includes(activeSession.status)
+						) {
+							return []
+						}
+						return notes.filter(
+							note =>
+								note.ownerId === ownerId &&
+								note.sessionId === activeSession.sessionId &&
+								note.recipeId === activeRecipe.id,
+						)
+					})(),
 					stepRenderMode: state.stepRenderMode,
 					roomCode: state.roomCode,
 					participants: state.participants,
@@ -1357,6 +1511,27 @@ export const useCookingStore = create<CookingState>()(
 				}
 				const isLegacyPreview =
 					p?.isPreviewMode === true || isPreviewSessionId(p?.session?.sessionId)
+				const auth = useAuthStore.getState()
+				const ownerId = auth.user?.userId ?? null
+				const persistedNotes = Array.isArray(p?.cookChoiceNotes)
+					? (p.cookChoiceNotes as CookChoiceNote[]).filter(
+							note =>
+								!isLegacyPreview &&
+								typeof note?.sessionId === 'string' &&
+								typeof note?.recipeId === 'string' &&
+								Number.isInteger(note?.stepNumber) &&
+								note.stepNumber > 0 &&
+								typeof note?.originalIngredient === 'string' &&
+								!!note.originalIngredient.trim() &&
+								typeof note?.substituteIngredient === 'string' &&
+								!!note.substituteIngredient.trim() &&
+								note.ownerId === ownerId &&
+								!!ownerId &&
+								auth.isAuthenticated &&
+								note.sessionId === p?.session?.sessionId &&
+								note.recipeId === p?.session?.recipeId,
+						)
+					: []
 				return {
 					...currentState,
 					...p,
@@ -1375,6 +1550,7 @@ export const useCookingStore = create<CookingState>()(
 					checkedIngredients: isLegacyPreview
 						? {}
 						: (p?.checkedIngredients ?? currentState.checkedIngredients),
+					cookChoiceNotes: persistedNotes,
 					localTimers: isLegacyPreview ? new Map() : rehydratedTimers,
 					stepRenderMode: (p?.stepRenderMode as StepRenderMode) || 'full',
 				}

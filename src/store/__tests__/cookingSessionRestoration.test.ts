@@ -67,6 +67,7 @@ describe('cooking session restoration', () => {
 			isPreviewMode: false,
 			previewPreviousState: null,
 			checkedIngredients: {},
+			cookChoiceNotes: [],
 			localTimers: new Map(),
 		})
 		useAuthStore.setState({
@@ -142,12 +143,170 @@ describe('cooking session restoration', () => {
 		expect(useCookingStore.getState().localTimers).toEqual(realTimers)
 	})
 
+	it('rehydrates a cook-owned choice only for its exact owner and resumed session', async () => {
+		useAuthStore.setState({
+			user: { userId: 'cook-1' } as never,
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: restoredSession as never, recipe })
+		const note = {
+			sessionId: 'session-1',
+			recipeId: 'recipe-1',
+			stepNumber: 3,
+			originalIngredient: 'butter',
+			substituteIngredient: 'olive oil',
+		}
+
+		expect(useCookingStore.getState().recordCookChoiceNote(note)).toBe(true)
+		const persisted = JSON.parse(
+			localStorage.getItem('chefkix-cooking-session') || '{}',
+		) as { state?: { cookChoiceNotes?: unknown[] } }
+		expect(persisted.state?.cookChoiceNotes).toEqual([
+			{ ...note, ownerId: 'cook-1' },
+		])
+
+		const merge = useCookingStore.persist.getOptions().merge
+		const rehydrated = merge?.(
+			{
+				session: { sessionId: 'session-1', recipeId: 'recipe-1' },
+				recipe,
+				cookChoiceNotes: [{ ...note, ownerId: 'cook-1' }],
+				localTimers: [],
+			},
+			useCookingStore.getState(),
+		)
+		expect(rehydrated?.cookChoiceNotes).toEqual([
+			{ ...note, ownerId: 'cook-1' },
+		])
+		useCookingStore.setState(rehydrated as never)
+		mockCurrentSession.mockResolvedValue({
+			success: true,
+			data: {
+				...restoredSession,
+				activeTimers: [
+					{
+						stepNumber: 3,
+						remainingSeconds: 45,
+						totalSeconds: 60,
+						startedAt: new Date().toISOString(),
+					},
+				],
+			},
+		})
+		mockRecipe.mockResolvedValue({ success: true, data: recipe })
+		await expect(
+			useCookingStore.getState().resumeExistingSession(),
+		).resolves.toBe(true)
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([
+			{ ...note, ownerId: 'cook-1' },
+		])
+		expect(useCookingStore.getState().session?.currentStep).toBe(3)
+		expect(useCookingStore.getState().localTimers.get(3)).toMatchObject({
+			initialDuration: 45,
+			remaining: 45,
+		})
+
+		useAuthStore.setState({ user: { userId: 'cook-2' } as never })
+		const otherOwner = merge?.(
+			{
+				session: { sessionId: 'session-1', recipeId: 'recipe-1' },
+				recipe,
+				cookChoiceNotes: [{ ...note, ownerId: 'cook-1' }],
+				localTimers: [],
+			},
+			useCookingStore.getState(),
+		)
+		expect(otherOwner?.cookChoiceNotes).toEqual([])
+
+		const otherSession = merge?.(
+			{
+				session: { sessionId: 'session-2', recipeId: 'recipe-1' },
+				recipe,
+				cookChoiceNotes: [{ ...note, ownerId: 'cook-2' }],
+				localTimers: [],
+			},
+			useCookingStore.getState(),
+		)
+		expect(otherSession?.cookChoiceNotes).toEqual([])
+
+		const otherRecipe = merge?.(
+			{
+				session: { sessionId: 'session-1', recipeId: 'recipe-2' },
+				recipe: { ...recipe, id: 'recipe-2' },
+				cookChoiceNotes: [{ ...note, ownerId: 'cook-2' }],
+				localTimers: [],
+			},
+			useCookingStore.getState(),
+		)
+		expect(otherRecipe?.cookChoiceNotes).toEqual([])
+	})
+
+	it('keeps preview choices ephemeral and restores only the same cook notes', () => {
+		useAuthStore.setState({
+			user: { userId: 'cook-1' } as never,
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: restoredSession as never, recipe })
+		const realNote = {
+			sessionId: 'session-1',
+			recipeId: 'recipe-1',
+			stepNumber: 3,
+			originalIngredient: 'butter',
+			substituteIngredient: 'olive oil',
+		}
+		useCookingStore.getState().recordCookChoiceNote(realNote)
+		useCookingStore.getState().startPreviewCooking({
+			...recipe,
+			id: 'draft-recipe',
+		} as Recipe)
+
+		const previewNote = {
+			sessionId: useCookingStore.getState().session!.sessionId,
+			recipeId: 'draft-recipe',
+			stepNumber: 1,
+			originalIngredient: 'egg',
+			substituteIngredient: 'flax egg',
+		}
+		expect(useCookingStore.getState().recordCookChoiceNote(previewNote)).toBe(
+			true,
+		)
+		const persisted = JSON.parse(
+			localStorage.getItem('chefkix-cooking-session') || '{}',
+		) as { state?: { cookChoiceNotes?: unknown[] } }
+		expect(persisted.state?.cookChoiceNotes).toEqual([
+			{ ...realNote, ownerId: 'cook-1' },
+		])
+
+		useCookingStore.getState().exitPreview()
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([
+			{ ...realNote, ownerId: 'cook-1' },
+		])
+
+		useCookingStore.getState().clearCookChoiceNotes()
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+		expect(
+			JSON.parse(localStorage.getItem('chefkix-cooking-session') || '{}').state
+				?.cookChoiceNotes,
+		).toEqual([])
+	})
+
 	it('ends a normal cooking session through the server abandon contract', async () => {
+		useAuthStore.setState({
+			user: { userId: 'cook-1' } as never,
+			isAuthenticated: true,
+		})
 		mockAbandonSession.mockResolvedValue({
 			success: true,
 			data: { abandoned: true },
 		})
 		useCookingStore.setState({ session: restoredSession as never, recipe })
+		useCookingStore.getState().recordCookChoiceNote({
+			sessionId: 'session-1',
+			recipeId: 'recipe-1',
+			stepNumber: 3,
+			originalIngredient: 'butter',
+			substituteIngredient: 'olive oil',
+		})
 
 		await useCookingStore.getState().abandonCooking()
 
@@ -159,6 +318,7 @@ describe('cooking session restoration', () => {
 			checkedIngredients: {},
 		})
 		expect(useCookingStore.getState().localTimers).toEqual(new Map())
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
 	})
 
 	it('sanitizes persisted preview-prefixed sessions during hydration', () => {

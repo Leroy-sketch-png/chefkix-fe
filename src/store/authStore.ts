@@ -161,11 +161,21 @@ export const useAuthStore = create<AuthState>()(
 					})
 					return
 				}
-				if (get().user?.userId && get().user?.userId !== user.userId) {
+				const previousUserId = get().user?.userId ?? null
+				if (previousUserId && previousUserId !== user.userId) {
 					useStepPhotoStore.getState().clearAllPhotos()
 					useScanIngredientDraftStore.getState().clear()
 				}
 				set({ user })
+				if (previousUserId !== user.userId) {
+					import('./cookingStore').then(({ useCookingStore }) => {
+						useCookingStore
+							.getState()
+							.retainCookChoiceNotesForOwner(
+								useAuthStore.getState().user?.userId ?? '',
+							)
+					})
+				}
 			},
 
 			/**
@@ -189,6 +199,7 @@ export const useAuthStore = create<AuthState>()(
 					useBlockedUsersStore.getState().clearBlockedUsers()
 				})
 				import('./cookingStore').then(({ useCookingStore }) => {
+					useCookingStore.getState().clearCookChoiceNotes()
 					useCookingStore.getState().clearSession()
 				})
 				set({
