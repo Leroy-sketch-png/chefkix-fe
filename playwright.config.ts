@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const localChromiumExecutable = process.env.CHEFKIX_CHROMIUM_EXECUTABLE_PATH
+
 /**
  * Playwright configuration for ChefKix visual testing.
  *
@@ -26,6 +28,9 @@ export default defineConfig({
 		video: 'off',
 		launchOptions: {
 			args: ['--disable-web-security'],
+			...(localChromiumExecutable
+				? { executablePath: localChromiumExecutable }
+				: {}),
 		},
 		// Consistent viewport for deterministic screenshots
 		viewport: { width: 1440, height: 900 },
