@@ -957,25 +957,12 @@ test('phone local cooking preview keeps the active step readable and does not st
 			url.pathname === '/api/v1/suggest_substitutions'
 		) {
 			await route.fulfill({
-				status: 200,
+				status: 503,
 				headers: { ...corsHeaders, 'content-type': 'application/json' },
 				body: JSON.stringify({
-					success: true,
-					statusCode: 200,
-					data: {
-						originalIngredient: 'oil',
-						reason: 'unavailable',
-						substitutions: [
-							{
-								name: 'olive oil',
-								ratio: null,
-								notes: 'Synthetic fixture only.',
-								confidenceScore: null,
-								suggestionId: 'preview-suggestion',
-								candidateReceipt: 'preview-candidate-receipt',
-							},
-						],
-					},
+					success: false,
+					statusCode: 503,
+					message: 'Suggestions unavailable in fixture.',
 				}),
 			})
 			return
@@ -1040,8 +1027,8 @@ test('phone local cooking preview keeps the active step readable and does not st
 		path: testInfo.outputPath('phone-cooking-preview-active-step.png'),
 	})
 
-	// An accepted choice is explicitly scoped to the active step. The note shown
-	// beside the unchanged recipe text must match a requested spoken reread.
+	// A genuine suggestion outage still permits a cook-owned note. It is local,
+	// step-scoped, and never masquerades as candidate feedback.
 	await page.getByRole('button', { name: 'All ingredients' }).click()
 	const ingredientDialog = page.getByRole('dialog', { name: 'All ingredients' })
 	await expect(
@@ -1055,18 +1042,24 @@ test('phone local cooking preview keeps the active step readable and does not st
 	})
 	await expect(substitutionDialog).toBeVisible()
 	await expect(
-		substitutionDialog.getByText(
-			/This choice is for the current step \(step 1\)/,
-		),
+		substitutionDialog.getByText('Suggestions unavailable in fixture.'),
 	).toBeVisible()
-	await page.getByRole('button', { name: 'Use this substitute' }).click()
+	await substitutionDialog
+		.getByLabel('I used something else')
+		.fill('rice bran oil')
+	await substitutionDialog
+		.getByRole('button', { name: 'Record my choice for this step' })
+		.click()
 	await expect(
 		page.getByTestId('active-step-substitution-banner'),
-	).toContainText("Cook's choice: olive oil instead of oil.")
+	).toContainText(
+		'Your own choice: rice bran oil instead of oil. This is not a recommendation or safety check; the original recipe instruction is unchanged.',
+	)
 	await expect(
 		page.getByText('Original recipe instruction (unchanged)'),
 	).toBeVisible()
 	await expect(firstInstruction).toBeVisible()
+	await expect(timer).toHaveAttribute('aria-label', /Paused/)
 	await ingredientDialog.getByRole('button', { name: 'Close' }).click()
 	await expect(ingredientDialog).toHaveCount(0)
 	await page.getByRole('button', { name: 'Start voice commands' }).click()
@@ -1087,7 +1080,7 @@ test('phone local cooking preview keeps the active step readable and does not st
 			),
 		)
 		.toContain(
-			"Warm oil in a skillet over medium heat. Cook's choice: olive oil instead of oil. This choice is separate from the original recipe.",
+			'Warm oil in a skillet over medium heat. Your own choice: rice bran oil instead of oil. This is not a recommendation or safety check; the original recipe instruction is unchanged.',
 		)
 
 	await nextStep.click()
@@ -1105,7 +1098,7 @@ test('phone local cooking preview keeps the active step readable and does not st
 	await expect(firstInstruction).toBeVisible()
 	await expect(
 		page.getByTestId('active-step-substitution-banner'),
-	).toContainText("Cook's choice: olive oil instead of oil.")
+	).toContainText('Your own choice: rice bran oil instead of oil.')
 
 	// The in-player Scan escape hatch should return the same preview state, not
 	// silently reset the instruction or start a real cooking session.
@@ -1163,8 +1156,5 @@ test('phone local cooking preview keeps the active step readable and does not st
 	const cookingWrites = writeRequests.filter(request =>
 		/\/cooking-sessions(?:\/|$)/.test(request),
 	)
-	expect(cookingWrites).toHaveLength(1)
-	expect(cookingWrites[0]).toMatch(
-		/^POST \/api\/v1\/cooking-sessions\/preview-\d+\/substitution-feedback$/,
-	)
+	expect(cookingWrites).toEqual([])
 })

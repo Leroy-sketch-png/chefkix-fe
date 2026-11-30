@@ -29,6 +29,11 @@ interface FullIngredientListDialogProps {
 		suggestionId?: string,
 		stepNumber?: number,
 	) => Promise<boolean>
+	onUserChoice?: (
+		ingredientName: string,
+		substituteIngredient: string,
+		stepNumber: number,
+	) => boolean
 }
 
 export function FullIngredientListDialog({
@@ -40,6 +45,7 @@ export function FullIngredientListDialog({
 	stepNumber,
 	stepContext,
 	onSubstitutionChoice,
+	onUserChoice,
 }: FullIngredientListDialogProps) {
 	const t = useTranslations('cooking')
 
@@ -108,6 +114,16 @@ export function FullIngredientListDialog({
 														suggestionId,
 														stepNumber,
 													)
+												}
+												onUserChoice={
+													onUserChoice && stepNumber != null
+														? substitute =>
+																onUserChoice(
+																	ingredient.name,
+																	substitute,
+																	stepNumber,
+																)
+														: undefined
 												}
 											/>
 										)}

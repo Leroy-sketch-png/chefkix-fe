@@ -88,6 +88,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		})
 
 		const useBtn = await screen.findByRole('button', { name: 'useSubstitute' })
+		expect(
+			screen.queryByRole('button', { name: 'saveMyStepChoice' }),
+		).toBeNull()
 		fireEvent.click(useBtn)
 
 		await waitFor(() => {
@@ -173,5 +176,106 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			await currentRequest.promise
 		})
 		expect(await screen.findByText('current suggestion')).toBeTruthy()
+	})
+
+	it('drops a pending choice when the cooking session changes', async () => {
+		const pendingChoice = deferred<boolean>()
+		const onChoice = jest.fn(() => pendingChoice.promise)
+		const { rerender } = render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Weeknight Curry'
+				sessionId='session-a'
+				onChoice={onChoice}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+		fireEvent.click(
+			await screen.findByRole('button', { name: 'useSubstitute' }),
+		)
+		expect(onChoice).toHaveBeenCalled()
+
+		rerender(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Weeknight Curry'
+				sessionId='session-b'
+				onChoice={onChoice}
+			/>,
+		)
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		await act(async () => {
+			pendingChoice.resolve(true)
+			await pendingChoice.promise
+		})
+		expect(screen.queryByText('current suggestion')).toBeNull()
+		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+
+	it('records a cook-owned choice after suggestions are unavailable without candidate feedback', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: false,
+			message: 'Suggestions unavailable',
+			statusCode: 503,
+		})
+		const onChoice = jest.fn().mockResolvedValue(true)
+		const onUserChoice = jest.fn().mockReturnValue(true)
+		render(
+			<CookingSubstitutionButton
+				ingredientName='oil'
+				recipeTitle='Chickpea skillet'
+				stepNumber={1}
+				onChoice={onChoice}
+				onUserChoice={onUserChoice}
+			/>,
+		)
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteForIngredient:oil' }),
+		)
+		await screen.findByText('Suggestions unavailable')
+		fireEvent.change(screen.getByLabelText('usedSomethingElse'), {
+			target: { value: 'rice bran oil' },
+		})
+		fireEvent.click(screen.getByRole('button', { name: 'saveMyStepChoice' }))
+
+		await waitFor(() => {
+			expect(onUserChoice).toHaveBeenCalledWith('rice bran oil')
+		})
+		expect(onChoice).not.toHaveBeenCalled()
+	})
+
+	it('offers the cook-owned path after an explicit empty response', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'No candidates',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'oil',
+				reason: 'unavailable',
+				substitutions: [],
+			},
+		})
+		const onUserChoice = jest.fn().mockReturnValue(true)
+		render(
+			<CookingSubstitutionButton
+				ingredientName='oil'
+				recipeTitle='Chickpea skillet'
+				onChoice={jest.fn().mockResolvedValue(true)}
+				onUserChoice={onUserChoice}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteForIngredient:oil' }),
+		)
+		await screen.findByText('substitutionNoSuggestions')
+		expect(
+			screen.getByRole('button', { name: 'saveMyStepChoice' }),
+		).toBeTruthy()
 	})
 })

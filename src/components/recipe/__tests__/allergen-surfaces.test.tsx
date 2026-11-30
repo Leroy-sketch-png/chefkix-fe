@@ -41,6 +41,7 @@ it.each(['recipe', 'cooking'])(
 	'forwards the saved profile and excludes blocked primary actions in %s',
 	async surface => {
 		const onChoice = jest.fn()
+		const onUserChoice = jest.fn()
 		render(
 			surface === 'recipe' ? (
 				<SubstitutionButton ingredientName='butter' sessionId='session' />
@@ -49,6 +50,7 @@ it.each(['recipe', 'cooking'])(
 					ingredientName='butter'
 					recipeTitle='Pasta'
 					onChoice={onChoice}
+					onUserChoice={onUserChoice}
 				/>
 			),
 		)
@@ -71,6 +73,12 @@ it.each(['recipe', 'cooking'])(
 		fireEvent.click(accept)
 		expect(onChoice).not.toHaveBeenCalled()
 		expect(screen.getByTestId('allergen-safety-blocked')).toBeInTheDocument()
+		if (surface === 'cooking') {
+			expect(
+				screen.queryByRole('button', { name: 'saveMyStepChoice' }),
+			).toBeNull()
+			expect(onUserChoice).not.toHaveBeenCalled()
+		}
 	},
 )
 

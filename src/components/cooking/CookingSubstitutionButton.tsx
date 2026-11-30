@@ -36,6 +36,7 @@ interface CookingSubstitutionButtonProps {
 		candidateReceipt?: string,
 		suggestionId?: string,
 	) => Promise<boolean>
+	onUserChoice?: (substituteIngredient: string) => boolean
 }
 
 function confidenceClass(score: number) {
@@ -52,6 +53,7 @@ export function CookingSubstitutionButton({
 	stepContext,
 	sessionId,
 	onChoice,
+	onUserChoice,
 }: CookingSubstitutionButtonProps) {
 	const t = useTranslations('cooking')
 	const { user } = useAuth()
@@ -103,7 +105,9 @@ export function CookingSubstitutionButton({
 
 		requestContextRef.current = next
 		requestGenerationRef.current += 1
+		setOpen(false)
 		setLoading(false)
+		setSubmitting(false)
 		setSubstitutions([])
 		setError(null)
 		setCustomSubstitute('')
@@ -172,22 +176,34 @@ export function CookingSubstitutionButton({
 		candidateReceipt?: string,
 		suggestionId?: string,
 	) => {
+		const requestGeneration = requestGenerationRef.current
 		setSubmitting(true)
-		const recorded = await onChoice(
-			choice,
-			substituteIngredient,
-			candidateReceipt,
-			suggestionId,
-		)
+		try {
+			const recorded = await onChoice(
+				choice,
+				substituteIngredient,
+				candidateReceipt,
+				suggestionId,
+			)
+			if (requestGeneration !== requestGenerationRef.current) return
+			if (recorded) setOpen(false)
+		} finally {
+			if (requestGeneration === requestGenerationRef.current) {
+				setSubmitting(false)
+			}
+		}
+	}
+
+	const recordCookChoice = () => {
+		const substitute = customSubstitute.trim()
+		if (!substitute || !onUserChoice) return
+		setSubmitting(true)
+		const recorded = onUserChoice(substitute)
 		setSubmitting(false)
 		if (recorded) setOpen(false)
 	}
-
-	const recordCustomReject = () => {
-		const substitute = customSubstitute.trim()
-		if (!substitute) return
-		void recordChoice('reject', substitute)
-	}
+	const canRecordOwnChoice =
+		!loading && !!onUserChoice && (!!error || substitutions.length === 0)
 
 	return (
 		<Dialog
@@ -333,25 +349,36 @@ export function CookingSubstitutionButton({
 					</p>
 				)}
 
+				{canRecordOwnChoice && (
+					<div className='mt-5 space-y-3 border-t border-border-subtle pt-4'>
+						<p className='text-sm font-medium text-text-primary'>
+							{t('yourOwnChoiceTitle')}
+						</p>
+						<label className='block text-sm text-text-secondary'>
+							{t('usedSomethingElse')}
+							<input
+								type='text'
+								maxLength={120}
+								value={customSubstitute}
+								onChange={event => setCustomSubstitute(event.target.value)}
+								placeholder={t('customSubstitutePlaceholder')}
+								className='mt-1.5 w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-brand/50 focus:ring-2 focus:ring-brand/20'
+							/>
+						</label>
+						<p className='text-xs text-text-muted'>
+							{t('yourChoiceNotRecommendation')}
+						</p>
+						<button
+							type='button'
+							disabled={!customSubstitute.trim() || submitting}
+							onClick={recordCookChoice}
+							className='min-h-10 w-full rounded-xl border border-border-medium px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
+						>
+							{t('saveMyStepChoice')}
+						</button>
+					</div>
+				)}
 				<div className='mt-5 space-y-3 border-t border-border-subtle pt-4'>
-					<label className='block text-sm font-medium text-text-secondary'>
-						{t('usedSomethingElse')}
-						<input
-							type='text'
-							value={customSubstitute}
-							onChange={event => setCustomSubstitute(event.target.value)}
-							placeholder={t('customSubstitutePlaceholder')}
-							className='mt-1.5 w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-brand/50 focus:ring-2 focus:ring-brand/20'
-						/>
-					</label>
-					<button
-						type='button'
-						disabled={!customSubstitute.trim() || submitting}
-						onClick={recordCustomReject}
-						className='min-h-10 w-full rounded-xl border border-border-medium px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
-					>
-						{t('saveCustomSubstitute')}
-					</button>
 					<button
 						type='button'
 						disabled={submitting}

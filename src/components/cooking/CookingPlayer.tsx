@@ -141,6 +141,15 @@ interface SessionSubstitutionFeedbackDraft {
 	technique?: string
 	candidateReceipt?: string
 	suggestionId?: string
+	supersededByCookChoice?: boolean
+}
+
+interface SessionCookChoiceNote {
+	sessionId: string
+	recipeId: string
+	stepNumber: number
+	originalIngredient: string
+	substituteIngredient: string
 }
 
 // Step Progress Dots (Interactive)
@@ -578,14 +587,22 @@ export const CookingPlayer = () => {
 	const [substitutionFeedbacks, setSubstitutionFeedbacks] = useState<
 		SessionSubstitutionFeedbackDraft[]
 	>([])
+	const [cookChoiceNotes, setCookChoiceNotes] = useState<
+		SessionCookChoiceNote[]
+	>([])
 	const [substitutionTasteFeedback, setSubstitutionTasteFeedback] = useState<
 		SubstitutionTasteFeedback | undefined
 	>()
+	const currentSessionIdRef = useRef(session?.sessionId)
+	const currentRecipeIdRef = useRef(recipe?.id)
+	currentSessionIdRef.current = session?.sessionId
+	currentRecipeIdRef.current = recipe?.id
 
 	useEffect(() => {
 		setSubstitutionFeedbacks([])
+		setCookChoiceNotes([])
 		setSubstitutionTasteFeedback(undefined)
-	}, [session?.sessionId])
+	}, [session?.sessionId, recipe?.id])
 	const [showIngredientList, setShowIngredientList] = useState(false)
 	const ingredientDialogEscapeEvents = useRef(new WeakSet<KeyboardEvent>())
 	const [isNavigating, setIsNavigating] = useState(false)
@@ -679,34 +696,60 @@ export const CookingPlayer = () => {
 	)
 	const progress = totalSteps > 0 ? (completedSteps.size / totalSteps) * 100 : 0
 
+	const currentCookChoiceNotes = useMemo(
+		() =>
+			cookChoiceNotes.filter(
+				note =>
+					note.sessionId === session?.sessionId && note.recipeId === recipe?.id,
+			),
+		[cookChoiceNotes, session?.sessionId, recipe?.id],
+	)
 	const activeStepSubstitutions = useMemo(() => {
 		if (!step) return []
 		return substitutionFeedbacks.filter(
 			fb =>
+				!fb.supersededByCookChoice &&
 				fb.choice === 'accept' &&
 				fb.stepNumber === currentStepNumber &&
 				!!fb.substituteIngredient,
 		)
 	}, [substitutionFeedbacks, currentStepNumber, step])
+	const activeStepCookChoiceNotes = useMemo(
+		() =>
+			currentCookChoiceNotes.filter(
+				note => note.stepNumber === currentStepNumber,
+			),
+		[currentCookChoiceNotes, currentStepNumber],
+	)
+	const hasActiveStepCookChoice =
+		activeStepSubstitutions.length > 0 || activeStepCookChoiceNotes.length > 0
 	const cookChoiceNoteForStep = useCallback(
 		(stepNumber: number) => {
 			const choices = substitutionFeedbacks.filter(
 				feedback =>
+					!feedback.supersededByCookChoice &&
 					feedback.choice === 'accept' &&
 					feedback.stepNumber === stepNumber &&
 					feedback.substituteIngredient,
 			)
-			if (choices.length === 0) return undefined
-			return choices
-				.map(feedback =>
-					t('spokenCookChoiceNote', {
-						substitute: feedback.substituteIngredient!,
-						original: feedback.originalIngredient,
+			const suggestedNotes = choices.map(feedback =>
+				t('spokenCookChoiceNote', {
+					substitute: feedback.substituteIngredient!,
+					original: feedback.originalIngredient,
+				}),
+			)
+			const ownNotes = currentCookChoiceNotes
+				.filter(note => note.stepNumber === stepNumber)
+				.map(note =>
+					t('spokenOwnCookChoiceNote', {
+						substitute: note.substituteIngredient,
+						original: note.originalIngredient,
 					}),
 				)
-				.join(' ')
+			const notes = [...suggestedNotes, ...ownNotes]
+			return notes.length > 0 ? notes.join(' ') : undefined
 		},
-		[substitutionFeedbacks, t],
+		[substitutionFeedbacks, currentCookChoiceNotes, t],
 	)
 
 	// Voice rereads use the same cook-owned note shown beside the unchanged recipe step.
@@ -1310,7 +1353,8 @@ export const CookingPlayer = () => {
 			stepNumber: number,
 		): Promise<boolean> => {
 			const sessionId = session?.sessionId
-			if (!sessionId) return false
+			const recipeId = recipe?.id
+			if (!sessionId || !recipeId) return false
 
 			if (feedback.candidateReceipt && feedback.substituteIngredient) {
 				const isAccepted = feedback.choice === 'accept'
@@ -1330,11 +1374,21 @@ export const CookingPlayer = () => {
 
 				try {
 					const response = await submitSubstitutionFeedback(sessionId, command)
+					if (
+						currentSessionIdRef.current !== sessionId ||
+						currentRecipeIdRef.current !== recipeId
+					)
+						return false
 					if (!response.success) {
 						toast.error(response.message || t('substitutionFeedbackFailed'))
 						return false
 					}
 				} catch {
+					if (
+						currentSessionIdRef.current !== sessionId ||
+						currentRecipeIdRef.current !== recipeId
+					)
+						return false
 					toast.error(t('substitutionFeedbackFailed'))
 					return false
 				}
@@ -1346,12 +1400,65 @@ export const CookingPlayer = () => {
 						item.stepNumber !== stepNumber ||
 						item.originalIngredient !== feedback.originalIngredient,
 				),
-				{ ...feedback, stepNumber },
+				{ ...feedback, stepNumber, supersededByCookChoice: false },
 			])
+			if (feedback.choice === 'accept') {
+				setCookChoiceNotes(previous =>
+					previous.filter(
+						note =>
+							note.sessionId !== sessionId ||
+							note.recipeId !== recipeId ||
+							note.stepNumber !== stepNumber ||
+							note.originalIngredient !== feedback.originalIngredient,
+					),
+				)
+			}
 			toast.success(t('substitutionRecorded'))
 			return true
 		},
-		[session?.sessionId, recipe?.cuisineType, t],
+		[session?.sessionId, recipe?.id, recipe?.cuisineType, t],
+	)
+
+	const handleOwnCookChoice = useCallback(
+		(
+			originalIngredient: string,
+			substituteIngredient: string,
+			stepNumber: number,
+		): boolean => {
+			const sessionId = session?.sessionId
+			const recipeId = recipe?.id
+			const substitute = substituteIngredient.trim()
+			if (!sessionId || !recipeId || !substitute) return false
+
+			setSubstitutionFeedbacks(previous =>
+				previous.map(feedback =>
+					feedback.choice === 'accept' &&
+					feedback.stepNumber === stepNumber &&
+					feedback.originalIngredient === originalIngredient
+						? { ...feedback, supersededByCookChoice: true }
+						: feedback,
+				),
+			)
+			setCookChoiceNotes(previous => [
+				...previous.filter(
+					note =>
+						note.sessionId !== sessionId ||
+						note.recipeId !== recipeId ||
+						note.stepNumber !== stepNumber ||
+						note.originalIngredient !== originalIngredient,
+				),
+				{
+					sessionId,
+					recipeId,
+					stepNumber,
+					originalIngredient,
+					substituteIngredient: substitute,
+				},
+			])
+			toast.success(t('ownCookChoiceRecorded'))
+			return true
+		},
+		[session?.sessionId, recipe?.id, t],
 	)
 
 	const submitSessionSubstitutionOutcomes = useCallback(
@@ -1359,7 +1466,10 @@ export const CookingPlayer = () => {
 			if (!session?.sessionId || substitutionFeedbacks.length === 0) return
 
 			const receiptedFeedbacks = substitutionFeedbacks.filter(
-				fb => fb.candidateReceipt && fb.substituteIngredient,
+				fb =>
+					!fb.supersededByCookChoice &&
+					fb.candidateReceipt &&
+					fb.substituteIngredient,
 			)
 			if (receiptedFeedbacks.length === 0) return
 
@@ -2091,7 +2201,7 @@ export const CookingPlayer = () => {
 												exit='exit'
 												className='absolute inset-0 z-0 flex flex-col overflow-y-auto p-3 sm:p-6'
 											>
-												{activeStepSubstitutions.length > 0 && (
+												{hasActiveStepCookChoice && (
 													<div
 														data-testid='active-step-substitution-banner'
 														role='note'
@@ -2111,7 +2221,7 @@ export const CookingPlayer = () => {
 														</div>
 													</div>
 												)}
-												{activeStepSubstitutions.length > 0 && (
+												{hasActiveStepCookChoice && (
 													<p className='mx-auto mb-2 w-full max-w-lg text-xs text-text-secondary'>
 														{t('originalRecipeInstruction')}
 													</p>
@@ -2390,7 +2500,9 @@ export const CookingPlayer = () => {
 								className='mx-4 max-h-[85vh] max-w-lg overflow-y-auto rounded-2xl border border-border-subtle/80 bg-gradient-to-br from-bg-card via-bg-card to-bg-elevated/70 p-8 shadow-modal ring-1 ring-white/10'
 							>
 								<div className='space-y-4'>
-									{substitutionFeedbacks.length > 0 && (
+									{substitutionFeedbacks.some(
+										feedback => !feedback.supersededByCookChoice,
+									) && (
 										<SubstitutionOutcomeCard
 											value={substitutionTasteFeedback}
 											onChange={setSubstitutionTasteFeedback}
@@ -2403,8 +2515,9 @@ export const CookingPlayer = () => {
 										onSkip={() => handleComplete()}
 										isSubmitting={isCompletingSession}
 										canSubmit={
-											substitutionFeedbacks.length === 0 ||
-											!!substitutionTasteFeedback
+											substitutionFeedbacks.every(
+												feedback => feedback.supersededByCookChoice,
+											) || !!substitutionTasteFeedback
 										}
 										submitDisabledMessage={t('substitutionOutcomeRequired')}
 										onCaptureFinalStepPhoto={
@@ -2458,6 +2571,7 @@ export const CookingPlayer = () => {
 						stepNumber ?? currentStepNumber,
 					)
 				}
+				onUserChoice={handleOwnCookChoice}
 			/>
 
 			{/* Abandon Confirmation Modal - Separate Portal (outside main modal container) */}
