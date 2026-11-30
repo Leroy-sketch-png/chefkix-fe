@@ -1158,3 +1158,419 @@ test('phone local cooking preview keeps the active step readable and does not st
 	)
 	expect(cookingWrites).toEqual([])
 })
+
+test('phone recovery restores a cook-owned choice with the same paused step and timer', async ({
+	browser,
+}, testInfo) => {
+	const context = await browser.newContext({
+		baseURL: apiOrigin,
+		serviceWorkers: 'block',
+		viewport: { width: 360, height: 640 },
+		deviceScaleFactor: 3,
+		isMobile: true,
+		hasTouch: true,
+		locale: 'en-US',
+	})
+	const page = await context.newPage()
+	await page.setViewportSize({ width: 360, height: 640 })
+	const fixtureJwtPayload = Buffer.from(
+		JSON.stringify({
+			exp: Math.floor(Date.now() / 1000) + 60 * 60,
+			sub: 'mobile-visual-fixture',
+		}),
+	).toString('base64')
+	await installIsolatedSignedInFixture(
+		page,
+		`fixture.${fixtureJwtPayload}.signature`,
+	)
+	await page.addInitScript(() => {
+		const fixture = window as typeof window & {
+			__recoverySpokenText: string[]
+			__recoveryEmitReadStep: () => void
+			__recoveryMediaRequests: number
+			__recoveryRecognition?: FixtureSpeechRecognition
+		}
+		fixture.__recoverySpokenText = []
+		fixture.__recoveryMediaRequests = 0
+		localStorage.setItem(
+			'chefkix-kitchen-audio-preferences',
+			JSON.stringify({
+				preferences: {
+					spokenGuidanceEnabled: true,
+					timerVoiceEnabled: true,
+					timerChimesEnabled: false,
+					soundEffectsEnabled: false,
+				},
+				guidanceChoiceMade: true,
+			}),
+		)
+		Object.defineProperty(navigator, 'mediaDevices', {
+			configurable: true,
+			value: {
+				getUserMedia: async () => {
+					fixture.__recoveryMediaRequests += 1
+					throw new DOMException(
+						'Blocked by the test fixture',
+						'NotAllowedError',
+					)
+				},
+			},
+		})
+		Object.defineProperty(window, 'speechSynthesis', {
+			configurable: true,
+			value: {
+				speak: (utterance: SpeechSynthesisUtterance) => {
+					fixture.__recoverySpokenText.push(utterance.text)
+					queueMicrotask(() =>
+						utterance.onend?.(new Event('end') as SpeechSynthesisEvent),
+					)
+				},
+				cancel: () => {},
+			},
+		})
+		class FixtureSpeechRecognition extends EventTarget {
+			lang = ''
+			continuous = false
+			interimResults = false
+			maxAlternatives = 1
+			onresult: ((event: Event) => void) | null = null
+			onerror: ((event: Event) => void) | null = null
+			onend: (() => void) | null = null
+
+			start() {
+				fixture.__recoveryRecognition = this
+				return true
+			}
+
+			stop() {}
+		}
+		fixture.__recoveryEmitReadStep = () => {
+			const recognition = fixture.__recoveryRecognition
+			if (!recognition?.onresult) return
+			const result = Object.assign(
+				[{ transcript: 'hey chefkix read step', confidence: 0.99 }],
+				{ isFinal: true },
+			)
+			recognition.onresult({
+				resultIndex: 0,
+				results: [result],
+			} as unknown as Event)
+		}
+		Object.defineProperty(window, 'SpeechRecognition', {
+			configurable: true,
+			value: FixtureSpeechRecognition,
+		})
+	})
+	const interceptedWrites: string[] = []
+	const blockedExternalRequests: string[] = []
+	const suggestionRequests: string[] = []
+	let remainingSeconds = 42
+	const recipe = {
+		id: 'mobile-cook-choice-recovery-fixture',
+		createdAt: '2026-01-01T00:00:00Z',
+		updatedAt: '2026-01-01T00:00:00Z',
+		recipeStatus: 'PUBLISHED',
+		title: 'Recovery chickpea skillet',
+		description: 'An isolated session-resume fixture.',
+		coverImageUrl: ['/images/recipes/shakshuka.webp'],
+		videoUrl: [],
+		difficulty: 'Beginner',
+		prepTimeMinutes: 5,
+		cookTimeMinutes: 10,
+		totalTimeMinutes: 15,
+		servings: 2,
+		cuisineType: 'Mediterranean',
+		dietaryTags: [],
+		fullIngredientList: [
+			{ name: 'oil', quantity: '1', unit: 'tbsp' },
+			{ name: 'chickpeas', quantity: '1', unit: 'can' },
+		],
+		steps: [
+			{
+				stepNumber: 1,
+				title: 'Warm the oil',
+				description: 'Warm oil in a skillet over medium heat.',
+				timerSeconds: 60,
+				ingredients: [{ name: 'oil', quantity: '1', unit: 'tbsp' }],
+			},
+			{
+				stepNumber: 2,
+				title: 'Add chickpeas',
+				description: 'Add the chickpeas and stir gently.',
+			},
+		],
+		xpReward: 25,
+		difficultyMultiplier: 1,
+		rewardBadges: [],
+		skillTags: [],
+		likeCount: 0,
+		saveCount: 0,
+		viewCount: 0,
+		cookCount: 0,
+		author: {
+			userId: 'fixture-chef',
+			username: 'fixture-chef',
+			displayName: 'Fixture Chef',
+		},
+		isLiked: false,
+		isSaved: false,
+	}
+	const currentSession = () => ({
+		sessionId: 'fixture-active-session',
+		recipeId: recipe.id,
+		status: 'paused',
+		currentStep: 1,
+		totalSteps: 2,
+		completedSteps: [],
+		startedAt: '2026-01-01T00:00:00Z',
+		activeTimers: [
+			{
+				stepNumber: 1,
+				totalSeconds: 60,
+				startedAt: '2026-01-01T00:00:00Z',
+				remainingSeconds,
+			},
+		],
+	})
+
+	await page.route('**/*', async route => {
+		const url = new URL(route.request().url())
+		if (url.origin !== apiOrigin) {
+			blockedExternalRequests.push(url.origin)
+			await route.abort('blockedbyclient')
+			return
+		}
+		await route.continue()
+	})
+	await page.route('**/api/v1/**', async route => {
+		const request = route.request()
+		const url = new URL(request.url())
+		if (request.method() === 'OPTIONS') {
+			await route.fulfill({ status: 204, headers: corsHeaders })
+			return
+		}
+		if (
+			request.method() === 'GET' &&
+			url.pathname === '/api/v1/cooking-sessions/current'
+		) {
+			await route.fulfill({
+				status: 200,
+				headers: { ...corsHeaders, 'content-type': 'application/json' },
+				body: JSON.stringify({
+					success: true,
+					statusCode: 200,
+					data: currentSession(),
+				}),
+			})
+			return
+		}
+		if (
+			request.method() === 'GET' &&
+			url.pathname === `/api/v1/recipes/${recipe.id}`
+		) {
+			await route.fulfill({
+				status: 200,
+				headers: { ...corsHeaders, 'content-type': 'application/json' },
+				body: JSON.stringify({ success: true, statusCode: 200, data: recipe }),
+			})
+			return
+		}
+		if (
+			request.method() === 'GET' &&
+			url.pathname === `/api/v1/recipes/${recipe.id}/social-proof`
+		) {
+			await route.fulfill({
+				status: 200,
+				headers: { ...corsHeaders, 'content-type': 'application/json' },
+				body: JSON.stringify({
+					success: true,
+					statusCode: 200,
+					data: { cookCount: 0, postCount: 0, recentCookers: [] },
+				}),
+			})
+			return
+		}
+		if (
+			request.method() === 'POST' &&
+			url.pathname === '/api/v1/suggest_substitutions'
+		) {
+			suggestionRequests.push('fixture-only failure')
+			await route.fulfill({
+				status: 503,
+				headers: { ...corsHeaders, 'content-type': 'application/json' },
+				body: JSON.stringify({
+					success: false,
+					statusCode: 503,
+					message: 'Suggestions unavailable in fixture.',
+				}),
+			})
+			return
+		}
+		if (request.method() !== 'GET') {
+			interceptedWrites.push(`${request.method()} ${url.pathname}`)
+		}
+		await route.fulfill({
+			status: 200,
+			headers: { ...corsHeaders, 'content-type': 'application/json' },
+			body: JSON.stringify({ success: true, statusCode: 200, data: [] }),
+		})
+	})
+
+	await page.goto('/recipes/mobile-cook-choice-recovery-fixture')
+	const continueCooking = page.getByRole('button', { name: 'Continue Cooking' })
+	await expect(continueCooking).toBeVisible()
+	await continueCooking.click()
+	const timerBeforeReload = await page
+		.getByRole('timer')
+		.getAttribute('aria-label')
+		.then(value => value?.match(/\d{2}:\d{2}/)?.[0] ?? null)
+	expect(timerBeforeReload).toMatch(/^\d{2}:\d{2}$/)
+	await expect(
+		page
+			.getByText('Warm oil in a skillet over medium heat.', { exact: true })
+			.last(),
+	).toBeVisible()
+
+	await page.getByRole('button', { name: 'All ingredients' }).click()
+	const ingredientDialog = page.getByRole('dialog', { name: 'All ingredients' })
+	await page.getByRole('button', { name: 'Find a substitute for oil' }).click()
+	const substitutionDialog = page.getByRole('dialog', {
+		name: 'How did you handle oil?',
+	})
+	await expect(
+		substitutionDialog.getByText('Suggestions unavailable in fixture.'),
+	).toBeVisible()
+	await substitutionDialog
+		.getByLabel('I used something else')
+		.fill('rice bran oil')
+	await substitutionDialog
+		.getByRole('button', { name: 'Record my choice for this step' })
+		.click()
+	const noteText =
+		'Your own choice: rice bran oil instead of oil. This is not a recommendation or safety check; the original recipe instruction is unchanged.'
+	await expect(
+		page.getByTestId('active-step-substitution-banner'),
+	).toContainText(noteText)
+	await expect(ingredientDialog).toBeVisible()
+	await ingredientDialog.getByRole('button', { name: 'Close' }).click()
+	await expect(page.getByRole('timer')).toContainText(timerBeforeReload!)
+	const startVoiceBefore = page.getByRole('button', {
+		name: /Start voice commands/,
+	})
+	await expect(startVoiceBefore).toBeVisible()
+	await startVoiceBefore.click()
+	await page.evaluate(() => {
+		const fixture = window as typeof window & {
+			__recoverySpokenText: string[]
+			__recoveryEmitReadStep: () => void
+		}
+		fixture.__recoverySpokenText.length = 0
+		fixture.__recoveryEmitReadStep()
+	})
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(window as typeof window & { __recoverySpokenText: string[] })
+						.__recoverySpokenText,
+			),
+		)
+		.toHaveLength(1)
+	const spokenBeforeReload = await page.evaluate(
+		() =>
+			(window as typeof window & { __recoverySpokenText: string[] })
+				.__recoverySpokenText[0],
+	)
+	expect(spokenBeforeReload).toContain(noteText)
+	const readingToastBeforeReload = page
+		.getByRole('status')
+		.filter({ hasText: 'Reading step aloud...' })
+	await expect(readingToastBeforeReload).toBeVisible()
+	await expect(readingToastBeforeReload).toBeHidden({ timeout: 5000 })
+	await page.screenshot({
+		path: testInfo.outputPath('cook-choice-before-reload-settled.png'),
+	})
+
+	await page.reload()
+	const resumeCooking = page.getByRole('button', { name: 'Continue Cooking' })
+	await expect(resumeCooking).toBeVisible()
+	await resumeCooking.click()
+	const timerAfterReload = await page
+		.getByRole('timer')
+		.getAttribute('aria-label')
+		.then(value => value?.match(/\d{2}:\d{2}/)?.[0] ?? null)
+	expect(timerAfterReload).toBe(timerBeforeReload)
+	await expect(
+		page
+			.getByText('Warm oil in a skillet over medium heat.', { exact: true })
+			.last(),
+	).toBeVisible()
+	await expect(
+		page.getByTestId('active-step-substitution-banner'),
+	).toContainText(noteText)
+	await expect(page.getByRole('timer')).toContainText(timerBeforeReload!)
+	const startVoiceAfter = page.getByRole('button', {
+		name: /Start voice commands/,
+	})
+	await expect(startVoiceAfter).toBeVisible()
+	await startVoiceAfter.click()
+	await page.evaluate(() => {
+		const fixture = window as typeof window & {
+			__recoverySpokenText: string[]
+			__recoveryEmitReadStep: () => void
+		}
+		fixture.__recoverySpokenText.length = 0
+		fixture.__recoveryEmitReadStep()
+	})
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(window as typeof window & { __recoverySpokenText: string[] })
+						.__recoverySpokenText,
+			),
+		)
+		.toHaveLength(1)
+	const spokenAfterReload = await page.evaluate(
+		() =>
+			(window as typeof window & { __recoverySpokenText: string[] })
+				.__recoverySpokenText[0],
+	)
+	expect(spokenAfterReload).toBe(spokenBeforeReload)
+	const readingToastAfterReload = page
+		.getByRole('status')
+		.filter({ hasText: 'Reading step aloud...' })
+	await expect(readingToastAfterReload).toBeVisible()
+	await expect(readingToastAfterReload).toBeHidden({ timeout: 5000 })
+	const monitoringBanner = page.getByTestId('timer-monitoring-banner')
+	const choiceBanner = page.getByTestId('active-step-substitution-banner')
+	const [monitoringBounds, choiceBounds] = await Promise.all([
+		monitoringBanner.boundingBox(),
+		choiceBanner.boundingBox(),
+	])
+	expect(monitoringBounds).not.toBeNull()
+	expect(choiceBounds).not.toBeNull()
+	expect(choiceBounds!.y).toBeGreaterThanOrEqual(
+		monitoringBounds!.y + monitoringBounds!.height,
+	)
+	await page.screenshot({
+		path: testInfo.outputPath('cook-choice-after-reload-settled.png'),
+	})
+
+	expect(suggestionRequests).toHaveLength(1)
+	expect(
+		interceptedWrites.filter(path => /\/cooking-sessions(?:\/|$)/.test(path)),
+	).toEqual([])
+	expect(
+		interceptedWrites.filter(path => path.includes('/substitution-feedback')),
+	).toEqual([])
+	expect(blockedExternalRequests).toEqual([])
+	expect(
+		await page.evaluate(
+			() =>
+				(window as typeof window & { __recoveryMediaRequests: number })
+					.__recoveryMediaRequests,
+		),
+	).toBe(0)
+	await context.close()
+})

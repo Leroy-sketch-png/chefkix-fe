@@ -2159,6 +2159,7 @@ export const CookingPlayer = () => {
 												exit={{ opacity: 0, y: -10 }}
 												transition={TRANSITION_SPRING}
 												className='absolute left-0 right-0 top-0 z-10 mx-4 mt-4 flex items-center justify-between rounded-2xl border border-streak/30 bg-streak/10 px-5 py-3 pointer-events-auto'
+												data-testid='timer-monitoring-banner'
 											>
 												<div className='flex items-center gap-2 text-streak'>
 													<Clock className='size-5' />
@@ -2194,7 +2195,10 @@ export const CookingPlayer = () => {
 												initial='enter'
 												animate='center'
 												exit='exit'
-												className='absolute inset-0 z-0 flex flex-col overflow-y-auto p-3 sm:p-6'
+												className={cn(
+													'absolute inset-0 z-0 flex flex-col overflow-y-auto p-3 sm:p-6',
+													interactionMode === 'MONITORING' && 'pt-20 sm:pt-24',
+												)}
 											>
 												{hasActiveStepCookChoice && (
 													<div
