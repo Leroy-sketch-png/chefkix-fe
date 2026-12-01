@@ -30,6 +30,15 @@ const graphProvenance = {
 // fetch handler from bypassing Playwright routes and reaching a local backend.
 test.use({ serviceWorkers: 'block' })
 
+test.beforeEach(async ({ page }) => {
+	// Model an unsupported service-worker browser for these API-fixture journeys.
+	// Playwright's block mode alone can resolve register() without a registration,
+	// which makes Workbox throw before the journey's page-error assertion.
+	await page.addInitScript(() => {
+		Reflect.deleteProperty(Navigator.prototype, 'serviceWorker')
+	})
+})
+
 async function installIsolatedSignedInFixture(
 	page: Page,
 	accessToken = 'isolated-mobile-visual-fixture',
