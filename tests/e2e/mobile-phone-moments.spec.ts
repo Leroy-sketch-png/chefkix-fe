@@ -26,9 +26,9 @@ const graphProvenance = {
 		'Missing relations are unknown; presence is not quantity or substitution evidence.',
 }
 
-// The frontend registers its local PWA worker; keep it enabled in this isolated
-// browser context rather than letting the shared e2e default block registration.
-test.use({ serviceWorkers: 'allow' })
+// These journeys use explicit API fixtures. Blocking the PWA worker keeps its
+// fetch handler from bypassing Playwright routes and reaching a local backend.
+test.use({ serviceWorkers: 'block' })
 
 async function installIsolatedSignedInFixture(
 	page: Page,
