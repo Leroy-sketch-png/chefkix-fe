@@ -75,6 +75,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				name: 'findSubstituteForIngredient:butter',
 			}),
 		)
+		expect(await screen.findByText('substitutionSuggestions')).toBeTruthy()
 
 		await waitFor(() => {
 			expect(mockedSuggest).toHaveBeenCalledWith(
