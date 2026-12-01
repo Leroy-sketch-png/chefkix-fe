@@ -8,9 +8,15 @@ jest.mock('next-intl', () => ({
 		() =>
 		(
 			key: string,
-			values?: { ingredient?: string; count?: number; recipe?: string },
+			values?: {
+				ingredient?: string
+				count?: number
+				recipe?: string
+				context?: string
+			},
 		) => {
 			if (values?.ingredient) return `${key}:${values.ingredient}`
+			if (values?.context) return `Saved note: ${values.context}`
 			return key
 		},
 }))
@@ -89,7 +95,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		})
 	})
 
-	it('shows only exact saved-use tags and records a match as the cook choice, not AI feedback', async () => {
+	it('keeps exact-use matches separate from readable saved source notes', async () => {
 		const onChoice = jest.fn().mockResolvedValue(true)
 		const onUserChoice = jest.fn().mockReturnValue(true)
 		render(
@@ -111,7 +117,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			target: { value: 'BAKING' },
 		})
 		expect(await screen.findByText('coconut oil')).toBeTruthy()
-		expect(screen.queryByText('olive oil')).toBeNull()
+		expect(screen.getByText('olive oil')).toBeTruthy()
+		expect(screen.getByText('savedUseNotClassifiedForSelectedUse')).toBeTruthy()
+		expect(screen.getByText('Saved note: in saute and roasting')).toBeTruthy()
 		expect(mockedGetSubstitutions).toHaveBeenCalledWith('butter')
 		expect(mockedSuggest).not.toHaveBeenCalled()
 
@@ -119,15 +127,103 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			target: { value: 'SAUTEING' },
 		})
 		expect(await screen.findByText('olive oil')).toBeTruthy()
-		expect(screen.queryByText('coconut oil')).toBeNull()
+		expect(screen.getByText('coconut oil')).toBeTruthy()
 
 		fireEvent.change(screen.getByLabelText('chooseCulinaryUse'), {
 			target: { value: 'OTHER' },
 		})
 		expect(await screen.findByText('noSavedUseMatch')).toBeTruthy()
-		expect(screen.getByText('savedUseUnclassifiedCount')).toBeTruthy()
-		expect(screen.getByText('savedUseOtherContextUnknownCount')).toBeTruthy()
-		expect(screen.queryByText('ghee')).toBeNull()
+		expect(screen.getByText('savedUseSourceNotes')).toBeTruthy()
+		expect(screen.getByText('ghee')).toBeTruthy()
+		expect(
+			screen.getByText('Saved note: general, lactose-free alternative'),
+		).toBeTruthy()
+	})
+
+	it('shows actual untagged source notes and lets the cook deliberately choose one without inferring compatibility', async () => {
+		mockedGetSubstitutions.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: [
+				{
+					alternative: 'Ghee',
+					context: 'for higher heat',
+					ratio: 1,
+					culinaryUses: null,
+				},
+				{
+					alternative: 'Coconut oil',
+					context: 'vegan baking',
+					ratio: 1,
+					culinaryUses: null,
+				},
+			],
+		})
+		const onChoice = jest.fn().mockResolvedValue(true)
+		const onUserChoice = jest.fn().mockReturnValue(true)
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Test recipe'
+				onChoice={onChoice}
+				onUserChoice={onUserChoice}
+			/>,
+		)
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient:butter',
+			}),
+		)
+		fireEvent.change(await screen.findByLabelText('chooseCulinaryUse'), {
+			target: { value: 'SAUTEING' },
+		})
+
+		expect(await screen.findByText('noSavedUseMatch')).toBeTruthy()
+		expect(screen.getByText('savedUseSourceNotesDisclosure')).toBeTruthy()
+		expect(screen.getByText('Ghee')).toBeTruthy()
+		expect(screen.getByText('Coconut oil')).toBeTruthy()
+		expect(screen.getByText('Saved note: for higher heat')).toBeTruthy()
+		expect(screen.getByText('Saved note: vegan baking')).toBeTruthy()
+		expect(
+			screen.getAllByText('savedUseUnclassifiedForSelectedUse'),
+		).toHaveLength(2)
+
+		fireEvent.click(
+			screen.getAllByRole('button', { name: 'recordAsMyChoice' })[0],
+		)
+		await waitFor(() => expect(onUserChoice).toHaveBeenCalledWith('Ghee'))
+		expect(onChoice).not.toHaveBeenCalled()
+		expect(mockedSuggest).not.toHaveBeenCalled()
+	})
+
+	it('distinguishes an empty saved-note response from notes without a matching use tag', async () => {
+		mockedGetSubstitutions.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: [],
+		})
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Test recipe'
+				onChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient:butter',
+			}),
+		)
+		fireEvent.change(await screen.findByLabelText('chooseCulinaryUse'), {
+			target: { value: 'SAUTEING' },
+		})
+
+		expect(await screen.findByText('noSavedSubstitutionNotes')).toBeTruthy()
+		expect(screen.queryByText('noSavedUseMatch')).toBeNull()
+		expect(screen.queryByText('savedUseSourceNotes')).toBeNull()
 	})
 
 	it('records a tagged saved alternative only as the cook-owned step choice', async () => {
@@ -149,9 +245,11 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		fireEvent.change(await screen.findByLabelText('chooseCulinaryUse'), {
 			target: { value: 'BAKING' },
 		})
-		const record = await screen.findByRole('button', {
-			name: 'recordAsMyChoice',
-		})
+		const record = (
+			await screen.findAllByRole('button', {
+				name: 'recordAsMyChoice',
+			})
+		)[0]
 		fireEvent.click(record)
 		await waitFor(() =>
 			expect(onUserChoice).toHaveBeenCalledWith('coconut oil'),

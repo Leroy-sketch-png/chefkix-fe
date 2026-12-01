@@ -258,6 +258,10 @@ export function CookingSubstitutionButton({
 		savedSubstitutions,
 		selectedUse || 'OTHER',
 	)
+	const savedSourceNotes = [
+		...savedPartition.unclassified,
+		...savedPartition.taggedForOtherUses,
+	]
 
 	return (
 		<Dialog
@@ -404,6 +408,13 @@ export function CookingSubstitutionButton({
 														),
 													})}
 												</p>
+												{entry.context?.trim() && (
+													<p className='mt-2 text-sm text-text-secondary'>
+														{t('savedUseSourceContext', {
+															context: entry.context,
+														})}
+													</p>
+												)}
 												<AllergenSafetyIndicator safety={safety} />
 												<button
 													type='button'
@@ -422,24 +433,97 @@ export function CookingSubstitutionButton({
 										)
 									})}
 								</ul>
+							) : savedSubstitutions.length === 0 ? (
+								<p className='rounded-xl bg-bg-elevated p-4 text-sm text-text-muted'>
+									{t('noSavedSubstitutionNotes')}
+								</p>
 							) : (
 								<p className='rounded-xl bg-bg-elevated p-4 text-sm text-text-muted'>
 									{t('noSavedUseMatch')}
 								</p>
 							)}
-							{selectedUse && savedPartition.unclassified.length > 0 && (
-								<p className='text-xs text-text-muted'>
-									{t('savedUseUnclassifiedCount', {
-										count: savedPartition.unclassified.length,
-									})}
-								</p>
-							)}
-							{selectedUse && savedPartition.taggedForOtherUses.length > 0 && (
-								<p className='text-xs text-text-muted'>
-									{t('savedUseOtherContextUnknownCount', {
-										count: savedPartition.taggedForOtherUses.length,
-									})}
-								</p>
+							{selectedUse && savedSourceNotes.length > 0 && (
+								<section
+									aria-label={t('savedUseSourceNotes')}
+									className='space-y-3 border-t border-border-subtle pt-4'
+								>
+									<div>
+										<h3 className='text-sm font-semibold text-text-primary'>
+											{t('savedUseSourceNotes')}
+										</h3>
+										<p className='mt-1 text-xs text-text-secondary'>
+											{t('savedUseSourceNotesDisclosure')}
+										</p>
+									</div>
+									<ul className='space-y-3'>
+										{savedSourceNotes.map(entry => {
+											const safety = resolveAllergenSafety(
+												{
+													name: entry.alternative,
+													ratio: null,
+													notes: '',
+													confidenceScore: null,
+												},
+												user?.allergenFlags,
+											)
+											return (
+												<li
+													key={`${entry.alternative}-${entry.context}`}
+													className='rounded-xl border border-border-subtle bg-bg-elevated p-3'
+												>
+													<p className='font-semibold text-text-primary'>
+														{entry.alternative}
+													</p>
+													{entry.culinaryUses?.length ? (
+														<div className='mt-1 space-y-1 text-xs text-text-secondary'>
+															{entry.culinaryUses.map(use => (
+																<p key={use}>
+																	{t('savedUseTaggedFor', {
+																		use: t(
+																			`culinaryUse${use[0]}${use.slice(1).toLowerCase()}`,
+																		),
+																	})}
+																</p>
+															))}
+															{savedPartition.taggedForOtherUses.includes(
+																entry,
+															) && (
+																<p>
+																	{t('savedUseNotClassifiedForSelectedUse')}
+																</p>
+															)}
+														</div>
+													) : (
+														<p className='mt-1 text-xs text-text-secondary'>
+															{t('savedUseUnclassifiedForSelectedUse')}
+														</p>
+													)}
+													{entry.context?.trim() && (
+														<p className='mt-2 text-sm text-text-secondary'>
+															{t('savedUseSourceContext', {
+																context: entry.context,
+															})}
+														</p>
+													)}
+													<AllergenSafetyIndicator safety={safety} />
+													<button
+														type='button'
+														disabled={
+															safety.status === 'blocked' ||
+															submitting ||
+															!onUserChoice
+														}
+														onClick={() => recordCookChoice(entry.alternative)}
+														className='mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-border-medium px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
+													>
+														<Check className='size-4' aria-hidden='true' />
+														{t('recordAsMyChoice')}
+													</button>
+												</li>
+											)
+										})}
+									</ul>
+								</section>
 							)}
 						</div>
 					)
