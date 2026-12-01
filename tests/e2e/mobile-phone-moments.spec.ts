@@ -5,7 +5,7 @@ import {
 	PRODUCT_GRAPH_NODES_SHA256,
 } from '../../src/features/graph-explorer/services/productGraphService'
 
-const apiOrigin = 'http://localhost:3200'
+const apiOrigin = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3200'
 const corsHeaders = {
 	'access-control-allow-origin': apiOrigin,
 	'access-control-allow-credentials': 'true',
@@ -1010,6 +1010,10 @@ test('phone local cooking preview keeps the active step readable and does not st
 	await beginPreview.click()
 	await expect(firstInstruction).toBeVisible()
 	await expect(firstInstruction).toBeInViewport()
+	const activeHeader = page.getByTestId('cooking-player-header')
+	const activeHeaderBox = await activeHeader.boundingBox()
+	expect(activeHeaderBox).not.toBeNull()
+	expect(activeHeaderBox!.height).toBeLessThanOrEqual(104)
 	await expect(timer).toBeInViewport()
 	await expect(nextStep).toBeInViewport()
 	const [instructionBox, timerBox, nextBox] = await Promise.all([
@@ -1162,17 +1166,21 @@ test('phone local cooking preview keeps the active step readable and does not st
 test('phone recovery restores a cook-owned choice with its running step timer', async ({
 	browser,
 }, testInfo) => {
+	const isPhone = testInfo.project.name === 'mobile-iphone'
+	const viewport = isPhone
+		? { width: 360, height: 640 }
+		: { width: 1280, height: 800 }
 	const context = await browser.newContext({
 		baseURL: apiOrigin,
 		serviceWorkers: 'block',
-		viewport: { width: 360, height: 640 },
-		deviceScaleFactor: 3,
-		isMobile: true,
-		hasTouch: true,
+		viewport,
+		deviceScaleFactor: isPhone ? 3 : 1,
+		isMobile: isPhone,
+		hasTouch: isPhone,
 		locale: 'en-US',
 	})
 	const page = await context.newPage()
-	await page.setViewportSize({ width: 360, height: 640 })
+	await page.setViewportSize(viewport)
 	const fixtureJwtPayload = Buffer.from(
 		JSON.stringify({
 			exp: Math.floor(Date.now() / 1000) + 60 * 60,
@@ -1420,8 +1428,35 @@ test('phone recovery restores a cook-owned choice with its running step timer', 
 	const continueCooking = page.getByRole('button', { name: 'Continue Cooking' })
 	await expect(continueCooking).toBeVisible()
 	await continueCooking.click()
-	const timerBeforeReload = await page
-		.getByRole('timer')
+	if (!isPhone) {
+		await expect(
+			page.getByRole('heading', {
+				name: 'Recovery chickpea skillet',
+				level: 3,
+			}),
+		).toBeVisible()
+		await expect(
+			page
+				.getByText('Warm oil in a skillet over medium heat.', { exact: true })
+				.last(),
+		).toBeVisible()
+		await expect(page.getByRole('timer')).toBeVisible()
+		await expect(
+			page.getByRole('button', { name: /Next/ }).last(),
+		).toBeVisible()
+		await page.screenshot({
+			path: testInfo.outputPath('desktop-cooking-step-spot-check.png'),
+		})
+		await context.close()
+		return
+	}
+	await expect(
+		page
+			.getByTestId('cooking-player-header')
+			.getByRole('heading', { name: 'Recovery chickpea skillet' }),
+	).toBeVisible()
+	const timer = page.getByRole('timer')
+	const timerBeforeReload = await timer
 		.getAttribute('aria-label')
 		.then(value => value?.match(/\d{2}:\d{2}/)?.[0] ?? null)
 	expect(timerBeforeReload).toMatch(/^\d{2}:\d{2}$/)
@@ -1490,7 +1525,13 @@ test('phone recovery restores a cook-owned choice with its running step timer', 
 	const timerAtReload = await page
 		.getByRole('timer')
 		.getAttribute('aria-label')
-		.then(value => value?.match(/(\d{2}):(\d{2})/)?.slice(1).map(Number) ?? null)
+		.then(
+			value =>
+				value
+					?.match(/(\d{2}):(\d{2})/)
+					?.slice(1)
+					.map(Number) ?? null,
+		)
 	expect(timerAtReload).not.toBeNull()
 	await page.screenshot({
 		path: testInfo.outputPath('cook-choice-before-reload-settled.png'),
@@ -1500,13 +1541,26 @@ test('phone recovery restores a cook-owned choice with its running step timer', 
 	const resumeCooking = page.getByRole('button', { name: 'Continue Cooking' })
 	await expect(resumeCooking).toBeVisible()
 	await resumeCooking.click()
+	await expect(
+		page
+			.getByTestId('cooking-player-header')
+			.getByRole('heading', { name: 'Recovery chickpea skillet' }),
+	).toBeVisible()
 	const timerAfterReload = await page
 		.getByRole('timer')
 		.getAttribute('aria-label')
-		.then(value => value?.match(/(\d{2}):(\d{2})/)?.slice(1).map(Number) ?? null)
+		.then(
+			value =>
+				value
+					?.match(/(\d{2}):(\d{2})/)
+					?.slice(1)
+					.map(Number) ?? null,
+		)
 	expect(timerAfterReload).not.toBeNull()
 	const timerSeconds = ([minutes, seconds]: number[]) => minutes * 60 + seconds
-	expect(timerSeconds(timerAfterReload!)).toBeLessThan(timerSeconds(timerAtReload!))
+	expect(timerSeconds(timerAfterReload!)).toBeLessThan(
+		timerSeconds(timerAtReload!),
+	)
 	await expect(
 		page
 			.getByText('Warm oil in a skillet over medium heat.', { exact: true })
@@ -1515,6 +1569,13 @@ test('phone recovery restores a cook-owned choice with its running step timer', 
 	await expect(
 		page.getByTestId('active-step-substitution-banner'),
 	).toContainText(noteText)
+	await expect(
+		page.getByText('Original recipe instruction (unchanged)'),
+	).toHaveCount(0)
+	const recoveredInstruction = page
+		.getByText('Warm oil in a skillet over medium heat.', { exact: true })
+		.last()
+	await expect(recoveredInstruction).toBeInViewport()
 	await expect(page.getByRole('timer')).toBeVisible()
 	const startVoiceAfter = page.getByRole('button', {
 		name: /Start voice commands/,
@@ -1568,8 +1629,58 @@ test('phone recovery restores a cook-owned choice with its running step timer', 
 	expect(choiceBounds!.y).toBeGreaterThanOrEqual(
 		monitoringBounds!.y + monitoringBounds!.height,
 	)
+	const [instructionBounds, nextStepBounds] = await Promise.all([
+		recoveredInstruction.boundingBox(),
+		page.getByRole('button', { name: /Next/ }).last().boundingBox(),
+	])
+	expect(instructionBounds).not.toBeNull()
+	expect(nextStepBounds).not.toBeNull()
+	expect(instructionBounds!.y).toBeGreaterThanOrEqual(
+		choiceBounds!.y + choiceBounds!.height,
+	)
+	await expect(
+		page.getByRole('button', { name: /Next/ }).last(),
+	).toBeInViewport()
 	await page.screenshot({
 		path: testInfo.outputPath('cook-choice-after-reload-settled.png'),
+	})
+	const nextButton = page.getByRole('button', { name: /Next/ }).last()
+	const scrolledToTimer = await timer.evaluate(timerNode => {
+		const timerElement = timerNode as HTMLElement
+		let scrollContainer = timerElement.parentElement
+		while (scrollContainer) {
+			const overflowY = getComputedStyle(scrollContainer).overflowY
+			if (
+				(overflowY === 'auto' || overflowY === 'scroll') &&
+				scrollContainer.scrollHeight > scrollContainer.clientHeight
+			) {
+				const timerBottom = timerElement.getBoundingClientRect().bottom
+				const nextButton = Array.from(
+					document.querySelectorAll<HTMLButtonElement>('button'),
+				).find(button => button.textContent?.trim().startsWith('Next'))
+				if (!nextButton) return false
+				scrollContainer.scrollBy({
+					top: timerBottom - nextButton.getBoundingClientRect().top + 12,
+					behavior: 'auto',
+				})
+				return true
+			}
+			scrollContainer = scrollContainer.parentElement
+		}
+		return false
+	})
+	expect(scrolledToTimer).toBe(true)
+	const [timerReachableBounds, nextButtonBounds] = await Promise.all([
+		timer.boundingBox(),
+		nextButton.boundingBox(),
+	])
+	expect(timerReachableBounds).not.toBeNull()
+	expect(nextButtonBounds).not.toBeNull()
+	expect(
+		timerReachableBounds!.y + timerReachableBounds!.height,
+	).toBeLessThanOrEqual(nextButtonBounds!.y)
+	await page.screenshot({
+		path: testInfo.outputPath('cook-choice-timer-reachable-after-scroll.png'),
 	})
 
 	expect(suggestionRequests).toHaveLength(1)

@@ -150,16 +150,21 @@ const StepDots = ({
 	currentStep,
 	completedSteps,
 	onStepClick,
+	className,
 }: {
 	totalSteps: number
 	currentStep: number
 	completedSteps: Set<number>
 	onStepClick?: (stepNumber: number) => void
+	className?: string
 }) => {
 	const t = useTranslations('cooking')
 	return (
 		<div
-			className='flex items-center gap-1.5 overflow-x-auto hkx-x-rail max-w-step-dots md:max-w-step-dots-lg px-1'
+			className={cn(
+				'flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto hkx-x-rail px-1 md:max-w-step-dots-lg',
+				className,
+			)}
 			role='tablist'
 			aria-label={t('ariaRecipeSteps')}
 		>
@@ -440,10 +445,12 @@ const ActiveTimersBadge = ({
 	localTimers,
 	currentStepNumber,
 	onJumpToStep,
+	compact = false,
 }: {
 	localTimers: Map<number, { remaining: number; startedAt: number }>
 	currentStepNumber: number
 	onJumpToStep: (stepNumber: number) => void
+	compact?: boolean
 }) => {
 	const t = useTranslations('cooking')
 	// Filter out the current step's timer (already shown in main UI)
@@ -463,7 +470,12 @@ const ActiveTimersBadge = ({
 		<motion.div
 			initial={{ opacity: 0, y: -10 }}
 			animate={{ opacity: 1, y: 0 }}
-			className='absolute left-1/2 top-4 z-sticky flex -translate-x-1/2 items-center gap-2'
+			className={cn(
+				'flex items-center gap-2',
+				compact
+					? 'relative col-span-3 row-start-3 mx-auto max-w-full flex-wrap justify-center sm:absolute sm:left-1/2 sm:top-4 sm:col-span-1 sm:row-start-auto sm:mx-0 sm:-translate-x-1/2'
+					: 'absolute left-1/2 top-4 z-sticky -translate-x-1/2',
+			)}
 		>
 			{otherTimers.map(([stepNum, timer]) => {
 				const isUrgent = timer.remaining <= 30
@@ -1784,6 +1796,7 @@ export const CookingPlayer = () => {
 	const timerRemaining = activeTimer?.remaining ?? step?.timerSeconds ?? 0
 	const fullIngredients = recipe.fullIngredientList ?? []
 	const hasFullIngredients = fullIngredients.length > 0
+	const isPrepMode = interactionMode === 'PREP'
 
 	return (
 		<Portal>
@@ -1848,16 +1861,32 @@ export const CookingPlayer = () => {
 								</AnimatePresence>
 
 								{/* Header */}
-								<div className='relative overflow-hidden bg-brand px-3 py-3 text-white sm:p-6'>
+								<div
+									data-testid='cooking-player-header'
+									className={cn(
+										'relative overflow-hidden bg-brand text-white',
+										isPrepMode
+											? 'px-3 py-3 sm:p-6'
+											: 'grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-3 py-2 sm:block sm:min-h-0 sm:p-6',
+									)}
+								>
 									{/* Active Timers from other steps */}
 									<ActiveTimersBadge
 										localTimers={localTimers}
 										currentStepNumber={currentStepNumber}
 										onJumpToStep={handleStepClick}
+										compact={!isPrepMode}
 									/>
 
 									{/* AI Assist Button + Mode Indicator */}
-									<div className='absolute left-3 top-3 z-20 flex items-center gap-1 sm:left-4 sm:top-4 sm:gap-2'>
+									<div
+										className={cn(
+											'z-20 flex items-center gap-1 sm:gap-2',
+											isPrepMode
+												? 'absolute left-3 top-3 sm:left-4 sm:top-4'
+												: 'relative col-start-1 row-start-1 sm:absolute sm:left-4 sm:top-4',
+										)}
+									>
 										<motion.button
 											type='button'
 											onClick={() => setShowAiAssist(true)}
@@ -1877,7 +1906,14 @@ export const CookingPlayer = () => {
 									</div>
 
 									{/* Header buttons group */}
-									<div className='absolute right-3 top-3 z-20 flex items-center gap-1 sm:right-4 sm:top-4 sm:gap-2'>
+									<div
+										className={cn(
+											'z-20 flex items-center gap-1 sm:gap-2',
+											isPrepMode
+												? 'absolute right-3 top-3 sm:right-4 sm:top-4'
+												: 'relative col-start-3 row-start-1 sm:absolute sm:right-4 sm:top-4',
+										)}
+									>
 										{/* Kitchen-Distance Mode Toggle (Wave 2: Kitchen Protocol) */}
 										<motion.button
 											type='button'
@@ -1957,7 +1993,7 @@ export const CookingPlayer = () => {
 									</div>
 
 									{/* XP Badge (hidden in preview — no real XP) */}
-									{!isPreviewMode && (
+									{isPrepMode && !isPreviewMode && (
 										<XpPreview
 											xp={recipe.xpReward ?? 0}
 											className='absolute bottom-4 right-4 hidden md:flex'
@@ -1965,15 +2001,25 @@ export const CookingPlayer = () => {
 									)}
 
 									{/* Recipe Info */}
-									<div className='relative z-10 px-2 pt-12 text-center sm:px-0 sm:pt-8'>
+									<div
+										className={cn(
+											'relative z-10 px-2 text-center sm:px-0',
+											isPrepMode
+												? 'pt-12 sm:pt-8'
+												: 'col-span-3 row-start-2 min-w-0 px-3 sm:col-auto sm:row-auto sm:px-0 sm:pt-8',
+										)}
+									>
 										<motion.h2
 											initial={{ opacity: 0, y: -10 }}
 											animate={{ opacity: 1, y: 0 }}
-											className='line-clamp-2 text-lg font-bold leading-tight sm:text-2xl md:text-3xl'
+											className={cn(
+												'line-clamp-2 min-w-0 break-words text-sm font-bold leading-tight sm:whitespace-normal sm:text-2xl md:text-3xl',
+												isPrepMode && 'text-lg sm:text-2xl',
+											)}
 										>
 											{recipe.title}
 										</motion.h2>
-										<div className='mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs opacity-90 sm:mt-3 sm:gap-x-4 sm:gap-y-2 sm:text-sm md:gap-x-6'>
+										<div className='mt-1 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs opacity-90 sm:mt-3 sm:flex sm:gap-x-4 sm:gap-y-2 sm:text-sm md:gap-x-6'>
 											<span className='hidden items-center gap-1.5 min-[420px]:flex'>
 												<User className='size-4' />{' '}
 												{recipe.author?.displayName ?? t('authorFallback')}
@@ -1987,85 +2033,94 @@ export const CookingPlayer = () => {
 											</span>
 										</div>
 
-										{!isPreviewMode && (
+										{isPrepMode && !isPreviewMode && (
 											<XpPreview
 												xp={recipe.xpReward ?? 0}
 												className='mx-auto mt-3 inline-flex md:hidden'
 											/>
 										)}
-
-										{/* Co-cooking participants */}
-										{isInRoom && roomCode && (
-											<div className='flex flex-col items-center gap-2'>
-												<RoomParticipantsBar
-													participants={participants}
-													roomCode={roomCode}
-													currentUserId={useAuthStore.getState().user?.userId}
-													totalSteps={totalSteps}
-												/>
-												{participants.length > 1 && (
-													<RoomReactionControl
-														isConnected={isRoomConnected}
-														kitchenMode={kitchenMode}
-														onSelect={sendReaction}
-													/>
-												)}
-											</div>
-										)}
 									</div>
+
+									{/* Co-cooking participants remain visible in active phone cooking. */}
+									{isInRoom && roomCode && (
+										<div
+											className={cn(
+												'flex flex-col items-center gap-2',
+												isPrepMode
+													? 'mt-3'
+													: 'col-span-3 row-start-4 sm:relative sm:col-span-1 sm:row-start-auto',
+											)}
+										>
+											<RoomParticipantsBar
+												participants={participants}
+												roomCode={roomCode}
+												currentUserId={useAuthStore.getState().user?.userId}
+												totalSteps={totalSteps}
+											/>
+											{participants.length > 1 && (
+												<RoomReactionControl
+													isConnected={isRoomConnected}
+													kitchenMode={kitchenMode}
+													onSelect={sendReaction}
+												/>
+											)}
+										</div>
+									)}
 								</div>
 
 								{/* Progress Section */}
 								{interactionMode !== 'PREP' && (
 									<div className='border-b border-border-subtle/60 bg-gradient-to-r from-bg-elevated via-bg-card to-bg-elevated px-3 py-2 sm:px-6 sm:py-4'>
-										<div className='mb-1 flex flex-col gap-1.5 sm:mb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3'>
-											<div className='flex min-w-0 flex-wrap items-center justify-between gap-2'>
-												<span
-													className={cn(
-														'shrink-0 whitespace-nowrap font-medium tabular-nums text-text-secondary',
-														kitchenMode ? 'text-sm sm:text-base' : 'text-sm',
-													)}
-												>
-													{t('stepOf', {
-														current: currentStepNumber,
-														total: totalSteps,
-													})}
-												</span>
-												<div className='flex flex-nowrap items-center gap-1'>
-													{hasFullIngredients && (
-														<button
-															type='button'
-															onClick={() => setShowIngredientList(true)}
-															className={cn(
-																'inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-brand/20 bg-brand/10 px-2 text-xs font-semibold text-brand transition-colors hover:bg-brand/15 focus-visible:ring-2 focus-visible:ring-brand/50 sm:gap-2 sm:px-4 sm:text-base',
-																kitchenMode ? 'sm:min-h-14' : '',
-															)}
-														>
-															<ListChecks className='size-4' />
-															{t('allIngredients')}
-														</button>
-													)}
-													<Link
-														href={PATHS.SCAN}
-														className={cn(
-															'inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-brand/20 bg-brand/10 font-semibold text-brand transition-colors hover:bg-brand/15 focus-visible:ring-2 focus-visible:ring-brand/50 sm:size-auto sm:min-h-11 sm:gap-2 sm:px-3 sm:text-sm',
-															kitchenMode ? 'sm:min-h-14' : '',
-														)}
-														aria-label={t('scanIngredients')}
-													>
-														<ScanLine className='size-4' />
-														<span className='hidden min-[420px]:inline'>
-															{t('scanIngredients')}
-														</span>
-													</Link>
-												</div>
-											</div>
+										<div className='mb-1 grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:mb-3 sm:flex sm:flex-row sm:justify-between sm:gap-3'>
+											<span
+												className={cn(
+													'shrink-0 whitespace-nowrap font-medium tabular-nums text-xs text-text-secondary sm:text-sm',
+													kitchenMode ? 'sm:text-base' : '',
+												)}
+											>
+												{t('stepOf', {
+													current: currentStepNumber,
+													total: totalSteps,
+												})}
+											</span>
 											<StepDots
 												totalSteps={totalSteps}
 												currentStep={currentStepNumber}
 												completedSteps={completedSteps}
 												onStepClick={handleStepClick}
+												className='w-full justify-end sm:w-auto'
 											/>
+											<div className='flex flex-nowrap items-center gap-1'>
+												{hasFullIngredients && (
+													<button
+														type='button'
+														onClick={() => setShowIngredientList(true)}
+														aria-label={t('allIngredients')}
+														className={cn(
+															'inline-flex size-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-brand/20 bg-brand/10 px-2 text-xs font-semibold text-brand transition-colors hover:bg-brand/15 focus-visible:ring-2 focus-visible:ring-brand/50 min-[420px]:size-auto min-[420px]:min-h-11 min-[420px]:justify-start sm:gap-2 sm:px-4 sm:text-base',
+															kitchenMode ? 'sm:min-h-14' : '',
+														)}
+													>
+														<ListChecks className='size-4' />
+														<span className='hidden min-[420px]:inline'>
+															{t('allIngredients')}
+														</span>
+													</button>
+												)}
+												<Link
+													href={PATHS.SCAN}
+													className={cn(
+														'inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-brand/20 bg-brand/10 font-semibold text-brand transition-colors hover:bg-brand/15 focus-visible:ring-2 focus-visible:ring-brand/50 sm:size-auto sm:min-h-11 sm:gap-2 sm:px-3 sm:text-sm',
+														kitchenMode ? 'sm:min-h-14' : '',
+													)}
+													aria-label={t('scanIngredients')}
+												>
+													<ScanLine className='size-4' />
+													<span className='hidden min-[420px]:inline'>
+														{t('scanIngredients')}
+													</span>
+												</Link>
+											</div>
 										</div>
 
 										{/* Animated Progress Bar */}
@@ -2087,12 +2142,7 @@ export const CookingPlayer = () => {
 
 								{/* Step Content - Animated */}
 								{/* MONITORING mode: dim content to emphasize timer, but keep interactive */}
-								<div
-									className={cn(
-										'relative min-h-0 flex-1 overflow-hidden transition-opacity duration-500',
-										interactionMode === 'MONITORING' && 'opacity-70',
-									)}
-								>
+								<div className='relative flex min-h-0 flex-1 flex-col overflow-hidden'>
 									{/* PREP mode overlay: show "Ready to cook?" over step 1 */}
 									<AnimatePresence>
 										{interactionMode === 'PREP' && (
@@ -2150,7 +2200,7 @@ export const CookingPlayer = () => {
 										)}
 									</AnimatePresence>
 
-									{/* MONITORING mode hero: elevated timer indicator above dimmed content */}
+									{/* MONITORING mode keeps the timer in normal flow above the step. */}
 									<AnimatePresence>
 										{interactionMode === 'MONITORING' && (
 											<motion.div
@@ -2158,7 +2208,7 @@ export const CookingPlayer = () => {
 												animate={{ opacity: 1, y: 0 }}
 												exit={{ opacity: 0, y: -10 }}
 												transition={TRANSITION_SPRING}
-												className='absolute left-0 right-0 top-0 z-10 mx-4 mt-4 flex items-center justify-between rounded-2xl border border-streak/30 bg-streak/10 px-5 py-3 pointer-events-auto'
+												className='relative mx-3 mb-2 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-streak/30 bg-streak/10 px-3 py-2 sm:mx-4 sm:mt-4 sm:px-5 sm:py-3'
 												data-testid='timer-monitoring-banner'
 											>
 												<div className='flex items-center gap-2 text-streak'>
@@ -2172,7 +2222,7 @@ export const CookingPlayer = () => {
 													onClick={() => setInteractionMode('ACTIVE')}
 													whileHover={BUTTON_SUBTLE_HOVER}
 													whileTap={BUTTON_SUBTLE_TAP}
-													className='rounded-full bg-streak/20 px-3 py-1 text-xs font-semibold text-streak hover:bg-streak/30 focus-visible:ring-2 focus-visible:ring-brand/50'
+													className='shrink-0 rounded-full bg-streak/20 px-3 py-1 text-xs font-semibold text-streak hover:bg-streak/30 focus-visible:ring-2 focus-visible:ring-brand/50'
 												>
 													{t('backToSteps')}
 												</motion.button>
@@ -2196,8 +2246,8 @@ export const CookingPlayer = () => {
 												animate='center'
 												exit='exit'
 												className={cn(
-													'absolute inset-0 z-0 flex flex-col overflow-y-auto p-3 sm:p-6',
-													interactionMode === 'MONITORING' && 'pt-20 sm:pt-24',
+													'relative min-h-0 flex-1 overflow-y-auto p-3 sm:p-6',
+													interactionMode === 'MONITORING' && 'opacity-70',
 												)}
 											>
 												{hasActiveStepCookChoice && (
@@ -2208,22 +2258,21 @@ export const CookingPlayer = () => {
 													>
 														<Sparkles className='size-4 text-emerald-600 dark:text-emerald-400 shrink-0' />
 														<div>
-															<span className='font-bold text-emerald-700 dark:text-emerald-300'>
-																{t('cookChoiceForThisStep')}:{' '}
-															</span>
+															{activeStepSubstitutions.length > 0 && (
+																<span className='font-bold text-emerald-700 dark:text-emerald-300'>
+																	{t('cookChoiceForThisStep')}:{' '}
+																</span>
+															)}
 															<span>
 																{cookChoiceNoteForStep(currentStepNumber)}
 															</span>
-															<span className='ml-2 font-mono text-[10px] text-emerald-600 dark:text-emerald-400 font-bold'>
-																{t('cookChoiceCaveat')}
-															</span>
+															{activeStepSubstitutions.length > 0 && (
+																<span className='ml-2 font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400'>
+																	{t('cookChoiceCaveat')}
+																</span>
+															)}
 														</div>
 													</div>
-												)}
-												{hasActiveStepCookChoice && (
-													<p className='mx-auto mb-2 w-full max-w-lg text-xs text-text-secondary'>
-														{t('originalRecipeInstruction')}
-													</p>
 												)}
 												<StepV2Renderer
 													step={step}

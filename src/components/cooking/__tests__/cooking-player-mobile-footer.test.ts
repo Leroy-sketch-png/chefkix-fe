@@ -58,8 +58,11 @@ describe('cooking player narrow-screen header and progress', () => {
 
 	it('keeps progress text and the ingredient action from shrinking into wrapped labels', () => {
 		expect(progressSource).toContain('shrink-0 whitespace-nowrap font-medium')
-		expect(progressSource).toContain('inline-flex min-h-11 shrink-0 items-center')
+		expect(progressSource).toContain(
+			'inline-flex size-11 shrink-0 items-center',
+		)
 		expect(progressSource).toContain('gap-1 whitespace-nowrap rounded-lg')
+		expect(progressSource).toContain("aria-label={t('allIngredients')}")
 	})
 })
 
@@ -72,7 +75,7 @@ describe('cooking player compact PREP overlay', () => {
 	const progressSource = playerSource.slice(progressStart, progressEnd)
 	const prepOverlayStart = playerSource.indexOf('{/* PREP mode overlay:')
 	const prepOverlayEnd = playerSource.indexOf(
-		'{/* MONITORING mode hero:',
+		'{/* MONITORING mode keeps the timer in normal flow above the step. */}',
 		prepOverlayStart,
 	)
 	const prepOverlaySource = playerSource.slice(prepOverlayStart, prepOverlayEnd)
@@ -98,7 +101,7 @@ describe('cooking player PREP lifecycle', () => {
 	const transitionSource = playerSource.slice(transitionStart, transitionEnd)
 	const prepOverlayStart = playerSource.indexOf('{/* PREP mode overlay:')
 	const prepOverlayEnd = playerSource.indexOf(
-		'{/* MONITORING mode hero:',
+		'{/* MONITORING mode keeps the timer in normal flow above the step. */}',
 		prepOverlayStart,
 	)
 	const prepOverlaySource = playerSource.slice(prepOverlayStart, prepOverlayEnd)
@@ -120,12 +123,20 @@ describe('cooking player PREP lifecycle', () => {
 
 describe('cooking player header motion', () => {
 	const headerStart = playerSource.indexOf('{/* Header */}')
-	const headerEnd = playerSource.indexOf('{/* Active Timers from other steps */}', headerStart)
+	const headerEnd = playerSource.indexOf(
+		'{/* AI Assist Button + Mode Indicator */}',
+		headerStart,
+	)
 	const headerSource = playerSource.slice(headerStart, headerEnd)
 
-	it('keeps the cooking header static instead of running a decorative infinite shimmer', () => {
+	it('keeps prep identity while compacting active cooking without decorative shimmer', () => {
 		expect(headerSource).toContain(
-			"className='relative overflow-hidden bg-brand px-3 py-3 text-white sm:p-6'",
+			"'relative overflow-hidden bg-brand text-white'",
+		)
+		expect(headerSource).toContain('isPrepMode')
+		expect(headerSource).toContain("? 'px-3 py-3 sm:p-6'")
+		expect(headerSource).toContain(
+			"'grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto]",
 		)
 		expect(headerSource).not.toContain('via-white/10')
 		expect(headerSource).not.toContain('repeat: Infinity')
