@@ -48,6 +48,36 @@ describe('ingredient detection service', () => {
 		expect(body.get('image')).toBeInstanceOf(File)
 	})
 
+	it('maps the real-model detector envelope to the scanner result contract', async () => {
+		const detections = [
+			{
+				id: 'detection-1',
+				name: 'carrot',
+				confidence: 0.814,
+				boundingBox: { x: 0, y: 0, width: 0.1, height: 0.1 },
+			},
+		]
+		postMock.mockResolvedValue({
+			data: {
+				success: true,
+				data: { detections },
+				meta: {
+					source: 'real',
+					model: 'yolov8_food_ingredients',
+					device: null,
+				},
+			},
+		})
+
+		await expect(
+			detectIngredients(new Blob(['image'], { type: 'image/jpeg' })),
+		).resolves.toEqual({
+			detections,
+			source: 'backend',
+			model: 'yolov8_food_ingredients',
+		})
+	})
+
 	it('surfaces API failures for the UI to handle', async () => {
 		postMock.mockRejectedValue({
 			response: {

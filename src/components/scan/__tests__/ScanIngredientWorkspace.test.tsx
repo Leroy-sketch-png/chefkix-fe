@@ -170,6 +170,8 @@ describe('ScanIngredientWorkspace', () => {
 				expect.any(AbortSignal),
 			),
 		)
+		const matcherCallsBeforeClear = jest.mocked(findRecipesFromIngredients)
+			.mock.calls.length
 		fireEvent.click(
 			screen.getByRole('button', { name: 'scanClearIngredients' }),
 		)
@@ -182,6 +184,9 @@ describe('ScanIngredientWorkspace', () => {
 		expect(findRecipesFromIngredients).toHaveBeenLastCalledWith(
 			['Carrot'],
 			expect.any(AbortSignal),
+		)
+		expect(findRecipesFromIngredients).toHaveBeenCalledTimes(
+			matcherCallsBeforeClear,
 		)
 		revisit.unmount()
 		render(<ScanIngredientWorkspace />)

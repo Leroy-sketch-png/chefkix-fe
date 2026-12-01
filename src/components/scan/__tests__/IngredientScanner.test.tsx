@@ -178,6 +178,60 @@ describe('IngredientScanner camera controls', () => {
 		}
 	})
 
+	it('passes only the cook-confirmed carrot from the real detector result and clears it when unchecked', async () => {
+		const onConfirmedIngredientsChange = jest.fn()
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:carrot-scan')
+		URL.revokeObjectURL = jest.fn()
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			model: 'yolov8_food_ingredients',
+			detections: [
+				{
+					id: 'detection-1',
+					name: 'carrot',
+					confidence: 0.814,
+					boundingBox: { x: 0.12, y: 0.2, width: 0.24, height: 0.3 },
+				},
+			],
+		})
+		try {
+			render(
+				<IngredientScanner
+					onConfirmedIngredientsChange={onConfirmedIngredientsChange}
+				/>,
+			)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'carrot.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByRole('checkbox', {
+				name: 'Use carrot in recipe search',
+			})
+			jest.mocked(onConfirmedIngredientsChange).mockClear()
+
+			const carrot = screen.getByRole('checkbox', {
+				name: 'Use carrot in recipe search',
+			})
+			fireEvent.click(carrot)
+			await waitFor(() =>
+				expect(onConfirmedIngredientsChange).toHaveBeenLastCalledWith([
+					'carrot',
+				]),
+			)
+			fireEvent.click(carrot)
+			await waitFor(() =>
+				expect(onConfirmedIngredientsChange).toHaveBeenLastCalledWith([]),
+			)
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
 	it('explains the unavailable detector without pretending a photo was scanned', async () => {
 		const create = URL.createObjectURL
 		const revoke = URL.revokeObjectURL
