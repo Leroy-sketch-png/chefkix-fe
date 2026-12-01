@@ -12,6 +12,7 @@ import {
 	getRecipeImage,
 	getTotalTime,
 	type Difficulty,
+	type Ingredient,
 } from '@/lib/types/recipe'
 import {
 	getRecipeById,
@@ -118,6 +119,7 @@ import { logDevError } from '@/lib/dev-log'
 import { settleOptimisticMutation } from '@/lib/optimistic-mutation'
 import { generateRecipeJsonLd, jsonLd } from '@/lib/seo'
 import { useScanIngredientDraftStore } from '@/store/scanIngredientDraftStore'
+import { getRecipeIngredientNamesForFit } from '@/lib/exactIngredientFit'
 
 const DIFFICULTY_BADGE_CLASSES: Record<Difficulty, string> = {
 	Beginner: 'bg-success/80',
@@ -127,6 +129,28 @@ const DIFFICULTY_BADGE_CLASSES: Record<Difficulty, string> = {
 }
 
 const EMPTY_SCAN_INGREDIENTS: string[] = []
+
+const inspectRecipeIngredients = (value: unknown) => {
+	const entries: Ingredient[] = Array.isArray(value)
+		? value.flatMap(item => {
+				if (!item || typeof item !== 'object' || Array.isArray(item)) return []
+				const ingredient = item as Partial<Ingredient>
+				if (typeof ingredient.name !== 'string' || !ingredient.name.trim())
+					return []
+				return [
+					{
+						name: ingredient.name.trim(),
+						quantity:
+							typeof ingredient.quantity === 'string'
+								? ingredient.quantity
+								: '',
+						unit: typeof ingredient.unit === 'string' ? ingredient.unit : '',
+					},
+				]
+			})
+		: []
+	return { entries, names: getRecipeIngredientNamesForFit(value) }
+}
 
 function RecipeDetailContent() {
 	const params = useParams()
@@ -200,6 +224,9 @@ function RecipeDetailContent() {
 		isSessionActive && activeSession?.recipeId !== recipeId
 
 	const [recipe, setRecipe] = useState<Recipe | null>(null)
+	const recipeIngredientData = inspectRecipeIngredients(
+		recipe?.fullIngredientList,
+	)
 	const [isLoading, setIsLoading] = useState(true)
 	const [error, setError] = useState<string | null>(null)
 	const [isLiked, setIsLiked] = useState(false)
@@ -294,8 +321,12 @@ function RecipeDetailContent() {
 	// Fetch per-ingredient buy links - fail-open, non-blocking
 	useEffect(() => {
 		if (!isHydrated || !user || !recipe?.fullIngredientList?.length) return
+		const ingredients = inspectRecipeIngredients(
+			recipe.fullIngredientList,
+		).entries
+		if (ingredients.length === 0) return
 		let cancelled = false
-		const items = recipe.fullIngredientList.map((ing, i) => ({
+		const items = ingredients.map((ing, i) => ({
 			itemId: `ing-${i}`,
 			name: ing.name,
 			quantity: ing.quantity,
@@ -722,7 +753,7 @@ function RecipeDetailContent() {
 		cookTimeMinutes: recipe.cookTimeMinutes,
 		totalTimeMinutes: recipe.totalTimeMinutes,
 		servings: recipe.servings,
-		ingredients: recipe.fullIngredientList?.map(
+		ingredients: recipeIngredientData.entries.map(
 			ingredient =>
 				`${ingredient.quantity} ${ingredient.unit} ${ingredient.name}`,
 		),
@@ -1583,7 +1614,7 @@ function RecipeDetailContent() {
 					>
 						<div className='sticky top-4 rounded-2xl border border-border-subtle bg-bg-card p-6 shadow-card'>
 							<RecipeAllergenBanner
-								ingredients={recipe.fullIngredientList}
+								ingredients={recipeIngredientData.entries}
 								allergenFlags={user?.allergenFlags}
 							/>
 							<h2 className='mb-4 flex items-center gap-2 text-2xl font-bold text-text-primary'>
@@ -1597,16 +1628,14 @@ function RecipeDetailContent() {
 											...scanConfirmedIngredients,
 											...scanManualIngredients,
 										]}
-										recipeIngredients={recipe.fullIngredientList.map(
-											ingredient => ingredient.name,
-										)}
+										recipeIngredients={recipeIngredientData.names}
 									/>
 								)}
 							<p className='mb-4 text-sm text-text-muted'>
 								{t('forServings', { n: recipe.servings })}
 							</p>
 							<ul className='space-y-2'>
-								{recipe.fullIngredientList.map((ingredient, index) => (
+								{recipeIngredientData.entries.map((ingredient, index) => (
 									<RecipeIngredientChecklistItem
 										key={`ingredient-${index}-${ingredient.name}`}
 										ingredient={ingredient}

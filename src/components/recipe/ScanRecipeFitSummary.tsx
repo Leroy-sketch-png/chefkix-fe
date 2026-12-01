@@ -7,7 +7,7 @@ import { getExactIngredientFit } from '@/lib/exactIngredientFit'
 
 interface ScanRecipeFitSummaryProps {
 	providedIngredients: string[]
-	recipeIngredients: string[]
+	recipeIngredients: string[] | null
 }
 
 /** Carries an exact-name scan comparison into the recipe decision screen. */
@@ -16,7 +16,10 @@ export function ScanRecipeFitSummary({
 	recipeIngredients,
 }: ScanRecipeFitSummaryProps) {
 	const t = useTranslations('cooking')
-	const fit = getExactIngredientFit(providedIngredients, recipeIngredients)
+	const fit =
+		recipeIngredients === null
+			? null
+			: getExactIngredientFit(providedIngredients, recipeIngredients)
 
 	return (
 		<section
@@ -39,37 +42,47 @@ export function ScanRecipeFitSummary({
 				</Link>
 			</div>
 
-			<div className='mt-2 space-y-1 text-sm text-text-secondary'>
-				<p>
-					<span className='font-semibold text-text-primary'>
-						{t('scanDetailFitProvided')} ({fit.provided.length}):
-					</span>{' '}
-					{fit.provided.join(', ')}
+			{fit === null ? (
+				<p role='status' className='mt-2 text-sm text-text-secondary'>
+					{t('scanDetailFitUnavailable')}
 				</p>
-				<p>
-					<span className='font-semibold text-text-primary'>
-						{t('scanDetailFitMatched')} ({fit.matched.length}):
-					</span>{' '}
-					{fit.matched.length > 0
-						? fit.matched.join(', ')
-						: t('scanDetailFitNoMatched')}
-				</p>
-				<p>
-					<span className='font-semibold text-text-primary'>
-						{t('scanDetailFitMissing')} ({fit.missing.length}):
-					</span>{' '}
-					{fit.missing.length > 0
-						? fit.missing.join(', ')
-						: t('scanDetailFitNoMissing')}
-				</p>
-			</div>
+			) : (
+				<div className='mt-2 space-y-1 text-sm text-text-secondary'>
+					<p>
+						<span className='font-semibold text-text-primary'>
+							{t('scanDetailFitProvided')} ({fit.provided.length}):
+						</span>{' '}
+						{fit.provided.join(', ')}
+					</p>
+					<p>
+						<span className='font-semibold text-text-primary'>
+							{t('scanDetailFitMatched')} ({fit.matched.length}):
+						</span>{' '}
+						{fit.matched.length > 0
+							? fit.matched.join(', ')
+							: t('scanDetailFitNoMatched')}
+					</p>
+					<p>
+						<span className='font-semibold text-text-primary'>
+							{t('scanDetailFitMissing')} ({fit.missing.length}):
+						</span>{' '}
+						{fit.missing.length > 0
+							? fit.missing.join(', ')
+							: t('scanDetailFitNoMissing')}
+					</p>
+				</div>
+			)}
 
 			<p className='mt-2 flex items-start gap-2 text-xs leading-relaxed text-text-muted'>
 				<Info className='mt-0.5 size-3.5 shrink-0' />
-				{t('scanDetailFitCounts', {
-					matched: fit.matched.length,
-					provided: fit.provided.length,
-				})}{' '}
+				{fit && (
+					<>
+						{t('scanDetailFitCounts', {
+							matched: fit.matched.length,
+							provided: fit.provided.length,
+						})}{' '}
+					</>
+				)}
 				{t('scanDetailFitScope')}
 			</p>
 		</section>

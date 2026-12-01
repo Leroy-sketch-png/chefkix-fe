@@ -4,6 +4,21 @@ export interface ExactIngredientFit {
 	missing: string[]
 }
 
+/** Returns comparable names only when the recipe supplied a nonempty complete list. */
+export function getRecipeIngredientNamesForFit(
+	value: unknown,
+): string[] | null {
+	if (!Array.isArray(value) || value.length === 0) return null
+	const names: string[] = []
+	for (const item of value) {
+		if (!item || typeof item !== 'object' || Array.isArray(item)) return null
+		const name = (item as { name?: unknown }).name
+		if (typeof name !== 'string' || !name.trim()) return null
+		names.push(name.trim())
+	}
+	return names
+}
+
 /** Mirrors the stored-recipe fallback: trimmed, case-folded exact names only. */
 export function getExactIngredientFit(
 	providedIngredients: string[],

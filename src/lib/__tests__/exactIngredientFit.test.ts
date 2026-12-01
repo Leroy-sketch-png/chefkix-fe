@@ -1,4 +1,7 @@
-import { getExactIngredientFit } from '@/lib/exactIngredientFit'
+import {
+	getExactIngredientFit,
+	getRecipeIngredientNamesForFit,
+} from '@/lib/exactIngredientFit'
 
 describe('getExactIngredientFit', () => {
 	it('matches exact names case-insensitively and keeps the recipe wording', () => {
@@ -35,5 +38,23 @@ describe('getExactIngredientFit', () => {
 			matched: [],
 			missing: ['Rice', 'Oil'],
 		})
+	})
+})
+
+describe('getRecipeIngredientNamesForFit', () => {
+	it.each([undefined, null, [], [{}], [{ name: 'Rice' }, { name: ' ' }]])(
+		'returns unavailable for absent, empty, or incomplete recipe ingredient data: %p',
+		value => {
+			expect(getRecipeIngredientNamesForFit(value)).toBeNull()
+		},
+	)
+
+	it('preserves a complete list of names and ignores amounts for exact-name fit', () => {
+		expect(
+			getRecipeIngredientNamesForFit([
+				{ name: ' Parsnip, peeled ', quantity: '1', unit: 'cup' },
+				{ name: 'Carrot', quantity: '2', unit: 'pieces' },
+			]),
+		).toEqual(['Parsnip, peeled', 'Carrot'])
 	})
 })
