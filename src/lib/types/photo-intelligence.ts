@@ -10,8 +10,10 @@ export interface PhotoRecipeMatch {
 	matchScore?: number
 	matchMethod?: 'backend' | 'exact-ingredient-overlap'
 	inputIngredientCount?: number
-	matchedIngredients: string[]
-	missingIngredients: string[]
+	/** null means the source did not provide a complete ingredient-match list. */
+	matchedIngredients: string[] | null
+	/** null means missing-ingredient coverage was not reported by the source. */
+	missingIngredients: string[] | null
 	substitutions?: Record<string, Substitution[]>
 }
 

@@ -67,7 +67,59 @@ describe('PhotoRecipeMatchCard', () => {
 		expect(screen.getByText('scanMatchedIngredients')).toBeInTheDocument()
 		expect(screen.getByText('scanMissingIngredients')).toBeInTheDocument()
 		expect(
+			screen.queryByText('You have everything needed'),
+		).not.toBeInTheDocument()
+		expect(
 			screen.queryByText('scanStoredOverlapMatchedIngredients'),
+		).not.toBeInTheDocument()
+	})
+
+	it('states an explicit empty missing list without claiming full pantry readiness', () => {
+		render(
+			<PhotoRecipeMatchCard
+				match={{
+					recipeId: 'no-reported-missing',
+					recipeTitle: 'Complete match response',
+					matchedIngredients: ['Rice'],
+					missingIngredients: [],
+				}}
+			/>,
+		)
+
+		expect(screen.getByText('scanNoMissingIngredients')).toBeInTheDocument()
+		expect(
+			screen.queryByText('You have everything needed'),
+		).not.toBeInTheDocument()
+	})
+
+	it('does not turn unavailable coverage into an empty missing list', () => {
+		render(
+			<PhotoRecipeMatchCard
+				match={{
+					recipeId: 'incomplete-match',
+					recipeTitle: 'Incomplete response',
+					matchMethod: 'exact-ingredient-overlap',
+					inputIngredientCount: 2,
+					matchedIngredients: null,
+					missingIngredients: null,
+				}}
+			/>,
+		)
+
+		expect(
+			screen.getByText('scanStoredOverlapCountUnavailable'),
+		).toBeInTheDocument()
+		expect(
+			screen.getByText('scanStoredOverlapMatchedIngredients'),
+		).toBeInTheDocument()
+		expect(
+			screen.getByText('scanStoredOverlapMissingIngredients'),
+		).toBeInTheDocument()
+		expect(
+			screen.queryByText('scanNoMissingIngredients'),
+		).not.toBeInTheDocument()
+		expect(
+			screen.queryByText('scanStoredOverlapNoMissingIngredients'),
 		).not.toBeInTheDocument()
 	})
 })

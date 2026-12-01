@@ -65,6 +65,17 @@ describe('Epic 8 photo intelligence adapters', () => {
 						matched_ingredients: ['Tomato'],
 						missing_ingredients: ['Rice'],
 					},
+					{
+						recipe_id: 'recipe-2',
+						title: 'Tomato bowl',
+						matched_ingredients: ['Tomato'],
+						missing_ingredients: [],
+					},
+					{
+						recipe_id: 'recipe-3',
+						title: 'Tomato plate',
+						matched_ingredients: ['Tomato'],
+					},
 				],
 			}),
 		} as Response)
@@ -86,7 +97,21 @@ describe('Epic 8 photo intelligence adapters', () => {
 				data: expect.objectContaining({
 					queryIngredients: ['tomato', 'rice'],
 					matches: [
-						expect.objectContaining({ recipeId: 'recipe-1', matchScore: 0.87 }),
+						expect.objectContaining({
+							recipeId: 'recipe-1',
+							matchScore: 0.87,
+							matchedIngredients: ['Tomato'],
+							missingIngredients: ['Rice'],
+						}),
+						expect.objectContaining({
+							recipeId: 'recipe-2',
+							missingIngredients: [],
+						}),
+						expect.objectContaining({
+							recipeId: 'recipe-3',
+							matchedIngredients: ['Tomato'],
+							missingIngredients: null,
+						}),
 					],
 				}),
 			}),

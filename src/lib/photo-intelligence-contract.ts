@@ -6,10 +6,18 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
 const asString = (value: unknown, fallback = '') =>
 	typeof value === 'string' ? value : fallback
 
-const asStringArray = (value: unknown) =>
-	Array.isArray(value)
-		? value.filter((item): item is string => typeof item === 'string')
-		: []
+const asIngredientNameList = (value: unknown): string[] | null => {
+	if (
+		!Array.isArray(value) ||
+		!value.every(
+			(item): item is string =>
+				typeof item === 'string' && item.trim().length > 0,
+		)
+	) {
+		return null
+	}
+	return value.map(item => item.trim())
+}
 
 const asScore = (value: unknown) => {
 	if (typeof value !== 'number' || !Number.isFinite(value)) return 0
@@ -58,10 +66,10 @@ export function normalizePhotoRecipeMatches(
 					match.matchScore ?? match.match_score ?? match.score,
 				),
 				matchMethod: 'backend',
-				matchedIngredients: asStringArray(
+				matchedIngredients: asIngredientNameList(
 					match.matchedIngredients ?? match.matched_ingredients,
 				),
-				missingIngredients: asStringArray(
+				missingIngredients: asIngredientNameList(
 					match.missingIngredients ?? match.missing_ingredients,
 				),
 			},

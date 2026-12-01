@@ -40,10 +40,12 @@ export function PhotoRecipeMatchCard({ match }: PhotoRecipeMatchCardProps) {
 						</h3>
 						{match.matchMethod === 'exact-ingredient-overlap' ? (
 							<span className='max-w-full shrink-0 whitespace-normal break-words rounded-full bg-bg-elevated px-2 py-1 text-xs font-semibold text-text-secondary'>
-								{t('scanStoredOverlapCount', {
-									matched: match.matchedIngredients.length,
-									provided: match.inputIngredientCount ?? 0,
-								})}
+								{match.matchedIngredients === null
+									? t('scanStoredOverlapCountUnavailable')
+									: t('scanStoredOverlapCount', {
+											matched: match.matchedIngredients.length,
+											provided: match.inputIngredientCount ?? 0,
+										})}
 							</span>
 						) : (
 							match.matchScore !== undefined && (
@@ -75,9 +77,11 @@ export function PhotoRecipeMatchCard({ match }: PhotoRecipeMatchCardProps) {
 							)}
 						</p>
 						<p className='text-sm text-text-secondary'>
-							{match.matchedIngredients.length > 0
-								? match.matchedIngredients.join(', ')
-								: t('scanNoMatchedIngredients')}
+							{match.matchedIngredients === null
+								? t('scanMatchedIngredientsUnavailable')
+								: match.matchedIngredients.length > 0
+									? match.matchedIngredients.join(', ')
+									: t('scanNoMatchedIngredients')}
 						</p>
 					</div>
 					<div>
@@ -88,7 +92,11 @@ export function PhotoRecipeMatchCard({ match }: PhotoRecipeMatchCardProps) {
 									: 'scanMissingIngredients',
 							)}
 						</p>
-						{match.missingIngredients.length > 0 ? (
+						{match.missingIngredients === null ? (
+							<p className='text-sm text-text-secondary'>
+								{t('scanMissingIngredientsUnavailable')}
+							</p>
+						) : match.missingIngredients.length > 0 ? (
 							<ul className='space-y-1 text-sm text-text-secondary'>
 								{match.missingIngredients.map(ingredient => (
 									<li
