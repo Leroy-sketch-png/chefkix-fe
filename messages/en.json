@@ -1688,7 +1688,6 @@
 		"ttsAnnouncement": "Step {stepNumber} of {totalSteps}. {title}. {instruction}{tips}",
 		"ttsTitleFallback": "Cook",
 		"authorFallback": "Chef",
-		"kitchenStepLabel": "of {title}",
 		"unitMin": "min",
 		"justNow": "Just now",
 		"minutesShort": "{count}m ago",

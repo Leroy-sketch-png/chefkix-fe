@@ -387,9 +387,11 @@ const QuickModeRenderer = ({
 // Kitchen distance mode - large text, arm's length readable
 const KitchenModeRenderer = ({
 	step,
+	totalSteps,
 	timerComponent,
 }: {
 	step: Step
+	totalSteps: number
 	timerComponent?: React.ReactNode
 }) => {
 	const t = useTranslations('cooking')
@@ -402,16 +404,14 @@ const KitchenModeRenderer = ({
 				autoPlay={preferencesReady && preferences.autoPlayVideos}
 			/>
 
-			{/* Large step number */}
+			{/* Keep progress and the cooking action as separate, readable values. */}
 			<div className='text-center'>
-				<span className='font-display text-3xl font-bold text-brand sm:text-4xl md:text-5xl'>
-					{step.stepNumber}
-				</span>
-				<p className='text-base font-medium text-text-muted sm:text-lg'>
-					{t('kitchenStepLabel', {
-						title: step.title ?? t('ttsTitleFallback'),
-					})}
+				<p className='text-sm font-semibold text-text-muted sm:text-base'>
+					{t('cpStep', { current: step.stepNumber, total: totalSteps })}
 				</p>
+				<h2 className='mt-1 font-display text-2xl font-bold text-brand sm:text-3xl md:text-4xl'>
+					{step.title ?? t('ttsTitleFallback')}
+				</h2>
 			</div>
 
 			{/* Goal if available - very prominent */}
@@ -473,7 +473,11 @@ const StepV2RendererComponent = ({
 				<QuickModeRenderer step={step} timerComponent={timerComponent} />
 			)}
 			{mode === 'kitchen' && (
-				<KitchenModeRenderer step={step} timerComponent={timerComponent} />
+				<KitchenModeRenderer
+					step={step}
+					totalSteps={totalSteps}
+					timerComponent={timerComponent}
+				/>
 			)}
 		</div>
 	)

@@ -7,7 +7,13 @@ import { StepV2Renderer } from '@/components/cooking/StepV2Renderer'
 import type { Step } from '@/lib/types/recipe'
 
 jest.mock('next-intl', () => ({
-	useTranslations: () => (key: string) => key,
+	useTranslations: () =>
+		(key: string, values?: Record<string, string | number>) => {
+			if (key === 'cpStep') {
+				return `Step ${values?.current} of ${values?.total}`
+			}
+			return key
+		},
 }))
 
 jest.mock('@/components/providers/RuntimePreferencesProvider', () => ({
@@ -73,6 +79,26 @@ describe('cooking instruction presentation contract', () => {
 		]) {
 			expect(screen.getByText(fact)).toBeTruthy()
 		}
+	})
+
+	it('separates kitchen progress from the action title', () => {
+		const step: Step = {
+			stepNumber: 1,
+			title: 'Warm the oil',
+			description: 'Heat the oil until it shimmers.',
+		}
+
+		render(
+			createElement(StepV2Renderer, {
+				step,
+				mode: 'kitchen',
+				totalSteps: 4,
+			}),
+		)
+
+		expect(screen.getByText('Step 1 of 4')).toBeTruthy()
+		expect(screen.getByRole('heading', { name: 'Warm the oil' })).toBeTruthy()
+		expect(screen.queryByText('of Warm the oil')).toBeNull()
 	})
 
 	it('falls back from video to image and removes a fully failed media frame', () => {
