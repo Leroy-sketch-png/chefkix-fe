@@ -1,9 +1,12 @@
 'use client'
 
-import { ShoppingCart } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { BookOpen, ChevronDown, Loader2, ShoppingCart } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { IngredientCheck } from '@/components/cooking/IngredientCheck'
 import type { Ingredient } from '@/lib/types/recipe'
+import type { IngredientSubstitution } from '@/lib/types/search'
+import { getSubstitutions } from '@/services/search'
 import { SubstitutionButton } from './SubstitutionButton'
 
 interface RecipeIngredientChecklistItemProps {
@@ -24,43 +27,190 @@ export function RecipeIngredientChecklistItem({
 	onBuy,
 }: RecipeIngredientChecklistItemProps) {
 	const t = useTranslations('recipeDetail')
+	const tc = useTranslations('cooking')
+	const notesId = useId()
+	const ingredientNameRef = useRef(ingredient.name)
+	const requestGeneration = useRef(0)
+	const [savedNotesOpen, setSavedNotesOpen] = useState(false)
+	const [savedNotesLoading, setSavedNotesLoading] = useState(false)
+	const [savedNotesError, setSavedNotesError] = useState(false)
+	const [savedNotes, setSavedNotes] = useState<IngredientSubstitution[] | null>(
+		null,
+	)
+
+	useEffect(
+		() => () => {
+			requestGeneration.current += 1
+		},
+		[],
+	)
+	useEffect(() => {
+		if (ingredientNameRef.current === ingredient.name) return
+		ingredientNameRef.current = ingredient.name
+		requestGeneration.current += 1
+		setSavedNotesOpen(false)
+		setSavedNotesLoading(false)
+		setSavedNotesError(false)
+		setSavedNotes(null)
+	}, [ingredient.name])
+
+	const toggleSavedNotes = () => {
+		if (savedNotesOpen) {
+			setSavedNotesOpen(false)
+			return
+		}
+
+		setSavedNotesOpen(true)
+		if (savedNotes !== null || savedNotesLoading) return
+
+		const generation = ++requestGeneration.current
+		setSavedNotesLoading(true)
+		setSavedNotesError(false)
+		void getSubstitutions(ingredient.name)
+			.then(response => {
+				if (generation !== requestGeneration.current) return
+				if (response.success && Array.isArray(response.data)) {
+					setSavedNotes(response.data)
+				} else {
+					setSavedNotesError(true)
+				}
+			})
+			.catch(() => {
+				if (generation === requestGeneration.current) {
+					setSavedNotesError(true)
+				}
+			})
+			.finally(() => {
+				if (generation === requestGeneration.current) {
+					setSavedNotesLoading(false)
+				}
+			})
+	}
 
 	return (
-		<li className='group flex items-start gap-1 rounded-xl transition-colors hover:bg-bg-elevated'>
-			<IngredientCheck
-				ingredient={ingredient}
-				isChecked={isChecked}
-				onToggle={onToggle}
-				className='min-w-0 flex-1 items-start bg-transparent hover:bg-transparent'
-			>
-				<span className='text-text-secondary'>
-					<span className='font-semibold text-text-primary'>
-						{ingredient.quantity} {ingredient.unit}
-					</span>{' '}
-					{ingredient.name}
-				</span>
-			</IngredientCheck>
+		<li className='group rounded-xl transition-colors hover:bg-bg-elevated'>
+			<div className='flex items-start gap-1'>
+				<IngredientCheck
+					ingredient={ingredient}
+					isChecked={isChecked}
+					onToggle={onToggle}
+					className='min-w-0 flex-1 items-start bg-transparent hover:bg-transparent'
+				>
+					<span className='text-text-secondary'>
+						<span className='font-semibold text-text-primary'>
+							{ingredient.quantity} {ingredient.unit}
+						</span>{' '}
+						{ingredient.name}
+					</span>
+				</IngredientCheck>
 
-			<div className='flex flex-shrink-0 items-center gap-1 pr-2 pt-2'>
-				{buyLink && (
-					<a
-						href={buyLink}
-						target='_blank'
-						rel='noopener noreferrer'
-						className='grid size-10 place-items-center rounded-lg text-text-muted opacity-70 transition-all hover:bg-brand/10 hover:text-brand md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100'
-						title={t('buyIngredient', { name: ingredient.name })}
-						aria-label={t('buyIngredient', { name: ingredient.name })}
-						onClick={onBuy}
+				<div className='flex flex-shrink-0 items-center gap-1 pr-2 pt-1'>
+					{buyLink && (
+						<a
+							href={buyLink}
+							target='_blank'
+							rel='noopener noreferrer'
+							className='grid size-10 place-items-center rounded-lg text-text-muted opacity-70 transition-all hover:bg-brand/10 hover:text-brand md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100'
+							title={t('buyIngredient', { name: ingredient.name })}
+							aria-label={t('buyIngredient', { name: ingredient.name })}
+							onClick={onBuy}
+						>
+							<ShoppingCart className='size-4' />
+						</a>
+					)}
+					<button
+						type='button'
+						onClick={toggleSavedNotes}
+						aria-label={tc('browseSavedUsesForIngredient', {
+							ingredient: ingredient.name,
+						})}
+						aria-expanded={savedNotesOpen}
+						aria-controls={savedNotesOpen ? notesId : undefined}
+						className='inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-brand/50'
 					>
-						<ShoppingCart className='size-4' />
-					</a>
-				)}
-				<SubstitutionButton
-					ingredientName={ingredient.name}
-					recipeTitle={recipeTitle}
-					className='grid size-10 place-items-center p-0'
-				/>
+						<BookOpen className='size-3.5' aria-hidden='true' />
+						<span>{tc('savedUseShortLabel')}</span>
+						<ChevronDown
+							className={`size-3 transition-transform ${savedNotesOpen ? 'rotate-180' : ''}`}
+							aria-hidden='true'
+						/>
+					</button>
+					<SubstitutionButton
+						ingredientName={ingredient.name}
+						recipeTitle={recipeTitle}
+						className='grid size-10 place-items-center p-0'
+					/>
+				</div>
 			</div>
+
+			{savedNotesOpen && (
+				<div
+					id={notesId}
+					role='region'
+					aria-label={tc('savedUseTitle', { ingredient: ingredient.name })}
+					className='mx-2 mb-3 mt-2 space-y-2 rounded-lg border border-border-subtle bg-bg-card p-3'
+				>
+					<p className='text-xs text-text-secondary'>
+						{tc('savedUseRecipeDisclosure')}
+					</p>
+					{savedNotesLoading ? (
+						<p
+							role='status'
+							className='flex items-center gap-2 text-sm text-text-muted'
+						>
+							<Loader2 className='size-4 animate-spin' aria-hidden='true' />
+							{tc('savedUsesLoading')}
+						</p>
+					) : savedNotesError ? (
+						<p role='status' className='text-sm text-warning'>
+							{tc('savedUsesUnavailable')}
+						</p>
+					) : savedNotes?.length ? (
+						<ul className='space-y-2'>
+							{savedNotes.map((entry, index) => (
+								<li
+									key={`${entry.alternative}-${index}`}
+									className='rounded-md bg-bg-elevated px-3 py-2'
+								>
+									<p className='text-sm font-semibold text-text-primary'>
+										{tc('savedUseEntryAlternative', {
+											alternative: entry.alternative,
+										})}
+									</p>
+									{entry.culinaryUses?.length ? (
+										<p className='mt-1 text-xs text-text-secondary'>
+							{entry.culinaryUses
+								.map(use =>
+									tc('savedUseTaggedFor', {
+										use: tc(
+											`culinaryUse${use[0]}${use.slice(1).toLowerCase()}`,
+										),
+									}),
+								)
+								.join(' · ')}
+										</p>
+									) : (
+										<p className='mt-1 text-xs text-text-secondary'>
+											{tc('savedUseUnclassifiedPublic')}
+										</p>
+									)}
+									{entry.context?.trim() && (
+										<p className='mt-1 text-sm text-text-secondary'>
+											{tc('savedUseSourceContext', {
+												context: entry.context,
+											})}
+										</p>
+									)}
+								</li>
+							))}
+						</ul>
+					) : (
+						<p className='text-sm text-text-muted'>
+							{tc('noSavedSubstitutionNotes')}
+						</p>
+					)}
+				</div>
+			)}
 		</li>
 	)
 }

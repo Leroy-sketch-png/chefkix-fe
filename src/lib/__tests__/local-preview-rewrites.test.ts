@@ -24,6 +24,11 @@ describe('local preview guest API rewrites', () => {
 				destination: 'http://127.0.0.1:8080/api/v1/recipes/trending',
 			},
 			{
+				source: '/api/v1/recipes/:id([0-9a-fA-F]{24})',
+				destination:
+					'http://127.0.0.1:8080/api/v1/recipes/:id([0-9a-fA-F]{24})',
+			},
+			{
 				source: '/api/v1/posts/all',
 				destination: 'http://127.0.0.1:8080/api/v1/posts/all',
 			},
@@ -34,6 +39,11 @@ describe('local preview guest API rewrites', () => {
 			{
 				source: '/api/v1/search/trending',
 				destination: 'http://127.0.0.1:8080/api/v1/search/trending',
+			},
+			{
+				source: '/api/v1/knowledge/ingredients/:name/substitutions',
+				destination:
+					'http://127.0.0.1:8080/api/v1/knowledge/ingredients/:name/substitutions',
 			},
 		])
 	})
@@ -48,6 +58,7 @@ describe('local preview guest API rewrites', () => {
 		expect(sources).not.toContain('/api/v1/:path*')
 		expect(sources).not.toContain('/api/v1/suggest_substitutions')
 		expect(sources).not.toContain('/api/v1/food-vision/analyze')
+		expect(sources).not.toContain('/api/v1/knowledge/product/:path*')
 		expect(sources.some(source => source.includes(':path*'))).toBe(false)
 	})
 

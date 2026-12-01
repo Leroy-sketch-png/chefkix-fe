@@ -1608,7 +1608,7 @@ function RecipeDetailContent() {
 							<ul className='space-y-2'>
 								{recipe.fullIngredientList.map((ingredient, index) => (
 									<RecipeIngredientChecklistItem
-										key={`ingredient-${index}`}
+										key={`ingredient-${index}-${ingredient.name}`}
 										ingredient={ingredient}
 										isChecked={Boolean(checkedIngredients[index])}
 										onToggle={() => {

@@ -1,17 +1,24 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { RecipeIngredientChecklistItem } from '../RecipeIngredientChecklistItem'
 import { RecipeStepPreviewHeader } from '../RecipeStepPreviewHeader'
+import { getSubstitutions } from '@/services/search'
 
 jest.mock('next-intl', () => ({
-	useTranslations: () => (key: string, values?: { name?: string }) =>
-		values?.name ? `${key}: ${values.name}` : key,
+	useTranslations: () => (key: string, values?: Record<string, string>) =>
+		values ? `${key}: ${Object.values(values).join(', ')}` : key,
 }))
 
 jest.mock('../SubstitutionButton', () => ({
 	SubstitutionButton: () => <button type='button'>Find substitute</button>,
 }))
 
+jest.mock('@/services/search', () => ({
+	getSubstitutions: jest.fn(),
+}))
+
 describe('RecipeIngredientChecklistItem', () => {
+	beforeEach(() => jest.clearAllMocks())
+
 	const ingredient = {
 		quantity: '1',
 		unit: 'tbsp',
@@ -70,6 +77,83 @@ describe('RecipeIngredientChecklistItem', () => {
 
 		expect(onBuy).toHaveBeenCalledTimes(1)
 		expect(onToggle).not.toHaveBeenCalled()
+	})
+
+	it('loads exact saved ingredient notes only after the guest opens the disclosure', async () => {
+		jest.mocked(getSubstitutions).mockResolvedValue({
+			success: true,
+			statusCode: 200,
+			data: [
+				{
+					alternative: 'olive oil',
+					context: 'For higher heat',
+					ratio: 1,
+					culinaryUses: ['SAUTEING'],
+				},
+				{
+					alternative: 'applesauce',
+					context: 'For vegan baking',
+					ratio: 1,
+					culinaryUses: [],
+				},
+			],
+		})
+
+		render(
+			<RecipeIngredientChecklistItem
+				ingredient={ingredient}
+				isChecked={false}
+				onToggle={jest.fn()}
+				recipeTitle='Noodle bowl'
+				onBuy={jest.fn()}
+			/>,
+		)
+
+		expect(getSubstitutions).not.toHaveBeenCalled()
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient: sesame oil',
+			}),
+		)
+
+		expect(
+			await screen.findByText('savedUseSourceContext: For higher heat'),
+		).toBeTruthy()
+		expect(screen.getByText('savedUseEntryAlternative: olive oil')).toBeTruthy()
+		expect(screen.getByText('savedUseEntryAlternative: applesauce')).toBeTruthy()
+		expect(screen.getByText('savedUseTaggedFor: culinaryUseSauteing')).toBeTruthy()
+		expect(screen.getByText('savedUseUnclassifiedPublic')).toBeTruthy()
+		expect(screen.getByText('savedUseRecipeDisclosure')).toBeTruthy()
+		expect(getSubstitutions).toHaveBeenCalledTimes(1)
+		expect(getSubstitutions).toHaveBeenCalledWith('sesame oil')
+		expect(screen.queryByText('Record as my choice for this step')).toBeNull()
+	})
+
+	it('distinguishes a successful empty response from unavailable notes', async () => {
+		jest.mocked(getSubstitutions).mockResolvedValue({
+			success: true,
+			statusCode: 200,
+			data: [],
+		})
+
+		render(
+			<RecipeIngredientChecklistItem
+				ingredient={ingredient}
+				isChecked={false}
+				onToggle={jest.fn()}
+				recipeTitle='Noodle bowl'
+				onBuy={jest.fn()}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient: sesame oil',
+			}),
+		)
+
+		expect(await screen.findByText('noSavedSubstitutionNotes')).toBeTruthy()
+		expect(getSubstitutions).toHaveBeenCalledTimes(1)
+		expect(screen.queryByText('savedUsesUnavailable')).toBeNull()
 	})
 })
 
