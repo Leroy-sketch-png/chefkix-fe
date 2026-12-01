@@ -3,11 +3,18 @@ import createNextIntlPlugin from 'next-intl/plugin'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 const isDemoBuild = process.env.NEXT_PUBLIC_CHEFKIX_DEMO_PROFILE === '1'
+const isLocalDevPreview =
+	process.env.NODE_ENV === 'development' &&
+	process.env.CHEFKIX_LOCAL_PREVIEW === '1'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
 	output: 'standalone',
-	distDir: process.env.NODE_ENV === 'development' ? '.next-dev' : '.next',
+	distDir: isLocalDevPreview
+		? '.next-preview'
+		: process.env.NODE_ENV === 'development'
+			? '.next-dev'
+			: '.next',
 	devIndicators: false,
 	async redirects() {
 		return [
@@ -29,6 +36,7 @@ const nextConfig = {
 		}
 	},
 	typescript: {
+		...(isLocalDevPreview ? { tsconfigPath: 'tsconfig.preview.json' } : {}),
 		ignoreBuildErrors: process.env.CHEFKIX_SKIP_BUILD_TYPECHECK === '1',
 	},
 	images: {

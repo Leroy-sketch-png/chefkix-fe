@@ -4,6 +4,7 @@
 	"private": true,
 	"scripts": {
 		"dev": "next dev --turbopack",
+		"dev:preview": "cross-env CHEFKIX_LOCAL_PREVIEW=1 BACKEND_URL=http://127.0.0.1:8080 next dev --turbopack --hostname 127.0.0.1 --port 3001",
 		"build": "next build",
 		"start": "next start",
 		"lint": "next lint",
