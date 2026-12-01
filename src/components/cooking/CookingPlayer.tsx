@@ -733,8 +733,19 @@ export const CookingPlayer = () => {
 			),
 		[currentCookChoiceNotes, currentStepNumber],
 	)
-	const hasActiveStepCookChoice =
-		activeStepSubstitutions.length > 0 || activeStepCookChoiceNotes.length > 0
+	const activeStepCookChoiceActions = useMemo(
+		() => [
+			...activeStepSubstitutions.map(feedback => ({
+				originalIngredient: feedback.originalIngredient,
+				substituteIngredient: feedback.substituteIngredient!,
+			})),
+			...activeStepCookChoiceNotes.map(note => ({
+				originalIngredient: note.originalIngredient,
+				substituteIngredient: note.substituteIngredient,
+			})),
+		],
+		[activeStepSubstitutions, activeStepCookChoiceNotes],
+	)
 	const cookChoiceNoteForStep = useCallback(
 		(stepNumber: number) => {
 			const choices = substitutionFeedbacks.filter(
@@ -745,7 +756,7 @@ export const CookingPlayer = () => {
 					feedback.substituteIngredient,
 			)
 			const suggestedNotes = choices.map(feedback =>
-				t('spokenCookChoiceNote', {
+				t('spokenCookChoiceAction', {
 					substitute: feedback.substituteIngredient!,
 					original: feedback.originalIngredient,
 				}),
@@ -753,7 +764,7 @@ export const CookingPlayer = () => {
 			const ownNotes = currentCookChoiceNotes
 				.filter(note => note.stepNumber === stepNumber)
 				.map(note =>
-					t('spokenOwnCookChoiceNote', {
+					t('spokenOwnCookChoiceAction', {
 						substitute: note.substituteIngredient,
 						original: note.originalIngredient,
 					}),
@@ -764,7 +775,7 @@ export const CookingPlayer = () => {
 		[substitutionFeedbacks, currentCookChoiceNotes, t],
 	)
 
-	// Voice rereads use the same cook-owned note shown beside the unchanged recipe step.
+	// Voice rereads lead with the cook's step-scoped action, then read the unchanged recipe instruction.
 	const voice = useVoiceMode({ getStepNote: cookChoiceNoteForStep })
 
 	// Auto-start continuous voice listening when cooking (Wave 2: Kitchen Protocol)
@@ -814,7 +825,7 @@ export const CookingPlayer = () => {
 						tips: tipsText,
 					})
 		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
-		void voice.speak(choiceNote ? `${speech} ${choiceNote}` : speech, {
+		void voice.speak(choiceNote ? `${choiceNote} ${speech}` : speech, {
 			channel: 'user-request',
 			dedupeKey: `repeat-step:${session?.sessionId}:${step.stepNumber}`,
 			interruption: 'replace-lower-priority',
@@ -882,7 +893,7 @@ export const CookingPlayer = () => {
 		})
 		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
 		const announcementWithChoice = choiceNote
-			? `${announcement} ${choiceNote}`
+			? `${choiceNote} ${announcement}`
 			: announcement
 		// Update aria-live region for screen readers
 		setLiveAnnouncement(announcementWithChoice)
@@ -899,7 +910,7 @@ export const CookingPlayer = () => {
 							instruction: step.description,
 							tips: tipsText,
 						})
-			void voice.speak(choiceNote ? `${speech} ${choiceNote}` : speech, {
+			void voice.speak(choiceNote ? `${choiceNote} ${speech}` : speech, {
 				channel: 'step-guidance',
 				dedupeKey: `step-guidance:${session?.sessionId}:${step.stepNumber}:${instructionDetail}`,
 				interruption: 'replace-lower-priority',
@@ -2250,34 +2261,11 @@ export const CookingPlayer = () => {
 													interactionMode === 'MONITORING' && 'opacity-70',
 												)}
 											>
-												{hasActiveStepCookChoice && (
-													<div
-														data-testid='active-step-substitution-banner'
-														role='note'
-														className='mx-auto mb-4 flex w-full max-w-lg items-center gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs text-text-primary shadow-xs'
-													>
-														<Sparkles className='size-4 text-emerald-600 dark:text-emerald-400 shrink-0' />
-														<div>
-															{activeStepSubstitutions.length > 0 && (
-																<span className='font-bold text-emerald-700 dark:text-emerald-300'>
-																	{t('cookChoiceForThisStep')}:{' '}
-																</span>
-															)}
-															<span>
-																{cookChoiceNoteForStep(currentStepNumber)}
-															</span>
-															{activeStepSubstitutions.length > 0 && (
-																<span className='ml-2 font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400'>
-																	{t('cookChoiceCaveat')}
-																</span>
-															)}
-														</div>
-													</div>
-												)}
 												<StepV2Renderer
 													step={step}
 													mode={effectiveRenderMode}
 													totalSteps={totalSteps}
+													cookChoiceActions={activeStepCookChoiceActions}
 													timerComponent={
 														step.timerSeconds && step.timerSeconds > 0 ? (
 															<StepTimer

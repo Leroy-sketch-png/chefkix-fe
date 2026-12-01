@@ -224,7 +224,7 @@ export function useVoiceMode(
 					const description =
 						stepData?.description || 'No instructions for this step'
 					const note = getStepNote?.(currentStep)
-					const text = note ? `${description} ${note}` : description
+					const text = note ? `${note} ${description}` : description
 					setLastEvent({
 						type: 'command',
 						message: 'Reading step aloud...',

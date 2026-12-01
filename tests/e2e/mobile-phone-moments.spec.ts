@@ -1002,9 +1002,7 @@ test('phone local cooking preview keeps the active step readable and does not st
 	await page.screenshot({
 		path: testInfo.outputPath('phone-cooking-preview-prep.png'),
 	})
-	const firstInstruction = page
-		.getByText('Warm oil in a skillet over medium heat.', { exact: true })
-		.last()
+	const firstInstruction = page.getByTestId('step-renderer-instruction').last()
 	const timer = page.getByRole('timer')
 	const nextStep = page.getByRole('button', { name: /Next/ }).last()
 	await beginPreview.click()
@@ -1031,8 +1029,8 @@ test('phone local cooking preview keeps the active step readable and does not st
 		path: testInfo.outputPath('phone-cooking-preview-active-step.png'),
 	})
 
-	// A genuine suggestion outage still permits a cook-owned note. It is local,
-	// step-scoped, and never masquerades as candidate feedback.
+	// A genuine suggestion outage still permits a cook-owned step action. It is
+	// local, step-scoped, and never masquerades as candidate feedback.
 	await page.getByRole('button', { name: 'All ingredients' }).click()
 	const ingredientDialog = page.getByRole('dialog', { name: 'All ingredients' })
 	await expect(
@@ -1054,10 +1052,8 @@ test('phone local cooking preview keeps the active step readable and does not st
 	await substitutionDialog
 		.getByRole('button', { name: 'Record my choice for this step' })
 		.click()
-	await expect(
-		page.getByTestId('active-step-substitution-banner'),
-	).toContainText(
-		'Your own choice: rice bran oil instead of oil. This is not a recommendation or safety check; the original recipe instruction is unchanged.',
+	await expect(page.getByTestId('cook-choice-step-instruction')).toContainText(
+		'For this step, use rice bran oil in place of oil.',
 	)
 	await expect(
 		page.getByText('Original recipe instruction (unchanged)'),
@@ -1084,7 +1080,7 @@ test('phone local cooking preview keeps the active step readable and does not st
 			),
 		)
 		.toContain(
-			'Warm oil in a skillet over medium heat. Your own choice: rice bran oil instead of oil. This is not a recommendation or safety check; the original recipe instruction is unchanged.',
+			'For this step, use rice bran oil in place of oil. The original recipe instruction follows unchanged; this is not a recommendation or safety check, and no amount is inferred. Warm oil in a skillet over medium heat.',
 		)
 
 	await nextStep.click()
@@ -1095,14 +1091,12 @@ test('phone local cooking preview keeps the active step readable and does not st
 			})
 			.last(),
 	).toBeVisible()
-	await expect(page.getByTestId('active-step-substitution-banner')).toHaveCount(
-		0,
-	)
+	await expect(page.getByTestId('cook-choice-step-instruction')).toHaveCount(0)
 	await page.getByRole('button', { name: 'Back' }).last().click()
 	await expect(firstInstruction).toBeVisible()
-	await expect(
-		page.getByTestId('active-step-substitution-banner'),
-	).toContainText('Your own choice: rice bran oil instead of oil.')
+	await expect(page.getByTestId('cook-choice-step-instruction')).toContainText(
+		'For this step, use rice bran oil in place of oil.',
+	)
 
 	// The in-player Scan escape hatch should return the same preview state, not
 	// silently reset the instruction or start a real cooking session.
@@ -1482,10 +1476,10 @@ test('phone recovery restores a cook-owned choice with its running step timer', 
 		.getByRole('button', { name: 'Record my choice for this step' })
 		.click()
 	const noteText =
-		'Your own choice: rice bran oil instead of oil. This is not a recommendation or safety check; the original recipe instruction is unchanged.'
-	await expect(
-		page.getByTestId('active-step-substitution-banner'),
-	).toContainText(noteText)
+		'For this step, use rice bran oil in place of oil. The original recipe instruction follows unchanged; this is not a recommendation or safety check, and no amount is inferred.'
+	await expect(page.getByTestId('cook-choice-step-instruction')).toContainText(
+		'For this step, use rice bran oil in place of oil.',
+	)
 	await expect(ingredientDialog).toBeVisible()
 	await ingredientDialog.getByRole('button', { name: 'Close' }).click()
 	await expect(page.getByRole('timer')).toBeVisible()
@@ -1562,18 +1556,16 @@ test('phone recovery restores a cook-owned choice with its running step timer', 
 		timerSeconds(timerAtReload!),
 	)
 	await expect(
-		page
-			.getByText('Warm oil in a skillet over medium heat.', { exact: true })
-			.last(),
+		page.getByTestId('step-renderer-instruction').last(),
 	).toBeVisible()
-	await expect(
-		page.getByTestId('active-step-substitution-banner'),
-	).toContainText(noteText)
+	await expect(page.getByTestId('cook-choice-step-instruction')).toContainText(
+		'For this step, use rice bran oil in place of oil.',
+	)
 	await expect(
 		page.getByText('Original recipe instruction (unchanged)'),
-	).toHaveCount(0)
+	).toBeVisible()
 	const recoveredInstruction = page
-		.getByText('Warm oil in a skillet over medium heat.', { exact: true })
+		.getByTestId('step-renderer-instruction')
 		.last()
 	await expect(recoveredInstruction).toBeInViewport()
 	await expect(page.getByRole('timer')).toBeVisible()
@@ -1619,24 +1611,31 @@ test('phone recovery restores a cook-owned choice with its running step timer', 
 		})
 		.toBeLessThan(timerSeconds(timerAfterReload!))
 	const monitoringBanner = page.getByTestId('timer-monitoring-banner')
-	const choiceBanner = page.getByTestId('active-step-substitution-banner')
+	const choiceInstruction = page.getByTestId('cook-choice-step-instruction')
 	const [monitoringBounds, choiceBounds] = await Promise.all([
 		monitoringBanner.boundingBox(),
-		choiceBanner.boundingBox(),
+		choiceInstruction.boundingBox(),
 	])
 	expect(monitoringBounds).not.toBeNull()
 	expect(choiceBounds).not.toBeNull()
 	expect(choiceBounds!.y).toBeGreaterThanOrEqual(
 		monitoringBounds!.y + monitoringBounds!.height,
 	)
-	const [instructionBounds, nextStepBounds] = await Promise.all([
-		recoveredInstruction.boundingBox(),
-		page.getByRole('button', { name: /Next/ }).last().boundingBox(),
-	])
-	expect(instructionBounds).not.toBeNull()
+	const [actionBounds, originalInstructionBounds, nextStepBounds] =
+		await Promise.all([
+			page
+				.getByText('For this step, use rice bran oil in place of oil.', {
+					exact: true,
+				})
+				.boundingBox(),
+			page.getByText(/Original recipe instruction \(unchanged\)/).boundingBox(),
+			page.getByRole('button', { name: /Next/ }).last().boundingBox(),
+		])
+	expect(actionBounds).not.toBeNull()
+	expect(originalInstructionBounds).not.toBeNull()
 	expect(nextStepBounds).not.toBeNull()
-	expect(instructionBounds!.y).toBeGreaterThanOrEqual(
-		choiceBounds!.y + choiceBounds!.height,
+	expect(originalInstructionBounds!.y).toBeGreaterThanOrEqual(
+		actionBounds!.y + actionBounds!.height,
 	)
 	await expect(
 		page.getByRole('button', { name: /Next/ }).last(),

@@ -48,9 +48,60 @@ interface StepV2RendererProps {
 	step: Step
 	mode: StepRenderMode
 	totalSteps: number
+	cookChoiceActions?: Array<{
+		originalIngredient: string
+		substituteIngredient: string
+	}>
 	timerComponent?: React.ReactNode // External timer component to render
 	ingredientChecklistComponent?: React.ReactNode // External ingredient checklist
 	className?: string
+}
+
+const StepInstruction = ({
+	step,
+	cookChoiceActions = [],
+	className,
+}: {
+	step: Step
+	cookChoiceActions?: StepV2RendererProps['cookChoiceActions']
+	className: string
+}) => {
+	const t = useTranslations('cooking')
+	if (cookChoiceActions.length === 0) {
+		return (
+			<p className={className} data-testid='step-renderer-instruction'>
+				{step.description}
+			</p>
+		)
+	}
+
+	return (
+		<div
+			className='mx-auto max-w-2xl space-y-2'
+			data-testid='cook-choice-step-instruction'
+		>
+			{cookChoiceActions.map(choice => (
+				<p
+					key={`${choice.originalIngredient}:${choice.substituteIngredient}`}
+					className={cn(className, 'font-semibold')}
+				>
+					{t('cookChoiceActionInstruction', {
+						substitute: choice.substituteIngredient,
+						original: choice.originalIngredient,
+					})}
+				</p>
+			))}
+			<p
+				className={cn(className, 'font-normal opacity-80')}
+				data-testid='step-renderer-instruction'
+			>
+				<span className='font-semibold'>
+					{t('originalRecipeInstruction')}:{' '}
+				</span>
+				{step.description}
+			</p>
+		</div>
+	)
 }
 
 const StepMedia = ({
@@ -190,10 +241,12 @@ function hasV2Fields(step: Step): boolean {
 // Full mode renderer - all fields with collapsible sections
 const FullModeRenderer = ({
 	step,
+	cookChoiceActions,
 	timerComponent,
 	ingredientChecklistComponent,
 }: {
 	step: Step
+	cookChoiceActions?: StepV2RendererProps['cookChoiceActions']
 	timerComponent?: React.ReactNode
 	ingredientChecklistComponent?: React.ReactNode
 }) => {
@@ -229,9 +282,11 @@ const FullModeRenderer = ({
 			)}
 
 			{/* Main Description */}
-			<p className='mx-auto max-w-lg text-center text-lg leading-relaxed text-text-secondary md:text-xl'>
-				{step.description}
-			</p>
+			<StepInstruction
+				step={step}
+				cookChoiceActions={cookChoiceActions}
+				className='text-center text-lg leading-relaxed text-text-secondary md:text-xl'
+			/>
 
 			{/* Micro-Steps (V2) */}
 			{step.microSteps && step.microSteps.length > 0 && (
@@ -348,9 +403,11 @@ const FullModeRenderer = ({
 // Quick mode renderer - minimal, single-line focus
 const QuickModeRenderer = ({
 	step,
+	cookChoiceActions,
 	timerComponent,
 }: {
 	step: Step
+	cookChoiceActions?: StepV2RendererProps['cookChoiceActions']
 	timerComponent?: React.ReactNode
 }) => {
 	const t = useTranslations('cooking')
@@ -367,9 +424,11 @@ const QuickModeRenderer = ({
 			</div>
 
 			{/* Action line only */}
-			<p className='mx-auto max-w-lg text-center text-base leading-relaxed text-text-secondary'>
-				{step.description}
-			</p>
+			<StepInstruction
+				step={step}
+				cookChoiceActions={cookChoiceActions}
+				className='text-center text-base leading-relaxed text-text-secondary'
+			/>
 
 			{/* Timer (compact) */}
 			{timerComponent}
@@ -387,10 +446,12 @@ const QuickModeRenderer = ({
 // Kitchen distance mode - large text, arm's length readable
 const KitchenModeRenderer = ({
 	step,
+	cookChoiceActions,
 	totalSteps,
 	timerComponent,
 }: {
 	step: Step
+	cookChoiceActions?: StepV2RendererProps['cookChoiceActions']
 	totalSteps: number
 	timerComponent?: React.ReactNode
 }) => {
@@ -424,9 +485,11 @@ const KitchenModeRenderer = ({
 			)}
 
 			{/* Main instruction - LARGE */}
-			<p className='mx-auto max-w-2xl text-center text-xl font-medium leading-snug text-text-primary sm:text-2xl sm:leading-relaxed md:text-3xl'>
-				{step.description}
-			</p>
+			<StepInstruction
+				step={step}
+				cookChoiceActions={cookChoiceActions}
+				className='text-center text-xl font-medium leading-snug text-text-primary sm:text-2xl sm:leading-relaxed md:text-3xl'
+			/>
 
 			{/* Timer - extra large */}
 			{timerComponent}
@@ -456,6 +519,7 @@ const StepV2RendererComponent = ({
 	step,
 	mode,
 	totalSteps,
+	cookChoiceActions,
 	timerComponent,
 	ingredientChecklistComponent,
 	className,
@@ -465,16 +529,22 @@ const StepV2RendererComponent = ({
 			{mode === 'full' && (
 				<FullModeRenderer
 					step={step}
+					cookChoiceActions={cookChoiceActions}
 					timerComponent={timerComponent}
 					ingredientChecklistComponent={ingredientChecklistComponent}
 				/>
 			)}
 			{mode === 'quick' && (
-				<QuickModeRenderer step={step} timerComponent={timerComponent} />
+				<QuickModeRenderer
+					step={step}
+					cookChoiceActions={cookChoiceActions}
+					timerComponent={timerComponent}
+				/>
 			)}
 			{mode === 'kitchen' && (
 				<KitchenModeRenderer
 					step={step}
+					cookChoiceActions={cookChoiceActions}
 					totalSteps={totalSteps}
 					timerComponent={timerComponent}
 				/>
