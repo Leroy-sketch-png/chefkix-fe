@@ -1,5 +1,11 @@
 import withPWA from '@ducanh2912/next-pwa'
 import createNextIntlPlugin from 'next-intl/plugin'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { createLocalPreviewBeforeFilesRewrites } = require(
+	'./scripts/local-preview-rewrites.cjs',
+)
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 const isDemoBuild = process.env.NEXT_PUBLIC_CHEFKIX_DEMO_PROFILE === '1'
@@ -27,6 +33,10 @@ const nextConfig = {
 	},
 	async rewrites() {
 		return {
+			beforeFiles: createLocalPreviewBeforeFilesRewrites(
+				isLocalDevPreview,
+				process.env.BACKEND_URL,
+			),
 			fallback: [
 				{
 					source: '/api/v1/:path*',
