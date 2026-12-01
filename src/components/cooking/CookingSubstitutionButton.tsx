@@ -23,6 +23,12 @@ import {
 } from '@/components/recipe/CompoundExplanation'
 import { AllergenSafetyIndicator } from '@/components/recipe/AllergenSafetyIndicator'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
+import { getSubstitutions } from '@/services/search'
+import type { IngredientSubstitution } from '@/lib/types/search'
+import {
+	partitionSavedSubstitutions,
+	type CulinaryUse,
+} from '@/lib/cooking/saved-substitution-context'
 
 interface CookingSubstitutionButtonProps {
 	ingredientName: string
@@ -62,9 +68,17 @@ export function CookingSubstitutionButton({
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[]>([])
 	const [error, setError] = useState<string | null>(null)
+	const [mode, setMode] = useState<'ai' | 'saved'>('ai')
+	const [savedLoading, setSavedLoading] = useState(false)
+	const [savedError, setSavedError] = useState<string | null>(null)
+	const [savedSubstitutions, setSavedSubstitutions] = useState<
+		IngredientSubstitution[]
+	>([])
+	const [selectedUse, setSelectedUse] = useState<CulinaryUse | 'OTHER' | ''>('')
 	const [customSubstitute, setCustomSubstitute] = useState('')
 	const [submitting, setSubmitting] = useState(false)
 	const requestGenerationRef = useRef(0)
+	const savedTriggerRef = useRef<HTMLButtonElement>(null)
 	const requestContextRef = useRef({
 		ingredientName,
 		recipeTitle,
@@ -110,6 +124,9 @@ export function CookingSubstitutionButton({
 		setSubmitting(false)
 		setSubstitutions([])
 		setError(null)
+		setSavedSubstitutions([])
+		setSavedError(null)
+		setSavedLoading(false)
 		setCustomSubstitute('')
 	}, [
 		allergenFlagsKey,
@@ -163,11 +180,41 @@ export function CookingSubstitutionButton({
 	}
 
 	const openSuggestions = () => {
+		setMode('ai')
 		setOpen(true)
 		setCustomSubstitute('')
 		setSubstitutions([])
 		setError(null)
 		void fetchSuggestions()
+	}
+
+	const openSavedContext = async () => {
+		const requestGeneration = ++requestGenerationRef.current
+		setMode('saved')
+		setOpen(true)
+		setCustomSubstitute('')
+		setSubstitutions([])
+		setError(null)
+		setSavedSubstitutions([])
+		setSavedError(null)
+		setSelectedUse('')
+		setSavedLoading(true)
+		try {
+			const response = await getSubstitutions(ingredientName)
+			if (requestGeneration !== requestGenerationRef.current) return
+			if (response.success && response.data) {
+				setSavedSubstitutions(response.data)
+			} else {
+				setSavedError(response.message || t('savedUsesUnavailable'))
+			}
+		} catch {
+			if (requestGeneration !== requestGenerationRef.current) return
+			setSavedError(t('savedUsesUnavailable'))
+		} finally {
+			if (requestGeneration === requestGenerationRef.current) {
+				setSavedLoading(false)
+			}
+		}
 	}
 
 	const recordChoice = async (
@@ -194,8 +241,8 @@ export function CookingSubstitutionButton({
 		}
 	}
 
-	const recordCookChoice = () => {
-		const substitute = customSubstitute.trim()
+	const recordCookChoice = (choice = customSubstitute) => {
+		const substitute = choice.trim()
 		if (!substitute || !onUserChoice) return
 		setSubmitting(true)
 		const recorded = onUserChoice(substitute)
@@ -203,7 +250,14 @@ export function CookingSubstitutionButton({
 		if (recorded) setOpen(false)
 	}
 	const canRecordOwnChoice =
-		!loading && !!onUserChoice && (!!error || substitutions.length === 0)
+		!loading &&
+		mode === 'ai' &&
+		!!onUserChoice &&
+		(!!error || substitutions.length === 0)
+	const savedPartition = partitionSavedSubstitutions(
+		savedSubstitutions,
+		selectedUse || 'OTHER',
+	)
 
 	return (
 		<Dialog
@@ -213,21 +267,40 @@ export function CookingSubstitutionButton({
 				else if (!submitting) closeDialog()
 			}}
 		>
-			<DialogTrigger asChild>
+			<>
+				<DialogTrigger asChild>
+					<button
+						type='button'
+						onClick={openSuggestions}
+						className='inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-brand transition-colors hover:bg-brand/10 focus-visible:ring-2 focus-visible:ring-brand/50'
+						aria-label={t('findSubstituteForIngredient', {
+							ingredient: ingredientName,
+						})}
+					>
+						<ArrowLeftRight className='size-3.5' aria-hidden='true' />
+						{t('findSubstitute')}
+					</button>
+				</DialogTrigger>
 				<button
+					ref={savedTriggerRef}
 					type='button'
-					onClick={openSuggestions}
-					className='inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-brand transition-colors hover:bg-brand/10 focus-visible:ring-2 focus-visible:ring-brand/50'
-					aria-label={t('findSubstituteForIngredient', {
+					onClick={() => void openSavedContext()}
+					className='inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-brand/50'
+					aria-label={t('browseSavedUsesForIngredient', {
 						ingredient: ingredientName,
 					})}
 				>
-					<ArrowLeftRight className='size-3.5' aria-hidden='true' />
-					{t('findSubstitute')}
+					{t('savedUses')}
 				</button>
-			</DialogTrigger>
+			</>
 			<DialogContent
 				showClose={false}
+				onCloseAutoFocus={event => {
+					if (mode === 'saved') {
+						event.preventDefault()
+						savedTriggerRef.current?.focus()
+					}
+				}}
 				onEscapeKeyDown={event => {
 					if (submitting) event.preventDefault()
 				}}
@@ -237,17 +310,21 @@ export function CookingSubstitutionButton({
 				<header className='mb-4 flex items-start justify-between gap-4'>
 					<div>
 						<p className='text-xs font-semibold uppercase tracking-wide text-brand'>
-							{t('substitutionSuggestions')}
+							{mode === 'saved' ? t('savedUses') : t('substitutionSuggestions')}
 						</p>
 						<DialogTitle className='mt-1 text-lg font-bold text-text-primary'>
-							{t('substitutionChoiceTitle', {
-								ingredient: ingredientName,
-							})}
+							{mode === 'saved'
+								? t('savedUseTitle', { ingredient: ingredientName })
+								: t('substitutionChoiceTitle', {
+										ingredient: ingredientName,
+									})}
 						</DialogTitle>
 						<DialogDescription className='mt-1 text-xs text-text-secondary'>
-							{stepNumber != null
-								? t('substitutionChoiceAppliesToStep', { stepNumber })
-								: t('substitutionChoiceGeneral')}
+							{mode === 'saved'
+								? t('savedUseDialogDescription')
+								: stepNumber != null
+									? t('substitutionChoiceAppliesToStep', { stepNumber })
+									: t('substitutionChoiceGeneral')}
 						</DialogDescription>
 					</div>
 					<button
@@ -261,7 +338,112 @@ export function CookingSubstitutionButton({
 					</button>
 				</header>
 
-				{loading ? (
+				{mode === 'saved' ? (
+					savedLoading ? (
+						<div className='flex flex-col items-center gap-3 py-12 text-sm text-text-muted'>
+							<Loader2 className='size-7 animate-spin text-brand' />
+							{t('savedUsesLoading')}
+						</div>
+					) : savedError ? (
+						<p className='rounded-xl bg-warning/10 p-4 text-sm text-warning'>
+							{savedError}
+						</p>
+					) : (
+						<div className='space-y-4'>
+							<label className='block text-sm font-medium text-text-primary'>
+								{t('chooseCulinaryUse')}
+								<select
+									value={selectedUse}
+									onChange={event =>
+										setSelectedUse(
+											event.target.value as CulinaryUse | 'OTHER' | '',
+										)
+									}
+									className='mt-1.5 min-h-10 w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-sm text-text-primary focus-visible:ring-2 focus-visible:ring-brand/50'
+								>
+									<option value='' disabled>
+										{t('chooseCulinaryUseOption')}
+									</option>
+									<option value='BAKING'>{t('culinaryUseBaking')}</option>
+									<option value='SAUTEING'>{t('culinaryUseSauteing')}</option>
+									<option value='ROASTING'>{t('culinaryUseRoasting')}</option>
+									<option value='OTHER'>{t('culinaryUseOther')}</option>
+								</select>
+							</label>
+							<p className='rounded-xl bg-bg-elevated p-3 text-xs text-text-secondary'>
+								{t('savedUsesDisclosure')}
+							</p>
+							{!selectedUse ? (
+								<p className='rounded-xl bg-bg-elevated p-4 text-sm text-text-muted'>
+									{t('chooseCulinaryUsePrompt')}
+								</p>
+							) : savedPartition.matching.length > 0 ? (
+								<ul className='space-y-3'>
+									{savedPartition.matching.map(entry => {
+										const safety = resolveAllergenSafety(
+											{
+												name: entry.alternative,
+												ratio: null,
+												notes: '',
+												confidenceScore: null,
+											},
+											user?.allergenFlags,
+										)
+										return (
+											<li
+												key={`${entry.alternative}-${entry.context}`}
+												className='rounded-xl border border-border-subtle bg-bg-elevated p-3'
+											>
+												<p className='font-semibold text-text-primary'>
+													{entry.alternative}
+												</p>
+												<p className='mt-1 text-xs text-text-secondary'>
+													{t('savedUseTaggedFor', {
+														use: t(
+															`culinaryUse${selectedUse === 'OTHER' ? 'Other' : selectedUse[0] + selectedUse.slice(1).toLowerCase()}`,
+														),
+													})}
+												</p>
+												<AllergenSafetyIndicator safety={safety} />
+												<button
+													type='button'
+													disabled={
+														safety.status === 'blocked' ||
+														submitting ||
+														!onUserChoice
+													}
+													onClick={() => recordCookChoice(entry.alternative)}
+													className='mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-border-medium px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
+												>
+													<Check className='size-4' aria-hidden='true' />
+													{t('recordAsMyChoice')}
+												</button>
+											</li>
+										)
+									})}
+								</ul>
+							) : (
+								<p className='rounded-xl bg-bg-elevated p-4 text-sm text-text-muted'>
+									{t('noSavedUseMatch')}
+								</p>
+							)}
+							{selectedUse && savedPartition.unclassified.length > 0 && (
+								<p className='text-xs text-text-muted'>
+									{t('savedUseUnclassifiedCount', {
+										count: savedPartition.unclassified.length,
+									})}
+								</p>
+							)}
+							{selectedUse && savedPartition.taggedForOtherUses.length > 0 && (
+								<p className='text-xs text-text-muted'>
+									{t('savedUseOtherContextUnknownCount', {
+										count: savedPartition.taggedForOtherUses.length,
+									})}
+								</p>
+							)}
+						</div>
+					)
+				) : loading ? (
 					<div className='flex flex-col items-center gap-3 py-12 text-sm text-text-muted'>
 						<Loader2 className='size-7 animate-spin text-brand' />
 						{t('substitutionLoading')}
@@ -371,23 +553,25 @@ export function CookingSubstitutionButton({
 						<button
 							type='button'
 							disabled={!customSubstitute.trim() || submitting}
-							onClick={recordCookChoice}
+							onClick={() => recordCookChoice()}
 							className='min-h-10 w-full rounded-xl border border-border-medium px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
 						>
 							{t('saveMyStepChoice')}
 						</button>
 					</div>
 				)}
-				<div className='mt-5 space-y-3 border-t border-border-subtle pt-4'>
-					<button
-						type='button'
-						disabled={submitting}
-						onClick={() => void recordChoice('skip')}
-						className='min-h-10 w-full rounded-xl px-4 py-2 text-sm font-medium text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
-					>
-						{t('cookedWithoutSubstitute')}
-					</button>
-				</div>
+				{mode === 'ai' && (
+					<div className='mt-5 space-y-3 border-t border-border-subtle pt-4'>
+						<button
+							type='button'
+							disabled={submitting}
+							onClick={() => void recordChoice('skip')}
+							className='min-h-10 w-full rounded-xl px-4 py-2 text-sm font-medium text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
+						>
+							{t('cookedWithoutSubstitute')}
+						</button>
+					</div>
+				)}
 			</DialogContent>
 		</Dialog>
 	)

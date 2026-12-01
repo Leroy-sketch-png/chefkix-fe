@@ -92,6 +92,8 @@ export interface IngredientSubstitution {
 	alternative: string
 	context: string
 	ratio: number
+	/** Exact authored tags; absent means the use is unclassified, not incompatible. */
+	culinaryUses?: Array<'BAKING' | 'SAUTEING' | 'ROASTING'> | null
 }
 
 export interface KnowledgeIngredient {
