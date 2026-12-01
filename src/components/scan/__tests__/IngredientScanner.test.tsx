@@ -13,7 +13,36 @@ import {
 } from '@/services/ingredient-detection'
 
 jest.mock('next-intl', () => ({
-	useTranslations: () => (key: string) => key,
+	useTranslations:
+		() => (key: string, values?: Record<string, string | number>) => {
+			const messages: Record<string, string> = {
+				scanUseDetection: 'Use {ingredient} in recipe search',
+				scanModelDetection: 'Model detected: {ingredient}',
+				scanModelScore: 'Model score: {score}',
+				scanCorrectionApplied:
+					'Your correction: {ingredient} (not model-scored)',
+				scanCorrectName: 'Correct name',
+				scanEditCorrection: 'Edit correction',
+				scanCancelCorrection: 'Cancel correction',
+				scanCorrectionForm: 'Correct detected ingredient {ingredient}',
+				scanCorrectionInputLabel: 'Ingredient name you see',
+				scanCorrectionPlaceholder: 'e.g., parsnip',
+				scanUseCorrectedName: 'Use corrected name',
+				scanCorrectionDuplicate:
+					'This name is already selected; it will be searched once.',
+				scanCorrectionBlank: 'Enter an ingredient name, or cancel.',
+				scanCorrectionInvalid:
+					'Use a name up to {max} characters without control characters.',
+				scanCorrectionLimit:
+					'You selected the maximum number of ingredients. Remove one before adding this correction.',
+			}
+			const template = messages[key] ?? key
+			return values
+				? template.replace(/\{([^}]+)\}/g, (_, name: string) =>
+						String(values[name] ?? ''),
+					)
+				: template
+		},
 }))
 
 jest.mock('@/services/ingredient-detection', () => ({
@@ -225,6 +254,102 @@ describe('IngredientScanner camera controls', () => {
 			await waitFor(() =>
 				expect(onConfirmedIngredientsChange).toHaveBeenLastCalledWith([]),
 			)
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
+	it('keeps raw confidence separate from a corrected name and handles blank, duplicate, and cancel', async () => {
+		const onConfirmedIngredientsChange = jest.fn()
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:correction-scan')
+		URL.revokeObjectURL = jest.fn()
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			model: 'yolov8_food_ingredients',
+			detections: [
+				{
+					id: 'detection-carrot',
+					name: 'carrot',
+					confidence: 0.814,
+					boundingBox: { x: 0.1, y: 0.2, width: 0.2, height: 0.2 },
+				},
+				{
+					id: 'detection-tofu',
+					name: 'tofu',
+					confidence: 0.73,
+					boundingBox: { x: 0.5, y: 0.2, width: 0.2, height: 0.2 },
+				},
+			],
+		})
+		try {
+			render(
+				<IngredientScanner
+					onConfirmedIngredientsChange={onConfirmedIngredientsChange}
+				/>,
+			)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'carrots.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			const tofuCheckbox = await screen.findByRole('checkbox', {
+				name: 'Use tofu in recipe search',
+			})
+			fireEvent.click(tofuCheckbox)
+			await waitFor(() =>
+				expect(onConfirmedIngredientsChange).toHaveBeenLastCalledWith(['tofu']),
+			)
+
+			fireEvent.click(
+				screen.getAllByRole('button', { name: 'Correct name' })[0],
+			)
+			const correctionInput = screen.getByRole('textbox', {
+				name: 'Ingredient name you see',
+			})
+			fireEvent.change(correctionInput, { target: { value: '   ' } })
+			fireEvent.click(
+				screen.getByRole('button', { name: 'Use corrected name' }),
+			)
+			expect(await screen.findByRole('alert')).toHaveTextContent(
+				'Enter an ingredient name, or cancel.',
+			)
+			expect(onConfirmedIngredientsChange).toHaveBeenLastCalledWith(['tofu'])
+			fireEvent.click(screen.getByRole('button', { name: 'Cancel correction' }))
+			expect(
+				screen.getByRole('checkbox', { name: 'Use tofu in recipe search' }),
+			).toBeChecked()
+			expect(onConfirmedIngredientsChange).toHaveBeenLastCalledWith(['tofu'])
+
+			fireEvent.click(
+				screen.getAllByRole('button', { name: 'Correct name' })[0],
+			)
+			fireEvent.change(
+				screen.getByRole('textbox', { name: 'Ingredient name you see' }),
+				{ target: { value: 'TOFU' } },
+			)
+			expect(
+				await screen.findByText(
+					'This name is already selected; it will be searched once.',
+				),
+			).toBeInTheDocument()
+			fireEvent.click(
+				screen.getByRole('button', { name: 'Use corrected name' }),
+			)
+			await waitFor(() =>
+				expect(onConfirmedIngredientsChange).toHaveBeenLastCalledWith(['TOFU']),
+			)
+			expect(screen.getByText('Model detected: carrot')).toBeInTheDocument()
+			expect(screen.getByText('Model score: 0.81')).toBeInTheDocument()
+			expect(
+				screen.getByText('Your correction: TOFU (not model-scored)'),
+			).toBeInTheDocument()
+			expect(
+				screen.getByRole('checkbox', { name: 'Use TOFU in recipe search' }),
+			).toBeChecked()
 		} finally {
 			cleanup()
 			URL.createObjectURL = create

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
@@ -23,6 +23,7 @@ import {
 	detectIngredients,
 	IngredientDetectionUnavailableError,
 } from '@/services/ingredient-detection'
+import { MAX_SCAN_INGREDIENT_NAME_LENGTH } from '@/store/scanIngredientDraftStore'
 import type {
 	DetectionSpeed,
 	IngredientDetection,
@@ -88,7 +89,17 @@ export function IngredientScanner({
 	const [confirmedDetectionIds, setConfirmedDetectionIds] = useState<string[]>(
 		[],
 	)
+	const [correctionsByDetectionId, setCorrectionsByDetectionId] = useState<
+		Record<string, string>
+	>({})
+	const [editingDetectionId, setEditingDetectionId] = useState<string | null>(
+		null,
+	)
+	const [correctionDraft, setCorrectionDraft] = useState('')
+	const [correctionError, setCorrectionError] = useState<string | null>(null)
 	const previousConfirmedNamesRef = useRef<string[] | null>(null)
+	const correctionsByDetectionIdRef = useRef(correctionsByDetectionId)
+	correctionsByDetectionIdRef.current = correctionsByDetectionId
 
 	const displayedDetections = useMemo(
 		() =>
@@ -99,16 +110,19 @@ export function IngredientScanner({
 				: detections,
 		[detections, applyScoreThreshold, confidenceThreshold],
 	)
-	const confirmedNames = useMemo(
-		() => [
-			...new Set(
-				displayedDetections
-					.filter(detection => confirmedDetectionIds.includes(detection.id))
-					.map(detection => detection.name),
-			),
-		],
-		[displayedDetections, confirmedDetectionIds],
-	)
+	const confirmedNames = useMemo(() => {
+		const seen = new Set<string>()
+		return displayedDetections.flatMap(detection => {
+			if (!confirmedDetectionIds.includes(detection.id)) return []
+			const name = (correctionsByDetectionId[detection.id] ?? detection.name)
+				.trim()
+				.replace(/\s+/g, ' ')
+			const key = name.toLowerCase()
+			if (!name || seen.has(key)) return []
+			seen.add(key)
+			return [name]
+		})
+	}, [displayedDetections, confirmedDetectionIds, correctionsByDetectionId])
 
 	useEffect(() => {
 		const previousNames = previousConfirmedNamesRef.current
@@ -131,14 +145,67 @@ export function IngredientScanner({
 		setConfirmedDetectionIds(current => {
 			const next = current.filter(id => {
 				const detection = displayedDetections.find(item => item.id === id)
-				return (
-					detection !== undefined &&
-					allowedNames.has(detection.name.trim().toLowerCase())
-				)
+				const name = detection
+					? (correctionsByDetectionIdRef.current[id] ?? detection.name).trim()
+					: ''
+				return detection !== undefined && allowedNames.has(name.toLowerCase())
 			})
 			return next.length === current.length ? current : next
 		})
 	}, [confirmedIngredients, displayedDetections])
+
+	const openCorrection = (detection: IngredientDetection) => {
+		setEditingDetectionId(detection.id)
+		setCorrectionDraft(correctionsByDetectionId[detection.id] ?? detection.name)
+		setCorrectionError(null)
+	}
+
+	const cancelCorrection = () => {
+		setEditingDetectionId(null)
+		setCorrectionDraft('')
+		setCorrectionError(null)
+	}
+
+	const applyCorrection = (
+		event: FormEvent<HTMLFormElement>,
+		detection: IngredientDetection,
+	) => {
+		event.preventDefault()
+		const correctedName = correctionDraft.trim().replace(/\s+/g, ' ')
+		if (!correctedName) {
+			setCorrectionError(t('scanCorrectionBlank'))
+			return
+		}
+		if (
+			correctedName.length > MAX_SCAN_INGREDIENT_NAME_LENGTH ||
+			/[\u0000-\u001f\u007f]/.test(correctedName)
+		) {
+			setCorrectionError(
+				t('scanCorrectionInvalid', {
+					max: MAX_SCAN_INGREDIENT_NAME_LENGTH,
+				}),
+			)
+			return
+		}
+		if (
+			disableAdditionalConfirmations &&
+			!confirmedDetectionIds.includes(detection.id)
+		) {
+			setCorrectionError(t('scanCorrectionLimit'))
+			return
+		}
+
+		setCorrectionsByDetectionId(current => ({
+			...current,
+			[detection.id]: correctedName,
+		}))
+		setConfirmedDetectionIds(current =>
+			current.includes(detection.id) ? current : [...current, detection.id],
+		)
+		setEditingDetectionId(null)
+		setCorrectionDraft('')
+		setCorrectionError(null)
+	}
 
 	const clearCameraTimeout = useCallback(() => {
 		if (cameraTimeoutRef.current) {
@@ -268,6 +335,10 @@ export function IngredientScanner({
 			setError(null)
 			setDetections([])
 			setConfirmedDetectionIds([])
+			setCorrectionsByDetectionId({})
+			setEditingDetectionId(null)
+			setCorrectionDraft('')
+			setCorrectionError(null)
 			setTelemetry(null)
 			setDevice('unknown')
 			setLastImageBlob(image)
@@ -361,6 +432,10 @@ export function IngredientScanner({
 		setImageUrl(null)
 		setDetections([])
 		setConfirmedDetectionIds([])
+		setCorrectionsByDetectionId({})
+		setEditingDetectionId(null)
+		setCorrectionDraft('')
+		setCorrectionError(null)
 		setTelemetry(null)
 		setLastImageBlob(null)
 		setError(null)
@@ -561,46 +636,166 @@ export function IngredientScanner({
 					</label>
 
 					<div className='flex flex-wrap gap-2.5'>
-						{displayedDetections.map(detection => (
-							<div
-								key={detection.id}
-								className='flex items-center gap-2 rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-sm shadow-sm'
-							>
-								<label className='inline-flex items-center gap-2'>
-									<input
-										type='checkbox'
-										aria-label={`Use ${detection.name} in recipe search`}
-										checked={confirmedDetectionIds.includes(detection.id)}
-										disabled={
-											!confirmedDetectionIds.includes(detection.id) &&
-											disableAdditionalConfirmations
-										}
-										onChange={event =>
-											setConfirmedDetectionIds(ids =>
-												event.target.checked
-													? [...ids, detection.id]
-													: ids.filter(id => id !== detection.id),
-											)
-										}
-									/>
-									<span className='font-semibold text-text-primary'>
-										{detection.name}
-									</span>
-								</label>
-								<span className='text-xs text-text-muted'>
-									Score {detection.confidence.toFixed(2)}
-								</span>
-								<span className='text-border-subtle'>•</span>
-								<Link
-									href={`/explore/graph?q=${encodeURIComponent(detection.name.toLowerCase())}`}
-									className='inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline'
-									title={`Explore ${detection.name} in Knowledge Graph`}
+						{displayedDetections.map(detection => {
+							const correctedName = correctionsByDetectionId[detection.id]
+							const selected = confirmedDetectionIds.includes(detection.id)
+							const isEditing = editingDetectionId === detection.id
+							const normalizedDraft = correctionDraft
+								.trim()
+								.replace(/\s+/g, ' ')
+								.toLowerCase()
+							const duplicatesSelectedName =
+								isEditing &&
+								normalizedDraft.length > 0 &&
+								displayedDetections.some(other => {
+									if (
+										other.id === detection.id ||
+										!confirmedDetectionIds.includes(other.id)
+									)
+										return false
+									return (
+										(correctionsByDetectionId[other.id] ?? other.name)
+											.trim()
+											.replace(/\s+/g, ' ')
+											.toLowerCase() === normalizedDraft
+									)
+								})
+							const selectedName = correctedName ?? detection.name
+
+							return (
+								<div
+									key={detection.id}
+									className='w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-sm shadow-sm'
 								>
-									<Compass className='size-3' />
-									<span>Explore Graph →</span>
-								</Link>
-							</div>
-						))}
+									<div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
+										<label className='inline-flex items-center gap-2'>
+											<input
+												type='checkbox'
+												aria-label={t('scanUseDetection', {
+													ingredient: selectedName,
+												})}
+												checked={selected}
+												disabled={!selected && disableAdditionalConfirmations}
+												onChange={event =>
+													setConfirmedDetectionIds(ids =>
+														event.target.checked
+															? [...ids, detection.id]
+															: ids.filter(id => id !== detection.id),
+													)
+												}
+											/>
+											<span className='font-semibold text-text-primary'>
+												{selectedName}
+											</span>
+										</label>
+										<span className='text-xs text-text-muted'>
+											{t('scanModelDetection', {
+												ingredient: detection.name,
+											})}
+										</span>
+										<span className='text-xs text-text-muted'>
+											{t('scanModelScore', {
+												score: detection.confidence.toFixed(2),
+											})}
+										</span>
+										<Link
+											href={`/explore/graph?q=${encodeURIComponent(detection.name.toLowerCase())}`}
+											className='inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline'
+											title={`Explore ${detection.name} in Knowledge Graph`}
+										>
+											<Compass className='size-3' />
+											<span>Explore Graph →</span>
+										</Link>
+										<button
+											type='button'
+											aria-expanded={isEditing}
+											aria-controls={`scan-correction-${detection.id}`}
+											onClick={() =>
+												isEditing
+													? cancelCorrection()
+													: openCorrection(detection)
+											}
+											className='min-h-9 rounded-lg px-2 text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+										>
+											{isEditing
+												? t('scanCancelCorrection')
+												: correctedName
+													? t('scanEditCorrection')
+													: t('scanCorrectName')}
+										</button>
+									</div>
+									{correctedName && (
+										<p className='mt-1 text-xs text-text-secondary'>
+											{t('scanCorrectionApplied', {
+												ingredient: correctedName,
+											})}
+										</p>
+									)}
+									{isEditing && (
+										<form
+											id={`scan-correction-${detection.id}`}
+											aria-label={t('scanCorrectionForm', {
+												ingredient: detection.name,
+											})}
+											onSubmit={event => applyCorrection(event, detection)}
+											className='mt-2 flex flex-wrap items-end gap-2'
+										>
+											<div className='min-w-40 flex-1'>
+												<label
+													htmlFor={`scan-correction-input-${detection.id}`}
+													className='mb-1 block text-xs font-medium text-text-secondary'
+												>
+													{t('scanCorrectionInputLabel')}
+												</label>
+												<input
+													id={`scan-correction-input-${detection.id}`}
+													aria-describedby={
+														correctionError
+															? `scan-correction-error-${detection.id}`
+															: undefined
+													}
+													aria-label={t('scanCorrectionInputLabel')}
+													autoComplete='off'
+													maxLength={MAX_SCAN_INGREDIENT_NAME_LENGTH}
+													value={correctionDraft}
+													placeholder={t('scanCorrectionPlaceholder')}
+													onChange={event => {
+														setCorrectionDraft(event.target.value)
+														setCorrectionError(null)
+													}}
+													className='min-h-10 w-full rounded-lg border border-border bg-bg-card px-3 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+												/>
+												{correctionError && (
+													<p
+														id={`scan-correction-error-${detection.id}`}
+														role='alert'
+														className='mt-1 text-xs text-warning-vivid'
+													>
+														{correctionError}
+													</p>
+												)}
+											</div>
+											<div className='flex items-center gap-2'>
+												<button
+													type='submit'
+													className='min-h-10 rounded-lg bg-brand px-3 text-xs font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+												>
+													{t('scanUseCorrectedName')}
+												</button>
+											</div>
+											{duplicatesSelectedName && (
+												<p
+													role='status'
+													className='basis-full text-xs text-text-muted'
+												>
+													{t('scanCorrectionDuplicate')}
+												</p>
+											)}
+										</form>
+									)}
+								</div>
+							)
+						})}
 					</div>
 
 					{/* Model-score controls do not establish precision or recall. */}
