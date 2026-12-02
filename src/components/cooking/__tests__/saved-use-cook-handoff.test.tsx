@@ -1,31 +1,82 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
 import { RecipeIngredientChecklistItem } from '@/components/recipe/RecipeIngredientChecklistItem'
 import { PendingCookChoicePrompt } from '@/components/cooking/PendingCookChoicePrompt'
+import { StepV2Renderer } from '@/components/cooking/StepV2Renderer'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { useAuthStore } from '@/store/authStore'
 import { useCookingStore } from '@/store/cookingStore'
 import { getSubstitutions } from '@/services/search'
 import type { Recipe } from '@/lib/types/recipe'
 
-jest.mock('next-intl', () => ({
-	useLocale: () => 'en',
-	useTranslations:
-		() => (key: string, values?: Record<string, string | number>) =>
-			values ? `${key}: ${Object.values(values).join(', ')}` : key,
-}))
+let mockLocale: 'en' | 'vi' = 'vi'
+
+jest.mock('next-intl', () => {
+	const dictionaries = {
+		en: require('../../../../messages/en.json'),
+		vi: require('../../../../messages/vi.json'),
+	}
+
+	return {
+		useLocale: () => mockLocale,
+		useTranslations:
+			(namespace: string) =>
+			(key: string, values?: Record<string, string | number>) => {
+				const template =
+					(dictionaries[mockLocale] as Record<string, Record<string, string>>)[
+						namespace
+					]?.[key] ?? key
+				return String(template).replace(
+					/\{([^}]+)\}/g,
+					(_match: string, name: string) =>
+						String(values?.[name] ?? `{${name}}`),
+				)
+			},
+	}
+})
 
 jest.mock('@/services/search', () => ({ getSubstitutions: jest.fn() }))
 jest.mock('@/components/recipe/SubstitutionButton', () => ({
 	SubstitutionButton: () => <button type='button'>Find substitute</button>,
 }))
+jest.mock('@/components/providers/RuntimePreferencesProvider', () => ({
+	useRuntimePreferences: () => ({
+		preferences: { autoPlayVideos: false },
+		isReady: true,
+	}),
+}))
 
 const recipe = {
 	id: 'recipe-1',
 	title: 'Noodle bowl',
-	steps: [],
+	steps: [
+		{
+			stepNumber: 1,
+			title: 'Prepare ingredients',
+			description: 'Prepare the pan.',
+		},
+		{
+			stepNumber: 2,
+			title: 'Warm the butter',
+			description: 'Warm butter in a skillet over medium heat.',
+		},
+	],
+} as Recipe
+
+const otherRecipe = {
+	id: 'recipe-2',
+	title: 'Other recipe',
+	steps: [
+		{
+			stepNumber: 1,
+			title: 'Mix ingredients',
+			description: 'Mix the ingredients together.',
+		},
+	],
 } as Recipe
 
 function HandoffHarness() {
+	const [detailRecipe, setDetailRecipe] = useState(recipe)
 	const pending = useCookingStore(state => state.pendingCookChoice)
 	const selectSavedUseForCooking = useCookingStore(
 		state => state.selectSavedUseForCooking,
@@ -37,26 +88,53 @@ function HandoffHarness() {
 		state => state.recordCookChoiceNote,
 	)
 	const session = useCookingStore(state => state.session)
+	const activeRecipe = useCookingStore(state => state.recipe)
+	const cookChoiceNotes = useCookingStore(state => state.cookChoiceNotes)
+	const startPreviewCooking = useCookingStore(
+		state => state.startPreviewCooking,
+	)
 	const allergenFlags = useAuthStore(state => state.user?.allergenFlags ?? [])
+	const activeStep = activeRecipe?.steps?.find(
+		step => step.stepNumber === session?.currentStep,
+	)
+	const activeStepChoices = cookChoiceNotes
+		.filter(
+			note =>
+				note.sessionId === session?.sessionId &&
+				note.recipeId === activeRecipe?.id &&
+				note.stepNumber === session?.currentStep &&
+				note.ownerId === (useAuthStore.getState().user?.userId ?? null),
+		)
+		.map(note => ({
+			originalIngredient: note.originalIngredient,
+			substituteIngredient: note.substituteIngredient,
+		}))
+	const detailIngredient =
+		detailRecipe.id === recipe.id ? 'butter' : 'olive oil'
 
 	return (
 		<>
 			<RecipeIngredientChecklistItem
-				ingredient={{ name: 'butter', quantity: '2', unit: 'tbsp' }}
+				ingredient={{ name: detailIngredient, quantity: '2', unit: 'tbsp' }}
 				isChecked={false}
 				onToggle={jest.fn()}
-				recipeTitle={recipe.title}
+				recipeTitle={detailRecipe.title}
 				onBuy={jest.fn()}
+				selectedSavedUse={
+					pending?.recipeId === detailRecipe.id
+						? pending.substituteIngredient
+						: null
+				}
 				allergenFlags={allergenFlags}
 				onChooseSavedUse={(alternative, context) =>
 					selectSavedUseForCooking({
-						recipeId: recipe.id,
-						originalIngredient: 'butter',
+						recipeId: detailRecipe.id,
+						originalIngredient: detailIngredient,
 						substituteIngredient: alternative,
 						context,
 					})
 				}
-				onClearSavedUse={() => clearPendingCookChoice(recipe.id)}
+				onClearSavedUse={() => clearPendingCookChoice(detailRecipe.id)}
 			/>
 			{!session && (
 				<button
@@ -65,18 +143,18 @@ function HandoffHarness() {
 						useCookingStore.setState({
 							session: {
 								sessionId: 'session-1',
-								recipeId: recipe.id,
+								recipeId: detailRecipe.id,
 								status: 'in_progress',
-								currentStep: 2,
+								currentStep: detailRecipe.id === recipe.id ? 2 : 1,
 							} as never,
-							recipe,
+							recipe: detailRecipe,
 						})
 					}
 				>
 					Start cooking fixture
 				</button>
 			)}
-			{pending && session && (
+			{pending && session && activeRecipe?.id === pending.recipeId && (
 				<PendingCookChoicePrompt
 					choice={pending}
 					stepNumber={session.currentStep}
@@ -92,16 +170,33 @@ function HandoffHarness() {
 					onApply={() => {
 						recordCookChoiceNote({
 							sessionId: session.sessionId,
-							recipeId: recipe.id,
+							recipeId: pending.recipeId,
 							stepNumber: session.currentStep,
 							originalIngredient: pending.originalIngredient,
 							substituteIngredient: pending.substituteIngredient,
 						})
-						clearPendingCookChoice(recipe.id)
+						clearPendingCookChoice(pending.recipeId)
 					}}
-					onCancel={() => clearPendingCookChoice(recipe.id)}
+					onCancel={() => clearPendingCookChoice(pending.recipeId)}
 				/>
 			)}
+			{session && activeRecipe && activeStep && (
+				<StepV2Renderer
+					step={activeStep}
+					mode='full'
+					totalSteps={activeRecipe.steps?.length ?? 0}
+					cookChoiceActions={activeStepChoices}
+				/>
+			)}
+			<button
+				type='button'
+				onClick={() => {
+					setDetailRecipe(otherRecipe)
+					startPreviewCooking(otherRecipe)
+				}}
+			>
+				Switch recipe fixture
+			</button>
 		</>
 	)
 }
@@ -109,6 +204,7 @@ function HandoffHarness() {
 describe('saved-use to cooking-step handoff', () => {
 	beforeEach(() => {
 		jest.clearAllMocks()
+		mockLocale = 'vi'
 		localStorage.removeItem('chefkix-cooking-session')
 		useAuthStore.setState({
 			user: { userId: 'cook-1', allergenFlags: [] } as never,
@@ -134,15 +230,18 @@ describe('saved-use to cooking-step handoff', () => {
 		})
 	})
 
-	it('carries an explicit saved note into only the cook-selected active step', async () => {
+	it('carries a Vietnamese saved note to the chosen step and isolates it from the next recipe', async () => {
 		render(<HandoffHarness />)
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'browseSavedUsesForIngredient: butter',
+				name: 'Xem ghi chú thay thế cho butter',
 			}),
 		)
+		expect(
+			await screen.findByText('Ghi chú đã lưu: Dùng ở nhiệt độ cao hơn'),
+		).toBeTruthy()
 		fireEvent.click(
-			await screen.findByRole('button', { name: 'chooseSavedUseForCooking' }),
+			await screen.findByRole('button', { name: 'Chọn cho lần nấu này' }),
 		)
 		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
 
@@ -152,15 +251,17 @@ describe('saved-use to cooking-step handoff', () => {
 		expect(screen.getByTestId('pending-cook-choice-prompt')).toBeTruthy()
 		const prompt = screen.getByTestId('pending-cook-choice-prompt')
 		const promptSafety = within(prompt).getByTestId('allergen-safety-check')
-		expect(promptSafety.textContent).toContain('allergenStatusCheck')
+		expect(promptSafety.textContent).toContain('Cần kiểm tra')
 		expect(promptSafety.textContent).not.toContain('profile checked')
 		expect(
 			within(screen.getByTestId('pending-cook-choice-prompt')).getByText(
-				'savedUseSourceContext: For higher heat',
+				'Ghi chú đã lưu: Dùng ở nhiệt độ cao hơn',
 			),
 		).toBeTruthy()
 		fireEvent.click(
-			screen.getByRole('button', { name: 'addChoiceToCurrentStep: 2' }),
+			screen.getByRole('button', {
+				name: 'Thêm lựa chọn của tôi vào bước 2',
+			}),
 		)
 
 		expect(useCookingStore.getState().pendingCookChoice).toBeNull()
@@ -174,5 +275,39 @@ describe('saved-use to cooking-step handoff', () => {
 				ownerId: 'cook-1',
 			},
 		])
+		const action = screen.getByTestId('cook-choice-step-instruction')
+		expect(action).toHaveTextContent('Ở bước này, dùng ghee thay cho butter.')
+		expect(action).toHaveTextContent(
+			'Hướng dẫn gốc của công thức (không thay đổi): Warm butter in a skillet over medium heat.',
+		)
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Switch recipe fixture' }),
+		)
+		expect(useCookingStore.getState().session?.recipeId).toBe('recipe-2')
+		expect(useCookingStore.getState().pendingCookChoice).toBeNull()
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
+	})
+
+	it('discarding the pending choice adds nothing to the active step', async () => {
+		render(<HandoffHarness />)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'Xem ghi chú thay thế cho butter',
+			}),
+		)
+		fireEvent.click(
+			await screen.findByRole('button', { name: 'Chọn cho lần nấu này' }),
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Start cooking fixture' }),
+		)
+		expect(screen.getByTestId('pending-cook-choice-prompt')).toBeTruthy()
+		fireEvent.click(screen.getByRole('button', { name: 'Hủy' }))
+
+		expect(useCookingStore.getState().pendingCookChoice).toBeNull()
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
 	})
 })
