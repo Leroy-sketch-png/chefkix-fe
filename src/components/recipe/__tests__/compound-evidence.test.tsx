@@ -1,6 +1,15 @@
 import { render, screen } from '@testing-library/react'
 import { CompoundExplanation, CompoundComparison } from '../CompoundExplanation'
 
+jest.mock('next-intl', () => ({
+	useTranslations: () => (key: string) =>
+		({
+			allergenStatusSafe: 'Safe',
+			allergenStatusCheck: 'Check',
+			allergenStatusBlocked: 'Blocked',
+		}[key] ?? key),
+}))
+
 const candidate = {
 	name: 'olive oil',
 	ratio: '1:1',

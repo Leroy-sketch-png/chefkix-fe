@@ -2,6 +2,15 @@ import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
 import AllergenSafetyDemoPage from '@/app/(main)/demo/allergen-safety/page'
 
+jest.mock('next-intl', () => ({
+	useTranslations: () => (key: string) =>
+		({
+			allergenStatusSafe: 'Safe',
+			allergenStatusCheck: 'Check',
+			allergenStatusBlocked: 'Blocked',
+		}[key] ?? key),
+}))
+
 it('presents fixed examples without fabricated provider responses or a fake prompt runner', () => {
 	render(<AllergenSafetyDemoPage />)
 	expect(screen.getByText('Guarded interface example')).toBeInTheDocument()
