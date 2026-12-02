@@ -4,6 +4,7 @@ import { RecipeStepPreviewHeader } from '../RecipeStepPreviewHeader'
 import { getSubstitutions } from '@/services/search'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations: () => (key: string, values?: Record<string, string>) =>
 		values ? `${key}: ${Object.values(values).join(', ')}` : key,
 }))

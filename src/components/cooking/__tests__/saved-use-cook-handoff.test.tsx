@@ -8,6 +8,7 @@ import { getSubstitutions } from '@/services/search'
 import type { Recipe } from '@/lib/types/recipe'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations:
 		() => (key: string, values?: Record<string, string | number>) =>
 			values ? `${key}: ${Object.values(values).join(', ')}` : key,

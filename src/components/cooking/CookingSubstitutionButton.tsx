@@ -22,6 +22,7 @@ import {
 	CompoundExplanation,
 } from '@/components/recipe/CompoundExplanation'
 import { AllergenSafetyIndicator } from '@/components/recipe/AllergenSafetyIndicator'
+import { SavedUseSourceText } from './SavedUseSourceText'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { getSubstitutions } from '@/services/search'
 import type { IngredientSubstitution } from '@/lib/types/search'
@@ -398,9 +399,11 @@ export function CookingSubstitutionButton({
 												key={`${entry.alternative}-${entry.context}`}
 												className='rounded-xl border border-border-subtle bg-bg-elevated p-3'
 											>
-												<p className='font-semibold text-text-primary'>
-													{entry.alternative}
-												</p>
+												<SavedUseSourceText
+													value={entry.alternative}
+													field='alternative'
+													className='font-semibold text-text-primary'
+												/>
 												<p className='mt-1 text-xs text-text-secondary'>
 													{t('savedUseTaggedFor', {
 														use: t(
@@ -409,11 +412,11 @@ export function CookingSubstitutionButton({
 													})}
 												</p>
 												{entry.context?.trim() && (
-													<p className='mt-2 text-sm text-text-secondary'>
-														{t('savedUseSourceContext', {
-															context: entry.context,
-														})}
-													</p>
+													<SavedUseSourceText
+														value={entry.context}
+														field='context'
+														className='mt-2 text-sm text-text-secondary'
+													/>
 												)}
 												<AllergenSafetyIndicator safety={safety} />
 												<button
@@ -471,9 +474,11 @@ export function CookingSubstitutionButton({
 													key={`${entry.alternative}-${entry.context}`}
 													className='rounded-xl border border-border-subtle bg-bg-elevated p-3'
 												>
-													<p className='font-semibold text-text-primary'>
-														{entry.alternative}
-													</p>
+													<SavedUseSourceText
+														value={entry.alternative}
+														field='alternative'
+														className='font-semibold text-text-primary'
+													/>
 													{entry.culinaryUses?.length ? (
 														<div className='mt-1 space-y-1 text-xs text-text-secondary'>
 															{entry.culinaryUses.map(use => (
@@ -499,11 +504,11 @@ export function CookingSubstitutionButton({
 														</p>
 													)}
 													{entry.context?.trim() && (
-														<p className='mt-2 text-sm text-text-secondary'>
-															{t('savedUseSourceContext', {
-																context: entry.context,
-															})}
-														</p>
+														<SavedUseSourceText
+															value={entry.context}
+															field='context'
+															className='mt-2 text-sm text-text-secondary'
+														/>
 													)}
 													<AllergenSafetyIndicator safety={safety} />
 													<button

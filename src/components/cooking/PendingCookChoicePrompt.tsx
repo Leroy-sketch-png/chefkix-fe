@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import type { PendingCookChoice } from '@/store/cookingStore'
 import type { AllergenSafetyResult } from '@/lib/allergen-safety'
 import { AllergenSafetyIndicator } from '@/components/recipe/AllergenSafetyIndicator'
+import { SavedUseSourceText } from './SavedUseSourceText'
 
 interface PendingCookChoicePromptProps {
 	choice: PendingCookChoice
@@ -39,9 +40,11 @@ export function PendingCookChoicePrompt({
 				})}
 			</h3>
 			{choice.context && (
-				<p className='mt-1 text-sm text-text-secondary'>
-					{t('savedUseSourceContext', { context: choice.context })}
-				</p>
+				<SavedUseSourceText
+					value={choice.context}
+					field='context'
+					className='mt-1 text-sm text-text-secondary'
+				/>
 			)}
 			<p className='mt-2 text-sm text-text-secondary'>
 				{t('pendingCookChoiceDisclosure')}

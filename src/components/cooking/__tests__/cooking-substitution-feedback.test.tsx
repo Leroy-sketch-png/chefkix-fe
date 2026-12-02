@@ -4,6 +4,7 @@ import { suggestSubstitutions } from '@/services/ai'
 import { getSubstitutions } from '@/services/search'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations:
 		() =>
 		(

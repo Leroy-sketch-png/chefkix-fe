@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { BookOpen, ChevronDown, Loader2, ShoppingCart } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { IngredientCheck } from '@/components/cooking/IngredientCheck'
+import { SavedUseSourceText } from '@/components/cooking/SavedUseSourceText'
 import type { Ingredient } from '@/lib/types/recipe'
 import type { IngredientSubstitution } from '@/lib/types/search'
 import { getSubstitutions } from '@/services/search'
@@ -235,11 +236,12 @@ export function RecipeIngredientChecklistItem({
 									key={`${entry.alternative}-${index}`}
 									className='rounded-md bg-bg-elevated px-3 py-2'
 								>
-									<p className='text-sm font-semibold text-text-primary'>
-										{tc('savedUseEntryAlternative', {
-											alternative: entry.alternative,
-										})}
-									</p>
+									<SavedUseSourceText
+										value={entry.alternative}
+										field='alternative'
+										entryLabel
+										className='text-sm font-semibold text-text-primary'
+									/>
 									{entry.culinaryUses?.length ? (
 										<p className='mt-1 text-xs text-text-secondary'>
 											{entry.culinaryUses
@@ -258,11 +260,11 @@ export function RecipeIngredientChecklistItem({
 										</p>
 									)}
 									{entry.context?.trim() && (
-										<p className='mt-1 text-sm text-text-secondary'>
-											{tc('savedUseSourceContext', {
-												context: entry.context,
-											})}
-										</p>
+										<SavedUseSourceText
+											value={entry.context}
+											field='context'
+											className='mt-1 text-sm text-text-secondary'
+										/>
 									)}
 									{onChooseSavedUse && (
 										<SavedUseChoiceActions
