@@ -97,6 +97,38 @@ describe('cooking session restoration', () => {
 		expect(useCookingStore.getState().isPreviewMode).toBe(true)
 	})
 
+	it('keeps a saved-use handoff in memory and scoped to its recipe owner', () => {
+		useAuthStore.setState({
+			user: { userId: 'cook-1' } as never,
+			isAuthenticated: true,
+		})
+		expect(
+			useCookingStore.getState().selectSavedUseForCooking({
+				recipeId: 'recipe-1',
+				originalIngredient: 'butter',
+				substituteIngredient: 'ghee',
+				context: 'For higher heat',
+			}),
+		).toBe(true)
+		expect(useCookingStore.getState().pendingCookChoice).toMatchObject({
+			recipeId: 'recipe-1',
+			ownerId: 'cook-1',
+			substituteIngredient: 'ghee',
+		})
+
+		const persisted = JSON.parse(
+			localStorage.getItem('chefkix-cooking-session') || '{}',
+		) as { state?: Record<string, unknown> }
+		expect(persisted.state).not.toHaveProperty('pendingCookChoice')
+
+		useCookingStore.getState().clearPendingCookChoice('other-recipe')
+		expect(useCookingStore.getState().pendingCookChoice?.recipeId).toBe(
+			'recipe-1',
+		)
+		useCookingStore.getState().retainCookChoiceNotesForOwner('cook-2')
+		expect(useCookingStore.getState().pendingCookChoice).toBeNull()
+	})
+
 	it('preserves and restores an existing real cook while preview is open', () => {
 		const realTimers = new Map([
 			[2, { initialDuration: 90, startedAt: 1000, remaining: 60 }],

@@ -32,6 +32,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Portal } from '@/components/ui/portal'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { StickyHeader } from '@/components/layout/StickyHeader'
+import { LocaleSwitcher } from '@/components/layout/LocaleSwitcher'
 import { getHeaderRoutePolicy } from '@/components/layout/topbar-route-policy'
 import { getTopbarProgress } from '@/components/layout/topbar-progress'
 import {
@@ -280,6 +281,12 @@ export const Topbar = () => {
 
 	const rightSlot = (
 		<>
+			<LocaleSwitcher
+				className={cn(
+					headerActionButtonClass,
+					'text-xs font-bold tracking-wide',
+				)}
+			/>
 			<motion.button
 				type='button'
 				onClick={() => setCommandOpen(true)}

@@ -1,18 +1,28 @@
 import { getRequestConfig } from 'next-intl/server'
+import { cookies } from 'next/headers'
+import { LOCALE_COOKIE, mergeMessages, parseLocale } from './locale'
 
 /**
- * next-intl server config — Non-routing setup (single English locale).
- * Loads messages from /messages/en.json for all Server Components.
- *
- * When multi-locale is needed:
- * 1. Add routing.ts in this folder
- * 2. Add middleware.ts in src/
- * 3. Change this to use locale param from routing
+ * Cookie-selected locale keeps the existing route structure stable. Vietnamese
+ * is additive and falls back to the complete English catalog for untranslated
+ * messages until each product surface is localized.
  */
 export default getRequestConfig(async () => {
-	const locale = 'en'
+	const cookieStore = await cookies()
+	const locale = parseLocale(cookieStore.get(LOCALE_COOKIE)?.value)
+	const english = (await import('../../messages/en.json')).default
+	const messages =
+		locale === 'vi'
+			? mergeMessages(
+					english as Record<string, unknown>,
+					(await import('../../messages/vi.json')).default as Record<
+						string,
+						unknown
+					>,
+				)
+			: english
 	return {
 		locale,
-		messages: (await import(`../../messages/${locale}.json`)).default,
+		messages,
 	}
 })

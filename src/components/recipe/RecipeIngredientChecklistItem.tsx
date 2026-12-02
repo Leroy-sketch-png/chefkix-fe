@@ -8,6 +8,61 @@ import type { Ingredient } from '@/lib/types/recipe'
 import type { IngredientSubstitution } from '@/lib/types/search'
 import { getSubstitutions } from '@/services/search'
 import { SubstitutionButton } from './SubstitutionButton'
+import { AllergenSafetyIndicator } from './AllergenSafetyIndicator'
+import { resolveAllergenSafety } from '@/lib/allergen-safety'
+
+function SavedUseChoiceActions({
+	entry,
+	selected,
+	allergenFlags,
+	onChoose,
+	onClear,
+}: {
+	entry: IngredientSubstitution
+	selected: boolean
+	allergenFlags?: string[]
+	onChoose: (alternative: string, context?: string) => void
+	onClear?: () => void
+}) {
+	const t = useTranslations('cooking')
+	const safety = resolveAllergenSafety(
+		{
+			name: entry.alternative,
+			ratio: null,
+			notes: '',
+			confidenceScore: null,
+		},
+		allergenFlags,
+	)
+
+	return (
+		<div className='mt-2 space-y-2'>
+			<AllergenSafetyIndicator safety={safety} compact />
+			<div className='flex flex-wrap items-center gap-2'>
+				<button
+					type='button'
+					disabled={safety.status === 'blocked'}
+					onClick={() => onChoose(entry.alternative, entry.context)}
+					aria-pressed={selected}
+					className='inline-flex min-h-10 items-center rounded-lg border border-border px-3 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
+				>
+					{selected
+						? t('savedUseSelectedForCooking')
+						: t('chooseSavedUseForCooking')}
+				</button>
+				{selected && onClear && (
+					<button
+						type='button'
+						onClick={onClear}
+						className='min-h-10 rounded-lg px-3 py-2 text-sm text-text-secondary underline underline-offset-2 hover:text-text-primary focus-visible:ring-2 focus-visible:ring-brand/50'
+					>
+						{t('clearSavedUseChoice')}
+					</button>
+				)}
+			</div>
+		</div>
+	)
+}
 
 interface RecipeIngredientChecklistItemProps {
 	ingredient: Ingredient
@@ -16,6 +71,10 @@ interface RecipeIngredientChecklistItemProps {
 	buyLink?: string
 	recipeTitle: string
 	onBuy: () => void
+	selectedSavedUse?: string | null
+	allergenFlags?: string[]
+	onChooseSavedUse?: (alternative: string, context?: string) => void
+	onClearSavedUse?: () => void
 }
 
 export function RecipeIngredientChecklistItem({
@@ -25,6 +84,10 @@ export function RecipeIngredientChecklistItem({
 	buyLink,
 	recipeTitle,
 	onBuy,
+	selectedSavedUse = null,
+	allergenFlags,
+	onChooseSavedUse,
+	onClearSavedUse,
 }: RecipeIngredientChecklistItemProps) {
 	const t = useTranslations('recipeDetail')
 	const tc = useTranslations('cooking')
@@ -179,15 +242,15 @@ export function RecipeIngredientChecklistItem({
 									</p>
 									{entry.culinaryUses?.length ? (
 										<p className='mt-1 text-xs text-text-secondary'>
-							{entry.culinaryUses
-								.map(use =>
-									tc('savedUseTaggedFor', {
-										use: tc(
-											`culinaryUse${use[0]}${use.slice(1).toLowerCase()}`,
-										),
-									}),
-								)
-								.join(' · ')}
+											{entry.culinaryUses
+												.map(use =>
+													tc('savedUseTaggedFor', {
+														use: tc(
+															`culinaryUse${use[0]}${use.slice(1).toLowerCase()}`,
+														),
+													}),
+												)
+												.join(' · ')}
 										</p>
 									) : (
 										<p className='mt-1 text-xs text-text-secondary'>
@@ -200,6 +263,15 @@ export function RecipeIngredientChecklistItem({
 												context: entry.context,
 											})}
 										</p>
+									)}
+									{onChooseSavedUse && (
+										<SavedUseChoiceActions
+											entry={entry}
+											selected={selectedSavedUse === entry.alternative}
+											allergenFlags={allergenFlags}
+											onChoose={onChooseSavedUse}
+											onClear={onClearSavedUse}
+										/>
 									)}
 								</li>
 							))}

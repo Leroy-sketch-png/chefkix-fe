@@ -120,13 +120,74 @@ describe('RecipeIngredientChecklistItem', () => {
 			await screen.findByText('savedUseSourceContext: For higher heat'),
 		).toBeTruthy()
 		expect(screen.getByText('savedUseEntryAlternative: olive oil')).toBeTruthy()
-		expect(screen.getByText('savedUseEntryAlternative: applesauce')).toBeTruthy()
-		expect(screen.getByText('savedUseTaggedFor: culinaryUseSauteing')).toBeTruthy()
+		expect(
+			screen.getByText('savedUseEntryAlternative: applesauce'),
+		).toBeTruthy()
+		expect(
+			screen.getByText('savedUseTaggedFor: culinaryUseSauteing'),
+		).toBeTruthy()
 		expect(screen.getByText('savedUseUnclassifiedPublic')).toBeTruthy()
 		expect(screen.getByText('savedUseRecipeDisclosure')).toBeTruthy()
 		expect(getSubstitutions).toHaveBeenCalledTimes(1)
 		expect(getSubstitutions).toHaveBeenCalledWith('sesame oil')
 		expect(screen.queryByText('Record as my choice for this step')).toBeNull()
+	})
+
+	it('hands a saved note to the cook only by explicit selection and blocks profile conflicts', async () => {
+		const onChooseSavedUse = jest.fn()
+		jest.mocked(getSubstitutions).mockResolvedValue({
+			success: true,
+			statusCode: 200,
+			data: [
+				{
+					alternative: 'tahini',
+					context: 'Saved for a sesame dressing',
+					ratio: null,
+				},
+			],
+		})
+
+		const { rerender } = render(
+			<RecipeIngredientChecklistItem
+				ingredient={ingredient}
+				isChecked={false}
+				onToggle={jest.fn()}
+				recipeTitle='Noodle bowl'
+				onBuy={jest.fn()}
+				allergenFlags={[]}
+				onChooseSavedUse={onChooseSavedUse}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient: sesame oil',
+			}),
+		)
+		fireEvent.click(
+			await screen.findByRole('button', { name: 'chooseSavedUseForCooking' }),
+		)
+		expect(onChooseSavedUse).toHaveBeenCalledWith(
+			'tahini',
+			'Saved for a sesame dressing',
+		)
+
+		rerender(
+			<RecipeIngredientChecklistItem
+				ingredient={ingredient}
+				isChecked={false}
+				onToggle={jest.fn()}
+				recipeTitle='Noodle bowl'
+				onBuy={jest.fn()}
+				allergenFlags={['sesame']}
+				onChooseSavedUse={onChooseSavedUse}
+			/>,
+		)
+		const blockedChoice = screen.getByRole('button', {
+			name: 'chooseSavedUseForCooking',
+		}) as HTMLButtonElement
+		expect(blockedChoice.disabled).toBe(true)
+		fireEvent.click(blockedChoice)
+		expect(onChooseSavedUse).toHaveBeenCalledTimes(1)
 	})
 
 	it('distinguishes a successful empty response from unavailable notes', async () => {

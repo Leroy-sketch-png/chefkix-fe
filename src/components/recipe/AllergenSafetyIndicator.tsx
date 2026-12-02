@@ -3,10 +3,8 @@
 import { AlertTriangle, Ban, ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { allergenLabel } from '@/lib/allergen-profile'
-import {
-	safetyStatusLabel,
-	type AllergenSafetyResult,
-} from '@/lib/allergen-safety'
+import { type AllergenSafetyResult } from '@/lib/allergen-safety'
+import { useTranslations } from 'next-intl'
 
 interface AllergenSafetyIndicatorProps {
 	safety: AllergenSafetyResult
@@ -17,17 +15,14 @@ const STATUS_STYLES = {
 	safe: {
 		icon: ShieldCheck,
 		container: 'border-success/20 bg-success/5 text-success',
-		label: 'Safe',
 	},
 	check: {
 		icon: AlertTriangle,
 		container: 'border-warning/25 bg-warning/5 text-warning',
-		label: 'Check',
 	},
 	blocked: {
 		icon: Ban,
 		container: 'border-destructive/25 bg-destructive/5 text-destructive',
-		label: 'Blocked',
 	},
 } as const
 
@@ -35,9 +30,12 @@ export function AllergenSafetyIndicator({
 	safety,
 	compact = false,
 }: AllergenSafetyIndicatorProps) {
+	const t = useTranslations('cooking')
 	const style = STATUS_STYLES[safety.status]
 	const Icon = style.icon
-	const label = safetyStatusLabel(safety.status)
+	const label = t(
+		`allergenStatus${safety.status[0].toUpperCase()}${safety.status.slice(1)}`,
+	)
 
 	return (
 		<div
@@ -56,7 +54,6 @@ export function AllergenSafetyIndicator({
 				<div className='min-w-0'>
 					<p className={cn('font-semibold', compact ? 'text-2xs' : 'text-xs')}>
 						{label}
-						{!compact && safety.source === 'profile' && ' · profile checked'}
 					</p>
 					{!compact && (
 						<p className='mt-0.5 text-2xs leading-relaxed opacity-85'>

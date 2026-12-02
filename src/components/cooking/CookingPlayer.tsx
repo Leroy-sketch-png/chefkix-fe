@@ -10,6 +10,7 @@ import { logDevWarn } from '@/lib/dev-log'
 import { useCookingStore } from '@/store/cookingStore'
 import type { KitchenInteractionMode } from '@/store/cookingStore'
 import { useAuthStore } from '@/store/authStore'
+import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { useTranslations } from 'next-intl'
 import { RoomParticipantsBar } from './RoomParticipantsBar'
 import { RoomReactionControl } from './RoomReactionControl'
@@ -54,6 +55,7 @@ import { SubstitutionOutcomeCard } from './SubstitutionOutcomeCard'
 import { IngredientCheck } from './IngredientCheck'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
 import { StepV2Renderer } from './StepV2Renderer'
+import { PendingCookChoicePrompt } from './PendingCookChoicePrompt'
 import type { StepRenderMode } from './StepV2Renderer'
 import { VoiceModeButton } from './VoiceModeButton'
 import { VoiceCommandToast } from './VoiceCommandToast'
@@ -96,6 +98,8 @@ import {
 	CELEBRATION_MODAL,
 	DURATION_S,
 } from '@/lib/motion'
+
+const EMPTY_ALLERGEN_FLAGS: string[] = []
 
 const modalVariants = {
 	hidden: { opacity: 0, scale: 0.9, y: 50 },
@@ -552,6 +556,8 @@ export const CookingPlayer = () => {
 		toggleIngredient,
 		isPreviewMode,
 		cookChoiceNotes,
+		pendingCookChoice,
+		clearPendingCookChoice,
 		recordCookChoiceNote,
 		removeCookChoiceNote,
 		exitPreview,
@@ -700,6 +706,9 @@ export const CookingPlayer = () => {
 	const progress = totalSteps > 0 ? (completedSteps.size / totalSteps) * 100 : 0
 
 	const currentUserId = useAuthStore(state => state.user?.userId ?? null)
+	const currentAllergenFlags = useAuthStore(
+		state => state.user?.allergenFlags ?? EMPTY_ALLERGEN_FLAGS,
+	)
 	const currentCookChoiceNotes = useMemo(
 		() =>
 			cookChoiceNotes.filter(
@@ -715,6 +724,34 @@ export const CookingPlayer = () => {
 			isPreviewMode,
 			currentUserId,
 		],
+	)
+	const applicablePendingCookChoice = useMemo(() => {
+		if (
+			!pendingCookChoice ||
+			!session ||
+			!recipe ||
+			pendingCookChoice.recipeId !== recipe.id ||
+			pendingCookChoice.ownerId !== currentUserId ||
+			!['in_progress', 'paused'].includes(session.status)
+		) {
+			return null
+		}
+		return pendingCookChoice
+	}, [pendingCookChoice, session, recipe, currentUserId])
+	const pendingCookChoiceSafety = useMemo(
+		() =>
+			applicablePendingCookChoice
+				? resolveAllergenSafety(
+						{
+							name: applicablePendingCookChoice.substituteIngredient,
+							ratio: null,
+							notes: '',
+							confidenceScore: null,
+						},
+						currentAllergenFlags,
+					)
+				: null,
+		[applicablePendingCookChoice, currentAllergenFlags],
 	)
 	const activeStepSubstitutions = useMemo(() => {
 		if (!step) return []
@@ -1478,6 +1515,28 @@ export const CookingPlayer = () => {
 		},
 		[session?.sessionId, recipe?.id, recordCookChoiceNote, t],
 	)
+
+	const handleApplyPendingCookChoice = useCallback(() => {
+		if (
+			!applicablePendingCookChoice ||
+			!recipe ||
+			pendingCookChoiceSafety?.status === 'blocked'
+		)
+			return
+		const recorded = handleOwnCookChoice(
+			applicablePendingCookChoice.originalIngredient,
+			applicablePendingCookChoice.substituteIngredient,
+			currentStepNumber,
+		)
+		if (recorded) clearPendingCookChoice(recipe.id)
+	}, [
+		applicablePendingCookChoice,
+		pendingCookChoiceSafety?.status,
+		recipe,
+		handleOwnCookChoice,
+		currentStepNumber,
+		clearPendingCookChoice,
+	])
 
 	const submitSessionSubstitutionOutcomes = useCallback(
 		async (rating?: number) => {
@@ -2261,6 +2320,18 @@ export const CookingPlayer = () => {
 													interactionMode === 'MONITORING' && 'opacity-70',
 												)}
 											>
+												{applicablePendingCookChoice &&
+													pendingCookChoiceSafety && (
+														<PendingCookChoicePrompt
+															choice={applicablePendingCookChoice}
+															stepNumber={currentStepNumber}
+															onApply={handleApplyPendingCookChoice}
+															safety={pendingCookChoiceSafety}
+															onCancel={() =>
+																clearPendingCookChoice(recipe?.id)
+															}
+														/>
+													)}
 												<StepV2Renderer
 													step={step}
 													mode={effectiveRenderMode}

@@ -12,7 +12,7 @@ import { LiveAnnouncerProvider } from '@/components/a11y/LiveAnnouncer'
 import { ReducedMotionProvider } from '@/components/providers/ReducedMotionProvider'
 import { RuntimePreferencesProvider } from '@/components/providers/RuntimePreferencesProvider'
 import { NextIntlClientProvider } from 'next-intl'
-import { getMessages } from 'next-intl/server'
+import { getLocale, getMessages } from 'next-intl/server'
 import { Toaster } from 'sonner'
 import { GlobalUIEnhancements } from '@/components/shared/GlobalUIEnhancements'
 import { DemoCockpitRuntime } from '@/components/dev/DemoCockpitRuntime'
@@ -84,11 +84,12 @@ export default async function RootLayout({
 }: {
 	children: React.ReactNode
 }) {
+	const locale = await getLocale()
 	const messages = await getMessages()
 
 	return (
 		<html
-			lang='en'
+			lang={locale}
 			data-scroll-behavior='smooth'
 			suppressHydrationWarning
 			style={{ ...fontVariables, position: 'relative' }}

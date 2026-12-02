@@ -82,6 +82,15 @@ export type CookChoiceNote = {
 	ownerId: string | null
 }
 
+/** In-memory handoff from a saved recipe note to an explicit cooking-step choice. */
+export type PendingCookChoice = {
+	recipeId: string
+	originalIngredient: string
+	substituteIngredient: string
+	context?: string
+	ownerId: string
+}
+
 const isPreviewSessionId = (sessionId?: string | null) =>
 	sessionId === 'preview' || sessionId?.startsWith('preview-') === true
 
@@ -105,6 +114,11 @@ interface CookingState {
 	// Key format: "${stepNumber}-${ingredientIndex}" (index, NOT name — avoids collision)
 	checkedIngredients: Record<string, boolean>
 	cookChoiceNotes: CookChoiceNote[]
+	pendingCookChoice: PendingCookChoice | null
+	selectSavedUseForCooking: (
+		choice: Omit<PendingCookChoice, 'ownerId'>,
+	) => boolean
+	clearPendingCookChoice: (recipeId?: string) => void
 	recordCookChoiceNote: (note: Omit<CookChoiceNote, 'ownerId'>) => boolean
 	removeCookChoiceNote: (
 		note: Pick<
@@ -259,6 +273,7 @@ export const useCookingStore = create<CookingState>()(
 				localTimers: new Map(),
 				checkedIngredients: {},
 				cookChoiceNotes: [],
+				pendingCookChoice: null,
 				stepRenderMode: 'full' as StepRenderMode,
 				roomCode: null,
 				participants: [],
@@ -267,6 +282,41 @@ export const useCookingStore = create<CookingState>()(
 
 				setInteractionMode: (mode: KitchenInteractionMode) => {
 					set({ interactionMode: mode })
+				},
+
+				selectSavedUseForCooking: choice => {
+					const auth = useAuthStore.getState()
+					const ownerId = auth.user?.userId
+					const originalIngredient = choice.originalIngredient.trim()
+					const substituteIngredient = choice.substituteIngredient.trim()
+					if (
+						!auth.isAuthenticated ||
+						!ownerId ||
+						!choice.recipeId.trim() ||
+						!originalIngredient ||
+						!substituteIngredient
+					) {
+						return false
+					}
+
+					set({
+						pendingCookChoice: {
+							...choice,
+							originalIngredient,
+							substituteIngredient,
+							context: choice.context?.trim() || undefined,
+							ownerId,
+						},
+					})
+					return true
+				},
+
+				clearPendingCookChoice: (recipeId?: string) => {
+					set(state =>
+						!recipeId || state.pendingCookChoice?.recipeId === recipeId
+							? { pendingCookChoice: null }
+							: {},
+					)
 				},
 
 				recordCookChoiceNote: note => {
@@ -323,6 +373,7 @@ export const useCookingStore = create<CookingState>()(
 				clearCookChoiceNotes: () => {
 					set(state => ({
 						cookChoiceNotes: [],
+						pendingCookChoice: null,
 						previewPreviousState: state.previewPreviousState
 							? { ...state.previewPreviousState, cookChoiceNotes: [] }
 							: null,
@@ -334,6 +385,10 @@ export const useCookingStore = create<CookingState>()(
 						cookChoiceNotes: state.cookChoiceNotes.filter(
 							note => note.ownerId === ownerId,
 						),
+						pendingCookChoice:
+							state.pendingCookChoice?.ownerId === ownerId
+								? state.pendingCookChoice
+								: null,
 						previewPreviousState: state.previewPreviousState
 							? {
 									...state.previewPreviousState,
@@ -353,7 +408,16 @@ export const useCookingStore = create<CookingState>()(
 				startCooking: async (recipeId: string) => {
 					invalidatePendingResume()
 					diag.action('cooking', 'START_COOKING clicked', { recipeId })
-					set({ isLoading: true, error: null })
+					const authOwnerId = useAuthStore.getState().user?.userId ?? null
+					set(state => ({
+						isLoading: true,
+						error: null,
+						pendingCookChoice:
+							state.pendingCookChoice?.recipeId === recipeId &&
+							state.pendingCookChoice.ownerId === authOwnerId
+								? state.pendingCookChoice
+								: null,
+					}))
 
 					try {
 						// Start session on backend
@@ -960,6 +1024,7 @@ export const useCookingStore = create<CookingState>()(
 									? { ...session, status: 'completed' as const }
 									: null,
 								localTimers: new Map(), // Kill zombie timers
+								pendingCookChoice: null,
 								error: null,
 							})
 							return response.data
@@ -999,6 +1064,7 @@ export const useCookingStore = create<CookingState>()(
 								checkedIngredients: {},
 								interactionMode: null,
 								cookChoiceNotes: [],
+								pendingCookChoice: null,
 							})
 							toast.info(ct('toastSessionAbandoned'))
 						} else {
@@ -1032,6 +1098,7 @@ export const useCookingStore = create<CookingState>()(
 						checkedIngredients: {},
 						interactionMode: null,
 						cookChoiceNotes: [],
+						pendingCookChoice: null,
 					})
 				},
 
@@ -1064,6 +1131,12 @@ export const useCookingStore = create<CookingState>()(
 				startPreviewCooking: (recipe: Recipe) => {
 					invalidatePendingResume()
 					const currentState = get()
+					const authOwnerId = useAuthStore.getState().user?.userId ?? null
+					const pendingCookChoice =
+						currentState.pendingCookChoice?.recipeId === recipe.id &&
+						currentState.pendingCookChoice.ownerId === authOwnerId
+							? currentState.pendingCookChoice
+							: null
 					const previewPreviousState = currentState.isPreviewMode
 						? currentState.previewPreviousState
 						: isPreviewSessionId(currentState.session?.sessionId)
@@ -1117,6 +1190,7 @@ export const useCookingStore = create<CookingState>()(
 						checkedIngredients: {},
 						interactionMode: 'PREP', // Preview starts in PREP too
 						cookChoiceNotes: [],
+						pendingCookChoice,
 					})
 				},
 
@@ -1151,6 +1225,7 @@ export const useCookingStore = create<CookingState>()(
 							previewPreviousState?.cookChoiceNotes.filter(
 								note => note.ownerId === ownerId,
 							) ?? [],
+						pendingCookChoice: null,
 					})
 				},
 
@@ -1547,6 +1622,7 @@ export const useCookingStore = create<CookingState>()(
 							: currentState.recipe,
 					isPreviewMode: false,
 					previewPreviousState: null,
+					pendingCookChoice: null,
 					checkedIngredients: isLegacyPreview
 						? {}
 						: (p?.checkedIngredients ?? currentState.checkedIngredients),

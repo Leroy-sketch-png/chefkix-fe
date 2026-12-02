@@ -192,6 +192,9 @@ function RecipeDetailContent() {
 		startCooking,
 		isLoading: isCookingLoading,
 		session: activeSession,
+		pendingCookChoice,
+		selectSavedUseForCooking,
+		clearPendingCookChoice,
 	} = useCookingStore()
 	const { user, isHydrated } = useAuth()
 	const scanOwnerId = user?.userId ?? null
@@ -290,6 +293,12 @@ function RecipeDetailContent() {
 			recipeRequestSequence.current += 1
 		}
 	}, [fetchRecipe, recipeId])
+
+	useEffect(() => {
+		if (pendingCookChoice && pendingCookChoice.recipeId !== recipeId) {
+			clearPendingCookChoice(pendingCookChoice.recipeId)
+		}
+	}, [clearPendingCookChoice, pendingCookChoice, recipeId])
 
 	// AI difficulty calibration - fail-open, non-blocking
 	useEffect(() => {
@@ -594,6 +603,27 @@ function RecipeDetailContent() {
 		recipe,
 		t,
 	])
+
+	const handleChooseSavedUseForCooking = useCallback(
+		(
+			originalIngredient: string,
+			substituteIngredient: string,
+			context?: string,
+		) => {
+			if (!requireAuth(t('authActionCook'), 'cook')) return
+			if (
+				!selectSavedUseForCooking({
+					recipeId,
+					originalIngredient,
+					substituteIngredient,
+					context,
+				})
+			) {
+				toast.error(t('savedUseChoiceUnavailable'))
+			}
+		},
+		[recipeId, requireAuth, selectSavedUseForCooking, t],
+	)
 
 	const [isCreatingRoom, setIsCreatingRoom] = useState(false)
 
@@ -1648,6 +1678,21 @@ function RecipeDetailContent() {
 										}}
 										buyLink={ingredientBuyLinks[`ing-${index}`]}
 										recipeTitle={recipe.title}
+										allergenFlags={user?.allergenFlags}
+										selectedSavedUse={
+											pendingCookChoice?.recipeId === recipe.id &&
+											pendingCookChoice.originalIngredient === ingredient.name
+												? pendingCookChoice.substituteIngredient
+												: null
+										}
+										onChooseSavedUse={(alternative, context) =>
+											handleChooseSavedUseForCooking(
+												ingredient.name,
+												alternative,
+												context,
+											)
+										}
+										onClearSavedUse={() => clearPendingCookChoice(recipe.id)}
 										onBuy={() =>
 											trackEvent(
 												'INGREDIENT_CHECKED',
