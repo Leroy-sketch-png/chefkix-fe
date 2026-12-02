@@ -14,7 +14,14 @@ function assertMatchingPlaceholders(
 		const placeholders = (value: string) =>
 			[
 				...new Set(
-					[...value.matchAll(/\{([\w]+)(?:,[^{}]*)?\}/g)].map(m => m[1]),
+					[
+						...value
+							.replace(
+								/(?:zero|one|two|few|many|other|=-?\d+)\s*\{[^{}]*\}/g,
+								'',
+							)
+							.matchAll(/\{([\w]+)(?:,[^{}]*)?\}/g),
+					].map(match => match[1]),
 				),
 			].sort()
 		const englishPlaceholders = placeholders(english)
@@ -64,6 +71,44 @@ describe('cookie-selected locale support', () => {
 		expect(merged.cooking.step).toBe('Bước {number}')
 		expect(merged.cooking.timer).toBe('Timer')
 		expect(merged.nav.explore).toBe('Explore')
+	})
+
+	it('covers the first-use journey in Vietnamese through search, sign-in, and cooking', () => {
+		const messagePaths = [
+			'nav.ariaMobileNavigation',
+			'topbar.tbSwitchToEnglish',
+			'explore.searchPlaceholder',
+			'explore.failedLoadRecipesDescription',
+			'explore.noSearchResults',
+			'search.searchPlaceholder',
+			'search.loadingSuggestions',
+			'search.noRecipesDesc',
+			'search.suggestionPasta',
+			'recipeDetail.ingredients',
+			'recipeDetail.startCooking',
+			'recipeDetail.notFoundTitle',
+			'auth.pageTitle',
+			'auth.errorInvalidCredentials',
+			'auth.exploreAsGuest',
+			'cooking.stepNum',
+			'cooking.cpTimerRunning',
+			'cooking.cpNextStep',
+			'cooking.pauseSession',
+			'cooking.voiceEnglishOnly',
+			'cooking.voiceMicrophoneDenied',
+			'cooking.voiceGuidanceResumed',
+		]
+		const readPath = (messages: Record<string, unknown>, path: string) =>
+			path.split('.').reduce<unknown>((value, key) => {
+				if (!value || typeof value !== 'object') return undefined
+				return (value as Record<string, unknown>)[key]
+			}, messages)
+
+		for (const path of messagePaths) {
+			const translated = readPath(vietnameseMessages, path)
+			expect(typeof translated).toBe('string')
+			expect(translated).not.toBe(readPath(englishMessages, path))
+		}
 	})
 
 	it('keeps every Vietnamese override aligned with the English interpolation contract', () => {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
 	Sparkles,
@@ -29,6 +29,7 @@ import {
 	AiAssistantMessage,
 } from './AiAssistantChatMessage'
 import { demoInjector } from '@/lib/demo-injector'
+import { speechLocaleForUiLocale } from '@/lib/voice/VoiceRecognition'
 
 interface SpeechRecognitionInstance {
 	continuous: boolean
@@ -159,6 +160,7 @@ export const AiAssistant = ({
 	isOpen,
 }: AiAssistantProps) => {
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	const [messages, setMessages] = useState<AiAssistantMessage[]>([])
 	const [inputValue, setInputValue] = useState('')
 	const [isTyping, setIsTyping] = useState(false)
@@ -320,7 +322,7 @@ export const AiAssistant = ({
 		const recognition = new WebSpeech()
 		recognition.continuous = false
 		recognition.interimResults = false
-		recognition.lang = 'en-US'
+		recognition.lang = speechLocaleForUiLocale(locale)
 
 		recognition.onresult = event => {
 			const transcript = event.results[0]?.[0]?.transcript

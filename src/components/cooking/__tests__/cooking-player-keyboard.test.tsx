@@ -1,10 +1,15 @@
-import { fireEvent, render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { handleCookingPlayerKeyboardEvent } from '../cookingPlayerKeyboard'
 import { VoiceHelpOverlay } from '../VoiceHelpOverlay'
 
-jest.mock('next-intl', () => ({
-	useTranslations: () => (key: string) => key,
-}))
+jest.mock('next-intl', () => {
+	const messages = require('../../../../messages/vi.json')
+	return {
+		useTranslations: (namespace: string) =>
+			(key: string) => messages[namespace]?.[key] ?? key,
+		useLocale: () => 'vi',
+	}
+})
 
 jest.mock('framer-motion', () => ({
 	motion: { div: 'div' },
@@ -188,6 +193,11 @@ describe('CookingPlayer keyboard event ownership', () => {
 		const remove = listenWith({ ...defaultState, showVoiceHelp: true }, actions)
 		const onClose = jest.fn()
 		render(<VoiceHelpOverlay show onClose={onClose} />)
+		expect(
+			screen.getByText(
+				'Hiện tại, lệnh nấu ăn bằng giọng nói chỉ được nhận diện bằng tiếng Anh.',
+			),
+		).toBeInTheDocument()
 
 		fireEvent.keyDown(window, { key: 'Escape' })
 

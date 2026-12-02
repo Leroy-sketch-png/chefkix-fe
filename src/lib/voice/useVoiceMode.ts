@@ -7,8 +7,13 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { useCookingStore } from '@/store/cookingStore'
-import { VoiceRecognition, isVoiceSupported } from './VoiceRecognition'
+import {
+	VoiceRecognition,
+	isVoiceSupported,
+	speechLocaleForUiLocale,
+} from './VoiceRecognition'
 import {
 	parseCommand,
 	type ParsedCommand,
@@ -56,6 +61,7 @@ export interface UseVoiceModeReturn {
 			channel?: KitchenAudioChannel
 			dedupeKey?: string
 			interruption?: KitchenAudioInterruption
+			language?: string
 		},
 	) => Promise<void>
 	isSpeaking: boolean
@@ -80,6 +86,8 @@ export function useVoiceMode(
 	options: UseVoiceModeOptions = {},
 ): UseVoiceModeReturn {
 	const getStepNote = options.getStepNote
+	const locale = useLocale()
+	const t = useTranslations('cooking')
 	const [isListening, setIsListening] = useState(false)
 	const [isContinuous, setIsContinuous] = useState(false)
 	const [wakeWordArmed, setWakeWordArmed] = useState(false)
@@ -124,25 +132,35 @@ export function useVoiceMode(
 				channel?: KitchenAudioChannel
 				dedupeKey?: string
 				interruption?: KitchenAudioInterruption
+				language?: string
 			},
 		) => {
 			if (!hasTTS) return
 			try {
-				await getTextToSpeech().speak(text, options)
+				await getTextToSpeech().speak(text, {
+					...options,
+					language: options?.language ?? speechLocaleForUiLocale(locale),
+				})
 			} catch {
 				// TTS errors are non-critical
 			}
 		},
-		[hasTTS],
+		[hasTTS, locale],
 	)
 
-	const formatTimeRemaining = useCallback((seconds: number): string => {
-		const mins = Math.floor(seconds / 60)
-		const secs = seconds % 60
-		if (mins === 0) return `${secs} seconds remaining`
-		if (secs === 0) return `${mins} minute${mins !== 1 ? 's' : ''} remaining`
-		return `${mins} minute${mins !== 1 ? 's' : ''} and ${secs} seconds remaining`
-	}, [])
+	const formatTimeRemaining = useCallback(
+		(seconds: number): string => {
+			const mins = Math.floor(seconds / 60)
+			const secs = seconds % 60
+			if (mins === 0) return t('voiceSecondsRemaining', { count: secs })
+			if (secs === 0) return t('voiceMinutesRemaining', { count: mins })
+			return t('voiceMinutesAndSecondsRemaining', {
+				minutes: mins,
+				seconds: secs,
+			})
+		},
+		[t],
+	)
 
 	const executeCommand = useCallback(
 		async (cmd: ParsedCommand) => {
@@ -161,15 +179,15 @@ export function useVoiceMode(
 					if (currentStep >= totalSteps) {
 						setLastEvent({
 							type: 'command',
-							message: "You're on the last step!",
+							message: t('voiceAlreadyLastStep'),
 							icon: '🏁',
 						})
-						await speak("You're already on the last step")
+						await speak(t('voiceAlreadyLastStep'))
 					} else {
 						await navigateToStep('next')
 						setLastEvent({
 							type: 'command',
-							message: `Moving to Step ${currentStep + 1}`,
+							message: t('voiceStepMoving', { step: currentStep + 1 }),
 							icon: cmd.icon,
 						})
 					}
@@ -179,15 +197,15 @@ export function useVoiceMode(
 					if (currentStep <= 1) {
 						setLastEvent({
 							type: 'command',
-							message: "You're on the first step!",
+							message: t('voiceAlreadyFirstStep'),
 							icon: '1️⃣',
 						})
-						await speak("You're already on the first step")
+						await speak(t('voiceAlreadyFirstStep'))
 					} else {
 						await navigateToStep('previous')
 						setLastEvent({
 							type: 'command',
-							message: `Going back to Step ${currentStep - 1}`,
+							message: t('voiceStepGoingBack', { step: currentStep - 1 }),
 							icon: cmd.icon,
 						})
 					}
@@ -198,16 +216,18 @@ export function useVoiceMode(
 						await startTimer(currentStep)
 						setLastEvent({
 							type: 'command',
-							message: `Timer started: ${Math.ceil(stepData.timerSeconds / 60)} min`,
+							message: t('voiceTimerStarted', {
+								minutes: Math.ceil(stepData.timerSeconds / 60),
+							}),
 							icon: cmd.icon,
 						})
 					} else {
 						setLastEvent({
 							type: 'command',
-							message: 'This step has no timer',
+							message: t('voiceNoTimerForStep'),
 							icon: '⏱️',
 						})
-						await speak('This step has no timer')
+						await speak(t('voiceNoTimerForStep'))
 					}
 					break
 
@@ -215,19 +235,18 @@ export function useVoiceMode(
 					await skipTimer(currentStep)
 					setLastEvent({
 						type: 'command',
-						message: 'Timer cancelled',
+						message: t('voiceTimerCancelled'),
 						icon: cmd.icon,
 					})
 					break
 
 				case 'READ_STEP': {
-					const description =
-						stepData?.description || 'No instructions for this step'
+					const description = stepData?.description || t('voiceNoInstructions')
 					const note = getStepNote?.(currentStep)
 					const text = note ? `${note} ${description}` : description
 					setLastEvent({
 						type: 'command',
-						message: 'Reading step aloud...',
+						message: t('voiceReadingStep'),
 						icon: cmd.icon,
 					})
 					await speak(text)
@@ -243,10 +262,10 @@ export function useVoiceMode(
 					} else {
 						setLastEvent({
 							type: 'command',
-							message: 'No active timer',
+							message: t('voiceNoActiveTimer'),
 							icon: '⏰',
 						})
-						await speak('No timer running for this step')
+						await speak(t('voiceNoTimerRunning'))
 					}
 					break
 				}
@@ -255,7 +274,7 @@ export function useVoiceMode(
 					await completeStep(currentStep)
 					setLastEvent({
 						type: 'command',
-						message: `Step ${currentStep} completed!`,
+						message: t('voiceStepCompleted', { step: currentStep }),
 						icon: cmd.icon,
 					})
 					break
@@ -264,7 +283,7 @@ export function useVoiceMode(
 					setShowHelp(true)
 					setLastEvent({
 						type: 'command',
-						message: 'Showing voice commands',
+						message: t('voiceShowingCommands'),
 						icon: cmd.icon,
 					})
 					break
@@ -275,18 +294,18 @@ export function useVoiceMode(
 					setLastEvent({
 						type: 'command',
 						message: entering
-							? 'Messy Hands mode — voice primary'
-							: 'Clean hands — touch restored',
+							? t('voiceMessyHandsActive')
+							: t('voiceTouchRestored'),
 						icon: entering ? '🙌' : '✋',
 					})
 					if (entering) {
-						await speak('Messy hands mode. Voice commands active.', {
+						await speak(t('voiceMessyHandsActive'), {
 							channel: 'user-request',
 							dedupeKey: 'messy-hands-entering',
 							interruption: 'interrupt',
 						})
 					} else {
-						await speak('Hands free. Touch mode restored.', {
+						await speak(t('voiceTouchRestored'), {
 							channel: 'user-request',
 							dedupeKey: 'messy-hands-leaving',
 							interruption: 'interrupt',
@@ -299,7 +318,7 @@ export function useVoiceMode(
 					audio.stopSpokenGuidance()
 					setLastEvent({
 						type: 'command',
-						message: 'Spoken guidance muted. Timer alerts stay on.',
+						message: t('voiceGuidanceMuted'),
 						icon: cmd.icon,
 					})
 					break
@@ -308,10 +327,10 @@ export function useVoiceMode(
 					audio.chooseSpokenGuidance(true)
 					setLastEvent({
 						type: 'command',
-						message: 'Spoken guidance resumed',
+						message: t('voiceGuidanceResumed'),
 						icon: cmd.icon,
 					})
-					await speak('Spoken guidance resumed', {
+					await speak(t('voiceGuidanceResumed'), {
 						channel: 'user-request',
 						dedupeKey: 'guidance-resumed',
 						interruption: 'interrupt',
@@ -333,6 +352,7 @@ export function useVoiceMode(
 			setInteractionMode,
 			audio,
 			getStepNote,
+			t,
 		],
 	)
 
@@ -352,18 +372,18 @@ export function useVoiceMode(
 			} else if (confidence < 0.6) {
 				setLastEvent({
 					type: 'low-confidence',
-					message: 'Not sure I heard that right. Try again?',
+					message: t('voiceNotHeard'),
 					transcript,
 				})
 			} else {
 				setLastEvent({
 					type: 'unrecognized',
-					message: "Didn't catch that. Say 'help' for commands.",
+					message: t('voiceNotCaughtHelp'),
 					transcript,
 				})
 			}
 		},
-		[executeCommand, audio.isSpeaking],
+		[executeCommand, audio.isSpeaking, t],
 	)
 
 	const clearWakeWordArm = useCallback(() => {
@@ -387,7 +407,9 @@ export function useVoiceMode(
 					wakeWordTimeoutRef.current = setTimeout(clearWakeWordArm, 8000)
 					setLastEvent({
 						type: 'wake-word',
-						message: `I'm listening — say a command after ${DEFAULT_WAKE_WORD}`,
+						message: t('voiceWakeWordListening', {
+							wakeWord: DEFAULT_WAKE_WORD,
+						}),
 						transcript,
 					})
 					return
@@ -403,30 +425,36 @@ export function useVoiceMode(
 				handleResult(transcript, confidence)
 			}
 		},
-		[clearWakeWordArm, handleResult, wakeWordArmed],
+		[clearWakeWordArm, handleResult, wakeWordArmed, t],
 	)
 
 	const networkErrorCountRef = useRef(0)
 
-	const handleError = useCallback((error: string) => {
-		if (error === 'not-allowed') {
-			microphonePermissionDenied = true
-			getKitchenAudioCoordinator().releaseMicrophone('voice')
-			setLastEvent({ type: 'error', message: 'Microphone access denied' })
-			setIsListening(false)
-			setIsContinuous(false)
-		} else if (error === 'network') {
-			networkErrorCountRef.current++
-			if (networkErrorCountRef.current === 1) {
+	const handleError = useCallback(
+		(error: string) => {
+			if (error === 'not-allowed') {
+				microphonePermissionDenied = true
+				getKitchenAudioCoordinator().releaseMicrophone('voice')
+				setLastEvent({ type: 'error', message: t('voiceMicrophoneDenied') })
+				setIsListening(false)
+				setIsContinuous(false)
+			} else if (error === 'network') {
+				networkErrorCountRef.current++
+				if (networkErrorCountRef.current === 1) {
+					setLastEvent({
+						type: 'error',
+						message: t('voiceOfflineUnavailable'),
+					})
+				}
+			} else {
 				setLastEvent({
 					type: 'error',
-					message: 'Voice commands unavailable offline',
+					message: t('voiceRecognitionError', { error }),
 				})
 			}
-		} else {
-			setLastEvent({ type: 'error', message: `Voice error: ${error}` })
-		}
-	}, [])
+		},
+		[t],
+	)
 
 	// Keep refs updated so long-lived continuous recognition uses latest callbacks
 	handleErrorRef.current = handleError
@@ -446,12 +474,13 @@ export function useVoiceMode(
 		if (!getKitchenAudioCoordinator().acquireMicrophone('voice')) {
 			setLastEvent({
 				type: 'error',
-				message: 'Microphone is busy with another kitchen input',
+				message: t('voiceMicrophoneBusy'),
 			})
 			return
 		}
 
 		// Create fresh recognition instance each time for push-to-talk
+		// The cooking command grammar is English-only; keep capture aligned with it.
 		const rec = new VoiceRecognition({
 			language: 'en-US',
 			continuous: false,
@@ -469,7 +498,7 @@ export function useVoiceMode(
 			getKitchenAudioCoordinator().releaseMicrophone('voice')
 			setLastEvent({
 				type: 'error',
-				message: 'Voice recognition could not start',
+				message: t('voiceRecognitionStartFailed'),
 			})
 		}
 	}, [
@@ -479,6 +508,7 @@ export function useVoiceMode(
 		handleError,
 		handleListeningChange,
 		clearWakeWordArm,
+		t,
 	])
 
 	// Continuous listening: always-on voice recognition that auto-restarts
@@ -499,7 +529,7 @@ export function useVoiceMode(
 			if (!getKitchenAudioCoordinator().acquireMicrophone('voice')) {
 				setLastEvent({
 					type: 'error',
-					message: 'Microphone is busy with another kitchen input',
+					message: t('voiceMicrophoneBusy'),
 				})
 				return
 			}
@@ -507,6 +537,7 @@ export function useVoiceMode(
 			// Stop any existing recognition
 			recognitionRef.current?.stop()
 
+			// This parser and wake-word grammar currently support English commands only.
 			const rec = new VoiceRecognition({
 				language: 'en-US',
 				continuous: true,
@@ -530,11 +561,11 @@ export function useVoiceMode(
 				getKitchenAudioCoordinator().releaseMicrophone('voice')
 				setLastEvent({
 					type: 'error',
-					message: 'Continuous voice recognition could not start',
+					message: t('voiceContinuousStartFailed'),
 				})
 			}
 		},
-		[supported, isContinuous, handleListeningChange, clearWakeWordArm],
+		[supported, isContinuous, handleListeningChange, clearWakeWordArm, t],
 	)
 
 	const stopContinuous = useCallback(() => {

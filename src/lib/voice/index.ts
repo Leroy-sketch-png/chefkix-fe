@@ -1,4 +1,8 @@
-export { VoiceRecognition, isVoiceSupported } from './VoiceRecognition'
+export {
+	VoiceRecognition,
+	isVoiceSupported,
+	speechLocaleForUiLocale,
+} from './VoiceRecognition'
 export { parseCommand, COMMANDS, CONFIDENCE_THRESHOLD } from './CommandParser'
 export type { VoiceAction, ParsedCommand } from './CommandParser'
 export { getTextToSpeech, isTTSSupported } from './TextToSpeech'

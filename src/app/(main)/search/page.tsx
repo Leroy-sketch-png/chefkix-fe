@@ -109,19 +109,6 @@ import {
 	removeRecentSearch,
 } from '@/lib/recentSearches'
 
-const SEARCH_SUGGESTIONS = [
-	'Pasta',
-	'Chicken',
-	'Vegan',
-	'Quick meals',
-	'Desserts',
-	'Breakfast',
-	'Soup',
-	'Salad',
-	'Stir fry',
-	'Baking',
-]
-
 const TRENDING_TERM_ICON_CLASSES = [
 	'bg-info/10 text-info',
 	'bg-error/10 text-error',
@@ -470,6 +457,18 @@ function SearchContent() {
 	const router = useRouter()
 	const searchParams = useSearchParams()
 	const t = useTranslations('search')
+	const searchSuggestions = [
+		t('suggestionPasta'),
+		t('suggestionChicken'),
+		t('suggestionVegan'),
+		t('suggestionQuickMeals'),
+		t('suggestionDesserts'),
+		t('suggestionBreakfast'),
+		t('suggestionSoup'),
+		t('suggestionSalad'),
+		t('suggestionStirFry'),
+		t('suggestionBaking'),
+	]
 	const { isAuthenticated } = useAuth()
 	const query = searchParams.get('q') || ''
 	const [searchInput, setSearchInput] = useState(query)
@@ -814,12 +813,14 @@ function SearchContent() {
 	}
 
 	if (!query) {
-		const visibleSuggestionTerms = SEARCH_SUGGESTIONS.filter(
-			term =>
-				!trendingSearches.some(
-					trendingTerm => trendingTerm.toLowerCase() === term.toLowerCase(),
-				),
-		).slice(0, 4)
+		const visibleSuggestionTerms = searchSuggestions
+			.filter(
+				term =>
+					!trendingSearches.some(
+						trendingTerm => trendingTerm.toLowerCase() === term.toLowerCase(),
+					),
+			)
+			.slice(0, 4)
 		const trendingTermsForDeck = mapTrendingTerms(trendingSearches)
 
 		const handleRemoveRecent = (term: string) => {

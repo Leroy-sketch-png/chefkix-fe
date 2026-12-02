@@ -19,6 +19,7 @@ interface SpeakOptions {
 	rate?: number
 	pitch?: number
 	volume?: number
+	language?: string
 	channel?: KitchenAudioChannel
 	dedupeKey?: string
 	interruption?: KitchenAudioInterruption
@@ -34,6 +35,7 @@ class TextToSpeech {
 			rate: options?.rate,
 			pitch: options?.pitch,
 			volume: options?.volume,
+			language: options?.language,
 		})
 	}
 

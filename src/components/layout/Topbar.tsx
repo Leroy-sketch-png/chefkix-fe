@@ -425,7 +425,7 @@ export const Topbar = () => {
 							<Avatar size='xs' className='shadow-card md:hidden'>
 								<AvatarImage
 									src={user.avatarUrl || '/placeholder-avatar.svg'}
-									alt={user.displayName || 'User'}
+									alt={user.displayName || tCommon('user')}
 								/>
 								<AvatarFallback>
 									{user.displayName
@@ -439,7 +439,7 @@ export const Topbar = () => {
 							<Avatar size='sm' className='hidden shadow-card md:flex'>
 								<AvatarImage
 									src={user.avatarUrl || '/placeholder-avatar.svg'}
-									alt={user.displayName || 'User'}
+									alt={user.displayName || tCommon('user')}
 								/>
 								<AvatarFallback>
 									{user.displayName

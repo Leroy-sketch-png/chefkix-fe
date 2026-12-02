@@ -18,6 +18,11 @@ export interface VoiceRecognitionOptions {
 	onListeningChange?: (isListening: boolean) => void
 }
 
+/** Map the app's supported UI locales to Web Speech API BCP-47 tags. */
+export function speechLocaleForUiLocale(locale: string): string {
+	return locale === 'vi' ? 'vi-VN' : 'en-US'
+}
+
 interface SpeechRecognitionAlternative {
 	transcript: string
 	confidence: number

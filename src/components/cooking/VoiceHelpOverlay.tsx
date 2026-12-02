@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
 import { COMMANDS } from '@/lib/voice'
 import { Portal } from '@/components/ui/portal'
@@ -22,6 +22,7 @@ export function VoiceHelpOverlay({
 	onClose: () => void
 }) {
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	const focusTrapRef = useFocusTrap<HTMLDivElement>(show)
 
 	const commandLabels: Record<string, string> = {
@@ -106,6 +107,11 @@ export function VoiceHelpOverlay({
 							<p className='mt-4 text-center text-xs text-text-muted'>
 								{t('voiceTip')}
 							</p>
+							{locale === 'vi' && (
+								<p className='mt-2 text-center text-xs text-text-secondary'>
+									{t('voiceEnglishOnly')}
+								</p>
+							)}
 						</motion.div>
 					</motion.div>
 				</Portal>
