@@ -14,6 +14,9 @@
 !messages/**
 !public/
 !public/**
+!scripts/
+scripts/**
+!scripts/local-preview-rewrites.cjs
 
 # Generated PWA files are recreated by next-pwa during the production build.
 public/sw.js
