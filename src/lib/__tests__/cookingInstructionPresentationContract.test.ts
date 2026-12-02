@@ -7,6 +7,7 @@ import { StepV2Renderer } from '@/components/cooking/StepV2Renderer'
 import type { Step } from '@/lib/types/recipe'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations: () =>
 		(key: string, values?: Record<string, string | number>) => {
 			if (key === 'cpStep') {
