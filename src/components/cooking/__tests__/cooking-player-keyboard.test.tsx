@@ -5,8 +5,16 @@ import { VoiceHelpOverlay } from '../VoiceHelpOverlay'
 jest.mock('next-intl', () => {
 	const messages = require('../../../../messages/vi.json')
 	return {
-		useTranslations: (namespace: string) =>
-			(key: string) => messages[namespace]?.[key] ?? key,
+		useTranslations:
+			(namespace: string) =>
+			(key: string, values?: Record<string, string | number>) => {
+				const message = messages[namespace]?.[key] ?? key
+				return typeof message === 'string'
+					? message.replace(/\{(\w+)\}/g, (_, name: string) =>
+							String(values?.[name] ?? `{${name}}`),
+						)
+					: message
+			},
 		useLocale: () => 'vi',
 	}
 })
@@ -195,9 +203,10 @@ describe('CookingPlayer keyboard event ownership', () => {
 		render(<VoiceHelpOverlay show onClose={onClose} />)
 		expect(
 			screen.getByText(
-				'Hiện tại, lệnh nấu ăn bằng giọng nói chỉ được nhận diện bằng tiếng Anh.',
+				'Một số lệnh bên dưới hỗ trợ tiếng Việt; từ đánh thức và các lệnh khác vẫn dùng tiếng Anh.',
 			),
 		).toBeInTheDocument()
+		expect(screen.getByText('Nói: "bước tiếp theo"')).toBeInTheDocument()
 
 		fireEvent.keyDown(window, { key: 'Escape' })
 

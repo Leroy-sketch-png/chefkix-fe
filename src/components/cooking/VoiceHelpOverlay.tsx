@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
-import { COMMANDS } from '@/lib/voice'
+import { COMMANDS, type VoiceAction } from '@/lib/voice'
 import { Portal } from '@/components/ui/portal'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 
@@ -37,6 +37,13 @@ export function VoiceHelpOverlay({
 		COMPLETE_STEP: t('cmdCompleteStep'),
 		SHOW_HELP: t('cmdShowHelp'),
 		TOGGLE_MESSY_HANDS: t('cmdToggleMessyHands'),
+	}
+	const vietnamesePhrases: Partial<Record<VoiceAction, string>> = {
+		NEXT_STEP: t('voicePhraseNextStep'),
+		PREV_STEP: t('voicePhrasePreviousStep'),
+		READ_STEP: t('voicePhraseReadStep'),
+		START_TIMER: t('voicePhraseStartTimer'),
+		STOP_TIMER: t('voicePhraseStopTimer'),
 	}
 
 	useEffect(() => {
@@ -96,7 +103,14 @@ export function VoiceHelpOverlay({
 											</p>
 											<p className='text-xs text-text-muted'>
 												{t('voiceSay', {
-													keywords: cmd.keywords.map(k => `"${k}"`).join(', '),
+													keywords: (locale === 'vi'
+														? vietnamesePhrases[cmd.action]
+															? [vietnamesePhrases[cmd.action]]
+															: cmd.keywords
+														: cmd.keywords
+													)
+														.map(k => `"${k}"`)
+														.join(', '),
 												})}
 											</p>
 										</div>
@@ -109,7 +123,7 @@ export function VoiceHelpOverlay({
 							</p>
 							{locale === 'vi' && (
 								<p className='mt-2 text-center text-xs text-text-secondary'>
-									{t('voiceEnglishOnly')}
+									{t('voiceVietnameseCommandsPartial')}
 								</p>
 							)}
 						</motion.div>

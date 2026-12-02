@@ -94,7 +94,7 @@ describe('cookie-selected locale support', () => {
 			'cooking.cpTimerRunning',
 			'cooking.cpNextStep',
 			'cooking.pauseSession',
-			'cooking.voiceEnglishOnly',
+			'cooking.voiceVietnameseCommandsPartial',
 			'cooking.voiceMicrophoneDenied',
 			'cooking.voiceGuidanceResumed',
 		]

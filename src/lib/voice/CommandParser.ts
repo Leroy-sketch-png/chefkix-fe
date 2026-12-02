@@ -88,7 +88,14 @@ export const COMMANDS: CommandDef[] = [
 		icon: '❓',
 	},
 	{
-		keywords: ['messy hands', 'dirty hands', 'hands busy', 'hands full', 'clean hands', 'hands free'],
+		keywords: [
+			'messy hands',
+			'dirty hands',
+			'hands busy',
+			'hands full',
+			'clean hands',
+			'hands free',
+		],
 		action: 'TOGGLE_MESSY_HANDS',
 		label: 'Toggle Messy Hands',
 		icon: '🙌',
@@ -96,6 +103,28 @@ export const COMMANDS: CommandDef[] = [
 ]
 
 export const CONFIDENCE_THRESHOLD = 0.6
+
+const VIETNAMESE_COMMAND_PHRASES: Partial<Record<VoiceAction, string[]>> = {
+	NEXT_STEP: [
+		'bước tiếp theo',
+		'sang bước tiếp theo',
+		'chuyển sang bước tiếp theo',
+	],
+	PREV_STEP: ['bước trước', 'quay lại bước trước', 'trở lại bước trước'],
+	READ_STEP: ['đọc lại bước', 'đọc lại hướng dẫn', 'nhắc lại hướng dẫn'],
+	START_TIMER: ['bắt đầu hẹn giờ', 'bắt đầu đếm giờ'],
+	STOP_TIMER: ['dừng hẹn giờ', 'hủy hẹn giờ'],
+}
+
+function normalizeVietnameseCommand(value: string): string {
+	return value
+		.normalize('NFD')
+		.replace(/\p{Diacritic}/gu, '')
+		.replace(/[^\p{L}\p{N}]+/gu, ' ')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.toLocaleLowerCase()
+}
 
 export interface ParsedCommand {
 	action: VoiceAction
@@ -112,10 +141,38 @@ export interface ParsedCommand {
 export function parseCommand(
 	transcript: string,
 	confidence: number,
+	locale: string = 'en',
 ): ParsedCommand | null {
 	if (confidence < CONFIDENCE_THRESHOLD) return null
 
 	const lower = transcript.toLowerCase().trim()
+	if (locale === 'vi') {
+		const normalized = normalizeVietnameseCommand(transcript)
+		const vietnameseMatch = Object.entries(VIETNAMESE_COMMAND_PHRASES).find(
+			([, phrases]) =>
+				phrases?.some(
+					phrase => normalizeVietnameseCommand(phrase) === normalized,
+				),
+		)
+		const englishMatch = COMMANDS.find(cmd =>
+			cmd.keywords.some(
+				keyword => normalizeVietnameseCommand(keyword) === normalized,
+			),
+		)
+		const action = (vietnameseMatch?.[0] ?? englishMatch?.action) as
+			| VoiceAction
+			| undefined
+		if (!action) return null
+		const command = COMMANDS.find(cmd => cmd.action === action)
+		if (!command) return null
+		return {
+			action,
+			label: command.label,
+			icon: command.icon,
+			transcript: normalized,
+			confidence,
+		}
+	}
 
 	for (const cmd of COMMANDS) {
 		if (cmd.keywords.some(k => lower.includes(k))) {

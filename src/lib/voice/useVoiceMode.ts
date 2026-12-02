@@ -358,7 +358,7 @@ export function useVoiceMode(
 
 	const handleResult = useCallback(
 		(transcript: string, confidence: number) => {
-			const cmd = parseCommand(transcript, confidence)
+			const cmd = parseCommand(transcript, confidence, locale)
 
 			if (cmd) {
 				if (
@@ -383,7 +383,7 @@ export function useVoiceMode(
 				})
 			}
 		},
-		[executeCommand, audio.isSpeaking, t],
+		[executeCommand, audio.isSpeaking, t, locale],
 	)
 
 	const clearWakeWordArm = useCallback(() => {
@@ -479,10 +479,9 @@ export function useVoiceMode(
 			return
 		}
 
-		// Create fresh recognition instance each time for push-to-talk
-		// The cooking command grammar is English-only; keep capture aligned with it.
+		// Create fresh recognition instance each time for push-to-talk.
 		const rec = new VoiceRecognition({
-			language: 'en-US',
+			language: speechLocaleForUiLocale(locale),
 			continuous: false,
 			onResult: handleResult,
 			onError: handleError,
@@ -509,6 +508,7 @@ export function useVoiceMode(
 		handleListeningChange,
 		clearWakeWordArm,
 		t,
+		locale,
 	])
 
 	// Continuous listening: always-on voice recognition that auto-restarts
@@ -537,9 +537,8 @@ export function useVoiceMode(
 			// Stop any existing recognition
 			recognitionRef.current?.stop()
 
-			// This parser and wake-word grammar currently support English commands only.
 			const rec = new VoiceRecognition({
-				language: 'en-US',
+				language: speechLocaleForUiLocale(locale),
 				continuous: true,
 				// Use refs to avoid stale closures — continuous recognition is long-lived
 				onResult: (t, c) => continuousResultRef.current(t, c),
@@ -565,7 +564,14 @@ export function useVoiceMode(
 				})
 			}
 		},
-		[supported, isContinuous, handleListeningChange, clearWakeWordArm, t],
+		[
+			supported,
+			isContinuous,
+			handleListeningChange,
+			clearWakeWordArm,
+			t,
+			locale,
+		],
 	)
 
 	const stopContinuous = useCallback(() => {
