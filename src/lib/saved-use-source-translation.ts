@@ -5,6 +5,7 @@ export type SavedUseSourceTranslationKey =
 	| 'savedUseContextVeganBakingDisplay'
 	| 'savedUseAlternativeGheeDisplay'
 	| 'savedUseAlternativeCoconutOilDisplay'
+	| 'savedUseIngredientButterDisplay'
 
 const CONTEXT_TRANSLATIONS: Record<string, SavedUseSourceTranslationKey> = {
 	'for higher heat': 'savedUseContextHigherHeatDisplay',
@@ -12,7 +13,8 @@ const CONTEXT_TRANSLATIONS: Record<string, SavedUseSourceTranslationKey> = {
 	'for vegan baking': 'savedUseContextVeganBakingDisplay',
 }
 
-const ALTERNATIVE_TRANSLATIONS: Record<string, SavedUseSourceTranslationKey> = {
+const INGREDIENT_TRANSLATIONS: Record<string, SavedUseSourceTranslationKey> = {
+	butter: 'savedUseIngredientButterDisplay',
 	ghee: 'savedUseAlternativeGheeDisplay',
 	'coconut oil': 'savedUseAlternativeCoconutOilDisplay',
 }
@@ -28,6 +30,26 @@ export function getSavedUseSourceTranslationKey(
 	return (
 		(field === 'context'
 			? CONTEXT_TRANSLATIONS[exactValue]
-			: ALTERNATIVE_TRANSLATIONS[exactValue]) ?? null
+			: INGREDIENT_TRANSLATIONS[exactValue]) ?? null
 	)
+}
+
+/** Exact ingredient names only; unknown source wording remains untouched. */
+export function getSavedUseIngredientTranslationKey(
+	value: string,
+): SavedUseSourceTranslationKey | null {
+	const exactValue = value.trim().toLowerCase()
+	return INGREDIENT_TRANSLATIONS[exactValue] ?? null
+}
+
+export function getSavedUseIngredientDisplay(
+	locale: string,
+	value: string,
+	translate: (key: SavedUseSourceTranslationKey) => string,
+): string {
+	const translationKey =
+		locale.split('-')[0] === 'vi'
+			? getSavedUseIngredientTranslationKey(value)
+			: null
+	return translationKey ? translate(translationKey) : value
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { memo, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
 	Lightbulb,
@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { TRANSITION_SMOOTH } from '@/lib/motion'
 import type { Step, Ingredient } from '@/lib/types/recipe'
 import { useRuntimePreferences } from '@/components/providers/RuntimePreferencesProvider'
+import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 
 /**
  * StepV2Renderer — Goal-oriented step display with 3 rendering modes
@@ -66,6 +67,7 @@ const StepInstruction = ({
 	cookChoiceActions?: StepV2RendererProps['cookChoiceActions']
 	className: string
 }) => {
+	const locale = useLocale()
 	const t = useTranslations('cooking')
 	if (cookChoiceActions.length === 0) {
 		return (
@@ -86,8 +88,16 @@ const StepInstruction = ({
 					className={cn(className, 'font-semibold')}
 				>
 					{t('cookChoiceActionInstruction', {
-						substitute: choice.substituteIngredient,
-						original: choice.originalIngredient,
+						substitute: getSavedUseIngredientDisplay(
+							locale,
+							choice.substituteIngredient,
+							key => t(key),
+						),
+						original: getSavedUseIngredientDisplay(
+							locale,
+							choice.originalIngredient,
+							key => t(key),
+						),
 					})}
 				</p>
 			))}

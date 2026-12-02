@@ -11,7 +11,7 @@ import { useCookingStore } from '@/store/cookingStore'
 import type { KitchenInteractionMode } from '@/store/cookingStore'
 import { useAuthStore } from '@/store/authStore'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { RoomParticipantsBar } from './RoomParticipantsBar'
 import { RoomReactionControl } from './RoomReactionControl'
 import { useCelebration } from '@/components/providers/CelebrationProvider'
@@ -50,6 +50,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PATHS } from '@/constants/paths'
+import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 import { SessionRatingForm } from './SessionRatingForm'
 import { SubstitutionOutcomeCard } from './SubstitutionOutcomeCard'
 import { IngredientCheck } from './IngredientCheck'
@@ -530,6 +531,7 @@ export const CookingPlayer = () => {
 	const { shouldReduceMotion: prefersReducedMotion } =
 		useReducedMotionPreference()
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	// The in-player ingredient scanner is a real destination, not a backdrop
 	// behind the fullscreen player. Keep cooking state mounted in the store and
 	// let browser Back reveal the same step again.
@@ -794,22 +796,38 @@ export const CookingPlayer = () => {
 			)
 			const suggestedNotes = choices.map(feedback =>
 				t('spokenCookChoiceAction', {
-					substitute: feedback.substituteIngredient!,
-					original: feedback.originalIngredient,
+					substitute: getSavedUseIngredientDisplay(
+						locale,
+						feedback.substituteIngredient!,
+						key => t(key),
+					),
+					original: getSavedUseIngredientDisplay(
+						locale,
+						feedback.originalIngredient,
+						key => t(key),
+					),
 				}),
 			)
 			const ownNotes = currentCookChoiceNotes
 				.filter(note => note.stepNumber === stepNumber)
 				.map(note =>
 					t('spokenOwnCookChoiceAction', {
-						substitute: note.substituteIngredient,
-						original: note.originalIngredient,
+						substitute: getSavedUseIngredientDisplay(
+							locale,
+							note.substituteIngredient,
+							key => t(key),
+						),
+						original: getSavedUseIngredientDisplay(
+							locale,
+							note.originalIngredient,
+							key => t(key),
+						),
 					}),
 				)
 			const notes = [...suggestedNotes, ...ownNotes]
 			return notes.length > 0 ? notes.join(' ') : undefined
 		},
-		[substitutionFeedbacks, currentCookChoiceNotes, t],
+		[substitutionFeedbacks, currentCookChoiceNotes, locale, t],
 	)
 
 	// Voice rereads lead with the cook's step-scoped action, then read the unchanged recipe instruction.

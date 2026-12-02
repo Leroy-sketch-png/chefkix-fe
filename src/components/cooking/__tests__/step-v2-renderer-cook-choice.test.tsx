@@ -1,21 +1,23 @@
 import { render, screen, within } from '@testing-library/react'
 import { StepV2Renderer, type StepRenderMode } from '../StepV2Renderer'
 
+let mockLocale: 'en' | 'vi' = 'en'
+
 jest.mock('next-intl', () => ({
-	useTranslations:
-		() => (key: string, values?: Record<string, string | number>) => {
-			if (key === 'cookChoiceActionInstruction') {
-				return `For this step, use ${values?.substitute} in place of ${values?.original}.`
-			}
-			if (key === 'originalRecipeInstruction') {
-				return 'Original recipe instruction (unchanged)'
-			}
-			if (key === 'cpStep') {
-				return `Step ${values?.current} of ${values?.total}`
-			}
-			if (key === 'step') return `Step ${values?.stepNum}`
-			return key
-		},
+	useLocale: () => mockLocale,
+	useTranslations: () => {
+		const dictionaries = {
+			en: require('../../../../messages/en.json').cooking,
+			vi: require('../../../../messages/vi.json').cooking,
+		}
+		return (key: string, values?: Record<string, string | number>) => {
+			const template = dictionaries[mockLocale][key] ?? key
+			return String(template).replace(
+				/\{([^}]+)\}/g,
+				(_match: string, name: string) => String(values?.[name] ?? `{${name}}`),
+			)
+		}
+	},
 }))
 
 jest.mock('@/components/providers/RuntimePreferencesProvider', () => ({
@@ -32,6 +34,10 @@ const step = {
 }
 
 describe('StepV2Renderer cook choice guidance', () => {
+	beforeEach(() => {
+		mockLocale = 'en'
+	})
+
 	it.each<StepRenderMode>(['full', 'quick', 'kitchen'])(
 		'renders the chosen replacement as the step action in %s mode and preserves the source instruction',
 		mode => {
@@ -57,6 +63,24 @@ describe('StepV2Renderer cook choice guidance', () => {
 			)
 		},
 	)
+
+	it('localizes only reviewed ingredient names in Vietnamese choice guidance', () => {
+		mockLocale = 'vi'
+		render(
+			<StepV2Renderer
+				step={step}
+				mode='full'
+				totalSteps={2}
+				cookChoiceActions={[
+					{ originalIngredient: 'butter', substituteIngredient: 'Ghee' },
+				]}
+			/>,
+		)
+
+		expect(screen.getByTestId('cook-choice-step-instruction')).toHaveTextContent(
+			'Ở bước này, dùng Bơ ghee thay cho bơ.',
+		)
+	})
 
 	it('keeps the ordinary instruction unchanged when there is no cook choice', () => {
 		render(<StepV2Renderer step={step} mode='quick' totalSteps={2} />)

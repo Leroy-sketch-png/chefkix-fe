@@ -1,9 +1,10 @@
 'use client'
 
 import { Check, X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import type { PendingCookChoice } from '@/store/cookingStore'
 import type { AllergenSafetyResult } from '@/lib/allergen-safety'
+import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 import { AllergenSafetyIndicator } from '@/components/recipe/AllergenSafetyIndicator'
 import { SavedUseSourceText } from './SavedUseSourceText'
 
@@ -22,6 +23,7 @@ export function PendingCookChoicePrompt({
 	onCancel,
 	safety,
 }: PendingCookChoicePromptProps) {
+	const locale = useLocale()
 	const t = useTranslations('cooking')
 
 	return (
@@ -35,8 +37,16 @@ export function PendingCookChoicePrompt({
 				className='font-semibold text-text-primary'
 			>
 				{t('pendingCookChoiceTitle', {
-					substitute: choice.substituteIngredient,
-					original: choice.originalIngredient,
+					substitute: getSavedUseIngredientDisplay(
+						locale,
+						choice.substituteIngredient,
+						key => t(key),
+					),
+					original: getSavedUseIngredientDisplay(
+						locale,
+						choice.originalIngredient,
+						key => t(key),
+					),
 				})}
 			</h3>
 			{choice.context && (

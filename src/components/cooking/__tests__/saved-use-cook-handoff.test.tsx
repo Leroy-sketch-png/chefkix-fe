@@ -276,7 +276,7 @@ describe('saved-use to cooking-step handoff', () => {
 			},
 		])
 		const action = screen.getByTestId('cook-choice-step-instruction')
-		expect(action).toHaveTextContent('Ở bước này, dùng ghee thay cho butter.')
+		expect(action).toHaveTextContent('Ở bước này, dùng Bơ ghee thay cho bơ.')
 		expect(action).toHaveTextContent(
 			'Hướng dẫn gốc của công thức (không thay đổi): Warm butter in a skillet over medium heat.',
 		)

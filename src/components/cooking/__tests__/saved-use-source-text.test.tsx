@@ -33,6 +33,11 @@ describe('SavedUseSourceText', () => {
 				<SavedUseSourceText field='context' value='For vegan baking' />
 				<SavedUseSourceText field='alternative' value='Ghee' />
 				<SavedUseSourceText field='alternative' value='Coconut oil' />
+				<SavedUseSourceText field='alternative' value='butter' />
+				<SavedUseSourceText
+					field='alternative'
+					value='a new source ingredient'
+				/>
 				<SavedUseSourceText field='context' value='A new source note' />
 			</div>,
 		)
@@ -45,13 +50,15 @@ describe('SavedUseSourceText', () => {
 		).toBeTruthy()
 		expect(screen.getByText('Bơ ghee')).toBeTruthy()
 		expect(screen.getByText('Dầu dừa')).toBeTruthy()
+		expect(screen.getByText('bơ')).toBeTruthy()
+		expect(screen.getByText('a new source ingredient')).toBeTruthy()
 		expect(screen.getByText('Ghi chú đã lưu: A new source note')).toBeTruthy()
 		expect(
 			screen.getAllByText(
 				'Bản dịch từ ghi chú nguồn đã lưu · không phải suy luận AI',
 			),
-		).toHaveLength(4)
-		expect(screen.getAllByText('Xem nguyên văn nguồn')).toHaveLength(4)
+		).toHaveLength(5)
+		expect(screen.getAllByText('Xem nguyên văn nguồn')).toHaveLength(5)
 
 		const originalDisclosure = screen
 			.getAllByText('Xem nguyên văn nguồn')[0]
