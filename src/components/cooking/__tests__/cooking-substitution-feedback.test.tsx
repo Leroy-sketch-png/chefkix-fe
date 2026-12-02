@@ -3,8 +3,10 @@ import { CookingSubstitutionButton } from '../CookingSubstitutionButton'
 import { suggestSubstitutions } from '@/services/ai'
 import { getSubstitutions } from '@/services/search'
 
+let mockCookingLocale = 'en'
+
 jest.mock('next-intl', () => ({
-	useLocale: () => 'en',
+	useLocale: () => mockCookingLocale,
 	useTranslations:
 		() =>
 		(
@@ -12,10 +14,31 @@ jest.mock('next-intl', () => ({
 			values?: {
 				ingredient?: string
 				count?: number
+				max?: number
 				recipe?: string
 				context?: string
 			},
 		) => {
+			const contextMessages =
+				mockCookingLocale === 'vi'
+					? {
+							substitutionContextTooLong:
+								'Phần công thức và bước nấu vượt quá 500 ký tự. Hãy chỉnh sửa bên dưới; chưa gửi yêu cầu gợi ý nào.',
+							substitutionContextEditorLabel: 'Ngữ cảnh công thức và bước nấu',
+							substitutionContextCharacterCount: `${values?.count}/${values?.max} ký tự`,
+							retryWithEditedContext: 'Thử với ngữ cảnh này',
+							retryWithoutContext: 'Thử không dùng ngữ cảnh công thức',
+						}
+					: {
+							substitutionContextTooLong:
+								'This recipe and step text is over 500 characters. Edit it below; no suggestion was sent.',
+							substitutionContextEditorLabel: 'Recipe and step context',
+							substitutionContextCharacterCount: `${values?.count}/${values?.max} characters`,
+							retryWithEditedContext: 'Try with this context',
+							retryWithoutContext: 'Try without recipe context',
+						}
+			if (key in contextMessages)
+				return contextMessages[key as keyof typeof contextMessages]
 			if (values?.ingredient) return `${key}:${values.ingredient}`
 			if (values?.context) return `Saved note: ${values.context}`
 			return key
@@ -49,6 +72,7 @@ function deferred<T>() {
 
 describe('CookingSubstitutionButton engineering contract', () => {
 	beforeEach(() => {
+		mockCookingLocale = 'en'
 		jest.clearAllMocks()
 		mockedGetSubstitutions.mockResolvedValue({
 			success: true,
@@ -94,6 +118,78 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				],
 			},
 		})
+	})
+
+	it('sends an exactly 500-character recipe and step context', async () => {
+		const prefix = 'Recipe: Cake\nCurrent step: '
+		const context = `${prefix}${'x'.repeat(500 - prefix.length)}`
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Cake'
+				stepContext={'x'.repeat(500 - prefix.length)}
+				onChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+		await screen.findByText('coconut oil')
+
+		expect(context).toHaveLength(500)
+		expect(mockedSuggest.mock.calls[0][2]).toBe(context)
+		expect(screen.queryByRole('textbox')).toBeNull()
+	})
+
+	it('lets a Vietnamese cook edit a 501-character context without losing the step', async () => {
+		mockCookingLocale = 'vi'
+		const prefix = 'Recipe: Cake\nCurrent step: '
+		const step = 'x'.repeat(501 - prefix.length)
+		const fullContext = `${prefix}${step}`
+		const editedContext = `Current step: ${step}`
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Cake'
+				stepContext={step}
+				onChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+
+		expect(
+			await screen.findByText(
+				'Phần công thức và bước nấu vượt quá 500 ký tự. Hãy chỉnh sửa bên dưới; chưa gửi yêu cầu gợi ý nào.',
+			),
+		).toBeInTheDocument()
+		expect(mockedSuggest).not.toHaveBeenCalled()
+		expect(screen.getByText('501/500 ký tự')).toBeInTheDocument()
+		expect(
+			screen.getByRole('button', {
+				name: 'Thử không dùng ngữ cảnh công thức',
+			}),
+		).toBeInTheDocument()
+
+		const editor = screen.getByRole('textbox', {
+			name: 'Ngữ cảnh công thức và bước nấu',
+		})
+		expect(editor).toHaveValue(fullContext)
+		fireEvent.change(editor, { target: { value: editedContext } })
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Thử với ngữ cảnh này' }),
+		)
+
+		await screen.findByText('coconut oil')
+		expect(mockedSuggest.mock.calls[0][2]).toBe(editedContext)
+		expect(editedContext).toContain(step)
 	})
 
 	it('keeps exact-use matches separate from readable saved source notes', async () => {
@@ -186,13 +282,17 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		)
 
 		fireEvent.click(
-			screen.getByRole('button', { name: 'findSubstituteForIngredient:butter' }),
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
 		)
 
 		expect(
 			await screen.findByText('Use less because it is more concentrated.'),
 		).toBeInTheDocument()
-		expect(screen.getByText('Presence-only overlap is recorded.')).toBeInTheDocument()
+		expect(
+			screen.getByText('Presence-only overlap is recorded.'),
+		).toBeInTheDocument()
 		expect(
 			screen.getByText('Whisk into the dressing gradually.'),
 		).toBeInTheDocument()

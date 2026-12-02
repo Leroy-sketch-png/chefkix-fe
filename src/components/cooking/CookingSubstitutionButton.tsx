@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, Check, Loader2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
@@ -46,6 +46,8 @@ interface CookingSubstitutionButtonProps {
 	onUserChoice?: (substituteIngredient: string) => boolean
 }
 
+const MAX_SUBSTITUTION_CONTEXT_LENGTH = 500
+
 function confidenceClass(score: number) {
 	if (score >= 0.8) return 'bg-success/15 text-success'
 	if (score >= 0.5) return 'bg-warning/15 text-warning'
@@ -78,8 +80,10 @@ export function CookingSubstitutionButton({
 	const [selectedUse, setSelectedUse] = useState<CulinaryUse | 'OTHER' | ''>('')
 	const [customSubstitute, setCustomSubstitute] = useState('')
 	const [submitting, setSubmitting] = useState(false)
+	const [contextDraft, setContextDraft] = useState<string | null>(null)
 	const requestGenerationRef = useRef(0)
 	const savedTriggerRef = useRef<HTMLButtonElement>(null)
+	const contextEditorId = useId()
 	const requestContextRef = useRef({
 		ingredientName,
 		recipeTitle,
@@ -94,6 +98,7 @@ export function CookingSubstitutionButton({
 		requestGenerationRef.current += 1
 		setLoading(false)
 		setOpen(false)
+		setContextDraft(null)
 	}, [])
 
 	useLayoutEffect(() => {
@@ -125,6 +130,7 @@ export function CookingSubstitutionButton({
 		setSubmitting(false)
 		setSubstitutions([])
 		setError(null)
+		setContextDraft(null)
 		setSavedSubstitutions([])
 		setSavedError(null)
 		setSavedLoading(false)
@@ -146,20 +152,32 @@ export function CookingSubstitutionButton({
 		[],
 	)
 
-	const fetchSuggestions = async () => {
+	const fetchSuggestions = async (contextOverride?: string | null) => {
+		const context =
+			contextOverride === undefined
+				? [
+						`Recipe: ${recipeTitle}`,
+						stepContext ? `Current step: ${stepContext}` : '',
+					]
+						.filter(Boolean)
+						.join('\n')
+				: (contextOverride ?? '')
 		const requestGeneration = ++requestGenerationRef.current
-		setLoading(true)
+		setLoading(false)
 		setError(null)
+		setSubstitutions([])
+		setContextDraft(null)
+		if (context.length > MAX_SUBSTITUTION_CONTEXT_LENGTH) {
+			setContextDraft(context)
+			setError(t('substitutionContextTooLong'))
+			return
+		}
+		setLoading(true)
 		try {
 			const response = await suggestSubstitutions(
 				ingredientName,
 				'unavailable',
-				[
-					`Recipe: ${recipeTitle}`,
-					stepContext ? `Current step: ${stepContext}` : '',
-				]
-					.filter(Boolean)
-					.join('\n'),
+				context || undefined,
 				undefined,
 				user?.allergenFlags,
 				sessionId,
@@ -186,6 +204,7 @@ export function CookingSubstitutionButton({
 		setCustomSubstitute('')
 		setSubstitutions([])
 		setError(null)
+		setContextDraft(null)
 		void fetchSuggestions()
 	}
 
@@ -538,9 +557,58 @@ export function CookingSubstitutionButton({
 						{t('substitutionLoading')}
 					</div>
 				) : error ? (
-					<p className='rounded-xl bg-warning/10 p-4 text-sm text-warning'>
-						{error}
-					</p>
+					<div className='space-y-3'>
+						<p
+							role='alert'
+							className='rounded-xl bg-warning/10 p-4 text-sm text-warning'
+						>
+							{error}
+						</p>
+						{contextDraft !== null && (
+							<div className='space-y-3 rounded-xl border border-border-subtle bg-bg-elevated p-3'>
+								<label
+									htmlFor={contextEditorId}
+									className='block text-sm font-medium text-text-primary'
+								>
+									{t('substitutionContextEditorLabel')}
+								</label>
+								<textarea
+									id={contextEditorId}
+									maxLength={MAX_SUBSTITUTION_CONTEXT_LENGTH}
+									rows={5}
+									value={contextDraft}
+									onChange={event => setContextDraft(event.target.value)}
+									className='w-full resize-y rounded-lg border border-border bg-bg-card p-3 text-sm text-text-primary focus-visible:ring-2 focus-visible:ring-brand/50'
+								/>
+								<p className='text-xs text-text-muted' aria-live='polite'>
+									{t('substitutionContextCharacterCount', {
+										count: contextDraft.length,
+										max: MAX_SUBSTITUTION_CONTEXT_LENGTH,
+									})}
+								</p>
+								<div className='flex flex-col gap-2 sm:flex-row'>
+									<button
+										type='button'
+										disabled={
+											contextDraft.trim().length === 0 ||
+											contextDraft.length > MAX_SUBSTITUTION_CONTEXT_LENGTH
+										}
+										onClick={() => void fetchSuggestions(contextDraft)}
+										className='min-h-10 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50'
+									>
+										{t('retryWithEditedContext')}
+									</button>
+									<button
+										type='button'
+										onClick={() => void fetchSuggestions(null)}
+										className='min-h-10 rounded-lg border border-border px-3 py-2 text-sm font-medium text-text-secondary'
+									>
+										{t('retryWithoutContext')}
+									</button>
+								</div>
+							</div>
+						)}
+					</div>
 				) : substitutions.length > 0 ? (
 					<div className='space-y-4'>
 						<CompoundComparison
