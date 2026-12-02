@@ -141,6 +141,66 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		).toBeTruthy()
 	})
 
+	it('renders cooking guidance separately from grounded or unavailable compound evidence', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				substitutions: [
+					{
+						name: 'ghee',
+						ratio: null,
+						notes: 'Use less because it is more concentrated.',
+						confidenceScore: null,
+						compoundExplanation: {
+							explanation: 'Presence-only overlap is recorded.',
+							overlapPercent: 20,
+							sharedCompounds: [],
+							source: 'chemistry',
+							isGrounded: true,
+						},
+					},
+					{
+						name: 'olive oil',
+						ratio: null,
+						notes: 'Whisk into the dressing gradually.',
+						confidenceScore: null,
+						compoundExplanation: {
+							explanation: 'No compound-grounded assessment is available.',
+							isGrounded: false,
+							source: 'unknown',
+						},
+					},
+				],
+			},
+		})
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Test recipe'
+				onChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteForIngredient:butter' }),
+		)
+
+		expect(
+			await screen.findByText('Use less because it is more concentrated.'),
+		).toBeInTheDocument()
+		expect(screen.getByText('Presence-only overlap is recorded.')).toBeInTheDocument()
+		expect(
+			screen.getByText('Whisk into the dressing gradually.'),
+		).toBeInTheDocument()
+		expect(
+			screen.getByText('No compound-grounded assessment is available.'),
+		).toBeInTheDocument()
+	})
+
 	it('shows actual untagged source notes and lets the cook deliberately choose one without inferring compatibility', async () => {
 		mockedGetSubstitutions.mockResolvedValueOnce({
 			success: true,
