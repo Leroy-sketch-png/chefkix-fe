@@ -563,6 +563,7 @@ export const CookingPlayer = () => {
 		isPreviewMode,
 		cookChoiceNotes,
 		pendingCookChoice,
+		selectSavedUseForCooking,
 		clearPendingCookChoice,
 		recordCookChoiceNote,
 		removeCookChoiceNote,
@@ -1570,6 +1571,23 @@ export const CookingPlayer = () => {
 		[session?.sessionId, recipe?.id, recordCookChoiceNote, t],
 	)
 
+	const handleQueueIngredientDialogChoice = useCallback(
+		(
+			originalIngredient: string,
+			substituteIngredient: string,
+			targetStepNumber: number,
+		): boolean => {
+			if (!recipe?.id || !session?.sessionId) return false
+			return selectSavedUseForCooking({
+				recipeId: recipe.id,
+				originalIngredient,
+				substituteIngredient,
+				targetStepNumber,
+			})
+		},
+		[recipe?.id, session?.sessionId, selectSavedUseForCooking],
+	)
+
 	const handleApplyPendingCookChoice = useCallback(
 		(adjustment: CookChoiceAdjustment) => {
 			if (
@@ -2406,9 +2424,7 @@ export const CookingPlayer = () => {
 													pendingCookChoiceSafety && (
 														<PendingCookChoicePrompt
 															choice={applicablePendingCookChoice}
-															stepNumber={
-																pendingCookChoiceTargetStep ?? currentStepNumber
-															}
+															stepNumber={pendingCookChoiceTargetStep}
 															stepTitle={
 																recipe?.steps?.find(
 																	candidate =>
@@ -2773,7 +2789,7 @@ export const CookingPlayer = () => {
 						stepNumber ?? currentStepNumber,
 					)
 				}
-				onUserChoice={handleOwnCookChoice}
+				onUserChoice={handleQueueIngredientDialogChoice}
 			/>
 
 			{/* Abandon Confirmation Modal - Separate Portal (outside main modal container) */}

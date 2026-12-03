@@ -1752,6 +1752,7 @@
 		"cookChoiceSessionListTitle": "Your choices for this cook",
 		"cookChoiceSessionListDisclosure": "These notes apply only to their named steps. The ingredient list below remains the original recipe.",
 		"pendingCookChoiceReturnToTarget": "This choice is reserved for step {stepNumber}. Return to that step to add it, or cancel the choice.",
+		"pendingCookChoiceTargetUnavailable": "The selected step is no longer available. Cancel this choice and select it again from the current recipe.",
 		"addChoiceToTargetStep": "Add my choice to step {stepNumber}",
 		"cancelPendingCookChoice": "Cancel",
 		"substitutionSuggestions": "AI-generated suggestions",

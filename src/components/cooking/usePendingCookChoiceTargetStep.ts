@@ -27,6 +27,7 @@ export function usePendingCookChoiceTargetStep(
 					choice.ownerId,
 					choice.originalIngredient,
 					choice.substituteIngredient,
+					choice.targetStepNumber ?? null,
 					choice.context ?? '',
 				])
 			: null
@@ -35,6 +36,15 @@ export function usePendingCookChoiceTargetStep(
 		setTarget(current => {
 			if (!identity) return null
 			if (current?.identity === identity) return current
+			if (choice!.targetStepNumber != null) {
+				const explicitlySelectedStep = recipeSteps?.find(
+					step => step.stepNumber === choice!.targetStepNumber,
+				)
+				return {
+					identity,
+					stepNumber: explicitlySelectedStep?.stepNumber ?? null,
+				}
+			}
 			const matchingSteps = recipeSteps?.filter(step =>
 				step.ingredients?.some(
 					ingredient =>

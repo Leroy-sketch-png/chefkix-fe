@@ -710,6 +710,7 @@
 		"cookChoiceSessionListTitle": "Lựa chọn của bạn trong lần nấu này",
 		"cookChoiceSessionListDisclosure": "Ghi chú chỉ áp dụng cho bước được nêu. Danh sách nguyên liệu bên dưới vẫn là công thức gốc.",
 		"pendingCookChoiceReturnToTarget": "Lựa chọn này dành cho bước {stepNumber}. Hãy quay lại bước đó để thêm, hoặc hủy lựa chọn.",
+		"pendingCookChoiceTargetUnavailable": "Bước đã chọn không còn khả dụng. Hãy hủy lựa chọn này và chọn lại từ công thức hiện tại.",
 		"addChoiceToTargetStep": "Thêm lựa chọn của tôi vào bước {stepNumber}",
 		"substitutionChoiceAppliesToStep": "Lựa chọn này dành cho bước {stepNumber}; hướng dẫn gốc không thay đổi.",
 		"ingredientChoiceTargetDisclosure": "Lựa chọn được gắn với một bước cụ thể; hướng dẫn gốc không thay đổi.",

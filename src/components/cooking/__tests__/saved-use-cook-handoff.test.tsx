@@ -41,6 +41,19 @@ jest.mock('@/services/search', () => ({ getSubstitutions: jest.fn() }))
 jest.mock('@/components/recipe/SubstitutionButton', () => ({
 	SubstitutionButton: () => <button type='button'>Find substitute</button>,
 }))
+jest.mock('../CookingSubstitutionButton', () => ({
+	CookingSubstitutionButton: ({
+		ingredientName,
+		onUserChoice,
+	}: {
+		ingredientName: string
+		onUserChoice?: (substitute: string) => boolean
+	}) => (
+		<button type='button' onClick={() => onUserChoice?.('ghee')}>
+			Choose {ingredientName} as Ghee
+		</button>
+	),
+}))
 jest.mock('@/components/providers/RuntimePreferencesProvider', () => ({
 	useRuntimePreferences: () => ({
 		preferences: { autoPlayVideos: false },
@@ -297,6 +310,21 @@ function HandoffHarness() {
 							note.sessionId === session?.sessionId &&
 							note.recipeId === activeRecipe.id,
 					)}
+					sessionId={session?.sessionId}
+					stepNumber={session?.currentStep}
+					onSubstitutionChoice={async () => true}
+					onUserChoice={(
+						originalIngredient,
+						substituteIngredient,
+						targetStepNumber,
+					) =>
+						selectSavedUseForCooking({
+							recipeId: activeRecipe.id,
+							originalIngredient,
+							substituteIngredient,
+							targetStepNumber,
+						})
+					}
 				/>
 			)}
 			<button
@@ -612,6 +640,68 @@ describe('saved-use to cooking-step handoff', () => {
 		fireEvent.click(addButton)
 		expect(useCookingStore.getState().cookChoiceNotes).toEqual([
 			expect.objectContaining({ stepNumber: 2, originalIngredient: 'butter' }),
+		])
+	})
+
+	it('queues a full-list cook choice for its selected step and requires explicit adjustment there', () => {
+		useCookingStore.setState({
+			recipe,
+			session: {
+				sessionId: 'session-step-1',
+				recipeId: recipe.id,
+				status: 'in_progress',
+				currentStep: 1,
+			} as never,
+		})
+		render(<HandoffHarness />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Open current ingredients' }),
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Choose butter as Ghee' }),
+		)
+
+		expect(useCookingStore.getState().pendingCookChoice).toEqual(
+			expect.objectContaining({
+				targetStepNumber: 2,
+				originalIngredient: 'butter',
+				substituteIngredient: 'ghee',
+			}),
+		)
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+		expect(screen.queryByRole('dialog')).toBeNull()
+		expect(
+			screen.getByText(
+				'Lựa chọn này dành cho bước 2. Hãy quay lại bước đó để thêm, hoặc hủy lựa chọn.',
+			),
+		).toBeTruthy()
+		expect(
+			screen.getByRole('button', { name: 'Thêm lựa chọn của tôi vào bước 2' }),
+		).toBeDisabled()
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Return to step 2 fixture' }),
+		)
+		fireEvent.change(
+			screen.getByRole('combobox', { name: 'Lượng và đơn vị' }),
+			{
+				target: { value: 'adjusted' },
+			},
+		)
+		fireEvent.change(screen.getByRole('textbox', { name: 'Lượng và đơn vị' }), {
+			target: { value: '20 g' },
+		})
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Thêm lựa chọn của tôi vào bước 2' }),
+		)
+		expect(useCookingStore.getState().pendingCookChoice).toBeNull()
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([
+			expect.objectContaining({
+				stepNumber: 2,
+				adjustment: expect.objectContaining({
+					amount: { status: 'adjusted', value: '20 g' },
+				}),
+			}),
 		])
 	})
 

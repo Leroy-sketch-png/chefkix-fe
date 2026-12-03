@@ -241,12 +241,15 @@ export function FullIngredientListDialog({
 												}
 												onUserChoice={
 													onUserChoice
-														? substitute =>
-																onUserChoice(
+														? substitute => {
+																const queued = onUserChoice(
 																	ingredient.name,
 																	substitute,
 																	targetStep.stepNumber,
 																)
+																if (queued) onOpenChange(false)
+																return queued
+															}
 														: undefined
 												}
 											/>

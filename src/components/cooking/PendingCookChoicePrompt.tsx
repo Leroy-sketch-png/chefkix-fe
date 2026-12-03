@@ -15,7 +15,7 @@ import { SavedUseSourceText } from './SavedUseSourceText'
 
 interface PendingCookChoicePromptProps {
 	choice: PendingCookChoice
-	stepNumber: number
+	stepNumber: number | null
 	stepTitle?: string
 	currentStepNumber: number
 	onApply: (adjustment: CookChoiceAdjustment) => void
@@ -43,7 +43,7 @@ export function PendingCookChoicePrompt({
 	const [timing, setTiming] = useState<CookChoiceDetail>({
 		status: 'unspecified',
 	})
-	const isAtTargetStep = currentStepNumber === stepNumber
+	const isAtTargetStep = stepNumber != null && currentStepNumber === stepNumber
 	const adjustment: CookChoiceAdjustment = { amount, method, timing }
 	const hasIncompleteAdjustment = [amount, method, timing].some(
 		field => field.status === 'adjusted' && !field.value?.trim(),
@@ -132,7 +132,15 @@ export function PendingCookChoicePrompt({
 			<p className='mt-2 text-sm text-text-secondary'>
 				{t('pendingCookChoiceDisclosure')}
 			</p>
-			{!isAtTargetStep && (
+			{stepNumber == null && (
+				<p
+					className='mt-2 rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-sm text-text-secondary'
+					role='status'
+				>
+					{t('pendingCookChoiceTargetUnavailable')}
+				</p>
+			)}
+			{stepNumber != null && !isAtTargetStep && (
 				<p
 					className='mt-2 rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-sm text-text-secondary'
 					role='status'
@@ -179,7 +187,9 @@ export function PendingCookChoicePrompt({
 					className='inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-brand/50'
 				>
 					<Check className='size-4' aria-hidden='true' />
-					{t('addChoiceToTargetStep', { stepNumber })}
+					{stepNumber == null
+						? t('pendingCookChoiceTargetUnavailable')
+						: t('addChoiceToTargetStep', { stepNumber })}
 				</button>
 				<button
 					type='button'

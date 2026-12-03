@@ -100,6 +100,8 @@ export type PendingCookChoice = {
 	recipeId: string
 	originalIngredient: string
 	substituteIngredient: string
+	/** Fixed destination for a choice made from the active ingredient dialog. */
+	targetStepNumber?: number
 	context?: string
 	ownerId: string
 }
@@ -298,6 +300,7 @@ export const useCookingStore = create<CookingState>()(
 				},
 
 				selectSavedUseForCooking: choice => {
+					const current = get()
 					const auth = useAuthStore.getState()
 					const ownerId = auth.user?.userId
 					const originalIngredient = choice.originalIngredient.trim()
@@ -307,7 +310,15 @@ export const useCookingStore = create<CookingState>()(
 						!ownerId ||
 						!choice.recipeId.trim() ||
 						!originalIngredient ||
-						!substituteIngredient
+						!substituteIngredient ||
+						(choice.targetStepNumber != null &&
+							(!Number.isInteger(choice.targetStepNumber) ||
+								choice.targetStepNumber < 1 ||
+								current.recipe?.id !== choice.recipeId ||
+								current.session?.recipeId !== choice.recipeId ||
+								!current.recipe?.steps?.some(
+									step => step.stepNumber === choice.targetStepNumber,
+								)))
 					) {
 						return false
 					}
