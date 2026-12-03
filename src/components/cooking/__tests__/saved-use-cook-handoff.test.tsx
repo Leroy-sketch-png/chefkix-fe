@@ -48,9 +48,10 @@ jest.mock('@/components/providers/RuntimePreferencesProvider', () => ({
 	}),
 }))
 
+// ChefKix-authored Vietnamese test scene; all changed amount/method/time below are cook-entered, not advice.
 const recipe = {
 	id: 'recipe-1',
-	title: 'Bài kiểm tra cà rốt và bơ',
+	title: 'Cà rốt xào bơ · tình huống kiểm thử',
 	steps: [
 		{
 			stepNumber: 1,
@@ -436,7 +437,9 @@ describe('saved-use to cooking-step handoff', () => {
 		expect(action).toHaveTextContent(
 			'Ghi chú thời gian: khoảng 2 phút, đến khi thơm',
 		)
-		expect(action).toHaveTextContent('không thay đổi hẹn giờ')
+		expect(action).toHaveTextContent(
+			'Hẹn giờ trong ứng dụng vẫn dùng thời lượng gốc của công thức.',
+		)
 		expect(action).toHaveTextContent(
 			'Hướng dẫn gốc của công thức (không thay đổi): Làm nóng bơ trong chảo.',
 		)

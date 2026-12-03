@@ -187,6 +187,11 @@ describe('cooking session restoration', () => {
 			stepNumber: 3,
 			originalIngredient: 'butter',
 			substituteIngredient: 'olive oil',
+			adjustment: {
+				amount: { status: 'unchanged' as const },
+				method: { status: 'adjusted' as const, value: 'stir in gently' },
+				timing: { status: 'adjusted' as const, value: 'about 2 minutes' },
+			},
 		}
 
 		expect(useCookingStore.getState().recordCookChoiceNote(note)).toBe(true)
