@@ -118,6 +118,43 @@ describe('Epic 8 photo intelligence adapters', () => {
 		)
 	})
 
+	it('canonicalizes and deduplicates Unicode identity at the upstream boundary without accent folding', async () => {
+		process.env.HGAT_RECIPE_MATCH_BACKEND_URL = 'http://hgat.test/match'
+		const nfc = 'cà rốt'
+		const nfd = nfc.normalize('NFD')
+		jest.spyOn(global, 'fetch').mockResolvedValue({
+			ok: true,
+			status: 200,
+			json: async () => ({ matches: [] }),
+		} as Response)
+
+		const response = await postIngredientMatches(
+			new Request(
+				'http://localhost/api/photo-intelligence/ingredient-recipes',
+				{
+					method: 'POST',
+					body: JSON.stringify({ ingredients: [nfd, `  ${nfc}  `, 'cà tím'] }),
+					headers: { Authorization: 'Bearer user-token' },
+				},
+			),
+		)
+
+		expect(response.status).toBe(200)
+		expect(global.fetch).toHaveBeenCalledWith(
+			'http://hgat.test/match',
+			expect.objectContaining({
+				body: JSON.stringify({ ingredients: [nfc, 'cà tím'] }),
+			}),
+		)
+		expect(await response.json()).toEqual(
+			expect.objectContaining({
+				data: expect.objectContaining({
+					queryIngredients: [nfc, 'cà tím'],
+				}),
+			}),
+		)
+	})
+
 	it('reports CLIP integration pending instead of returning fabricated dish matches', async () => {
 		delete process.env.CROSS_MODAL_RETRIEVAL_BACKEND_URL
 		const formData = new FormData()

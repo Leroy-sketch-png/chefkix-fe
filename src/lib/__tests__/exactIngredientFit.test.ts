@@ -32,6 +32,16 @@ describe('getExactIngredientFit', () => {
 		})
 	})
 
+	it('matches canonical-equivalent Vietnamese names but preserves distinct accents', () => {
+		const nfc = 'cà rốt'
+		const nfd = nfc.normalize('NFD')
+		expect(getExactIngredientFit([nfd], [nfc, 'cà tím', 'ca rot'])).toEqual({
+			provided: [nfd],
+			matched: [nfc],
+			missing: ['cà tím', 'ca rot'],
+		})
+	})
+
 	it('keeps every recipe ingredient in the missing list when nothing matches', () => {
 		expect(getExactIngredientFit(['Tofu'], ['Rice', 'Oil'])).toEqual({
 			provided: ['Tofu'],

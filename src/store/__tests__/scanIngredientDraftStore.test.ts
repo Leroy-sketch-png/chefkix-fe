@@ -54,4 +54,18 @@ describe('scanIngredientDraftStore', () => {
 			manualIngredients: [],
 		})
 	})
+
+	it('deduplicates NFC/NFD Vietnamese identity without folding accents or display text', () => {
+		const store = useScanIngredientDraftStore.getState()
+		store.setOwnerId('owner-a')
+		const nfc = 'cà rốt'
+		const nfd = nfc.normalize('NFD')
+		store.setConfirmedScanIngredients('owner-a', [nfd, nfc, 'cà tím', 'ca rot'])
+
+		expect(
+			useScanIngredientDraftStore.getState().confirmedScanIngredients,
+		).toEqual([nfd, 'cà tím', 'ca rot'])
+		expect(store.addManualIngredient('owner-a', nfc)).toBe(true)
+		expect(useScanIngredientDraftStore.getState().manualIngredients).toEqual([])
+	})
 })

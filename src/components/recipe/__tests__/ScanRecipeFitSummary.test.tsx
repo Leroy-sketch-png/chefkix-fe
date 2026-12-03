@@ -58,6 +58,22 @@ describe('ScanRecipeFitSummary', () => {
 		expect(screen.queryByText(/do not have/i)).not.toBeInTheDocument()
 	})
 
+	it('carries a canonical-equivalent Vietnamese name into detail fit without rewriting display text', () => {
+		const nfc = 'cà rốt'
+		const nfd = nfc.normalize('NFD')
+		render(
+			<ScanRecipeFitSummary
+				providedIngredients={[nfd]}
+				recipeIngredients={[nfc, 'cà tím', 'ca rot']}
+			/>,
+		)
+
+		expect(screen.getByText(nfd)).toBeInTheDocument()
+		expect(screen.getByText(nfc)).toBeInTheDocument()
+		expect(screen.getByText('cà tím, ca rot')).toBeInTheDocument()
+		expect(screen.getByText(/scanDetailFitMatched/)).toBeInTheDocument()
+	})
+
 	it('does not call an absent or incomplete recipe list a zero-shortage fit', () => {
 		render(
 			<ScanRecipeFitSummary

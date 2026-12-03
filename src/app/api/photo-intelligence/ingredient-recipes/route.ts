@@ -1,4 +1,8 @@
 import { NextResponse } from 'next/server'
+import {
+	cleanIngredientQuery,
+	ingredientIdentityKey,
+} from '@/lib/ingredient-identity'
 import { normalizePhotoRecipeMatches } from '@/lib/photo-intelligence-contract'
 import {
 	createPhotoUpstreamSignal,
@@ -68,13 +72,13 @@ export async function POST(request: Request) {
 			'INVALID_REQUEST',
 		)
 	}
-	const ingredients = Array.from(
-		new Set(
-			(body as { ingredients: string[] }).ingredients.map(value =>
-				value.trim(),
-			),
-		),
-	)
+	const uniqueIngredients = new Map<string, string>()
+	for (const value of (body as { ingredients: string[] }).ingredients) {
+		const canonicalQuery = cleanIngredientQuery(value)
+		const key = ingredientIdentityKey(canonicalQuery)
+		if (!uniqueIngredients.has(key)) uniqueIngredients.set(key, canonicalQuery)
+	}
+	const ingredients = [...uniqueIngredients.values()]
 	const { signal, timeoutSignal } = createPhotoUpstreamSignal(request)
 
 	try {

@@ -396,4 +396,38 @@ describe('findRecipesFromIngredients stored-recipe fallback', () => {
 		rejectRecipes(new Error('request canceled'))
 		await expect(request).rejects.toMatchObject({ name: 'AbortError' })
 	})
+
+	it('uses canonical Vietnamese query text, matches NFD catalog names, and rejects distinct words', async () => {
+		jest.mocked(aiApi.post).mockRejectedValue(integrationPending())
+		const nfc = 'cà rốt'
+		const nfd = nfc.normalize('NFD')
+		jest.mocked(getAllRecipes).mockResolvedValue({
+			success: true,
+			data: [
+				recipe('canonical-equivalent', 'Carrot bowl', [{ name: nfd }]),
+				recipe('different-accent', 'Eggplant bowl', [{ name: 'cà tím' }]),
+				recipe('unaccented', 'Unaccented text', [{ name: 'ca rot' }]),
+			] as Recipe[],
+			statusCode: 200,
+		})
+
+		const result = await findRecipesFromIngredients([nfd, `  ${nfc}  `])
+
+		expect(aiApi.post).toHaveBeenCalledWith(
+			'/api/photo-intelligence/ingredient-recipes',
+			{ ingredients: [nfc] },
+			{ signal: undefined },
+		)
+		expect(getAllRecipes).toHaveBeenCalledTimes(1)
+		expect(getAllRecipes).toHaveBeenCalledWith({
+			page: 0,
+			size: 100,
+			query: nfc,
+		})
+		expect(result.queryIngredients).toEqual([nfc])
+		expect(result.matches.map(match => match.recipeId)).toEqual([
+			'canonical-equivalent',
+		])
+		expect(result.matches[0].matchedIngredients).toEqual([nfd])
+	})
 })

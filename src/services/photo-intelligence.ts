@@ -8,6 +8,10 @@ import type { Recipe } from '@/lib/types/recipe'
 import { isAxiosError } from 'axios'
 import { aiApi } from '@/lib/axios'
 import { ApiError, getUserFriendlyMessage, parseError } from '@/lib/error-utils'
+import {
+	cleanIngredientQuery,
+	ingredientIdentityKey,
+} from '@/lib/ingredient-identity'
 import { getAllRecipes } from '@/services/recipe'
 
 const INGREDIENT_MATCH_ENDPOINT = '/api/photo-intelligence/ingredient-recipes'
@@ -39,9 +43,9 @@ export async function findRecipesFromIngredients(
 	const uniqueByNormalizedName = new Map<string, string>()
 	for (const ingredient of ingredients) {
 		if (typeof ingredient !== 'string') continue
-		const trimmed = ingredient.trim()
+		const trimmed = cleanIngredientQuery(ingredient)
 		if (!trimmed) continue
-		const key = normalizeIngredientName(trimmed)
+		const key = ingredientIdentityKey(trimmed)
 		if (!uniqueByNormalizedName.has(key))
 			uniqueByNormalizedName.set(key, trimmed)
 	}
@@ -153,7 +157,7 @@ async function matchVisibleStoredRecipes(
 		}
 	}
 
-	const suppliedNames = new Set(ingredients.map(normalizeIngredientName))
+	const suppliedNames = new Set(ingredients.map(ingredientIdentityKey))
 	let withheldRecipeCount = 0
 	const matches = [
 		...candidateRecipes.values(),
@@ -178,7 +182,7 @@ async function matchVisibleStoredRecipes(
 		const recipeIngredients = [
 			...new Map(
 				ingredientNames.map(
-					name => [normalizeIngredientName(name), name] as const,
+					name => [ingredientIdentityKey(name), name] as const,
 				),
 			).values(),
 		]
@@ -194,7 +198,7 @@ async function matchVisibleStoredRecipes(
 		}
 
 		const matchedIngredients = recipeIngredients.filter(name =>
-			suppliedNames.has(normalizeIngredientName(name)),
+			suppliedNames.has(ingredientIdentityKey(name)),
 		)
 		if (matchedIngredients.length === 0) return []
 
@@ -217,7 +221,7 @@ async function matchVisibleStoredRecipes(
 				inputIngredientCount: ingredients.length,
 				matchedIngredients,
 				missingIngredients: recipeIngredients.filter(
-					name => !suppliedNames.has(normalizeIngredientName(name)),
+					name => !suppliedNames.has(ingredientIdentityKey(name)),
 				),
 			},
 		]
@@ -237,10 +241,6 @@ async function matchVisibleStoredRecipes(
 		withheldRecipeCount,
 		searchTruncated,
 	}
-}
-
-function normalizeIngredientName(name: string) {
-	return name.trim().toLocaleLowerCase('en-US')
 }
 
 /** Send a dish photo through the Lead-owned CLIP/cross-modal retrieval adapter. */

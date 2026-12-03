@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowRight, Clock3, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
+import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import { safeRecipeImageSrc } from '@/lib/imageSafety'
 import type { PhotoRecipeMatch } from '@/lib/types/photo-intelligence'
 
@@ -100,7 +101,7 @@ export function PhotoRecipeMatchCard({ match }: PhotoRecipeMatchCardProps) {
 							<ul className='space-y-1 text-sm text-text-secondary'>
 								{match.missingIngredients.map(ingredient => (
 									<li
-										key={ingredient}
+										key={ingredientIdentityKey(ingredient)}
 										className='group flex items-center justify-between gap-2'
 									>
 										<span>{ingredient}</span>

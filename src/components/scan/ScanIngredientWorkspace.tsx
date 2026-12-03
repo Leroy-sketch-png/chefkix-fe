@@ -10,6 +10,7 @@ import {
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Search } from 'lucide-react'
+import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import { useAuthStore } from '@/store/authStore'
 import {
 	MAX_SCAN_INGREDIENTS,
@@ -57,8 +58,9 @@ export function ScanIngredientWorkspace() {
 		const unique = new Map<string, string>()
 		for (const ingredient of [...scannedIngredients, ...manualIngredients]) {
 			const normalized = ingredient.trim()
-			if (normalized && !unique.has(normalized.toLowerCase())) {
-				unique.set(normalized.toLowerCase(), normalized)
+			const key = ingredientIdentityKey(normalized)
+			if (normalized && !unique.has(key)) {
+				unique.set(key, normalized)
 			}
 		}
 		return [...unique.values()]
@@ -98,7 +100,7 @@ export function ScanIngredientWorkspace() {
 					>
 						{scannedIngredients.map(ingredient => (
 							<li
-								key={ingredient.toLowerCase()}
+								key={ingredientIdentityKey(ingredient)}
 								className='inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-border-subtle bg-bg-card px-3 py-1 text-sm text-text-primary'
 							>
 								<span className='min-w-0 [overflow-wrap:anywhere]'>
@@ -155,7 +157,7 @@ export function ScanIngredientWorkspace() {
 					>
 						{manualIngredients.map(ingredient => (
 							<li
-								key={ingredient.toLowerCase()}
+								key={ingredientIdentityKey(ingredient)}
 								className='inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-border-subtle bg-bg-card px-3 py-1 text-sm text-text-primary'
 							>
 								<span className='min-w-0 [overflow-wrap:anywhere]'>

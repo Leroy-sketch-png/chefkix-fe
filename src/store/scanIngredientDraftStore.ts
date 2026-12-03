@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 
 export const MAX_SCAN_INGREDIENTS = 30
 export const MAX_SCAN_INGREDIENT_NAME_LENGTH = 120
@@ -23,7 +24,7 @@ const uniqueNames = (values: unknown): string[] => {
 	for (const value of values) {
 		const name = normalizeName(value)
 		if (!name) continue
-		const key = name.toLowerCase()
+		const key = ingredientIdentityKey(name)
 		if (seen.has(key)) continue
 		seen.add(key)
 		names.push(name)
@@ -32,7 +33,7 @@ const uniqueNames = (values: unknown): string[] => {
 }
 
 const totalUnique = (...groups: string[][]) =>
-	new Set(groups.flat().map(name => name.toLocaleLowerCase())).size
+	new Set(groups.flat().map(ingredientIdentityKey)).size
 
 interface ScanIngredientDraftState {
 	ownerId: string | null
@@ -73,10 +74,10 @@ export const useScanIngredientDraftStore = create<ScanIngredientDraftState>(
 				const current = get()
 				const accepted: string[] = []
 				const reserved = new Set(
-					current.manualIngredients.map(name => name.toLowerCase()),
+					current.manualIngredients.map(ingredientIdentityKey),
 				)
 				for (const name of uniqueNames(values)) {
-					const key = name.toLowerCase()
+					const key = ingredientIdentityKey(name)
 					if (!reserved.has(key) && reserved.size >= MAX_SCAN_INGREDIENTS) {
 						continue
 					}
@@ -90,10 +91,12 @@ export const useScanIngredientDraftStore = create<ScanIngredientDraftState>(
 				const name = normalizeName(value)
 				if (!name) return false
 				const current = get()
+				const key = ingredientIdentityKey(name)
 				if (
-					current.manualIngredients.some(
-						item => item.toLowerCase() === name.toLowerCase(),
-					)
+					[
+						...current.confirmedScanIngredients,
+						...current.manualIngredients,
+					].some(item => ingredientIdentityKey(item) === key)
 				) {
 					return true
 				}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import { parseError, type ApiError } from '@/lib/error-utils'
 import type { PhotoRecipeMatch } from '@/lib/types/photo-intelligence'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
@@ -107,7 +108,7 @@ export function PhotoIntelligencePanel({
 					>
 						{ingredients.map(ingredient => (
 							<li
-								key={ingredient.toLowerCase()}
+								key={ingredientIdentityKey(ingredient)}
 								className='rounded-full border border-border-subtle bg-bg-card px-2.5 py-1 text-xs text-text-primary'
 							>
 								{ingredient}

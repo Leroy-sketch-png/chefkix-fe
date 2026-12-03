@@ -357,6 +357,69 @@ describe('IngredientScanner camera controls', () => {
 		}
 	})
 
+	it('sends canonical-equivalent scan detections once while keeping distinct accented words', async () => {
+		const onConfirmedIngredientsChange = jest.fn()
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		const nfc = 'cà rốt'
+		const nfd = nfc.normalize('NFD')
+		URL.createObjectURL = jest.fn(() => 'blob:unicode-scan')
+		URL.revokeObjectURL = jest.fn()
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			model: 'yolov8_food_ingredients',
+			detections: [nfd, nfc, 'cà tím', 'ca rot'].map((name, index) => ({
+				id: `unicode-${index}`,
+				name,
+				confidence: 0.8 - index / 10,
+				boundingBox: { x: 0.1 + index / 5, y: 0.2, width: 0.1, height: 0.1 },
+			})),
+		})
+		try {
+			const { container } = render(
+				<IngredientScanner
+					onConfirmedIngredientsChange={onConfirmedIngredientsChange}
+				/>,
+			)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'unicode.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByText(`Model detected: ${nfd}`)
+			const detectionBoxes = Array.from(
+				container.querySelectorAll<HTMLInputElement>(
+					'input[type="checkbox"][aria-label^="Use "]',
+				),
+			)
+			expect(detectionBoxes.map(box => box.getAttribute('aria-label'))).toEqual(
+				[
+					`Use ${nfd} in recipe search`,
+					'Use cà rốt in recipe search',
+					'Use cà tím in recipe search',
+					'Use ca rot in recipe search',
+				],
+			)
+			fireEvent.click(detectionBoxes[0])
+			fireEvent.click(detectionBoxes[1])
+			fireEvent.click(detectionBoxes[2])
+			fireEvent.click(detectionBoxes[3])
+			await waitFor(() =>
+				expect(onConfirmedIngredientsChange).toHaveBeenLastCalledWith([
+					nfd,
+					'cà tím',
+					'ca rot',
+				]),
+			)
+			expect(container.textContent).toContain(`Model detected: ${nfd}`)
+			expect(container.textContent).toContain(`Model detected: ${nfc}`)
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
 	it('explains the unavailable detector without pretending a photo was scanned', async () => {
 		const create = URL.createObjectURL
 		const revoke = URL.revokeObjectURL

@@ -18,6 +18,10 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import {
+	cleanIngredientQuery,
+	ingredientIdentityKey,
+} from '@/lib/ingredient-identity'
 import { getUserMediaBounded } from '@/lib/media/get-user-media-bounded'
 import {
 	detectIngredients,
@@ -117,7 +121,7 @@ export function IngredientScanner({
 			const name = (correctionsByDetectionId[detection.id] ?? detection.name)
 				.trim()
 				.replace(/\s+/g, ' ')
-			const key = name.toLowerCase()
+			const key = ingredientIdentityKey(name)
 			if (!name || seen.has(key)) return []
 			seen.add(key)
 			return [name]
@@ -140,7 +144,7 @@ export function IngredientScanner({
 	useEffect(() => {
 		if (confirmedIngredients === undefined) return
 		const allowedNames = new Set(
-			confirmedIngredients.map(name => name.trim().toLowerCase()),
+			confirmedIngredients.map(ingredientIdentityKey),
 		)
 		setConfirmedDetectionIds(current => {
 			const next = current.filter(id => {
@@ -148,7 +152,10 @@ export function IngredientScanner({
 				const name = detection
 					? (correctionsByDetectionIdRef.current[id] ?? detection.name).trim()
 					: ''
-				return detection !== undefined && allowedNames.has(name.toLowerCase())
+				return (
+					detection !== undefined &&
+					allowedNames.has(ingredientIdentityKey(name))
+				)
 			})
 			return next.length === current.length ? current : next
 		})
@@ -654,10 +661,7 @@ export function IngredientScanner({
 							const correctedName = correctionsByDetectionId[detection.id]
 							const selected = confirmedDetectionIds.includes(detection.id)
 							const isEditing = editingDetectionId === detection.id
-							const normalizedDraft = correctionDraft
-								.trim()
-								.replace(/\s+/g, ' ')
-								.toLowerCase()
+							const normalizedDraft = ingredientIdentityKey(correctionDraft)
 							const duplicatesSelectedName =
 								isEditing &&
 								normalizedDraft.length > 0 &&
@@ -668,10 +672,9 @@ export function IngredientScanner({
 									)
 										return false
 									return (
-										(correctionsByDetectionId[other.id] ?? other.name)
-											.trim()
-											.replace(/\s+/g, ' ')
-											.toLowerCase() === normalizedDraft
+										ingredientIdentityKey(
+											correctionsByDetectionId[other.id] ?? other.name,
+										) === normalizedDraft
 									)
 								})
 							const selectedName = correctedName ?? detection.name
@@ -713,7 +716,7 @@ export function IngredientScanner({
 											})}
 										</span>
 										<Link
-											href={`/explore/graph?q=${encodeURIComponent(detection.name.toLowerCase())}`}
+											href={`/explore/graph?q=${encodeURIComponent(cleanIngredientQuery(detection.name))}`}
 											className='inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline'
 											title={t('scanExploreIngredientGraph', {
 												ingredient: detection.name,

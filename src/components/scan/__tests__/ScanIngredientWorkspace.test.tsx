@@ -106,6 +106,29 @@ describe('ScanIngredientWorkspace', () => {
 		await screen.findByText('scanYouHaveIngredientsFor')
 	})
 
+	it('passes one canonically normalized identity while retaining the selected spelling', async () => {
+		const nfc = 'cà rốt'
+		const nfd = nfc.normalize('NFD')
+		const store = useScanIngredientDraftStore.getState()
+		store.setConfirmedScanIngredients(null, [nfd])
+		store.addManualIngredient(null, nfc)
+
+		render(<ScanIngredientWorkspace />)
+		await waitFor(() =>
+			expect(findRecipesFromIngredients).toHaveBeenLastCalledWith(
+				[nfd],
+				expect.any(AbortSignal),
+			),
+		)
+		const scanList = screen.getByRole('list', {
+			name: 'scanConfirmedIngredientList',
+		})
+		expect(within(scanList).getByText(nfd)).toBeInTheDocument()
+		expect(
+			screen.queryByRole('list', { name: 'scanManualIngredientList' }),
+		).not.toBeInTheDocument()
+	})
+
 	it('restores only confirmed selections across detail-style unmounts and honors remove/clear', async () => {
 		const firstVisit = render(<ScanIngredientWorkspace />)
 		fireEvent.click(
@@ -170,8 +193,8 @@ describe('ScanIngredientWorkspace', () => {
 				expect.any(AbortSignal),
 			),
 		)
-		const matcherCallsBeforeClear = jest.mocked(findRecipesFromIngredients)
-			.mock.calls.length
+		const matcherCallsBeforeClear = jest.mocked(findRecipesFromIngredients).mock
+			.calls.length
 		fireEvent.click(
 			screen.getByRole('button', { name: 'scanClearIngredients' }),
 		)

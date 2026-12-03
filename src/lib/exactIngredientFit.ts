@@ -1,3 +1,5 @@
+import { ingredientIdentityKey } from '@/lib/ingredient-identity'
+
 export interface ExactIngredientFit {
 	provided: string[]
 	matched: string[]
@@ -19,23 +21,25 @@ export function getRecipeIngredientNamesForFit(
 	return names
 }
 
-/** Mirrors the stored-recipe fallback: trimmed, case-folded exact names only. */
+/** Mirrors stored-recipe matching: canonical Unicode, case/space-folded exact names. */
 export function getExactIngredientFit(
 	providedIngredients: string[],
 	recipeIngredients: string[],
 ): ExactIngredientFit {
 	const provided = uniqueInputNames(providedIngredients)
-	const providedKeys = new Set(provided.map(normalizeName))
+	const providedKeys = new Set(provided.map(ingredientIdentityKey))
 	const recipeNames = uniqueRecipeNames(recipeIngredients)
 	const matched = recipeNames.filter(name =>
-		providedKeys.has(normalizeName(name)),
+		providedKeys.has(ingredientIdentityKey(name)),
 	)
-	const matchedKeys = new Set(matched.map(normalizeName))
+	const matchedKeys = new Set(matched.map(ingredientIdentityKey))
 
 	return {
 		provided,
 		matched,
-		missing: recipeNames.filter(name => !matchedKeys.has(normalizeName(name))),
+		missing: recipeNames.filter(
+			name => !matchedKeys.has(ingredientIdentityKey(name)),
+		),
 	}
 }
 
@@ -45,7 +49,7 @@ function uniqueInputNames(names: string[]) {
 		if (typeof name !== 'string') return []
 		const cleaned = name.trim()
 		if (!cleaned) return []
-		const key = normalizeName(cleaned)
+		const key = ingredientIdentityKey(cleaned)
 		if (seen.has(key)) return []
 		seen.add(key)
 		return [cleaned]
@@ -58,12 +62,8 @@ function uniqueRecipeNames(names: string[]) {
 		if (typeof name !== 'string') continue
 		const cleaned = name.trim()
 		if (!cleaned) continue
-		const key = normalizeName(cleaned)
+		const key = ingredientIdentityKey(cleaned)
 		unique.set(key, cleaned)
 	}
 	return [...unique.values()]
-}
-
-function normalizeName(name: string) {
-	return name.trim().toLocaleLowerCase('en-US')
 }
