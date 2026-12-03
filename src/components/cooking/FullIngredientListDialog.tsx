@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { ListChecks } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
@@ -9,7 +10,8 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@/components/ui/dialog'
-import type { Ingredient } from '@/lib/types/recipe'
+import type { Ingredient, Step } from '@/lib/types/recipe'
+import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import type { SubstitutionFeedbackChoice } from '@/services/cookingSession'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
 
@@ -20,7 +22,7 @@ interface FullIngredientListDialogProps {
 	recipeTitle: string
 	sessionId?: string
 	stepNumber?: number
-	stepContext?: string
+	steps?: Step[]
 	onSubstitutionChoice?: (
 		ingredientName: string,
 		choice: SubstitutionFeedbackChoice,
@@ -43,11 +45,14 @@ export function FullIngredientListDialog({
 	recipeTitle,
 	sessionId,
 	stepNumber,
-	stepContext,
+	steps = [],
 	onSubstitutionChoice,
 	onUserChoice,
 }: FullIngredientListDialogProps) {
 	const t = useTranslations('cooking')
+	const [explicitStepTargets, setExplicitStepTargets] = useState<
+		Record<string, number>
+	>({})
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -69,7 +74,7 @@ export function FullIngredientListDialog({
 							</DialogDescription>
 							{stepNumber != null && (
 								<p className='mt-1 text-xs text-text-secondary'>
-									{t('substitutionChoiceAppliesToStep', { stepNumber })}
+									{t('ingredientChoiceTargetDisclosure')}
 								</p>
 							)}
 						</div>
@@ -79,6 +84,21 @@ export function FullIngredientListDialog({
 				<div className='overflow-y-auto px-6 pb-6'>
 					<ul className='divide-y divide-border-subtle' role='list'>
 						{ingredients.map((ingredient, index) => {
+							const ingredientKey = `${ingredientIdentityKey(ingredient.name)}:${index}`
+							const matchingSteps = steps.filter(step =>
+								step.ingredients?.some(
+									stepIngredient =>
+										ingredientIdentityKey(stepIngredient.name) ===
+										ingredientIdentityKey(ingredient.name),
+								),
+							)
+							const requiresExplicitTarget = matchingSteps.length !== 1
+							const targetStepNumber = requiresExplicitTarget
+								? explicitStepTargets[ingredientKey]
+								: matchingSteps[0].stepNumber
+							const targetStep = steps.find(
+								candidate => candidate.stepNumber === targetStepNumber,
+							)
 							const amount = [ingredient.quantity, ingredient.unit]
 								.map(value => value?.trim())
 								.filter(Boolean)
@@ -93,12 +113,55 @@ export function FullIngredientListDialog({
 										<span className='min-w-0 font-medium text-text-primary'>
 											{ingredient.name}
 										</span>
-										{onSubstitutionChoice && (
+										{onSubstitutionChoice && requiresExplicitTarget && (
+											<label className='flex min-w-0 flex-col gap-1 text-xs text-text-secondary'>
+												<span>{t('chooseIngredientChoiceStep')}</span>
+												<select
+													aria-label={t('chooseIngredientChoiceStepFor', {
+														ingredient: ingredient.name,
+													})}
+													className='min-h-10 rounded-lg border border-border bg-bg-card px-3 text-sm text-text-primary'
+													value={targetStepNumber ?? ''}
+													onChange={event =>
+														setExplicitStepTargets(current => ({
+															...current,
+															[ingredientKey]: Number(event.target.value),
+														}))
+													}
+												>
+													<option value=''>
+														{t('chooseIngredientChoiceStepPlaceholder')}
+													</option>
+													{steps.map(candidate => (
+														<option
+															key={candidate.stepNumber}
+															value={candidate.stepNumber}
+														>
+															{t('stepLabel', {
+																stepNumber: candidate.stepNumber,
+															})}
+															: {candidate.title}
+														</option>
+													))}
+												</select>
+											</label>
+										)}
+										{onSubstitutionChoice &&
+											targetStep &&
+											!requiresExplicitTarget && (
+												<p className='text-xs text-text-secondary'>
+													{t('ingredientChoiceMappedStep', {
+														stepNumber: targetStep.stepNumber,
+														title: targetStep.title,
+													})}
+												</p>
+											)}
+										{onSubstitutionChoice && targetStep && (
 											<CookingSubstitutionButton
 												ingredientName={ingredient.name}
 												recipeTitle={recipeTitle}
-												stepNumber={stepNumber}
-												stepContext={stepContext}
+												stepNumber={targetStep.stepNumber}
+												stepContext={targetStep.description}
 												sessionId={sessionId}
 												onChoice={(
 													choice,
@@ -112,16 +175,16 @@ export function FullIngredientListDialog({
 														substitute,
 														candidateReceipt,
 														suggestionId,
-														stepNumber,
+														targetStep.stepNumber,
 													)
 												}
 												onUserChoice={
-													onUserChoice && stepNumber != null
+													onUserChoice
 														? substitute =>
 																onUserChoice(
 																	ingredient.name,
 																	substitute,
-																	stepNumber,
+																	targetStep.stepNumber,
 																)
 														: undefined
 												}

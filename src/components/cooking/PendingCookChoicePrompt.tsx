@@ -11,6 +11,7 @@ import { SavedUseSourceText } from './SavedUseSourceText'
 interface PendingCookChoicePromptProps {
 	choice: PendingCookChoice
 	stepNumber: number
+	currentStepNumber: number
 	onApply: () => void
 	onCancel: () => void
 	safety: AllergenSafetyResult
@@ -19,12 +20,14 @@ interface PendingCookChoicePromptProps {
 export function PendingCookChoicePrompt({
 	choice,
 	stepNumber,
+	currentStepNumber,
 	onApply,
 	onCancel,
 	safety,
 }: PendingCookChoicePromptProps) {
 	const locale = useLocale()
 	const t = useTranslations('cooking')
+	const isAtTargetStep = currentStepNumber === stepNumber
 
 	return (
 		<section
@@ -59,6 +62,14 @@ export function PendingCookChoicePrompt({
 			<p className='mt-2 text-sm text-text-secondary'>
 				{t('pendingCookChoiceDisclosure')}
 			</p>
+			{!isAtTargetStep && (
+				<p
+					className='mt-2 rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-sm text-text-secondary'
+					role='status'
+				>
+					{t('pendingCookChoiceReturnToTarget', { stepNumber })}
+				</p>
+			)}
 			<p className='mt-1 text-xs text-text-muted'>
 				{t('yourChoiceNotRecommendation')}
 			</p>
@@ -68,12 +79,12 @@ export function PendingCookChoicePrompt({
 			<div className='mt-3 flex flex-wrap gap-2'>
 				<button
 					type='button'
-					disabled={safety.status === 'blocked'}
+					disabled={safety.status === 'blocked' || !isAtTargetStep}
 					onClick={onApply}
 					className='inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-brand/50'
 				>
 					<Check className='size-4' aria-hidden='true' />
-					{t('addChoiceToCurrentStep', { stepNumber })}
+					{t('addChoiceToTargetStep', { stepNumber })}
 				</button>
 				<button
 					type='button'

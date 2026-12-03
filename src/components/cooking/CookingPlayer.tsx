@@ -57,6 +57,7 @@ import { IngredientCheck } from './IngredientCheck'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
 import { StepV2Renderer } from './StepV2Renderer'
 import { PendingCookChoicePrompt } from './PendingCookChoicePrompt'
+import { usePendingCookChoiceTargetStep } from './usePendingCookChoiceTargetStep'
 import type { StepRenderMode } from './StepV2Renderer'
 import { VoiceModeButton } from './VoiceModeButton'
 import { VoiceCommandToast } from './VoiceCommandToast'
@@ -740,6 +741,12 @@ export const CookingPlayer = () => {
 		}
 		return pendingCookChoice
 	}, [pendingCookChoice, session, recipe, currentUserId])
+	const pendingCookChoiceTargetStep = usePendingCookChoiceTargetStep(
+		applicablePendingCookChoice,
+		session?.sessionId,
+		currentStepNumber,
+		recipe?.steps,
+	)
 	const pendingCookChoiceSafety = useMemo(
 		() =>
 			applicablePendingCookChoice
@@ -1538,13 +1545,15 @@ export const CookingPlayer = () => {
 		if (
 			!applicablePendingCookChoice ||
 			!recipe ||
-			pendingCookChoiceSafety?.status === 'blocked'
+			pendingCookChoiceSafety?.status === 'blocked' ||
+			pendingCookChoiceTargetStep == null ||
+			currentStepNumber !== pendingCookChoiceTargetStep
 		)
 			return
 		const recorded = handleOwnCookChoice(
 			applicablePendingCookChoice.originalIngredient,
 			applicablePendingCookChoice.substituteIngredient,
-			currentStepNumber,
+			pendingCookChoiceTargetStep,
 		)
 		if (recorded) clearPendingCookChoice(recipe.id)
 	}, [
@@ -1553,6 +1562,7 @@ export const CookingPlayer = () => {
 		recipe,
 		handleOwnCookChoice,
 		currentStepNumber,
+		pendingCookChoiceTargetStep,
 		clearPendingCookChoice,
 	])
 
@@ -2342,7 +2352,10 @@ export const CookingPlayer = () => {
 													pendingCookChoiceSafety && (
 														<PendingCookChoicePrompt
 															choice={applicablePendingCookChoice}
-															stepNumber={currentStepNumber}
+															stepNumber={
+																pendingCookChoiceTargetStep ?? currentStepNumber
+															}
+															currentStepNumber={currentStepNumber}
 															onApply={handleApplyPendingCookChoice}
 															safety={pendingCookChoiceSafety}
 															onCancel={() =>
@@ -2670,13 +2683,14 @@ export const CookingPlayer = () => {
 				stepNumber={currentStepNumber}
 			/>
 			<FullIngredientListDialog
+				key={recipe.id}
 				open={showIngredientList}
 				onOpenChange={setShowIngredientList}
 				ingredients={fullIngredients}
 				recipeTitle={recipe.title}
 				sessionId={session?.sessionId}
 				stepNumber={currentStepNumber}
-				stepContext={step?.description ?? ''}
+				steps={recipe.steps ?? []}
 				onSubstitutionChoice={(
 					originalIngredient,
 					choice,

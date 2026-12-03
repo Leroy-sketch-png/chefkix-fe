@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { RecipeIngredientChecklistItem } from '@/components/recipe/RecipeIngredientChecklistItem'
 import { PendingCookChoicePrompt } from '@/components/cooking/PendingCookChoicePrompt'
+import { usePendingCookChoiceTargetStep } from '@/components/cooking/usePendingCookChoiceTargetStep'
 import { StepV2Renderer } from '@/components/cooking/StepV2Renderer'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { useAuthStore } from '@/store/authStore'
@@ -48,17 +49,19 @@ jest.mock('@/components/providers/RuntimePreferencesProvider', () => ({
 
 const recipe = {
 	id: 'recipe-1',
-	title: 'Noodle bowl',
+	title: 'Bài kiểm tra cà rốt và bơ',
 	steps: [
 		{
 			stepNumber: 1,
-			title: 'Prepare ingredients',
-			description: 'Prepare the pan.',
+			title: 'Ngâm cà rốt',
+			description: 'Ngâm cà rốt trong nước muối.',
+			ingredients: [{ name: 'carrot', quantity: '1', unit: 'củ' }],
 		},
 		{
 			stepNumber: 2,
-			title: 'Warm the butter',
-			description: 'Warm butter in a skillet over medium heat.',
+			title: 'Làm nóng bơ',
+			description: 'Làm nóng bơ trong chảo.',
+			ingredients: [{ name: 'butter', quantity: '2', unit: 'muỗng canh' }],
 		},
 	],
 } as Recipe
@@ -96,6 +99,14 @@ function HandoffHarness() {
 	const allergenFlags = useAuthStore(state => state.user?.allergenFlags ?? [])
 	const activeStep = activeRecipe?.steps?.find(
 		step => step.stepNumber === session?.currentStep,
+	)
+	const applicablePending =
+		pending && session && activeRecipe?.id === pending.recipeId ? pending : null
+	const pendingTargetStep = usePendingCookChoiceTargetStep(
+		applicablePending,
+		session?.sessionId,
+		session?.currentStep ?? 1,
+		activeRecipe?.steps,
 	)
 	const activeStepChoices = cookChoiceNotes
 		.filter(
@@ -154,10 +165,29 @@ function HandoffHarness() {
 					Start cooking fixture
 				</button>
 			)}
+			{!session && (
+				<button
+					type='button'
+					onClick={() =>
+						useCookingStore.setState({
+							session: {
+								sessionId: 'session-step-1',
+								recipeId: detailRecipe.id,
+								status: 'in_progress',
+								currentStep: 1,
+							} as never,
+							recipe: detailRecipe,
+						})
+					}
+				>
+					Start at step 1 fixture
+				</button>
+			)}
 			{pending && session && activeRecipe?.id === pending.recipeId && (
 				<PendingCookChoicePrompt
 					choice={pending}
-					stepNumber={session.currentStep}
+					stepNumber={pendingTargetStep ?? session.currentStep}
+					currentStepNumber={session.currentStep}
 					safety={resolveAllergenSafety(
 						{
 							name: pending.substituteIngredient,
@@ -171,7 +201,7 @@ function HandoffHarness() {
 						recordCookChoiceNote({
 							sessionId: session.sessionId,
 							recipeId: pending.recipeId,
-							stepNumber: session.currentStep,
+							stepNumber: pendingTargetStep ?? session.currentStep,
 							originalIngredient: pending.originalIngredient,
 							substituteIngredient: pending.substituteIngredient,
 						})
@@ -179,6 +209,34 @@ function HandoffHarness() {
 					}}
 					onCancel={() => clearPendingCookChoice(pending.recipeId)}
 				/>
+			)}
+			{session && (
+				<>
+					<button
+						type='button'
+						onClick={() =>
+							useCookingStore.setState(state => ({
+								session: state.session
+									? { ...state.session, currentStep: 1 }
+									: null,
+							}))
+						}
+					>
+						Go to step 1 fixture
+					</button>
+					<button
+						type='button'
+						onClick={() =>
+							useCookingStore.setState(state => ({
+								session: state.session
+									? { ...state.session, currentStep: 2 }
+									: null,
+							}))
+						}
+					>
+						Return to step 2 fixture
+					</button>
+				</>
 			)}
 			{session && activeRecipe && activeStep && (
 				<StepV2Renderer
@@ -278,7 +336,7 @@ describe('saved-use to cooking-step handoff', () => {
 		const action = screen.getByTestId('cook-choice-step-instruction')
 		expect(action).toHaveTextContent('Ở bước này, dùng Bơ ghee thay cho bơ.')
 		expect(action).toHaveTextContent(
-			'Hướng dẫn gốc của công thức (không thay đổi): Warm butter in a skillet over medium heat.',
+			'Hướng dẫn gốc của công thức (không thay đổi): Làm nóng bơ trong chảo.',
 		)
 
 		fireEvent.click(
@@ -309,5 +367,83 @@ describe('saved-use to cooking-step handoff', () => {
 		expect(useCookingStore.getState().pendingCookChoice).toBeNull()
 		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
 		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
+	})
+
+	it('keeps a pending saved-use choice bound to its first step after navigation', async () => {
+		render(<HandoffHarness />)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'Xem ghi chú thay thế cho butter',
+			}),
+		)
+		fireEvent.click(
+			await screen.findByRole('button', { name: 'Chọn cho lần nấu này' }),
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Start cooking fixture' }),
+		)
+		expect(
+			screen.getByRole('button', { name: 'Thêm lựa chọn của tôi vào bước 2' }),
+		).toBeEnabled()
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Go to step 1 fixture' }),
+		)
+		expect(
+			screen.getByText(
+				'Lựa chọn này dành cho bước 2. Hãy quay lại bước đó để thêm, hoặc hủy lựa chọn.',
+			),
+		).toBeTruthy()
+		const addButton = screen.getByRole('button', {
+			name: 'Thêm lựa chọn của tôi vào bước 2',
+		})
+		expect(addButton).toBeDisabled()
+		fireEvent.click(addButton)
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Return to step 2 fixture' }),
+		)
+		fireEvent.click(addButton)
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([
+			expect.objectContaining({ stepNumber: 2, originalIngredient: 'butter' }),
+		])
+	})
+
+	it('uses the exact structured ingredient step when a cook starts elsewhere', async () => {
+		render(<HandoffHarness />)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'Xem ghi chú thay thế cho butter',
+			}),
+		)
+		fireEvent.click(
+			await screen.findByRole('button', { name: 'Chọn cho lần nấu này' }),
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Start at step 1 fixture' }),
+		)
+
+		const addButton = screen.getByRole('button', {
+			name: 'Thêm lựa chọn của tôi vào bước 2',
+		})
+		expect(addButton).toBeDisabled()
+		expect(
+			screen.getByText(
+				'Lựa chọn này dành cho bước 2. Hãy quay lại bước đó để thêm, hoặc hủy lựa chọn.',
+			),
+		).toBeTruthy()
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Return to step 2 fixture' }),
+		)
+		fireEvent.click(addButton)
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([
+			expect.objectContaining({
+				sessionId: 'session-step-1',
+				stepNumber: 2,
+				originalIngredient: 'butter',
+			}),
+		])
 	})
 })
