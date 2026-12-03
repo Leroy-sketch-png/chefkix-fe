@@ -21,6 +21,8 @@ import { TRANSITION_SMOOTH } from '@/lib/motion'
 import type { Step, Ingredient } from '@/lib/types/recipe'
 import { useRuntimePreferences } from '@/components/providers/RuntimePreferencesProvider'
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
+import type { CookChoiceAdjustment } from '@/store/cookingStore'
+import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
 
 /**
  * StepV2Renderer — Goal-oriented step display with 3 rendering modes
@@ -52,7 +54,10 @@ interface StepV2RendererProps {
 	cookChoiceActions?: Array<{
 		originalIngredient: string
 		substituteIngredient: string
+		adjustment?: CookChoiceAdjustment
+		cookOwned?: boolean
 	}>
+	onUndoCookChoice?: (originalIngredient: string) => void
 	timerComponent?: React.ReactNode // External timer component to render
 	ingredientChecklistComponent?: React.ReactNode // External ingredient checklist
 	className?: string
@@ -61,10 +66,12 @@ interface StepV2RendererProps {
 const StepInstruction = ({
 	step,
 	cookChoiceActions = [],
+	onUndoCookChoice,
 	className,
 }: {
 	step: Step
 	cookChoiceActions?: StepV2RendererProps['cookChoiceActions']
+	onUndoCookChoice?: StepV2RendererProps['onUndoCookChoice']
 	className: string
 }) => {
 	const locale = useLocale()
@@ -83,23 +90,45 @@ const StepInstruction = ({
 			data-testid='cook-choice-step-instruction'
 		>
 			{cookChoiceActions.map(choice => (
-				<p
+				<div
 					key={`${choice.originalIngredient}:${choice.substituteIngredient}`}
-					className={cn(className, 'font-semibold')}
+					className='space-y-1'
 				>
-					{t('cookChoiceActionInstruction', {
-						substitute: getSavedUseIngredientDisplay(
-							locale,
-							choice.substituteIngredient,
-							key => t(key),
-						),
-						original: getSavedUseIngredientDisplay(
-							locale,
-							choice.originalIngredient,
-							key => t(key),
-						),
-					})}
-				</p>
+					{choice.cookOwned && (
+						<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
+							{t('cookChoiceByCookLabel')}
+						</p>
+					)}
+					<p className={cn(className, 'font-semibold')}>
+						{t('cookChoiceActionInstruction', {
+							substitute: getSavedUseIngredientDisplay(
+								locale,
+								choice.substituteIngredient,
+								key => t(key),
+							),
+							original: getSavedUseIngredientDisplay(
+								locale,
+								choice.originalIngredient,
+								key => t(key),
+							),
+						})}
+					</p>
+					{choice.adjustment && (
+						<CookChoiceAdjustmentSummary
+							adjustment={choice.adjustment}
+							showTimerDisclosure={choice.cookOwned}
+						/>
+					)}
+					{choice.cookOwned && onUndoCookChoice && (
+						<button
+							type='button'
+							className='min-h-9 text-sm font-medium text-brand underline underline-offset-2'
+							onClick={() => onUndoCookChoice(choice.originalIngredient)}
+						>
+							{t('undoCookChoice')}
+						</button>
+					)}
+				</div>
 			))}
 			<p
 				className={cn(className, 'font-normal opacity-80')}
@@ -252,11 +281,13 @@ function hasV2Fields(step: Step): boolean {
 const FullModeRenderer = ({
 	step,
 	cookChoiceActions,
+	onUndoCookChoice,
 	timerComponent,
 	ingredientChecklistComponent,
 }: {
 	step: Step
 	cookChoiceActions?: StepV2RendererProps['cookChoiceActions']
+	onUndoCookChoice?: StepV2RendererProps['onUndoCookChoice']
 	timerComponent?: React.ReactNode
 	ingredientChecklistComponent?: React.ReactNode
 }) => {
@@ -295,6 +326,7 @@ const FullModeRenderer = ({
 			<StepInstruction
 				step={step}
 				cookChoiceActions={cookChoiceActions}
+				onUndoCookChoice={onUndoCookChoice}
 				className='text-center text-lg leading-relaxed text-text-secondary md:text-xl'
 			/>
 
@@ -414,10 +446,12 @@ const FullModeRenderer = ({
 const QuickModeRenderer = ({
 	step,
 	cookChoiceActions,
+	onUndoCookChoice,
 	timerComponent,
 }: {
 	step: Step
 	cookChoiceActions?: StepV2RendererProps['cookChoiceActions']
+	onUndoCookChoice?: StepV2RendererProps['onUndoCookChoice']
 	timerComponent?: React.ReactNode
 }) => {
 	const t = useTranslations('cooking')
@@ -437,6 +471,7 @@ const QuickModeRenderer = ({
 			<StepInstruction
 				step={step}
 				cookChoiceActions={cookChoiceActions}
+				onUndoCookChoice={onUndoCookChoice}
 				className='text-center text-base leading-relaxed text-text-secondary'
 			/>
 
@@ -457,11 +492,13 @@ const QuickModeRenderer = ({
 const KitchenModeRenderer = ({
 	step,
 	cookChoiceActions,
+	onUndoCookChoice,
 	totalSteps,
 	timerComponent,
 }: {
 	step: Step
 	cookChoiceActions?: StepV2RendererProps['cookChoiceActions']
+	onUndoCookChoice?: StepV2RendererProps['onUndoCookChoice']
 	totalSteps: number
 	timerComponent?: React.ReactNode
 }) => {
@@ -498,6 +535,7 @@ const KitchenModeRenderer = ({
 			<StepInstruction
 				step={step}
 				cookChoiceActions={cookChoiceActions}
+				onUndoCookChoice={onUndoCookChoice}
 				className='text-center text-xl font-medium leading-snug text-text-primary sm:text-2xl sm:leading-relaxed md:text-3xl'
 			/>
 
@@ -530,6 +568,7 @@ const StepV2RendererComponent = ({
 	mode,
 	totalSteps,
 	cookChoiceActions,
+	onUndoCookChoice,
 	timerComponent,
 	ingredientChecklistComponent,
 	className,
@@ -540,6 +579,7 @@ const StepV2RendererComponent = ({
 				<FullModeRenderer
 					step={step}
 					cookChoiceActions={cookChoiceActions}
+					onUndoCookChoice={onUndoCookChoice}
 					timerComponent={timerComponent}
 					ingredientChecklistComponent={ingredientChecklistComponent}
 				/>
@@ -548,6 +588,7 @@ const StepV2RendererComponent = ({
 				<QuickModeRenderer
 					step={step}
 					cookChoiceActions={cookChoiceActions}
+					onUndoCookChoice={onUndoCookChoice}
 					timerComponent={timerComponent}
 				/>
 			)}
@@ -555,6 +596,7 @@ const StepV2RendererComponent = ({
 				<KitchenModeRenderer
 					step={step}
 					cookChoiceActions={cookChoiceActions}
+					onUndoCookChoice={onUndoCookChoice}
 					totalSteps={totalSteps}
 					timerComponent={timerComponent}
 				/>

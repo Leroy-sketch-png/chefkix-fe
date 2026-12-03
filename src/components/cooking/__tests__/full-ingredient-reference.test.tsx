@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { FullIngredientListDialog } from '@/components/cooking/FullIngredientListDialog'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations:
 		() => (key: string, values?: Record<string, string | number>) => {
 			if (key === 'allIngredients') return 'All ingredients'

@@ -80,6 +80,19 @@ export type CookChoiceNote = {
 	originalIngredient: string
 	substituteIngredient: string
 	ownerId: string | null
+	adjustment?: CookChoiceAdjustment
+}
+
+export type CookChoiceDetail = {
+	status: 'unspecified' | 'unchanged' | 'adjusted'
+	value?: string
+}
+
+/** Cook-authored step guidance; it never rewrites recipe data or changes a timer. */
+export type CookChoiceAdjustment = {
+	amount: CookChoiceDetail
+	method: CookChoiceDetail
+	timing: CookChoiceDetail
 }
 
 /** In-memory handoff from a saved recipe note to an explicit cooking-step choice. */

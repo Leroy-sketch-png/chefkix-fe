@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { RecipeIngredientChecklistItem } from '@/components/recipe/RecipeIngredientChecklistItem'
 import { PendingCookChoicePrompt } from '@/components/cooking/PendingCookChoicePrompt'
+import { FullIngredientListDialog } from '@/components/cooking/FullIngredientListDialog'
 import { usePendingCookChoiceTargetStep } from '@/components/cooking/usePendingCookChoiceTargetStep'
 import { StepV2Renderer } from '@/components/cooking/StepV2Renderer'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
@@ -78,8 +79,23 @@ const otherRecipe = {
 	],
 } as Recipe
 
+const repeatedButterRecipe = {
+	...recipe,
+	steps: [
+		{
+			...recipe.steps[0],
+			ingredients: [
+				...(recipe.steps[0].ingredients ?? []),
+				{ name: 'butter', quantity: '2', unit: 'tbsp' },
+			],
+		},
+		recipe.steps[1],
+	],
+} as Recipe
+
 function HandoffHarness() {
 	const [detailRecipe, setDetailRecipe] = useState(recipe)
+	const [ingredientsOpen, setIngredientsOpen] = useState(false)
 	const pending = useCookingStore(state => state.pendingCookChoice)
 	const selectSavedUseForCooking = useCookingStore(
 		state => state.selectSavedUseForCooking,
@@ -119,6 +135,8 @@ function HandoffHarness() {
 		.map(note => ({
 			originalIngredient: note.originalIngredient,
 			substituteIngredient: note.substituteIngredient,
+			adjustment: note.adjustment,
+			cookOwned: true,
 		}))
 	const detailIngredient =
 		detailRecipe.id === recipe.id ? 'butter' : 'olive oil'
@@ -187,6 +205,12 @@ function HandoffHarness() {
 				<PendingCookChoicePrompt
 					choice={pending}
 					stepNumber={pendingTargetStep ?? session.currentStep}
+					stepTitle={
+						activeRecipe?.steps?.find(
+							step =>
+								step.stepNumber === (pendingTargetStep ?? session.currentStep),
+						)?.title
+					}
 					currentStepNumber={session.currentStep}
 					safety={resolveAllergenSafety(
 						{
@@ -197,13 +221,14 @@ function HandoffHarness() {
 						},
 						allergenFlags,
 					)}
-					onApply={() => {
+					onApply={adjustment => {
 						recordCookChoiceNote({
 							sessionId: session.sessionId,
 							recipeId: pending.recipeId,
 							stepNumber: pendingTargetStep ?? session.currentStep,
 							originalIngredient: pending.originalIngredient,
 							substituteIngredient: pending.substituteIngredient,
+							adjustment,
 						})
 						clearPendingCookChoice(pending.recipeId)
 					}}
@@ -244,6 +269,33 @@ function HandoffHarness() {
 					mode='full'
 					totalSteps={activeRecipe.steps?.length ?? 0}
 					cookChoiceActions={activeStepChoices}
+					onUndoCookChoice={originalIngredient =>
+						useCookingStore.getState().removeCookChoiceNote({
+							sessionId: session.sessionId,
+							recipeId: activeRecipe.id,
+							stepNumber: session.currentStep,
+							originalIngredient,
+						})
+					}
+				/>
+			)}
+			{session && activeRecipe && (
+				<button type='button' onClick={() => setIngredientsOpen(true)}>
+					Open current ingredients
+				</button>
+			)}
+			{activeRecipe && (
+				<FullIngredientListDialog
+					open={ingredientsOpen}
+					onOpenChange={setIngredientsOpen}
+					ingredients={[{ name: 'butter', quantity: '2', unit: 'tbsp' }]}
+					recipeTitle={activeRecipe.title}
+					steps={activeRecipe.steps}
+					cookChoiceNotes={cookChoiceNotes.filter(
+						note =>
+							note.sessionId === session?.sessionId &&
+							note.recipeId === activeRecipe.id,
+					)}
 				/>
 			)}
 			<button
@@ -273,6 +325,9 @@ describe('saved-use to cooking-step handoff', () => {
 			recipe: null,
 			pendingCookChoice: null,
 			cookChoiceNotes: [],
+			localTimers: new Map([
+				[2, { initialDuration: 300, startedAt: 1000, remaining: 245 }],
+			]),
 			isPreviewMode: false,
 		})
 		jest.mocked(getSubstitutions).mockResolvedValue({
@@ -316,6 +371,40 @@ describe('saved-use to cooking-step handoff', () => {
 				'Ghi chú đã lưu: Dùng ở nhiệt độ cao hơn',
 			),
 		).toBeTruthy()
+		fireEvent.change(
+			screen.getByRole('combobox', { name: 'Lượng và đơn vị' }),
+			{
+				target: { value: 'unchanged' },
+			},
+		)
+		fireEvent.change(screen.getByRole('combobox', { name: 'Cách làm' }), {
+			target: { value: 'adjusted' },
+		})
+		expect(
+			within(prompt).getByText(
+				'Hãy điền nội dung cho từng điều chỉnh hoặc chọn trạng thái khác trước khi thêm lựa chọn.',
+			),
+		).toBeTruthy()
+		expect(
+			within(prompt).getByRole('button', {
+				name: 'Thêm lựa chọn của tôi vào bước 2',
+			}),
+		).toBeDisabled()
+		fireEvent.change(screen.getByRole('textbox', { name: 'Cách làm' }), {
+			target: { value: 'xào nhẹ với hành' },
+		})
+		fireEvent.change(
+			screen.getByRole('combobox', { name: 'Ghi chú thời gian' }),
+			{
+				target: { value: 'adjusted' },
+			},
+		)
+		fireEvent.change(
+			screen.getByRole('textbox', { name: 'Ghi chú thời gian' }),
+			{
+				target: { value: 'khoảng 2 phút, đến khi thơm' },
+			},
+		)
 		fireEvent.click(
 			screen.getByRole('button', {
 				name: 'Thêm lựa chọn của tôi vào bước 2',
@@ -331,13 +420,42 @@ describe('saved-use to cooking-step handoff', () => {
 				originalIngredient: 'butter',
 				substituteIngredient: 'ghee',
 				ownerId: 'cook-1',
+				adjustment: {
+					amount: { status: 'unchanged' },
+					method: { status: 'adjusted', value: 'xào nhẹ với hành' },
+					timing: { status: 'adjusted', value: 'khoảng 2 phút, đến khi thơm' },
+				},
 			},
 		])
 		const action = screen.getByTestId('cook-choice-step-instruction')
 		expect(action).toHaveTextContent('Ở bước này, dùng Bơ ghee thay cho bơ.')
 		expect(action).toHaveTextContent(
+			'Lượng và đơn vị: giữ nguyên như công thức',
+		)
+		expect(action).toHaveTextContent('Cách làm: xào nhẹ với hành')
+		expect(action).toHaveTextContent(
+			'Ghi chú thời gian: khoảng 2 phút, đến khi thơm',
+		)
+		expect(action).toHaveTextContent('không thay đổi hẹn giờ')
+		expect(action).toHaveTextContent(
 			'Hướng dẫn gốc của công thức (không thay đổi): Làm nóng bơ trong chảo.',
 		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Open current ingredients' }),
+		)
+		const ingredientDialog = screen.getByTestId('cook-choice-session-list')
+		expect(ingredientDialog).toHaveTextContent('Bước 2 · Làm nóng bơ')
+		expect(ingredientDialog).toHaveTextContent('xào nhẹ với hành')
+		expect(screen.getAllByText('2 tbsp').length).toBeGreaterThan(0)
+		expect(ingredientDialog).toHaveTextContent(
+			'Danh sách nguyên liệu bên dưới vẫn là công thức gốc',
+		)
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+		expect(useCookingStore.getState().localTimers.get(2)).toEqual({
+			initialDuration: 300,
+			startedAt: 1000,
+			remaining: 245,
+		})
 
 		fireEvent.click(
 			screen.getByRole('button', { name: 'Switch recipe fixture' }),
@@ -346,6 +464,85 @@ describe('saved-use to cooking-step handoff', () => {
 		expect(useCookingStore.getState().pendingCookChoice).toBeNull()
 		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
 		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
+	})
+
+	it('keeps unspecified distinct from unchanged and supports undo without rewriting the step', async () => {
+		mockLocale = 'en'
+		render(<HandoffHarness />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Browse saved use notes for butter' }),
+		)
+		fireEvent.click(
+			await screen.findByRole('button', { name: 'Choose for this cook' }),
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Start cooking fixture' }),
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Add my choice to step 2' }),
+		)
+		const action = screen.getByTestId('cook-choice-step-instruction')
+		expect(action).toHaveTextContent('Amount and unit: not specified')
+		expect(action).toHaveTextContent('Method: not specified')
+		expect(action).toHaveTextContent('Timing guidance: not specified')
+		fireEvent.click(screen.getByRole('button', { name: 'Undo my step choice' }))
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+			'Làm nóng bơ trong chảo.',
+		)
+	})
+
+	it('keeps a repeated ingredient adjustment on only its named step and separates it from the ingredient list', () => {
+		useCookingStore.setState({
+			recipe: repeatedButterRecipe,
+			session: {
+				sessionId: 'session-repeated',
+				recipeId: repeatedButterRecipe.id,
+				status: 'in_progress',
+				currentStep: 1,
+			} as never,
+			cookChoiceNotes: [
+				{
+					sessionId: 'session-repeated',
+					recipeId: repeatedButterRecipe.id,
+					stepNumber: 2,
+					originalIngredient: 'butter',
+					substituteIngredient: 'ghee',
+					ownerId: 'cook-1',
+					adjustment: {
+						amount: { status: 'unchanged' },
+						method: { status: 'adjusted', value: 'xào nhẹ' },
+						timing: { status: 'adjusted', value: '2 phút' },
+					},
+				},
+			],
+		})
+		render(<HandoffHarness />)
+		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+			'Ngâm cà rốt trong nước muối.',
+		)
+		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Return to step 2 fixture' }),
+		)
+		const adjustedStep = screen.getByTestId('cook-choice-step-instruction')
+		expect(adjustedStep).toHaveTextContent('Cách làm: xào nhẹ')
+		expect(adjustedStep).toHaveTextContent('Ghi chú thời gian: 2 phút')
+		expect(adjustedStep).toHaveTextContent('Làm nóng bơ trong chảo.')
+		expect(
+			screen.getByRole('button', { name: 'Hoàn tác lựa chọn ở bước này' }),
+		).toBeTruthy()
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Open current ingredients' }),
+		)
+		const sessionChoices = screen.getByTestId('cook-choice-session-list')
+		expect(sessionChoices).toHaveTextContent('Bước 2 · Làm nóng bơ')
+		expect(sessionChoices).toHaveTextContent(
+			'Danh sách nguyên liệu bên dưới vẫn là công thức gốc',
+		)
+		expect(screen.getAllByText('2 tbsp').length).toBeGreaterThan(0)
 	})
 
 	it('discarding the pending choice adds nothing to the active step', async () => {

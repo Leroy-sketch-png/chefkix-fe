@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ListChecks } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
 	Dialog,
 	DialogContent,
@@ -11,9 +11,12 @@ import {
 	DialogTitle,
 } from '@/components/ui/dialog'
 import type { Ingredient, Step } from '@/lib/types/recipe'
+import type { CookChoiceNote } from '@/store/cookingStore'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import type { SubstitutionFeedbackChoice } from '@/services/cookingSession'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
+import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
+import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 
 interface FullIngredientListDialogProps {
 	open: boolean
@@ -23,6 +26,7 @@ interface FullIngredientListDialogProps {
 	sessionId?: string
 	stepNumber?: number
 	steps?: Step[]
+	cookChoiceNotes?: CookChoiceNote[]
 	onSubstitutionChoice?: (
 		ingredientName: string,
 		choice: SubstitutionFeedbackChoice,
@@ -46,10 +50,12 @@ export function FullIngredientListDialog({
 	sessionId,
 	stepNumber,
 	steps = [],
+	cookChoiceNotes = [],
 	onSubstitutionChoice,
 	onUserChoice,
 }: FullIngredientListDialogProps) {
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	const [explicitStepTargets, setExplicitStepTargets] = useState<
 		Record<string, number>
 	>({})
@@ -82,6 +88,61 @@ export function FullIngredientListDialog({
 				</DialogHeader>
 
 				<div className='overflow-y-auto px-6 pb-6'>
+					{cookChoiceNotes.length > 0 && (
+						<section
+							aria-labelledby='cook-choice-session-list-title'
+							className='my-4 space-y-3 rounded-xl border border-brand/20 bg-brand/5 p-3'
+							data-testid='cook-choice-session-list'
+						>
+							<div>
+								<h3
+									id='cook-choice-session-list-title'
+									className='font-semibold text-text-primary'
+								>
+									{t('cookChoiceSessionListTitle')}
+								</h3>
+								<p className='mt-1 text-xs text-text-secondary'>
+									{t('cookChoiceSessionListDisclosure')}
+								</p>
+							</div>
+							{cookChoiceNotes.map(note => {
+								const targetStep = steps.find(
+									step => step.stepNumber === note.stepNumber,
+								)
+								return (
+									<div
+										key={`${note.stepNumber}:${note.originalIngredient}`}
+										className='border-t border-border-subtle pt-2'
+									>
+										<p className='text-sm font-medium text-text-primary'>
+											{t('stepLabel', { stepNumber: note.stepNumber })}
+											{targetStep?.title ? ` · ${targetStep.title}` : ''}
+										</p>
+										<p className='text-sm text-text-secondary'>
+											{t('cookChoiceActionInstruction', {
+												substitute: getSavedUseIngredientDisplay(
+													locale,
+													note.substituteIngredient,
+													key => t(key),
+												),
+												original: getSavedUseIngredientDisplay(
+													locale,
+													note.originalIngredient,
+													key => t(key),
+												),
+											})}
+										</p>
+										{note.adjustment && (
+											<CookChoiceAdjustmentSummary
+												adjustment={note.adjustment}
+												showTimerDisclosure
+											/>
+										)}
+									</div>
+								)
+							})}
+						</section>
+					)}
 					<ul className='divide-y divide-border-subtle' role='list'>
 						{ingredients.map((ingredient, index) => {
 							const ingredientKey = `${ingredientIdentityKey(ingredient.name)}:${index}`

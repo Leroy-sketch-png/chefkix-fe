@@ -8,7 +8,10 @@ import { Portal } from '@/components/ui/portal'
 import { useUiStore } from '@/store/uiStore'
 import { logDevWarn } from '@/lib/dev-log'
 import { useCookingStore } from '@/store/cookingStore'
-import type { KitchenInteractionMode } from '@/store/cookingStore'
+import type {
+	CookChoiceAdjustment,
+	KitchenInteractionMode,
+} from '@/store/cookingStore'
 import { useAuthStore } from '@/store/authStore'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { useLocale, useTranslations } from 'next-intl'
@@ -788,6 +791,8 @@ export const CookingPlayer = () => {
 			...activeStepCookChoiceNotes.map(note => ({
 				originalIngredient: note.originalIngredient,
 				substituteIngredient: note.substituteIngredient,
+				adjustment: note.adjustment,
+				cookOwned: true,
 			})),
 		],
 		[activeStepSubstitutions, activeStepCookChoiceNotes],
@@ -817,8 +822,8 @@ export const CookingPlayer = () => {
 			)
 			const ownNotes = currentCookChoiceNotes
 				.filter(note => note.stepNumber === stepNumber)
-				.map(note =>
-					t('spokenOwnCookChoiceAction', {
+				.map(note => {
+					const action = t('spokenOwnCookChoiceAction', {
 						substitute: getSavedUseIngredientDisplay(
 							locale,
 							note.substituteIngredient,
@@ -829,8 +834,30 @@ export const CookingPlayer = () => {
 							note.originalIngredient,
 							key => t(key),
 						),
-					}),
-				)
+					})
+					const adjustment = note.adjustment ?? {
+						amount: { status: 'unspecified' as const },
+						method: { status: 'unspecified' as const },
+						timing: { status: 'unspecified' as const },
+					}
+					const details = (['amount', 'method', 'timing'] as const).map(
+						field => {
+							const detail = adjustment[field]
+							const capitalized = `${field[0].toUpperCase()}${field.slice(1)}`
+							const valueKey =
+								detail.status === 'adjusted'
+									? 'cookChoiceDetailAdjustedValue'
+									: detail.status === 'unchanged'
+										? 'cookChoiceDetailUnchangedValue'
+										: 'cookChoiceDetailUnspecifiedValue'
+							return t('spokenCookChoiceDetail', {
+								field: t(`cookChoice${capitalized}Label`),
+								value: t(valueKey, { value: detail.value ?? '' }),
+							})
+						},
+					)
+					return `${action} ${t('spokenCookChoiceAdjustment', { details: details.join('. ') })}`
+				})
 			const notes = [...suggestedNotes, ...ownNotes]
 			return notes.length > 0 ? notes.join(' ') : undefined
 		},
@@ -1512,6 +1539,7 @@ export const CookingPlayer = () => {
 			originalIngredient: string,
 			substituteIngredient: string,
 			stepNumber: number,
+			adjustment?: CookChoiceAdjustment,
 		): boolean => {
 			const sessionId = session?.sessionId
 			const recipeId = recipe?.id
@@ -1523,6 +1551,7 @@ export const CookingPlayer = () => {
 				stepNumber,
 				originalIngredient,
 				substituteIngredient: substitute,
+				adjustment,
 			})
 			if (!recorded) return false
 
@@ -1541,30 +1570,55 @@ export const CookingPlayer = () => {
 		[session?.sessionId, recipe?.id, recordCookChoiceNote, t],
 	)
 
-	const handleApplyPendingCookChoice = useCallback(() => {
-		if (
-			!applicablePendingCookChoice ||
-			!recipe ||
-			pendingCookChoiceSafety?.status === 'blocked' ||
-			pendingCookChoiceTargetStep == null ||
-			currentStepNumber !== pendingCookChoiceTargetStep
-		)
-			return
-		const recorded = handleOwnCookChoice(
-			applicablePendingCookChoice.originalIngredient,
-			applicablePendingCookChoice.substituteIngredient,
+	const handleApplyPendingCookChoice = useCallback(
+		(adjustment: CookChoiceAdjustment) => {
+			if (
+				!applicablePendingCookChoice ||
+				!recipe ||
+				pendingCookChoiceSafety?.status === 'blocked' ||
+				pendingCookChoiceTargetStep == null ||
+				currentStepNumber !== pendingCookChoiceTargetStep
+			)
+				return
+			const recorded = handleOwnCookChoice(
+				applicablePendingCookChoice.originalIngredient,
+				applicablePendingCookChoice.substituteIngredient,
+				pendingCookChoiceTargetStep,
+				adjustment,
+			)
+			if (recorded) clearPendingCookChoice(recipe.id)
+		},
+		[
+			applicablePendingCookChoice,
+			pendingCookChoiceSafety?.status,
+			recipe,
+			handleOwnCookChoice,
+			currentStepNumber,
 			pendingCookChoiceTargetStep,
-		)
-		if (recorded) clearPendingCookChoice(recipe.id)
-	}, [
-		applicablePendingCookChoice,
-		pendingCookChoiceSafety?.status,
-		recipe,
-		handleOwnCookChoice,
-		currentStepNumber,
-		pendingCookChoiceTargetStep,
-		clearPendingCookChoice,
-	])
+			clearPendingCookChoice,
+		],
+	)
+
+	const handleUndoCookChoice = useCallback(
+		(originalIngredient: string) => {
+			if (!session?.sessionId || !recipe?.id) return
+			removeCookChoiceNote({
+				sessionId: session.sessionId,
+				recipeId: recipe.id,
+				stepNumber: currentStepNumber,
+				originalIngredient,
+			})
+			setSubstitutionFeedbacks(previous =>
+				previous.map(feedback =>
+					feedback.stepNumber === currentStepNumber &&
+					feedback.originalIngredient === originalIngredient
+						? { ...feedback, supersededByCookChoice: false }
+						: feedback,
+				),
+			)
+		},
+		[session?.sessionId, recipe?.id, currentStepNumber, removeCookChoiceNote],
+	)
 
 	const submitSessionSubstitutionOutcomes = useCallback(
 		async (rating?: number) => {
@@ -2355,6 +2409,13 @@ export const CookingPlayer = () => {
 															stepNumber={
 																pendingCookChoiceTargetStep ?? currentStepNumber
 															}
+															stepTitle={
+																recipe?.steps?.find(
+																	candidate =>
+																		candidate.stepNumber ===
+																		pendingCookChoiceTargetStep,
+																)?.title
+															}
 															currentStepNumber={currentStepNumber}
 															onApply={handleApplyPendingCookChoice}
 															safety={pendingCookChoiceSafety}
@@ -2368,6 +2429,7 @@ export const CookingPlayer = () => {
 													mode={effectiveRenderMode}
 													totalSteps={totalSteps}
 													cookChoiceActions={activeStepCookChoiceActions}
+													onUndoCookChoice={handleUndoCookChoice}
 													timerComponent={
 														step.timerSeconds && step.timerSeconds > 0 ? (
 															<StepTimer
@@ -2691,6 +2753,7 @@ export const CookingPlayer = () => {
 				sessionId={session?.sessionId}
 				stepNumber={currentStepNumber}
 				steps={recipe.steps ?? []}
+				cookChoiceNotes={currentCookChoiceNotes}
 				onSubstitutionChoice={(
 					originalIngredient,
 					choice,
