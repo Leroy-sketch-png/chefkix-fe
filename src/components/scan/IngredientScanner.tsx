@@ -604,9 +604,14 @@ export function IngredientScanner({
 							<Check className='size-4' />
 							<span>
 								{applyScoreThreshold
-									? 'Detections above score threshold'
-									: 'Returned detections'}
-								: <strong>{displayedDetections.length} item(s)</strong>
+									? t('scanDetectionsAboveThreshold')
+									: t('scanReturnedDetections')}
+								:{' '}
+								<strong>
+									{t('scanDetectionCount', {
+										count: displayedDetections.length,
+									})}
+								</strong>
 							</span>
 						</div>
 						{telemetry && (
@@ -616,12 +621,21 @@ export function IngredientScanner({
 							>
 								<span className='flex items-center gap-1 font-bold text-brand'>
 									<Cpu className='size-3.5' />
-									PyTorch {device.toUpperCase()}: {telemetry.total_ms}ms
+									{t('scanModelRuntime', {
+										device: device.toUpperCase(),
+										ms: telemetry.total_ms,
+									})}
 								</span>
 								<span className='text-text-muted'>|</span>
-								<span>Infer: {telemetry.inference_ms}ms</span>
-								<span>Pre: {telemetry.preprocess_ms}ms</span>
-								<span>Post: {telemetry.postprocess_ms}ms</span>
+								<span>
+									{t('scanInferenceTime', { ms: telemetry.inference_ms })}
+								</span>
+								<span>
+									{t('scanPreprocessTime', { ms: telemetry.preprocess_ms })}
+								</span>
+								<span>
+									{t('scanPostprocessTime', { ms: telemetry.postprocess_ms })}
+								</span>
 							</div>
 						)}
 					</div>
@@ -632,7 +646,7 @@ export function IngredientScanner({
 							checked={applyScoreThreshold}
 							onChange={event => setApplyScoreThreshold(event.target.checked)}
 						/>
-						Apply model score threshold
+						{t('scanApplyModelScoreThreshold')}
 					</label>
 
 					<div className='flex flex-wrap gap-2.5'>
@@ -701,10 +715,12 @@ export function IngredientScanner({
 										<Link
 											href={`/explore/graph?q=${encodeURIComponent(detection.name.toLowerCase())}`}
 											className='inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline'
-											title={`Explore ${detection.name} in Knowledge Graph`}
+											title={t('scanExploreIngredientGraph', {
+												ingredient: detection.name,
+											})}
 										>
 											<Compass className='size-3' />
-											<span>Explore Graph →</span>
+											<span>{t('scanExploreGraph')}</span>
 										</Link>
 										<button
 											type='button'
@@ -807,12 +823,12 @@ export function IngredientScanner({
 							>
 								<Gauge className='size-3.5 text-brand' />
 								<span>
-									Minimum model score:{' '}
+									{t('scanMinimumModelScore')}{' '}
 									<strong>{confidenceThreshold.toFixed(2)}</strong>
 								</span>
 							</label>
 							<span className='text-[11px] text-text-muted'>
-								Detection threshold
+								{t('scanDetectionThreshold')}
 							</span>
 						</div>
 						<div className='mt-2 flex items-center gap-3'>
@@ -836,8 +852,7 @@ export function IngredientScanner({
 							</span>
 						</div>
 						<p className='mt-1.5 text-[11px] text-text-muted'>
-							Model scores are not calibrated accuracy. Confirm ingredients
-							before searching.
+							{t('scanModelScoreDisclaimer')}
 						</p>
 					</div>
 				</div>
