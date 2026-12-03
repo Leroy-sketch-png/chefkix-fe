@@ -375,17 +375,20 @@ describe('saved-use to cooking-step handoff', () => {
 		fireEvent.change(
 			screen.getByRole('combobox', { name: 'Lượng và đơn vị' }),
 			{
-				target: { value: 'unchanged' },
+				target: { value: 'adjusted' },
 			},
 		)
-		fireEvent.change(screen.getByRole('combobox', { name: 'Cách làm' }), {
-			target: { value: 'adjusted' },
-		})
 		expect(
 			within(prompt).getByText(
 				'Hãy điền nội dung cho từng điều chỉnh hoặc chọn trạng thái khác trước khi thêm lựa chọn.',
 			),
 		).toBeTruthy()
+		fireEvent.change(screen.getByRole('textbox', { name: 'Lượng và đơn vị' }), {
+			target: { value: '20 g' },
+		})
+		fireEvent.change(screen.getByRole('combobox', { name: 'Cách làm' }), {
+			target: { value: 'adjusted' },
+		})
 		expect(
 			within(prompt).getByRole('button', {
 				name: 'Thêm lựa chọn của tôi vào bước 2',
@@ -422,7 +425,7 @@ describe('saved-use to cooking-step handoff', () => {
 				substituteIngredient: 'ghee',
 				ownerId: 'cook-1',
 				adjustment: {
-					amount: { status: 'unchanged' },
+					amount: { status: 'adjusted', value: '20 g' },
 					method: { status: 'adjusted', value: 'xào nhẹ với hành' },
 					timing: { status: 'adjusted', value: 'khoảng 2 phút, đến khi thơm' },
 				},
@@ -430,9 +433,7 @@ describe('saved-use to cooking-step handoff', () => {
 		])
 		const action = screen.getByTestId('cook-choice-step-instruction')
 		expect(action).toHaveTextContent('Ở bước này, dùng Bơ ghee thay cho bơ.')
-		expect(action).toHaveTextContent(
-			'Lượng và đơn vị: giữ nguyên như công thức',
-		)
+		expect(action).toHaveTextContent('Lượng và đơn vị: 20 g')
 		expect(action).toHaveTextContent('Cách làm: xào nhẹ với hành')
 		expect(action).toHaveTextContent(
 			'Ghi chú thời gian: khoảng 2 phút, đến khi thơm',
@@ -448,6 +449,7 @@ describe('saved-use to cooking-step handoff', () => {
 		)
 		const ingredientDialog = screen.getByTestId('cook-choice-session-list')
 		expect(ingredientDialog).toHaveTextContent('Bước 2 · Làm nóng bơ')
+		expect(ingredientDialog).toHaveTextContent('Lượng và đơn vị: 20 g')
 		expect(ingredientDialog).toHaveTextContent('xào nhẹ với hành')
 		expect(screen.getAllByText('2 tbsp').length).toBeGreaterThan(0)
 		expect(ingredientDialog).toHaveTextContent(
@@ -530,6 +532,9 @@ describe('saved-use to cooking-step handoff', () => {
 			screen.getByRole('button', { name: 'Return to step 2 fixture' }),
 		)
 		const adjustedStep = screen.getByTestId('cook-choice-step-instruction')
+		expect(adjustedStep).toHaveTextContent(
+			'Lượng và đơn vị: giữ nguyên như công thức',
+		)
 		expect(adjustedStep).toHaveTextContent('Cách làm: xào nhẹ')
 		expect(adjustedStep).toHaveTextContent('Ghi chú thời gian: 2 phút')
 		expect(adjustedStep).toHaveTextContent('Làm nóng bơ trong chảo.')
