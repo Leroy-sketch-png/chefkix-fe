@@ -120,4 +120,50 @@ describe('PendingCookChoicePrompt', () => {
 			),
 		).toBeTruthy()
 	})
+
+	it('shows a Vietnamese creator-written variation before the cook accepts it', () => {
+		mockLocale = 'vi'
+		render(
+			<PendingCookChoicePrompt
+				choice={{
+					ownerId: 'cook-1',
+					recipeId: 'recipe-1',
+					originalIngredient: 'nấm hương tươi',
+					substituteIngredient: 'nấm hương khô',
+					authoredVariation: {
+						id: 'shiitake-form-1',
+						originalForm: 'nấm hương tươi',
+						alternativeForm: 'nấm hương khô',
+						instruction:
+							'Ngâm theo hướng dẫn trên bao bì, để ráo kỹ rồi thái lát trước khi xào.',
+						authorName: 'Minh',
+					},
+				}}
+				stepNumber={1}
+				stepTitle='Sơ chế nấm'
+				currentStepNumber={1}
+				onApply={jest.fn()}
+				onCancel={jest.fn()}
+				safety={{
+					status: 'check',
+					flaggedAllergens: [],
+					reason: 'No check available',
+					source: 'profile',
+				}}
+			/>,
+		)
+
+		expect(screen.getByText('Biến thể do tác giả công thức viết')).toBeTruthy()
+		expect(screen.getByText('Tác giả: Minh')).toBeTruthy()
+		expect(
+			screen.getByText(
+				'Ngâm theo hướng dẫn trên bao bì, để ráo kỹ rồi thái lát trước khi xào.',
+			),
+		).toBeTruthy()
+		expect(
+			screen.getByText(
+				'Đây là nội dung công thức, không phải gợi ý từ mô hình hay xác nhận an toàn. Lựa chọn chỉ áp dụng cho bước này; hướng dẫn gốc vẫn được giữ nguyên.',
+			),
+		).toBeTruthy()
+	})
 })

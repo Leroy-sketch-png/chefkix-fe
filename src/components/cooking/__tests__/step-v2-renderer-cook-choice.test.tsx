@@ -77,9 +77,9 @@ describe('StepV2Renderer cook choice guidance', () => {
 			/>,
 		)
 
-		expect(screen.getByTestId('cook-choice-step-instruction')).toHaveTextContent(
-			'Ở bước này, dùng Bơ ghee thay cho bơ.',
-		)
+		expect(
+			screen.getByTestId('cook-choice-step-instruction'),
+		).toHaveTextContent('Ở bước này, dùng Bơ ghee thay cho bơ.')
 	})
 
 	it('keeps the ordinary instruction unchanged when there is no cook choice', () => {
@@ -88,5 +88,41 @@ describe('StepV2Renderer cook choice guidance', () => {
 			screen.getByText('Warm butter in a skillet over medium heat.'),
 		).toBeTruthy()
 		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
+	})
+
+	it('shows the accepted authored method beside, not in place of, the original step', () => {
+		mockLocale = 'vi'
+		render(
+			<StepV2Renderer
+				step={step}
+				mode='full'
+				totalSteps={2}
+				cookChoiceActions={[
+					{
+						originalIngredient: 'nấm hương tươi',
+						substituteIngredient: 'nấm hương khô',
+						cookOwned: true,
+						authoredVariation: {
+							id: 'shiitake-form-1',
+							originalForm: 'nấm hương tươi',
+							alternativeForm: 'nấm hương khô',
+							instruction:
+								'Ngâm theo hướng dẫn trên bao bì, để ráo kỹ rồi thái lát trước khi xào.',
+							authorName: 'Minh',
+						},
+					},
+				]}
+			/>,
+		)
+
+		const instruction = screen.getByTestId('cook-choice-step-instruction')
+		expect(instruction).toHaveTextContent('Biến thể do tác giả công thức viết')
+		expect(instruction).toHaveTextContent('Tác giả: Minh')
+		expect(instruction).toHaveTextContent(
+			'Ngâm theo hướng dẫn trên bao bì, để ráo kỹ rồi thái lát trước khi xào.',
+		)
+		expect(instruction).toHaveTextContent(
+			'Hướng dẫn gốc của công thức (không thay đổi): Warm butter in a skillet over medium heat.',
+		)
 	})
 })

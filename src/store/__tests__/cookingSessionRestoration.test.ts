@@ -129,6 +129,86 @@ describe('cooking session restoration', () => {
 		expect(useCookingStore.getState().pendingCookChoice).toBeNull()
 	})
 
+	it('binds an authored recipe variation to its exact step and current owner', () => {
+		useAuthStore.setState({
+			user: { userId: 'cook-1' } as never,
+			isAuthenticated: true,
+		})
+		const authoredVariation = {
+			id: 'shiitake-form-1',
+			originalForm: 'nấm hương tươi',
+			alternativeForm: 'nấm hương khô',
+			instruction: 'Ngâm theo hướng dẫn trên bao bì, để ráo rồi thái lát.',
+			authorName: 'Minh',
+		}
+
+		expect(
+			useCookingStore.getState().selectAuthoredStepVariationForCooking({
+				recipeId: 'recipe-1',
+				stepNumber: 2,
+				variation: authoredVariation,
+			}),
+		).toBe(true)
+		expect(useCookingStore.getState().pendingCookChoice).toMatchObject({
+			recipeId: 'recipe-1',
+			targetStepNumber: 2,
+			ownerId: 'cook-1',
+			authoredVariation,
+		})
+
+		expect(
+			useCookingStore.getState().selectAuthoredStepVariationForCooking({
+				recipeId: 'other-recipe',
+				stepNumber: 2,
+				variation: authoredVariation,
+			}),
+		).toBe(true)
+		useCookingStore.setState({ pendingCookChoice: null })
+		useCookingStore.setState({
+			session: restoredSession as never,
+			recipe: {
+				...recipe,
+				steps: [{ stepNumber: 2, description: 'Slice mushrooms.' }],
+			} as Recipe,
+		})
+		expect(
+			useCookingStore.getState().selectAuthoredStepVariationForCooking({
+				recipeId: 'other-recipe',
+				stepNumber: 2,
+				variation: authoredVariation,
+			}),
+		).toBe(false)
+
+		const note = {
+			sessionId: 'session-1',
+			recipeId: 'recipe-1',
+			stepNumber: 2,
+			originalIngredient: authoredVariation.originalForm,
+			substituteIngredient: authoredVariation.alternativeForm,
+			authoredVariation,
+		}
+		expect(useCookingStore.getState().recordCookChoiceNote(note)).toBe(true)
+		const persisted = JSON.parse(
+			localStorage.getItem('chefkix-cooking-session') || '{}',
+		) as { state?: { cookChoiceNotes?: unknown[] } }
+		expect(persisted.state?.cookChoiceNotes).toContainEqual({
+			...note,
+			ownerId: 'cook-1',
+		})
+		const rehydrated = useCookingStore.persist.getOptions().merge?.(
+			{
+				session: restoredSession,
+				recipe: { ...recipe, steps: [{ stepNumber: 2, description: 'Slice mushrooms.' }] },
+				cookChoiceNotes: [{ ...note, ownerId: 'cook-1' }],
+				localTimers: [],
+			},
+			useCookingStore.getState(),
+		)
+		expect(rehydrated?.cookChoiceNotes).toEqual([
+			{ ...note, ownerId: 'cook-1' },
+		])
+	})
+
 	it('preserves and restores an existing real cook while preview is open', () => {
 		const realTimers = new Map([
 			[2, { initialDuration: 90, startedAt: 1000, remaining: 60 }],

@@ -11,6 +11,7 @@ import { useCookingStore } from '@/store/cookingStore'
 import type {
 	CookChoiceAdjustment,
 	KitchenInteractionMode,
+	PendingCookChoice,
 } from '@/store/cookingStore'
 import { useAuthStore } from '@/store/authStore'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
@@ -794,6 +795,7 @@ export const CookingPlayer = () => {
 				substituteIngredient: note.substituteIngredient,
 				adjustment: note.adjustment,
 				cookOwned: true,
+				authoredVariation: note.authoredVariation,
 			})),
 		],
 		[activeStepSubstitutions, activeStepCookChoiceNotes],
@@ -824,6 +826,13 @@ export const CookingPlayer = () => {
 			const ownNotes = currentCookChoiceNotes
 				.filter(note => note.stepNumber === stepNumber)
 				.map(note => {
+					if (note.authoredVariation) {
+						return t('spokenAuthoredVariation', {
+							original: note.authoredVariation.originalForm,
+							alternative: note.authoredVariation.alternativeForm,
+							instruction: note.authoredVariation.instruction,
+						})
+					}
 					const action = t('spokenOwnCookChoiceAction', {
 						substitute: getSavedUseIngredientDisplay(
 							locale,
@@ -1541,6 +1550,7 @@ export const CookingPlayer = () => {
 			substituteIngredient: string,
 			stepNumber: number,
 			adjustment?: CookChoiceAdjustment,
+			authoredVariation?: NonNullable<PendingCookChoice['authoredVariation']>,
 		): boolean => {
 			const sessionId = session?.sessionId
 			const recipeId = recipe?.id
@@ -1553,6 +1563,7 @@ export const CookingPlayer = () => {
 				originalIngredient,
 				substituteIngredient: substitute,
 				adjustment,
+				authoredVariation,
 			})
 			if (!recorded) return false
 
@@ -1603,6 +1614,7 @@ export const CookingPlayer = () => {
 				applicablePendingCookChoice.substituteIngredient,
 				pendingCookChoiceTargetStep,
 				adjustment,
+				applicablePendingCookChoice.authoredVariation,
 			)
 			if (recorded) clearPendingCookChoice(recipe.id)
 		},

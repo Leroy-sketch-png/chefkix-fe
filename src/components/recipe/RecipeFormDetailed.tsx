@@ -48,6 +48,8 @@ import { useTranslations } from 'next-intl'
 import { useBeforeUnloadWarning } from '@/hooks/useBeforeUnloadWarning'
 import { logDevError } from '@/lib/dev-log'
 import { recipeDraftRepository } from '@/lib/recipe-draft-repository'
+import { RecipeStepVariationsEditor } from './RecipeStepVariationsEditor'
+import type { RecipeStepVariation } from '@/lib/types/recipe'
 
 // ============================================
 // TYPES
@@ -79,6 +81,7 @@ interface RecipeStep {
 	videoUrl?: string
 	videoThumbnailUrl?: string
 	videoDurationSec?: number
+	variations?: RecipeStepVariation[]
 }
 
 interface RecipeFormData {
@@ -475,6 +478,10 @@ const StepRow = ({
 					maxLength={2000}
 					className='w-full resize-y rounded-xl border-2 border-border bg-bg px-4 py-3 text-sm text-text-primary focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
 				/>
+				<RecipeStepVariationsEditor
+					variations={step.variations}
+					onChange={variations => onChange({ ...step, variations })}
+				/>
 				{/* Step Image Preview */}
 				{(step.imageUrl || restoredPreviewUrl) && (
 					<div className='relative aspect-video w-full max-w-xs overflow-hidden rounded-xl border-2 border-border'>
@@ -746,7 +753,17 @@ export const RecipeFormDetailed = ({
 			formData.ingredients.some(
 				item => item.name.trim() || item.amount.trim(),
 			) ||
-			formData.steps.some(step => step.instruction.trim() || step.imageFile),
+			formData.steps.some(
+				step =>
+					step.instruction.trim() ||
+					step.imageFile ||
+					step.variations?.some(
+						variation =>
+							variation.originalForm.trim() ||
+							variation.alternativeForm.trim() ||
+							variation.instruction.trim(),
+					),
+			),
 	)
 	const hasFormEdits = Object.keys(initialFormDataRef.current).some(
 		key =>

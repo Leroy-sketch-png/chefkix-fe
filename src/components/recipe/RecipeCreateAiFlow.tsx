@@ -330,6 +330,7 @@ export const RecipeCreateAiFlow = ({
 				videoUrl: s.videoUrl,
 				videoThumbnailUrl: s.videoThumbnailUrl,
 				videoDurationSec: s.videoDurationSec,
+				variations: s.variations,
 			})),
 			rewardBadges: (recipe.detectedBadges || []).map(b => b.name),
 			skillTags: recipe.skillTags || [],
@@ -399,6 +400,7 @@ export const RecipeCreateAiFlow = ({
 					timerSeconds: s.timerSeconds || undefined,
 					technique: s.action,
 					imageUrl: s.imageUrl,
+					variations: s.variations,
 				})),
 				skillTags: initialDraft.skillTags || [],
 				detectedBadges: (initialDraft.rewardBadges || []).map(b => {
@@ -532,6 +534,7 @@ export const RecipeCreateAiFlow = ({
 				videoUrl: s.videoUrl,
 				videoThumbnailUrl: s.videoThumbnailUrl,
 				videoDurationSec: s.videoDurationSec,
+				variations: s.variations,
 			})),
 			rewardBadges: (targetRecipe.detectedBadges || []).map(b => b.name),
 			skillTags: targetRecipe.skillTags || [],
@@ -599,6 +602,7 @@ export const RecipeCreateAiFlow = ({
 					instruction: step.instruction,
 					timerSeconds: step.timerSeconds,
 					imageUrl: stepImageUrls.get(step.id) || step.imageUrl,
+					variations: step.variations,
 				})),
 				detectedBadges: [],
 			}

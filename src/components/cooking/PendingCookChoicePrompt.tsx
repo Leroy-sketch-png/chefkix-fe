@@ -129,6 +129,28 @@ export function PendingCookChoicePrompt({
 					className='mt-1 text-sm text-text-secondary'
 				/>
 			)}
+			{choice.authoredVariation && (
+				<div className='mt-3 rounded-xl border border-border-subtle bg-bg-card p-3'>
+					<p className='text-xs font-semibold uppercase tracking-wide text-text-secondary'>
+						{t('authoredVariationLabel')}
+					</p>
+					<p className='mt-1 text-xs text-text-muted'>
+						{t('authoredVariationBy', {
+							author: choice.authoredVariation.authorName,
+						})}
+					</p>
+					<p className='mt-2 text-sm font-medium text-text-primary'>
+						{choice.authoredVariation.originalForm} →{' '}
+						{choice.authoredVariation.alternativeForm}
+					</p>
+					<p className='mt-1 whitespace-pre-line text-sm text-text-secondary'>
+						{choice.authoredVariation.instruction}
+					</p>
+					<p className='mt-2 text-xs text-text-muted'>
+						{t('authoredVariationSelectionDisclosure')}
+					</p>
+				</div>
+			)}
 			<p className='mt-2 text-sm text-text-secondary'>
 				{t('pendingCookChoiceDisclosure')}
 			</p>

@@ -159,6 +159,7 @@ function RecipeDetailContent() {
 	const recipeId = params?.id as string
 	const t = useTranslations('recipeDetail')
 	const tRecipe = useTranslations('recipe')
+	const tCooking = useTranslations('cooking')
 
 	// Difficulty explanations for tooltip (must be inside component for i18n hook access)
 	const DIFFICULTY_EXPLANATIONS: Record<
@@ -194,6 +195,7 @@ function RecipeDetailContent() {
 		session: activeSession,
 		pendingCookChoice,
 		selectSavedUseForCooking,
+		selectAuthoredStepVariationForCooking,
 		clearPendingCookChoice,
 	} = useCookingStore()
 	const { user, isHydrated } = useAuth()
@@ -623,6 +625,30 @@ function RecipeDetailContent() {
 			}
 		},
 		[recipeId, requireAuth, selectSavedUseForCooking, t],
+	)
+
+	const handleChooseAuthoredStepVariation = useCallback(
+		(
+			stepNumber: number,
+			variation: NonNullable<Recipe['steps'][number]['variations']>[number],
+		) => {
+			if (!requireAuth(t('authActionCook'), 'cook')) return
+			const authorName =
+				recipe?.author?.displayName ||
+				recipe?.author?.username ||
+				t('unknownChef')
+			if (
+				!recipe ||
+				!selectAuthoredStepVariationForCooking({
+					recipeId: recipe.id,
+					stepNumber,
+					variation: { ...variation, authorName },
+				})
+			) {
+				toast.error(t('savedUseChoiceUnavailable'))
+			}
+		},
+		[recipe, requireAuth, selectAuthoredStepVariationForCooking, t],
 	)
 
 	const [isCreatingRoom, setIsCreatingRoom] = useState(false)
@@ -1757,6 +1783,63 @@ function RecipeDetailContent() {
 										<p className='leading-relaxed text-text-secondary'>
 											{step.description}
 										</p>
+										{step.variations
+											?.filter(
+												variation =>
+													variation.id?.trim() &&
+													variation.originalForm?.trim() &&
+													variation.alternativeForm?.trim() &&
+													variation.instruction?.trim(),
+											)
+											.map(variation => {
+												const selected =
+													pendingCookChoice?.recipeId === recipe.id &&
+													pendingCookChoice.authoredVariation?.id ===
+														variation.id
+												return (
+													<section
+														key={variation.id}
+														className='mt-4 rounded-xl border border-brand/20 bg-brand/5 p-4'
+														data-testid='recipe-step-variation'
+													>
+														<p className='text-xs font-semibold uppercase tracking-wide text-text-secondary'>
+															{tCooking('authoredVariationLabel')}
+														</p>
+														<p className='mt-1 text-xs text-text-muted'>
+															{tCooking('authoredVariationBy', {
+																author:
+																	recipe.author.displayName ||
+																	recipe.author.username ||
+																	t('unknownChef'),
+															})}
+														</p>
+														<p className='mt-2 text-sm font-medium text-text-primary'>
+															{variation.originalForm} →{' '}
+															{variation.alternativeForm}
+														</p>
+														<p className='mt-1 whitespace-pre-line text-sm text-text-secondary'>
+															{variation.instruction}
+														</p>
+														<p className='mt-2 text-xs text-text-muted'>
+															{tCooking('authoredVariationSelectionDisclosure')}
+														</p>
+														<button
+															type='button'
+															onClick={() =>
+																handleChooseAuthoredStepVariation(
+																	step.stepNumber,
+																	variation,
+																)
+															}
+															className='mt-3 min-h-10 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-brand/50'
+														>
+															{selected
+																? tCooking('authoredVariationSelected')
+																: tCooking('chooseAuthoredVariation')}
+														</button>
+													</section>
+												)
+											})}
 									</motion.div>
 								))}
 						</div>

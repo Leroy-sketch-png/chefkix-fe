@@ -12,7 +12,12 @@
  * preview mode never writes to backend.
  */
 
-import type { Recipe, Ingredient, Step } from '@/lib/types/recipe'
+import type {
+	Recipe,
+	Ingredient,
+	Step,
+	RecipeStepVariation,
+} from '@/lib/types/recipe'
 
 // Re-declare local interfaces to avoid circular imports from component files.
 // These MUST stay in sync with RecipeCreateAiFlow.tsx and RecipeFormDetailed.tsx.
@@ -34,6 +39,7 @@ interface AiRecipeStep {
 	videoUrl?: string
 	videoThumbnailUrl?: string
 	videoDurationSec?: number
+	variations?: RecipeStepVariation[]
 }
 
 /** Subset of ParsedRecipe fields needed for transform */
@@ -82,6 +88,7 @@ interface FormRecipeStep {
 	videoUrl?: string
 	videoThumbnailUrl?: string
 	videoDurationSec?: number
+	variations?: RecipeStepVariation[]
 }
 
 /** Subset of RecipeFormData fields needed for transform */
@@ -203,6 +210,7 @@ export function parsedRecipeToRecipe(parsed: ParsedRecipeInput): Recipe {
 		videoUrl: s.videoUrl,
 		videoThumbnailUrl: s.videoThumbnailUrl,
 		videoDurationSec: s.videoDurationSec,
+		variations: s.variations,
 		// Preview can't determine per-step mapping — show all on every step
 		ingredients: fullIngredientList,
 	}))
@@ -257,6 +265,7 @@ export function formDataToRecipe(form: RecipeFormDataInput): Recipe {
 		videoUrl: s.videoUrl,
 		videoThumbnailUrl: s.videoThumbnailUrl,
 		videoDurationSec: s.videoDurationSec,
+		variations: s.variations,
 		// Preview can't determine per-step mapping — show all on every step
 		ingredients: fullIngredientList,
 	}))

@@ -9,6 +9,7 @@ import { diag } from '@/lib/diagnostics'
 import { toast } from 'sonner'
 import { uploadRecipeImages, uploadStepVideo } from '@/services/recipe'
 import { formatTimer, getTimerSeconds } from '@/lib/recipeCreateUtils'
+import { RecipeStepVariationsEditor } from './RecipeStepVariationsEditor'
 import {
 	Select,
 	SelectContent,
@@ -319,6 +320,11 @@ export const StepItem = ({
 					className='min-h-16 w-full resize-none rounded-xl border border-border-subtle bg-bg-card p-3 text-sm text-text-primary placeholder:text-text-muted focus:border-brand/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 transition-colors'
 				/>
 
+				<RecipeStepVariationsEditor
+					variations={step.variations}
+					onChange={variations => onUpdate({ variations })}
+				/>
+
 				{/* Timer & Technique Tags */}
 				<div className='flex flex-wrap gap-2.5'>
 					{isEditingTimer ? (
@@ -342,18 +348,10 @@ export const StepItem = ({
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
-									<SelectItem value='seconds'>
-										sec
-									</SelectItem>
-									<SelectItem value='minutes'>
-										min
-									</SelectItem>
-									<SelectItem value='hours'>
-										hours
-									</SelectItem>
-									<SelectItem value='days'>
-										days
-									</SelectItem>
+									<SelectItem value='seconds'>sec</SelectItem>
+									<SelectItem value='minutes'>min</SelectItem>
+									<SelectItem value='hours'>hours</SelectItem>
+									<SelectItem value='days'>days</SelectItem>
 								</SelectContent>
 							</Select>
 							<button

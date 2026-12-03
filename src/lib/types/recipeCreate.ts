@@ -5,6 +5,7 @@
  * hooks, utils, and recipeTransforms.ts (which previously duplicated these).
  */
 import type { Difficulty } from '@/lib/types/gamification'
+import type { RecipeStepVariation } from '@/lib/types/recipe'
 
 // ── Flow state ──────────────────────────────────────────────────────
 export type CreateMethod = 'ai' | 'manual'
@@ -33,6 +34,7 @@ export interface RecipeStep {
 	videoUrl?: string
 	videoThumbnailUrl?: string
 	videoDurationSec?: number
+	variations?: RecipeStepVariation[]
 }
 
 // ── Parsed Recipe (intermediate FE representation) ──────────────────

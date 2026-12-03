@@ -17,7 +17,7 @@ import {
 	completeSession as apiCompleteSession,
 	abandonSession as apiAbandonSession,
 } from '@/services/cookingSession'
-import { Recipe } from '@/lib/types/recipe'
+import { Recipe, type RecipeStepVariation } from '@/lib/types/recipe'
 import { getRecipeById } from '@/services/recipe'
 import { toast } from 'sonner'
 import messages from '../../messages/en.json'
@@ -81,6 +81,11 @@ export type CookChoiceNote = {
 	substituteIngredient: string
 	ownerId: string | null
 	adjustment?: CookChoiceAdjustment
+	authoredVariation?: AuthoredStepVariation
+}
+
+export type AuthoredStepVariation = RecipeStepVariation & {
+	authorName: string
 }
 
 export type CookChoiceDetail = {
@@ -103,11 +108,26 @@ export type PendingCookChoice = {
 	/** Fixed destination for a choice made from the active ingredient dialog. */
 	targetStepNumber?: number
 	context?: string
+	authoredVariation?: AuthoredStepVariation
 	ownerId: string
 }
 
 const isPreviewSessionId = (sessionId?: string | null) =>
 	sessionId === 'preview' || sessionId?.startsWith('preview-') === true
+
+const isValidAuthoredStepVariation = (
+	value: unknown,
+): value is AuthoredStepVariation => {
+	if (!value || typeof value !== 'object') return false
+	const variation = value as Partial<AuthoredStepVariation>
+	return [
+		variation.id,
+		variation.originalForm,
+		variation.alternativeForm,
+		variation.instruction,
+		variation.authorName,
+	].every(item => typeof item === 'string' && item.trim().length > 0)
+}
 
 interface CookingState {
 	// Current session
@@ -133,6 +153,11 @@ interface CookingState {
 	selectSavedUseForCooking: (
 		choice: Omit<PendingCookChoice, 'ownerId'>,
 	) => boolean
+	selectAuthoredStepVariationForCooking: (choice: {
+		recipeId: string
+		stepNumber: number
+		variation: AuthoredStepVariation
+	}) => boolean
 	clearPendingCookChoice: (recipeId?: string) => void
 	recordCookChoiceNote: (note: Omit<CookChoiceNote, 'ownerId'>) => boolean
 	removeCookChoiceNote: (
@@ -335,6 +360,50 @@ export const useCookingStore = create<CookingState>()(
 					return true
 				},
 
+				selectAuthoredStepVariationForCooking: choice => {
+					const state = get()
+					const auth = useAuthStore.getState()
+					const ownerId = auth.user?.userId
+					const variation = choice.variation
+					const hasActiveSession =
+						state.session &&
+						['in_progress', 'paused'].includes(state.session.status)
+					if (
+						!auth.isAuthenticated ||
+						!ownerId ||
+						!choice.recipeId.trim() ||
+						!Number.isInteger(choice.stepNumber) ||
+						choice.stepNumber < 1 ||
+						!isValidAuthoredStepVariation(variation) ||
+						(hasActiveSession &&
+							(state.session?.recipeId !== choice.recipeId ||
+								state.recipe?.id !== choice.recipeId ||
+								!state.recipe.steps.some(
+									step => step.stepNumber === choice.stepNumber,
+								)))
+					) {
+						return false
+					}
+
+					set({
+						pendingCookChoice: {
+							recipeId: choice.recipeId,
+							originalIngredient: variation.originalForm.trim(),
+							substituteIngredient: variation.alternativeForm.trim(),
+							targetStepNumber: choice.stepNumber,
+							authoredVariation: {
+								...variation,
+								originalForm: variation.originalForm.trim(),
+								alternativeForm: variation.alternativeForm.trim(),
+								instruction: variation.instruction.trim(),
+								authorName: variation.authorName.trim(),
+							},
+							ownerId,
+						},
+					})
+					return true
+				},
+
 				clearPendingCookChoice: (recipeId?: string) => {
 					set(state =>
 						!recipeId || state.pendingCookChoice?.recipeId === recipeId
@@ -358,7 +427,9 @@ export const useCookingStore = create<CookingState>()(
 						note.stepNumber < 1 ||
 						!note.originalIngredient.trim() ||
 						!note.substituteIngredient.trim() ||
-						(!isPreview && (!auth.isAuthenticated || !ownerId))
+						(!isPreview && (!auth.isAuthenticated || !ownerId)) ||
+						(note.authoredVariation != null &&
+							!isValidAuthoredStepVariation(note.authoredVariation))
 					) {
 						return false
 					}
@@ -1624,6 +1695,8 @@ export const useCookingStore = create<CookingState>()(
 								!!note.originalIngredient.trim() &&
 								typeof note?.substituteIngredient === 'string' &&
 								!!note.substituteIngredient.trim() &&
+								(note.authoredVariation == null ||
+									isValidAuthoredStepVariation(note.authoredVariation)) &&
 								note.ownerId === ownerId &&
 								!!ownerId &&
 								auth.isAuthenticated &&

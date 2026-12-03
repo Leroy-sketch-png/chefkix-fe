@@ -46,6 +46,14 @@ export interface Ingredient {
 	unit: string
 }
 
+/** Creator-authored, recipe-local option for preparing a step differently. */
+export interface RecipeStepVariation {
+	id: string
+	originalForm: string
+	alternativeForm: string
+	instruction: string
+}
+
 /**
  * Step - matches BE StepResponse (19 fields total)
  * Note: BE uses 'description', not 'instruction'
@@ -73,6 +81,7 @@ export interface Step {
 	// === V2 Step fields (goal-oriented cooking) ===
 	goal?: string // What this step achieves
 	microSteps?: string[] // Breakdown into atomic actions
+	variations?: RecipeStepVariation[]
 }
 
 /**

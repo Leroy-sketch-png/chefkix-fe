@@ -29,6 +29,7 @@ export function usePendingCookChoiceTargetStep(
 					choice.substituteIngredient,
 					choice.targetStepNumber ?? null,
 					choice.context ?? '',
+					choice.authoredVariation?.id ?? '',
 				])
 			: null
 

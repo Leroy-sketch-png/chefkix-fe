@@ -56,6 +56,13 @@ interface StepV2RendererProps {
 		substituteIngredient: string
 		adjustment?: CookChoiceAdjustment
 		cookOwned?: boolean
+		authoredVariation?: {
+			id: string
+			originalForm: string
+			alternativeForm: string
+			instruction: string
+			authorName: string
+		}
 	}>
 	onUndoCookChoice?: (originalIngredient: string) => void
 	timerComponent?: React.ReactNode // External timer component to render
@@ -98,6 +105,23 @@ const StepInstruction = ({
 						<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
 							{t('cookChoiceByCookLabel')}
 						</p>
+					)}
+					{choice.authoredVariation && (
+						<div className='rounded-lg border border-border-subtle bg-bg-card/60 p-3 text-left'>
+							<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
+								{t('authoredVariationLabel')} ·{' '}
+								{t('authoredVariationBy', {
+									author: choice.authoredVariation.authorName,
+								})}
+							</p>
+							<p className='mt-1 text-sm font-medium text-text-primary'>
+								{choice.authoredVariation.originalForm} →{' '}
+								{choice.authoredVariation.alternativeForm}
+							</p>
+							<p className='mt-1 whitespace-pre-line text-sm text-text-secondary'>
+								{choice.authoredVariation.instruction}
+							</p>
+						</div>
 					)}
 					<p className={cn(className, 'font-semibold')}>
 						{t('cookChoiceActionInstruction', {
