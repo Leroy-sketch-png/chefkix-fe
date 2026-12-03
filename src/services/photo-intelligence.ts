@@ -86,35 +86,79 @@ export async function findRecipesFromIngredients(
 
 /**
  * Use the existing authenticated recipe API when HGAT has no configured endpoint.
- * This is a bounded exact-name overlap baseline, not graph/model matching.
+ * Each exact input name queries the API's existing text search, then candidates
+ * are filtered locally using the same exact normalized-name comparison as the
+ * original baseline. This is bounded retrieval, not graph/model matching.
  */
 async function matchVisibleStoredRecipes(
 	ingredients: string[],
 	signal?: AbortSignal,
 ) {
-	throwIfAborted(signal)
-	const params = { page: 0, size: STORED_RECIPE_MATCH_LIMIT }
-	let response: Awaited<ReturnType<typeof getAllRecipes>>
-	try {
-		response = signal
-			? await getAllRecipes(params, { signal })
-			: await getAllRecipes(params)
-	} catch (error) {
+	const candidateRecipes = new Map<string, unknown>()
+	const anonymousCandidates = new Map<string, unknown>()
+	let searchTruncated = false
+	for (const ingredient of ingredients) {
 		throwIfAborted(signal)
-		throw error
-	}
-	throwIfAborted(signal)
-	if (!response.success || !Array.isArray(response.data)) {
-		throw new ApiError(
-			'Stored recipes could not be loaded for ingredient matching.',
-			response.success ? 502 : response.statusCode || 503,
-			response.success ? 'INVALID_RECIPE_RESPONSE' : 'RECIPE_LIST_UNAVAILABLE',
-		)
+		let response: Awaited<ReturnType<typeof getAllRecipes>>
+		try {
+			const params = {
+				page: 0,
+				size: STORED_RECIPE_MATCH_LIMIT,
+				query: ingredient,
+			}
+			response = signal
+				? await getAllRecipes(params, { signal })
+				: await getAllRecipes(params)
+		} catch (error) {
+			throwIfAborted(signal)
+			throw error
+		}
+		throwIfAborted(signal)
+		if (!response.success || !Array.isArray(response.data)) {
+			throw new ApiError(
+				'Stored recipes could not be loaded for ingredient matching.',
+				response.success ? 502 : response.statusCode || 503,
+				response.success
+					? 'INVALID_RECIPE_RESPONSE'
+					: 'RECIPE_LIST_UNAVAILABLE',
+			)
+		}
+		if (
+			response.pagination &&
+			(response.pagination.totalPages > 1 ||
+				response.pagination.last === false ||
+				response.pagination.totalElements > response.pagination.size)
+		) {
+			searchTruncated = true
+		}
+
+		for (const [index, rawRecipe] of response.data.entries()) {
+			if (rawRecipe && typeof rawRecipe === 'object') {
+				const id = (rawRecipe as Partial<Recipe>).id
+				if (typeof id === 'string' && id.trim()) {
+					candidateRecipes.set(id.trim(), rawRecipe)
+					continue
+				}
+			}
+			// Malformed candidates cannot be deduplicated by recipe ID. A stable
+			// representation prevents the same bad row from being counted once per
+			// ingredient query while retaining distinct malformed rows.
+			let key: string
+			try {
+				key = JSON.stringify(rawRecipe) ?? `unserializable:${index}`
+			} catch {
+				key = `unserializable:${index}`
+			}
+			anonymousCandidates.set(key, rawRecipe)
+		}
 	}
 
 	const suppliedNames = new Set(ingredients.map(normalizeIngredientName))
 	let withheldRecipeCount = 0
-	const matches = (response.data as unknown[]).flatMap(rawRecipe => {
+	const matches = [
+		...candidateRecipes.values(),
+		...anonymousCandidates.values(),
+	].flatMap(rawRecipe => {
 		if (!rawRecipe || typeof rawRecipe !== 'object') {
 			withheldRecipeCount += 1
 			return []
@@ -191,6 +235,7 @@ async function matchVisibleStoredRecipes(
 		queryIngredients: ingredients,
 		source: 'stored-overlap' as const,
 		withheldRecipeCount,
+		searchTruncated,
 	}
 }
 

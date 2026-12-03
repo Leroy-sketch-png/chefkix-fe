@@ -23,6 +23,7 @@ export function PhotoIntelligencePanel({
 		'backend' | 'stored-overlap' | null
 	>(null)
 	const [withheldRecipeCount, setWithheldRecipeCount] = useState(0)
+	const [searchTruncated, setSearchTruncated] = useState(false)
 	const [loading, setLoading] = useState(false)
 	const [error, setError] = useState<ApiError | null>(null)
 	const [retryKey, setRetryKey] = useState(0)
@@ -34,6 +35,7 @@ export function PhotoIntelligencePanel({
 			setMatches([])
 			setMatchSource(null)
 			setWithheldRecipeCount(0)
+			setSearchTruncated(false)
 			setError(null)
 			setLoading(false)
 			return
@@ -45,18 +47,21 @@ export function PhotoIntelligencePanel({
 		setLoading(true)
 		setMatchSource(null)
 		setWithheldRecipeCount(0)
+		setSearchTruncated(false)
 		setError(null)
 		void findRecipesFromIngredients(ingredients, controller.signal)
 			.then(response => {
 				if (active) setMatches(response.matches)
 				if (active) setMatchSource(response.source)
 				if (active) setWithheldRecipeCount(response.withheldRecipeCount ?? 0)
+				if (active) setSearchTruncated(response.searchTruncated ?? false)
 			})
 			.catch(matchError => {
 				if (active && !controller.signal.aborted) {
 					setMatches([])
 					setMatchSource(null)
 					setWithheldRecipeCount(0)
+					setSearchTruncated(false)
 					setError(parseError(matchError))
 				}
 			})
@@ -130,6 +135,11 @@ export function PhotoIntelligencePanel({
 					{t('scanStoredOverlapDisclosure', {
 						withheld: withheldRecipeCount,
 					})}
+					{searchTruncated && (
+						<span className='mt-1 block font-medium'>
+							{t('scanStoredOverlapTruncated')}
+						</span>
+					)}
 				</p>
 			)}
 			<PhotoRecipeMatches
@@ -138,6 +148,7 @@ export function PhotoIntelligencePanel({
 				error={error}
 				mode='ingredients'
 				source={matchSource ?? 'backend'}
+				searchTruncated={searchTruncated}
 				onRetry={retryMatching}
 			/>
 		</div>

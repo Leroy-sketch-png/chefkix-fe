@@ -15,6 +15,7 @@ interface PhotoRecipeMatchesProps {
 	error?: ApiError | null
 	mode: 'ingredients' | 'dish'
 	source?: 'backend' | 'stored-overlap'
+	searchTruncated?: boolean
 	onRetry?: () => void
 }
 
@@ -25,6 +26,7 @@ export function PhotoRecipeMatches({
 	error,
 	mode,
 	source = 'backend',
+	searchTruncated = false,
 	onRetry,
 }: PhotoRecipeMatchesProps) {
 	const t = useTranslations('cooking')
@@ -102,7 +104,14 @@ export function PhotoRecipeMatches({
 			)}
 			{!loading && !error && matches.length === 0 && (
 				<div className='flex items-center gap-3 rounded-2xl border border-dashed border-border-subtle p-5 text-sm text-text-muted'>
-					<SearchX className='size-5 shrink-0' /> {t('scanNoRecipeMatches')}
+					<SearchX className='size-5 shrink-0' />{' '}
+					{source === 'stored-overlap'
+						? t(
+								searchTruncated
+									? 'scanNoStoredRecipeMatchesTruncated'
+									: 'scanNoStoredRecipeMatches',
+							)
+						: t('scanNoRecipeMatches')}
 				</div>
 			)}
 			{!loading && !error && matches.length > 0 && (

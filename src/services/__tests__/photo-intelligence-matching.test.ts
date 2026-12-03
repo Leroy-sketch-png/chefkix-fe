@@ -74,7 +74,16 @@ describe('findRecipesFromIngredients stored-recipe fallback', () => {
 			{ ingredients: ['Tofu', 'Kale'] },
 			{ signal: undefined },
 		)
-		expect(getAllRecipes).toHaveBeenCalledWith({ page: 0, size: 100 })
+		expect(getAllRecipes).toHaveBeenNthCalledWith(1, {
+			page: 0,
+			size: 100,
+			query: 'Tofu',
+		})
+		expect(getAllRecipes).toHaveBeenNthCalledWith(2, {
+			page: 0,
+			size: 100,
+			query: 'Kale',
+		})
 		expect(result.source).toBe('stored-overlap')
 		expect(result.queryIngredients).toEqual(['Tofu', 'Kale'])
 		expect(result.withheldRecipeCount).toBe(4)
@@ -242,7 +251,60 @@ describe('findRecipesFromIngredients stored-recipe fallback', () => {
 		expect(getAllRecipes).not.toHaveBeenCalled()
 	})
 
-	it('reports a clear error if the existing recipe API cannot supply a bounded list', async () => {
+	it('retrieves ingredient candidates outside the general first page through catalog search', async () => {
+		jest.mocked(aiApi.post).mockRejectedValue(integrationPending())
+		jest.mocked(getAllRecipes).mockResolvedValue({
+			success: true,
+			data: [
+				recipe('later-catalog-item', 'A title without the ingredient', [
+					{ name: 'Garlic' },
+					{ name: 'Rice' },
+				]),
+			] as Recipe[],
+			pagination: {
+				page: 0,
+				size: 100,
+				totalElements: 126,
+				totalPages: 2,
+				first: true,
+				last: false,
+			},
+			statusCode: 200,
+		})
+
+		const result = await findRecipesFromIngredients(['Garlic'])
+
+		expect(getAllRecipes).toHaveBeenCalledWith({
+			page: 0,
+			size: 100,
+			query: 'Garlic',
+		})
+		expect(result.matches.map(match => match.recipeId)).toEqual([
+			'later-catalog-item',
+		])
+		expect(result.matches[0].matchedIngredients).toEqual(['Garlic'])
+		expect(result.searchTruncated).toBe(true)
+	})
+
+	it('returns no exact overlap when catalog text search only has title/description hits', async () => {
+		jest.mocked(aiApi.post).mockRejectedValue(integrationPending())
+		jest.mocked(getAllRecipes).mockResolvedValue({
+			success: true,
+			data: [
+				recipe('title-only', 'Garlic rice', [
+					{ name: 'Rice' },
+					{ name: 'Oil' },
+				]),
+			] as Recipe[],
+			statusCode: 200,
+		})
+
+		const result = await findRecipesFromIngredients(['Garlic'])
+
+		expect(result.matches).toEqual([])
+	})
+
+	it('reports a clear error if the existing recipe API cannot supply a bounded search result', async () => {
 		jest.mocked(aiApi.post).mockRejectedValue(integrationPending())
 		jest.mocked(getAllRecipes).mockResolvedValue({
 			success: false,
@@ -327,7 +389,7 @@ describe('findRecipesFromIngredients stored-recipe fallback', () => {
 
 		await Promise.resolve()
 		expect(getAllRecipes).toHaveBeenCalledWith(
-			{ page: 0, size: 100 },
+			{ page: 0, size: 100, query: 'Tofu' },
 			{ signal: controller.signal },
 		)
 		controller.abort()

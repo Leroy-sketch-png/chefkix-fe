@@ -11,6 +11,22 @@ jest.mock('@/components/scan/PhotoRecipeMatchCard', () => ({
 }))
 
 describe('PhotoRecipeMatches error recovery', () => {
+	it('does not present a truncated stored search as an exhaustive zero', () => {
+		render(
+			<PhotoRecipeMatches
+				matches={[]}
+				mode='ingredients'
+				source='stored-overlap'
+				searchTruncated
+			/>,
+		)
+
+		expect(
+			screen.getByText('scanNoStoredRecipeMatchesTruncated'),
+		).toBeInTheDocument()
+		expect(screen.queryByText('scanNoRecipeMatches')).not.toBeInTheDocument()
+	})
+
 	it('routes authentication-required failures to sign-in without a pointless retry', () => {
 		const onRetry = jest.fn()
 		render(

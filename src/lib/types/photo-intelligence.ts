@@ -24,6 +24,8 @@ export interface IngredientRecipeMatchResponse {
 	queryIngredients: string[]
 	source: 'backend' | 'stored-overlap'
 	withheldRecipeCount?: number
+	/** True when one or more bounded catalog queries had additional pages. */
+	searchTruncated?: boolean
 	model?: string
 }
 
