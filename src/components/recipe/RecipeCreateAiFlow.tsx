@@ -143,6 +143,50 @@ const CUISINE_OPTION_SPECS = [
 const isLocalPreviewUrl = (url?: string) =>
 	typeof url === 'string' && url.startsWith('blob:')
 
+type ParseFailureKey =
+	| 'aiFlowParseNoUsableText'
+	| 'aiFlowParseInvalidResponse'
+	| 'aiFlowParseIncomplete'
+	| 'aiFlowParseRateLimited'
+	| 'aiFlowParseTimedOut'
+	| 'aiFlowParseUnavailable'
+	| 'aiFlowParseRejected'
+	| 'aiFlowParseGenericFailure'
+
+const SAFE_PARSE_FAILURE_MESSAGES: Record<string, ParseFailureKey> = {
+	'Free parser returned no usable text. Try again or use Manual Entry.':
+		'aiFlowParseNoUsableText',
+	'Free parser returned invalid recipe text. Edit the input or use Manual Entry.':
+		'aiFlowParseInvalidResponse',
+	'Free parser returned an incomplete recipe. Edit the input or use Manual Entry.':
+		'aiFlowParseIncomplete',
+	'Free recipe parsing is rate-limited. Please wait before retrying or use Manual Entry.':
+		'aiFlowParseRateLimited',
+	'Free recipe parsing timed out. Please try again later or use Manual Entry.':
+		'aiFlowParseTimedOut',
+	'Free recipe parsing is temporarily unavailable. Use Manual Entry or try later.':
+		'aiFlowParseUnavailable',
+	'The free parser rejected this request. Edit the text or use Manual Entry.':
+		'aiFlowParseRejected',
+	'The free parser could not process this request. Edit the text or use Manual Entry.':
+		'aiFlowParseRejected',
+}
+
+function resolveParseFailureKey(
+	statusCode: number,
+	message?: string,
+): ParseFailureKey {
+	if (message && SAFE_PARSE_FAILURE_MESSAGES[message]) {
+		return SAFE_PARSE_FAILURE_MESSAGES[message]
+	}
+	if (statusCode === 429) return 'aiFlowParseRateLimited'
+	if (statusCode === 504) return 'aiFlowParseTimedOut'
+	if ([401, 403, 404, 502, 503].includes(statusCode)) {
+		return 'aiFlowParseUnavailable'
+	}
+	return 'aiFlowParseGenericFailure'
+}
+
 // ============================================
 // PROPS
 // ============================================
@@ -264,6 +308,7 @@ export const RecipeCreateAiFlow = ({
 		initialDraft ? 'preview' : 'input',
 	)
 	const [rawText, setRawText] = useState('')
+	const [parseErrorKey, setParseErrorKey] = useState<ParseFailureKey | null>(null)
 	const [recipe, setRecipe] = useState<ParsedRecipe | null>(null)
 	const [xpBreakdown, setXpBreakdown] = useState<XpBreakdown | null>(null)
 	// Draft management state
@@ -745,6 +790,7 @@ export const RecipeCreateAiFlow = ({
 		}
 
 		parseInFlightRef.current = true
+		setParseErrorKey(null)
 		const controller = new AbortController()
 		parseAbortControllerRef.current = controller
 
@@ -777,6 +823,7 @@ export const RecipeCreateAiFlow = ({
 					setRecipe(parsed)
 					setOriginalRecipe(structuredClone(parsed))
 					setPrevStepIds(parsed.steps.map(s => s.id))
+					setParseErrorKey(null)
 					setStep('preview')
 					diag.nav('recipe', 'input', 'preview', 'AI parse complete')
 					toast.success(t('aiFlowParsedSuccess'), {
@@ -791,28 +838,20 @@ export const RecipeCreateAiFlow = ({
 						'AI_PARSE transform returned null',
 						response.data,
 					)
-					toast.error(t('aiFlowParseFailed'), {
-						description: t('aiFlowParseFailedDesc'),
-					})
+					setParseErrorKey('aiFlowParseGenericFailure')
 					setStep('input')
 				}
 			} else {
 				diag.error('recipe', 'AI_PARSE failed', response)
-				const errorMessage = response.message || 'Unknown error occurred'
-				toast.error(t('aiFlowParsingFailed'), {
-					description: errorMessage,
-				})
+				setParseErrorKey(
+					resolveParseFailureKey(response.statusCode, response.message),
+				)
 				setStep('input')
 			}
 		} catch (err) {
 			if (controller.signal.aborted) return
 			diag.error('recipe', 'AI_PARSE exception', err)
-			toast.error(t('aiFlowParsingFailed'), {
-				description:
-					err instanceof Error
-						? err.message
-						: 'Network error. Check your connection.',
-			})
+			setParseErrorKey('aiFlowParseGenericFailure')
 			setStep('input')
 		} finally {
 			if (parseAbortControllerRef.current === controller) {
@@ -1489,11 +1528,29 @@ export const RecipeCreateAiFlow = ({
 									<div className='mb-5'>
 										<PasteArea
 											value={rawText}
-											onChange={setRawText}
+											onChange={value => {
+												setRawText(value)
+												setParseErrorKey(null)
+											}}
 											onPaste={handlePaste}
 											charCount={rawText.length}
 										/>
 									</div>
+									{parseErrorKey && (
+										<div
+											role='alert'
+											data-testid='recipe-ai-parse-error'
+											className='mb-4 rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-text-primary'
+										>
+											<p className='font-semibold'>
+												{t('aiFlowParsingFailed')}
+											</p>
+											<p className='mt-1'>{t(parseErrorKey)}</p>
+											<p className='mt-1 text-text-secondary'>
+												{t('aiFlowParseErrorGuidance')}
+											</p>
+										</div>
+									)}
 
 									<motion.button
 										type='button'
