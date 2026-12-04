@@ -60,6 +60,9 @@ export function SubstitutionButton({
 	const [substitutions, setSubstitutions] = useState<Substitution[] | null>(
 		null,
 	)
+	const [suggestionDisposition, setSuggestionDisposition] = useState<
+		'abstain' | null
+	>(null)
 	const [researchEvidence, setResearchEvidence] =
 		useState<ResearchSubstitutionResponse | null>(null)
 	const [reason, setReason] = useState<SubstitutionReason>('unavailable')
@@ -133,6 +136,7 @@ export function SubstitutionButton({
 		requestGenerationRef.current += 1
 		setLoading(false)
 		setSubstitutions(null)
+		setSuggestionDisposition(null)
 		setResearchEvidence(null)
 		setError(null)
 		setReason('unavailable')
@@ -247,6 +251,7 @@ export function SubstitutionButton({
 		setReason(r)
 		setLoading(true)
 		setError(null)
+		setSuggestionDisposition(null)
 		setResearchEvidence(null)
 		try {
 			if (activeResearchMode) {
@@ -283,7 +288,13 @@ export function SubstitutionButton({
 					)
 			if (requestGeneration !== requestGenerationRef.current) return
 			if (res.success && res.data) {
-				setSubstitutions(res.data.substitutions)
+				if (res.data.suggestionDisposition === 'abstain') {
+					setSuggestionDisposition('abstain')
+					setSubstitutions([])
+				} else {
+					setSuggestionDisposition(null)
+					setSubstitutions(res.data.substitutions)
+				}
 			} else {
 				setError(res.message || t('failedToGetSuggestions'))
 			}
@@ -309,6 +320,7 @@ export function SubstitutionButton({
 		}
 		setOpen(true)
 		setSubstitutions(null)
+		setSuggestionDisposition(null)
 		setResearchEvidence(null)
 		setError(null)
 		setFeedbackState({})
@@ -427,7 +439,10 @@ export function SubstitutionButton({
 										<Loader2 className='size-5 animate-spin text-brand' />
 									</div>
 								) : error ? (
-									<p className='py-4 text-center text-xs text-text-muted'>
+									<p
+										role='alert'
+										className='py-4 text-center text-xs text-text-muted'
+									>
 										{error}
 									</p>
 								) : activeResearchMode ? (
@@ -438,8 +453,18 @@ export function SubstitutionButton({
 											{t('researchNoEvidenceYet')}
 										</p>
 									)
+								) : suggestionDisposition === 'abstain' ? (
+									<p
+										role='status'
+										className='py-4 text-center text-xs text-text-secondary'
+									>
+										{t('substitutionContextUnsupported')}
+									</p>
 								) : substitutions && substitutions.length > 0 ? (
 									<div className='space-y-3'>
+										<p className='rounded-lg bg-warning/10 p-3 text-xs text-warning'>
+											{t('substitutionMethodFitUnverifiedInRecipe')}
+										</p>
 										<CompoundComparison
 											originalIngredient={ingredientName}
 											substitutions={substitutions}
@@ -554,7 +579,7 @@ export function SubstitutionButton({
 									</div>
 								) : (
 									<p className='py-4 text-center text-xs text-text-muted'>
-										{t('noSubstitutionsFound')}
+										{t('substitutionEmptyResponse')}
 									</p>
 								)}
 							</motion.div>

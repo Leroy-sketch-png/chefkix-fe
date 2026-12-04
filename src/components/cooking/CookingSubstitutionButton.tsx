@@ -70,6 +70,9 @@ export function CookingSubstitutionButton({
 	const [open, setOpen] = useState(false)
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[]>([])
+	const [suggestionDisposition, setSuggestionDisposition] = useState<
+		'abstain' | null
+	>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [mode, setMode] = useState<'ai' | 'saved'>('ai')
 	const [savedLoading, setSavedLoading] = useState(false)
@@ -129,6 +132,7 @@ export function CookingSubstitutionButton({
 		setLoading(false)
 		setSubmitting(false)
 		setSubstitutions([])
+		setSuggestionDisposition(null)
 		setError(null)
 		setContextDraft(null)
 		setSavedSubstitutions([])
@@ -166,6 +170,7 @@ export function CookingSubstitutionButton({
 		setLoading(false)
 		setError(null)
 		setSubstitutions([])
+		setSuggestionDisposition(null)
 		setContextDraft(null)
 		if (context.length > MAX_SUBSTITUTION_CONTEXT_LENGTH) {
 			setContextDraft(context)
@@ -184,7 +189,13 @@ export function CookingSubstitutionButton({
 			)
 			if (requestGeneration !== requestGenerationRef.current) return
 			if (response.success && response.data) {
-				setSubstitutions(response.data.substitutions)
+				if (response.data.suggestionDisposition === 'abstain') {
+					setSuggestionDisposition('abstain')
+					setSubstitutions([])
+				} else {
+					setSuggestionDisposition(null)
+					setSubstitutions(response.data.substitutions)
+				}
 			} else {
 				setError(response.message || t('substitutionSuggestionsUnavailable'))
 			}
@@ -203,6 +214,7 @@ export function CookingSubstitutionButton({
 		setOpen(true)
 		setCustomSubstitute('')
 		setSubstitutions([])
+		setSuggestionDisposition(null)
 		setError(null)
 		setContextDraft(null)
 		void fetchSuggestions()
@@ -214,6 +226,7 @@ export function CookingSubstitutionButton({
 		setOpen(true)
 		setCustomSubstitute('')
 		setSubstitutions([])
+		setSuggestionDisposition(null)
 		setError(null)
 		setSavedSubstitutions([])
 		setSavedError(null)
@@ -611,6 +624,9 @@ export function CookingSubstitutionButton({
 					</div>
 				) : substitutions.length > 0 ? (
 					<div className='space-y-4'>
+						<p className='rounded-xl bg-warning/10 p-3 text-xs text-warning'>
+							{t('substitutionMethodFitUnverifiedInStep')}
+						</p>
 						<CompoundComparison
 							originalIngredient={ingredientName}
 							substitutions={substitutions}
@@ -682,9 +698,16 @@ export function CookingSubstitutionButton({
 							})}
 						</ul>
 					</div>
+				) : suggestionDisposition === 'abstain' ? (
+					<p
+						role='status'
+						className='rounded-xl bg-bg-elevated p-4 text-sm text-text-secondary'
+					>
+						{t('substitutionContextUnsupported')}
+					</p>
 				) : (
 					<p className='rounded-xl bg-bg-elevated p-4 text-sm text-text-muted'>
-						{t('substitutionNoSuggestions')}
+						{t('substitutionEmptyResponse')}
 					</p>
 				)}
 

@@ -24,6 +24,12 @@ jest.mock('next-intl', () => ({
 					? {
 							substitutionContextTooLong:
 								'Phần công thức và bước nấu vượt quá 500 ký tự. Hãy chỉnh sửa bên dưới; chưa gửi yêu cầu gợi ý nào.',
+							substitutionContextUnsupported:
+								'AI không đưa ra gợi ý thay thế nào cho bối cảnh nấu này. Hãy giữ nguyên nguyên liệu gốc hoặc tham khảo nguồn đáng tin cậy. Đây không phải kiểm tra an toàn thực phẩm.',
+							substitutionEmptyResponse:
+								'Yêu cầu này không trả về lựa chọn thay thế nào.',
+							substitutionMethodFitUnverifiedInStep:
+								'Các lựa chọn AI này chưa được xác minh phù hợp với kỹ thuật của bước nấu. Chọn một lựa chọn sẽ ghi nhận cho bước này; hướng dẫn gốc và hẹn giờ vẫn giữ nguyên.',
 							substitutionContextEditorLabel: 'Ngữ cảnh công thức và bước nấu',
 							substitutionContextCharacterCount: `${values?.count}/${values?.max} ký tự`,
 							retryWithEditedContext: 'Thử với ngữ cảnh này',
@@ -32,6 +38,12 @@ jest.mock('next-intl', () => ({
 					: {
 							substitutionContextTooLong:
 								'This recipe and step text is over 500 characters. Edit it below; no suggestion was sent.',
+							substitutionContextUnsupported:
+								'The AI returned no suggestion for this cooking context. Keep the original ingredient or check a trusted source. This is not a food-safety check.',
+							substitutionEmptyResponse:
+								'No alternative suggestions were returned for this request.',
+							substitutionMethodFitUnverifiedInStep:
+								"These AI options are not independently verified for this step's technique. Choosing one records your choice for this step; the original instruction and timer stay unchanged.",
 							substitutionContextEditorLabel: 'Recipe and step context',
 							substitutionContextCharacterCount: `${values?.count}/${values?.max} characters`,
 							retryWithEditedContext: 'Try with this context',
@@ -602,6 +614,10 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			screen.getByRole('button', { name: 'findSubstituteForIngredient:oil' }),
 		)
 		await screen.findByText('Suggestions unavailable')
+		expect(screen.getByRole('alert')).toHaveTextContent(
+			'Suggestions unavailable',
+		)
+		expect(screen.queryByText('substitutionContextUnsupported')).toBeNull()
 		fireEvent.change(screen.getByLabelText('usedSomethingElse'), {
 			target: { value: 'rice bran oil' },
 		})
@@ -636,9 +652,105 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		fireEvent.click(
 			screen.getByRole('button', { name: 'findSubstituteForIngredient:oil' }),
 		)
-		await screen.findByText('substitutionNoSuggestions')
+		await screen.findByText(
+			'No alternative suggestions were returned for this request.',
+		)
 		expect(
 			screen.getByRole('button', { name: 'saveMyStepChoice' }),
 		).toBeTruthy()
+	})
+
+	it('renders the API abstention in Vietnamese without leaking its English message', async () => {
+		mockCookingLocale = 'vi'
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'bơ',
+				reason: 'unavailable',
+				substitutions: [],
+				suggestionDisposition: 'abstain',
+				suggestionMessage:
+					'No context-supported suggestion was returned. Keep the original ingredient or consult a trusted source.',
+			},
+		})
+		render(
+			<CookingSubstitutionButton
+				ingredientName='bơ'
+				recipeTitle='Bánh quy'
+				stepContext='Đánh bông bơ mềm với đường.'
+				onChoice={jest.fn().mockResolvedValue(true)}
+				onUserChoice={jest.fn().mockReturnValue(true)}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteForIngredient:bơ' }),
+		)
+
+		expect(
+			await screen.findByText(
+				'AI không đưa ra gợi ý thay thế nào cho bối cảnh nấu này. Hãy giữ nguyên nguyên liệu gốc hoặc tham khảo nguồn đáng tin cậy. Đây không phải kiểm tra an toàn thực phẩm.',
+			),
+		).toBeInTheDocument()
+		expect(screen.queryByText(/No context-supported suggestion/)).toBeNull()
+		expect(
+			screen.queryByText('Yêu cầu này không trả về lựa chọn thay thế nào.'),
+		).toBeNull()
+		expect(screen.queryByRole('alert')).toBeNull()
+	})
+
+	it('labels model candidates as unverified for the step and waits for an explicit cook choice', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'bơ',
+				reason: 'unavailable',
+				substitutions: [
+					{
+						name: 'dầu ăn',
+						ratio: null,
+						notes: 'May change dough texture.',
+						confidenceScore: null,
+						source: 'llm',
+					},
+				],
+			},
+		})
+		const onChoice = jest.fn().mockResolvedValue(true)
+		const onUserChoice = jest.fn().mockReturnValue(true)
+		render(
+			<CookingSubstitutionButton
+				ingredientName='bơ'
+				recipeTitle='Bánh quy'
+				stepNumber={2}
+				stepContext='Đánh bông bơ mềm với đường.'
+				onChoice={onChoice}
+				onUserChoice={onUserChoice}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteForIngredient:bơ' }),
+		)
+
+		await screen.findByText('dầu ăn')
+		expect(
+			screen.getByText(
+				"These AI options are not independently verified for this step's technique. Choosing one records your choice for this step; the original instruction and timer stay unchanged.",
+			),
+		).toBeInTheDocument()
+		expect(onChoice).not.toHaveBeenCalled()
+		fireEvent.click(screen.getByRole('button', { name: 'useSubstitute' }))
+		await waitFor(() =>
+			expect(onChoice).toHaveBeenCalledWith(
+				'accept',
+				'dầu ăn',
+				undefined,
+				undefined,
+			),
+		)
+		expect(onUserChoice).not.toHaveBeenCalled()
 	})
 })

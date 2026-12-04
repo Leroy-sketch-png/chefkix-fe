@@ -115,3 +115,92 @@ it('hides unsupported ratio and confidence on the cooking surface', async () => 
 	expect(screen.queryByText('1:1')).toBeNull()
 	expect(screen.queryByText(/substitutionConfidence/)).toBeNull()
 })
+
+it('renders product-route abstention distinctly from empty results and shadow research', async () => {
+	jest.mocked(suggestSubstitutions).mockResolvedValueOnce({
+		success: true,
+		message: 'ok',
+		statusCode: 200,
+		data: {
+			originalIngredient: 'butter',
+			reason: 'unavailable',
+			substitutions: [],
+			suggestionDisposition: 'abstain',
+			suggestionMessage: 'No context-supported suggestion was returned.',
+		},
+	})
+	render(<SubstitutionButton ingredientName='butter' recipeTitle='Cookies' />)
+	fireEvent.click(screen.getByRole('button', { name: 'findSubstituteFor' }))
+
+	expect(
+		await screen.findByText('substitutionContextUnsupported'),
+	).toBeInTheDocument()
+	expect(screen.queryByText('substitutionEmptyResponse')).toBeNull()
+	expect(screen.queryByText('researchGenericAbstention')).toBeNull()
+})
+
+it('keeps recipe-detail provider failure separate from model abstention', async () => {
+	jest.mocked(suggestSubstitutions).mockResolvedValueOnce({
+		success: false,
+		message: 'Provider unavailable',
+		statusCode: 503,
+	})
+	render(<SubstitutionButton ingredientName='butter' recipeTitle='Cookies' />)
+	fireEvent.click(screen.getByRole('button', { name: 'findSubstituteFor' }))
+
+	expect(await screen.findByRole('alert')).toHaveTextContent(
+		'Provider unavailable',
+	)
+	expect(screen.queryByText('substitutionContextUnsupported')).toBeNull()
+	expect(screen.queryByText('substitutionEmptyResponse')).toBeNull()
+})
+
+it('keeps an ordinary empty recipe response separate from explicit abstention', async () => {
+	jest.mocked(suggestSubstitutions).mockResolvedValueOnce({
+		success: true,
+		message: 'ok',
+		statusCode: 200,
+		data: {
+			originalIngredient: 'butter',
+			reason: 'unavailable',
+			substitutions: [],
+		},
+	})
+	render(<SubstitutionButton ingredientName='butter' recipeTitle='Cookies' />)
+	fireEvent.click(screen.getByRole('button', { name: 'findSubstituteFor' }))
+
+	expect(
+		await screen.findByText('substitutionEmptyResponse'),
+	).toBeInTheDocument()
+	expect(screen.queryByText('substitutionContextUnsupported')).toBeNull()
+	expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('labels ordinary recipe suggestions as method-unverified without changing allergen handling', async () => {
+	jest.mocked(suggestSubstitutions).mockResolvedValueOnce({
+		success: true,
+		message: 'ok',
+		statusCode: 200,
+		data: {
+			originalIngredient: 'butter',
+			reason: 'unavailable',
+			substitutions: [
+				{
+					name: 'olive oil',
+					ratio: null,
+					notes: 'Changes dough texture.',
+					confidenceScore: null,
+					source: 'llm',
+				},
+			],
+		},
+	})
+	render(<SubstitutionButton ingredientName='butter' recipeTitle='Cookies' />)
+	fireEvent.click(screen.getByRole('button', { name: 'findSubstituteFor' }))
+
+	expect(await screen.findByText('olive oil')).toBeInTheDocument()
+	expect(
+		screen.getByText('substitutionMethodFitUnverifiedInRecipe'),
+	).toBeInTheDocument()
+	expect(screen.getByTestId('allergen-safety-check')).toBeInTheDocument()
+})
