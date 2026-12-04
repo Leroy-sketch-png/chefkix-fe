@@ -27,6 +27,10 @@ jest.mock('next-intl', () => ({
 				aiFlowPasteYourRecipe: 'Paste your recipe',
 				aiFlowFromWebsite: 'From a website, document, or notes',
 				aiFlowParseRecipe: 'Parse Recipe',
+				aiFlowParsingFailed: "Couldn't parse recipe",
+				aiFlowParseErrorGuidance:
+					'Your text is still here. Edit to clear, retry, or use Manual Entry.',
+				aiFlowParseUnavailable: 'Free parser unavailable; use Manual Entry.',
 				pasteAreaPlaceholder: 'Paste recipe text here',
 				parsingYourRecipe: 'Parsing your recipe...',
 				aiFlowProcessing: 'Processing...',
@@ -153,6 +157,7 @@ describe('RecipeCreateAiFlow', () => {
 		mockedDraftSave.mockClear()
 		mockedProcessRecipe.mockReset()
 		jest.mocked(toast.success).mockClear()
+		jest.mocked(toast.error).mockClear()
 		mockedDraftSave.mockImplementation(
 			() =>
 				new Promise<void>((_resolve, reject) =>
@@ -197,6 +202,35 @@ describe('RecipeCreateAiFlow', () => {
 		expect(screen.getByTestId('recipe-ai-raw-text')).toBeTruthy()
 		expect(screen.getByTestId('recipe-ai-parse')).toBeTruthy()
 		expect(toast.success).not.toHaveBeenCalled()
+	})
+
+	it('keeps safe parse failure guidance visible until the user edits the input', async () => {
+		mockedProcessRecipe.mockResolvedValueOnce({
+			success: false,
+			statusCode: 503,
+			message: 'PRIVATE_PROVIDER_DETAIL_MUST_NOT_REACH_THE_UI',
+		})
+		render(<RecipeCreateAiFlow onBack={jest.fn()} />)
+		fireEvent.click(screen.getByRole('button', { name: 'Paste & Parse' }))
+
+		const paste = screen.getByTestId('recipe-ai-raw-text')
+		fireEvent.change(paste, { target: { value: 'Miến xào nấm hương' } })
+		fireEvent.click(screen.getByTestId('recipe-ai-parse'))
+
+		const alert = await screen.findByRole('alert')
+		expect(alert).toHaveTextContent("Couldn't parse recipe")
+		expect(alert).toHaveTextContent('Free parser unavailable; use Manual Entry.')
+		expect(alert).toHaveTextContent(
+			'Your text is still here. Edit to clear, retry, or use Manual Entry.',
+		)
+		expect(alert).not.toHaveTextContent('PRIVATE_PROVIDER_DETAIL_MUST_NOT_REACH_THE_UI')
+		expect(paste).toHaveProperty('value', 'Miến xào nấm hương')
+		expect(toast.error).not.toHaveBeenCalled()
+
+		fireEvent.change(screen.getByTestId('recipe-ai-raw-text'), {
+			target: { value: 'Miến xào nấm hương with mushrooms' },
+		})
+		await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
 	})
 
 	it('asks before leaving changed manual work after device persistence fails', async () => {

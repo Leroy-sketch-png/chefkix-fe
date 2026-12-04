@@ -273,7 +273,17 @@
 		"variationAlternativeForm": "Dạng nguyên liệu thay thế",
 		"variationInstruction": "Hướng dẫn đề xuất cho bước này",
 		"addStepVariation": "Thêm biến thể do tác giả viết",
-		"removeStepVariation": "Xóa biến thể"
+		"removeStepVariation": "Xóa biến thể",
+		"aiFlowParsingFailed": "Không thể phân tích công thức",
+		"aiFlowParseErrorGuidance": "Nội dung bạn đã nhập vẫn được giữ lại. Chỉnh sửa để ẩn thông báo này, thử phân tích lại hoặc chuyển sang Nhập thủ công.",
+		"aiFlowParseNoUsableText": "Bộ phân tích miễn phí không trả về nội dung công thức có thể sử dụng. Hãy thử lại hoặc chuyển sang Nhập thủ công.",
+		"aiFlowParseInvalidResponse": "Không thể đọc phản hồi của bộ phân tích miễn phí thành công thức. Hãy chỉnh sửa nội dung rồi thử lại hoặc dùng Nhập thủ công.",
+		"aiFlowParseIncomplete": "Bộ phân tích miễn phí trả về công thức chưa đầy đủ. Hãy chỉnh sửa nội dung rồi thử lại hoặc dùng Nhập thủ công.",
+		"aiFlowParseRateLimited": "Bộ phân tích miễn phí đang bị giới hạn lượt dùng. Hãy chờ trước khi thử lại hoặc dùng Nhập thủ công.",
+		"aiFlowParseTimedOut": "Bộ phân tích miễn phí mất quá nhiều thời gian. Hãy thử lại sau hoặc dùng Nhập thủ công.",
+		"aiFlowParseUnavailable": "Bộ phân tích miễn phí hiện tạm thời không khả dụng. Hãy thử lại sau hoặc dùng Nhập thủ công.",
+		"aiFlowParseRejected": "Bộ phân tích miễn phí đã từ chối yêu cầu này. Hãy chỉnh sửa nội dung rồi thử lại hoặc dùng Nhập thủ công.",
+		"aiFlowParseGenericFailure": "Không thể chuyển nội dung này thành công thức. Hãy thử lại hoặc dùng Nhập thủ công."
 	},
 	"recipeDetail": {
 		"explore": "Khám phá",
