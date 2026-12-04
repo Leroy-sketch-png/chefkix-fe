@@ -36,6 +36,7 @@ export interface ProcessedRecipe {
 	caloriesPerServing?: number
 	fullIngredientList: ProcessedIngredient[]
 	steps: ProcessedStep[]
+	editorDefaultFields?: string[]
 	// Metas from AI - includes breakdown for transparency
 	xpReward: number
 	xpBreakdown: XPBreakdownFromAI

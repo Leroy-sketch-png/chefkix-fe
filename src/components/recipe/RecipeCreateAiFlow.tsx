@@ -293,6 +293,24 @@ export const RecipeCreateAiFlow = ({
 	const t = useTranslations('recipe')
 	const modKey = useModifierSymbol()
 	const tShared = useTranslations('shared')
+	const [parserEditorDefaults, setParserEditorDefaults] = useState<string[]>([])
+	const parserDefaultLabels = parserEditorDefaults.map(field => {
+		const labels: Record<string, string> = {
+			title: t('aiFlowRecipeTitle'),
+			description: t('formDescription'),
+			difficulty: t('formDifficulty'),
+			cuisineType: t('aiFlowCuisine'),
+			dietaryTags: t('aiFlowDietaryTags'),
+			prepTimeMinutes: t('formPrepTime'),
+			cookTimeMinutes: t('formCookTime'),
+			totalTimeMinutes: t('formTotalTime'),
+			servings: t('formServings'),
+			stepIngredients: t('aiFlowStepIngredients'),
+			ingredientAmounts: t('aiFlowIngredientAmounts'),
+			stepTimers: t('aiFlowStepTimers'),
+		}
+		return labels[field] ?? field
+	})
 	const ownerId = useAuthStore(state => state.user?.userId)
 	const cuisineOptions: ComboboxOption[] = CUISINE_OPTION_SPECS.map(option => ({
 		value: option.value,
@@ -791,6 +809,7 @@ export const RecipeCreateAiFlow = ({
 
 		parseInFlightRef.current = true
 		setParseErrorKey(null)
+		setParserEditorDefaults([])
 		const controller = new AbortController()
 		parseAbortControllerRef.current = controller
 
@@ -810,6 +829,7 @@ export const RecipeCreateAiFlow = ({
 			)
 
 			if (response.success && response.data) {
+				setParserEditorDefaults(response.data.editorDefaultFields ?? [])
 				const parsed = transformProcessedRecipe(response.data)
 				if (parsed) {
 					diag.action('recipe', 'AI_PARSE success', {
@@ -1652,6 +1672,17 @@ export const RecipeCreateAiFlow = ({
 						transition={STEP_TRANSITION}
 						className='space-y-5'
 					>
+						{parserEditorDefaults.length > 0 && (
+							<div
+								role='status'
+								className='rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-text-primary'
+							>
+								{t('aiFlowEditorDefaultNotice', {
+									fields: parserDefaultLabels.join(', '),
+								})}
+							</div>
+						)}
+
 						{/* Success Banner */}
 						<div className='flex items-center justify-between gap-3.5 rounded-2xl border border-success/20 bg-gradient-to-r from-success/10 to-success/5 px-5 py-4'>
 							<div className='flex items-center gap-3.5'>

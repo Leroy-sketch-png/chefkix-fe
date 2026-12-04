@@ -31,6 +31,9 @@ jest.mock('next-intl', () => ({
 				aiFlowParseErrorGuidance:
 					'Your text is still here. Edit to clear, retry, or use Manual Entry.',
 				aiFlowParseUnavailable: 'Free parser unavailable; use Manual Entry.',
+				aiFlowEditorDefaultNotice:
+					'Review source-unsupported editor defaults before saving: Cook Time',
+				formCookTime: 'Cook Time',
 				pasteAreaPlaceholder: 'Paste recipe text here',
 				parsingYourRecipe: 'Parsing your recipe...',
 				aiFlowProcessing: 'Processing...',
@@ -306,5 +309,78 @@ describe('RecipeCreateAiFlow', () => {
 
 		expect(onBack).toHaveBeenCalledTimes(1)
 		expect(screen.queryByRole('alertdialog')).toBeNull()
+	})
+
+	it('shows source-unsupported defaults in the editable parser preview', async () => {
+		const originalStructuredClone = globalThis.structuredClone
+		if (!originalStructuredClone) {
+			Object.defineProperty(globalThis, 'structuredClone', {
+				configurable: true,
+				value: (value: unknown) => JSON.parse(JSON.stringify(value)),
+			})
+		}
+
+		mockedProcessRecipe.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: {
+				title: 'Miến xào nấm hương',
+				description: '',
+				difficulty: 'Intermediate',
+				prepTimeMinutes: 0,
+				cookTimeMinutes: 0,
+				totalTimeMinutes: 0,
+				servings: 2,
+				cuisineType: 'Vietnamese',
+				dietaryTags: [],
+				fullIngredientList: [],
+				steps: [
+					{
+						stepNumber: 1,
+						description: 'Ngâm nấm hương theo hướng dẫn trên bao bì.',
+					},
+				],
+				xpReward: 0,
+				xpBreakdown: {
+					base: 0,
+					baseReason: '',
+					steps: 0,
+					stepsReason: '',
+					time: 0,
+					timeReason: '',
+					total: 0,
+				},
+				badges: [],
+				skillTags: [],
+				difficultyMultiplier: 1,
+				editorDefaultFields: ['cookTimeMinutes'],
+			},
+		})
+
+		render(<RecipeCreateAiFlow onBack={jest.fn()} />)
+		fireEvent.click(screen.getByRole('button', { name: 'Paste & Parse' }))
+		fireEvent.change(screen.getByTestId('recipe-ai-raw-text'), {
+			target: {
+				value:
+					'Miến xào nấm hương\nKhẩu phần: 2\nNgâm nấm hương theo hướng dẫn trên bao bì.',
+			},
+		})
+		fireEvent.click(screen.getByTestId('recipe-ai-parse'))
+		await waitFor(() => expect(mockedProcessRecipe).toHaveBeenCalledTimes(1))
+
+		expect(
+			await screen.findByText(
+				'Review source-unsupported editor defaults before saving: Cook Time',
+			),
+		).toBeTruthy()
+
+		if (originalStructuredClone) {
+			Object.defineProperty(globalThis, 'structuredClone', {
+				configurable: true,
+				value: originalStructuredClone,
+			})
+		} else {
+			Reflect.deleteProperty(globalThis, 'structuredClone')
+		}
 	})
 })
