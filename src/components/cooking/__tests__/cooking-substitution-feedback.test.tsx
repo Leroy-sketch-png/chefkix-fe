@@ -28,6 +28,9 @@ jest.mock('next-intl', () => ({
 								'AI không đưa ra gợi ý thay thế nào cho bối cảnh nấu này. Hãy giữ nguyên nguyên liệu gốc hoặc tham khảo nguồn đáng tin cậy. Đây không phải kiểm tra an toàn thực phẩm.',
 							substitutionEmptyResponse:
 								'Yêu cầu này không trả về lựa chọn thay thế nào.',
+							substitutionWithheld: jest.requireActual(
+								'../../../../messages/vi.json',
+							).cooking.substitutionWithheld,
 							substitutionMethodFitUnverifiedInStep:
 								'Các lựa chọn AI này chưa được xác minh phù hợp với kỹ thuật của bước nấu. Chọn một lựa chọn sẽ ghi nhận cho bước này; hướng dẫn gốc và hẹn giờ vẫn giữ nguyên.',
 							substitutionContextEditorLabel: 'Ngữ cảnh công thức và bước nấu',
@@ -661,45 +664,52 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		).toBeTruthy()
 	})
 
-	it('renders the API abstention in Vietnamese without leaking its English message', async () => {
-		mockCookingLocale = 'vi'
-		mockedSuggest.mockResolvedValueOnce({
-			success: true,
-			message: 'ok',
-			statusCode: 200,
-			data: {
-				originalIngredient: 'bơ',
-				reason: 'unavailable',
-				substitutions: [],
-				suggestionDisposition: 'abstain',
-				suggestionMessage:
-					'No context-supported suggestion was returned. Keep the original ingredient or consult a trusted source.',
-			},
-		})
-		render(
-			<CookingSubstitutionButton
-				ingredientName='bơ'
-				recipeTitle='Bánh quy'
-				stepContext='Đánh bông bơ mềm với đường.'
-				onChoice={jest.fn().mockResolvedValue(true)}
-				onUserChoice={jest.fn().mockReturnValue(true)}
-			/>,
-		)
-		fireEvent.click(
-			screen.getByRole('button', { name: 'findSubstituteForIngredient:bơ' }),
-		)
+	it.each([
+		['abstain', 'AI không đưa ra gợi ý thay thế nào cho bối cảnh nấu này.'],
+		[
+			'withheld',
+			'AI đã đề xuất phương án thay thế, nhưng ChefKix không hiển thị',
+		],
+	] as const)(
+		'renders %s in Vietnamese without leaking the API message',
+		async (disposition, visibleText) => {
+			mockCookingLocale = 'vi'
+			mockedSuggest.mockResolvedValueOnce({
+				success: true,
+				message: 'ok',
+				statusCode: 200,
+				data: {
+					originalIngredient: 'bơ',
+					reason: 'unavailable',
+					substitutions: [],
+					suggestionDisposition: disposition,
+					suggestionMessage:
+						'No context-supported suggestion was returned. Keep the original ingredient or consult a trusted source.',
+				},
+			})
+			render(
+				<CookingSubstitutionButton
+					ingredientName='bơ'
+					recipeTitle='Bánh quy'
+					stepContext='Đánh bông bơ mềm với đường.'
+					onChoice={jest.fn().mockResolvedValue(true)}
+					onUserChoice={jest.fn().mockReturnValue(true)}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', { name: 'findSubstituteForIngredient:bơ' }),
+			)
 
-		expect(
-			await screen.findByText(
-				'AI không đưa ra gợi ý thay thế nào cho bối cảnh nấu này. Hãy giữ nguyên nguyên liệu gốc hoặc tham khảo nguồn đáng tin cậy. Đây không phải kiểm tra an toàn thực phẩm.',
-			),
-		).toBeInTheDocument()
-		expect(screen.queryByText(/No context-supported suggestion/)).toBeNull()
-		expect(
-			screen.queryByText('Yêu cầu này không trả về lựa chọn thay thế nào.'),
-		).toBeNull()
-		expect(screen.queryByRole('alert')).toBeNull()
-	})
+			expect(
+				await screen.findByText(text => text.startsWith(visibleText)),
+			).toBeInTheDocument()
+			expect(screen.queryByText(/No context-supported suggestion/)).toBeNull()
+			expect(
+				screen.queryByText('Yêu cầu này không trả về lựa chọn thay thế nào.'),
+			).toBeNull()
+			expect(screen.queryByRole('alert')).toBeNull()
+		},
+	)
 
 	it('labels model candidates as unverified for the step and waits for an explicit cook choice', async () => {
 		mockedSuggest.mockResolvedValueOnce({

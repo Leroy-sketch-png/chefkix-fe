@@ -61,7 +61,7 @@ export function SubstitutionButton({
 		null,
 	)
 	const [suggestionDisposition, setSuggestionDisposition] = useState<
-		'abstain' | null
+		'abstain' | 'withheld' | null
 	>(null)
 	const [researchEvidence, setResearchEvidence] =
 		useState<ResearchSubstitutionResponse | null>(null)
@@ -288,8 +288,9 @@ export function SubstitutionButton({
 					)
 			if (requestGeneration !== requestGenerationRef.current) return
 			if (res.success && res.data) {
-				if (res.data.suggestionDisposition === 'abstain') {
-					setSuggestionDisposition('abstain')
+				const disposition = res.data.suggestionDisposition
+				if (disposition === 'abstain' || disposition === 'withheld') {
+					setSuggestionDisposition(disposition)
 					setSubstitutions([])
 				} else {
 					setSuggestionDisposition(null)
@@ -453,12 +454,14 @@ export function SubstitutionButton({
 											{t('researchNoEvidenceYet')}
 										</p>
 									)
-								) : suggestionDisposition === 'abstain' ? (
+								) : suggestionDisposition ? (
 									<p
 										role='status'
 										className='py-4 text-center text-xs text-text-secondary'
 									>
-										{t('substitutionContextUnsupported')}
+										{suggestionDisposition === 'withheld'
+											? t('substitutionWithheld')
+											: t('substitutionContextUnsupported')}
 									</p>
 								) : substitutions && substitutions.length > 0 ? (
 									<div className='space-y-3'>

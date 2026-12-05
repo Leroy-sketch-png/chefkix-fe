@@ -232,7 +232,7 @@ export interface SubstitutionResponse {
 	reason: string
 	substitutions: Substitution[]
 	/** Present when the product route deliberately withheld all candidates. */
-	suggestionDisposition?: 'abstain'
+	suggestionDisposition?: 'abstain' | 'withheld'
 	/** Sanitized server explanation; UI copy is localized by disposition. */
 	suggestionMessage?: string
 }

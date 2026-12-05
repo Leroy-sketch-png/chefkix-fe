@@ -72,7 +72,7 @@ export function CookingSubstitutionButton({
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[]>([])
 	const [suggestionDisposition, setSuggestionDisposition] = useState<
-		'abstain' | null
+		'abstain' | 'withheld' | null
 	>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [mode, setMode] = useState<'ai' | 'saved'>('ai')
@@ -190,8 +190,9 @@ export function CookingSubstitutionButton({
 			)
 			if (requestGeneration !== requestGenerationRef.current) return
 			if (response.success && response.data) {
-				if (response.data.suggestionDisposition === 'abstain') {
-					setSuggestionDisposition('abstain')
+				const disposition = response.data.suggestionDisposition
+				if (disposition === 'abstain' || disposition === 'withheld') {
+					setSuggestionDisposition(disposition)
 					setSubstitutions([])
 				} else {
 					setSuggestionDisposition(null)
@@ -702,12 +703,14 @@ export function CookingSubstitutionButton({
 							})}
 						</ul>
 					</div>
-				) : suggestionDisposition === 'abstain' ? (
+				) : suggestionDisposition ? (
 					<p
 						role='status'
 						className='rounded-xl bg-bg-elevated p-4 text-sm text-text-secondary'
 					>
-						{t('substitutionContextUnsupported')}
+						{suggestionDisposition === 'withheld'
+							? t('substitutionWithheld')
+							: t('substitutionContextUnsupported')}
 					</p>
 				) : (
 					<p className='rounded-xl bg-bg-elevated p-4 text-sm text-text-muted'>
