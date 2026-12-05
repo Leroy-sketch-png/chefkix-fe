@@ -81,7 +81,7 @@ export interface Step {
 	// === V2 Step fields (goal-oriented cooking) ===
 	goal?: string // What this step achieves
 	microSteps?: string[] // Breakdown into atomic actions
-	variations?: RecipeStepVariation[]
+	variations?: RecipeStepVariation[] | null
 }
 
 /**

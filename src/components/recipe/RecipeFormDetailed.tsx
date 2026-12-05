@@ -81,7 +81,7 @@ interface RecipeStep {
 	videoUrl?: string
 	videoThumbnailUrl?: string
 	videoDurationSec?: number
-	variations?: RecipeStepVariation[]
+	variations?: RecipeStepVariation[] | null
 }
 
 interface RecipeFormData {

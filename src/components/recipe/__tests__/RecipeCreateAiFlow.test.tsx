@@ -222,11 +222,15 @@ describe('RecipeCreateAiFlow', () => {
 
 		const alert = await screen.findByRole('alert')
 		expect(alert).toHaveTextContent("Couldn't parse recipe")
-		expect(alert).toHaveTextContent('Free parser unavailable; use Manual Entry.')
+		expect(alert).toHaveTextContent(
+			'Free parser unavailable; use Manual Entry.',
+		)
 		expect(alert).toHaveTextContent(
 			'Your text is still here. Edit to clear, retry, or use Manual Entry.',
 		)
-		expect(alert).not.toHaveTextContent('PRIVATE_PROVIDER_DETAIL_MUST_NOT_REACH_THE_UI')
+		expect(alert).not.toHaveTextContent(
+			'PRIVATE_PROVIDER_DETAIL_MUST_NOT_REACH_THE_UI',
+		)
 		expect(paste).toHaveProperty('value', 'Miến xào nấm hương')
 		expect(toast.error).not.toHaveBeenCalled()
 
@@ -374,6 +378,80 @@ describe('RecipeCreateAiFlow', () => {
 			),
 		).toBeTruthy()
 
+		if (originalStructuredClone) {
+			Object.defineProperty(globalThis, 'structuredClone', {
+				configurable: true,
+				value: originalStructuredClone,
+			})
+		} else {
+			Reflect.deleteProperty(globalThis, 'structuredClone')
+		}
+	})
+
+	it('reopens a saved draft when absent steps surround an authored variation', () => {
+		const originalStructuredClone = globalThis.structuredClone
+		if (!originalStructuredClone) {
+			Object.defineProperty(globalThis, 'structuredClone', {
+				configurable: true,
+				value: (value: unknown) => JSON.parse(JSON.stringify(value)),
+			})
+		}
+		const authoredInstruction =
+			'Ngâm theo hướng dẫn trên bao bì, để ráo kỹ rồi thái lát trước khi xào.'
+		const initialDraft = {
+			id: 'saved-recipe',
+			title: 'Miến xào nấm hương',
+			description: '',
+			coverImageUrl: [],
+			cookTimeMinutes: 20,
+			totalTimeMinutes: 20,
+			servings: 2,
+			cuisineType: 'Vietnamese',
+			difficulty: 'Beginner',
+			fullIngredientList: [],
+			steps: [
+				{
+					stepNumber: 1,
+					title: 'Sơ chế',
+					description: 'Rửa và để ráo rau.',
+					variations: null,
+				},
+				{
+					stepNumber: 2,
+					title: 'Chuẩn bị nấm',
+					description: 'Thái nấm tươi.',
+					variations: [
+						{
+							id: 'shiitake-form-1',
+							originalForm: 'nấm hương tươi',
+							alternativeForm: 'nấm hương khô',
+							instruction: authoredInstruction,
+						},
+					],
+				},
+				{
+					stepNumber: 3,
+					title: 'Xào',
+					description: 'Xào nhanh với miến.',
+					variations: null,
+				},
+			],
+			rewardBadges: [],
+			skillTags: [],
+		} as never
+
+		render(
+			<RecipeCreateAiFlow initialDraft={initialDraft} onBack={jest.fn()} />,
+		)
+
+		expect(screen.getByDisplayValue('nấm hương tươi')).toBeTruthy()
+		expect(screen.getByDisplayValue('nấm hương khô')).toBeTruthy()
+		expect(screen.getByDisplayValue(authoredInstruction)).toBeTruthy()
+		expect(screen.getByDisplayValue('Rửa và để ráo rau.')).toBeTruthy()
+		expect(screen.getByDisplayValue('Xào nhanh với miến.')).toBeTruthy()
+		expect(
+			screen.getAllByRole('button', { name: 'addStepVariation' }),
+		).toHaveLength(3)
 		if (originalStructuredClone) {
 			Object.defineProperty(globalThis, 'structuredClone', {
 				configurable: true,

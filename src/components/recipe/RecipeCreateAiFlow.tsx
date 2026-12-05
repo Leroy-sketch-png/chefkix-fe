@@ -78,6 +78,7 @@ import { useCookingStore } from '@/store/cookingStore'
 import { useUiStore } from '@/store/uiStore'
 import { useAuthStore } from '@/store/authStore'
 import { parsedRecipeToRecipe } from '@/lib/recipeTransforms'
+import { normalizeRecipeStepVariations } from '@/lib/recipeStepVariations'
 import { triggerRecipeCompleteConfetti } from '@/lib/confetti'
 import { trackEvent } from '@/lib/eventTracker'
 
@@ -326,7 +327,9 @@ export const RecipeCreateAiFlow = ({
 		initialDraft ? 'preview' : 'input',
 	)
 	const [rawText, setRawText] = useState('')
-	const [parseErrorKey, setParseErrorKey] = useState<ParseFailureKey | null>(null)
+	const [parseErrorKey, setParseErrorKey] = useState<ParseFailureKey | null>(
+		null,
+	)
 	const [recipe, setRecipe] = useState<ParsedRecipe | null>(null)
 	const [xpBreakdown, setXpBreakdown] = useState<XpBreakdown | null>(null)
 	// Draft management state
@@ -463,7 +466,7 @@ export const RecipeCreateAiFlow = ({
 					timerSeconds: s.timerSeconds || undefined,
 					technique: s.action,
 					imageUrl: s.imageUrl,
-					variations: s.variations,
+					variations: normalizeRecipeStepVariations(s.variations),
 				})),
 				skillTags: initialDraft.skillTags || [],
 				detectedBadges: (initialDraft.rewardBadges || []).map(b => {

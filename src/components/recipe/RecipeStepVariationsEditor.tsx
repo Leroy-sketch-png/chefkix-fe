@@ -2,17 +2,19 @@
 
 import { useTranslations } from 'next-intl'
 import type { RecipeStepVariation } from '@/lib/types/recipe'
+import { normalizeRecipeStepVariations } from '@/lib/recipeStepVariations'
 
 interface RecipeStepVariationsEditorProps {
-	variations?: RecipeStepVariation[]
+	variations?: RecipeStepVariation[] | null
 	onChange: (variations: RecipeStepVariation[]) => void
 }
 
 export function RecipeStepVariationsEditor({
-	variations = [],
+	variations: inputVariations,
 	onChange,
 }: RecipeStepVariationsEditorProps) {
 	const t = useTranslations('recipe')
+	const variations = normalizeRecipeStepVariations(inputVariations)
 	const update = (id: string, updates: Partial<RecipeStepVariation>) =>
 		onChange(
 			variations.map(variation =>

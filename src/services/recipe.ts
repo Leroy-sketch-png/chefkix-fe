@@ -12,6 +12,7 @@ import { API_ENDPOINTS } from '@/constants'
 import { toBackendPagination, toBackendRecipeParams } from '@/lib/apiUtils'
 import type { AxiosError } from 'axios'
 import { logDevError } from '@/lib/dev-log'
+import { normalizeRecipeStepVariations } from '@/lib/recipeStepVariations'
 
 // ============================================
 // ADDITIONAL TYPES (from spec 07-recipes.txt)
@@ -100,10 +101,26 @@ export const getRecipeById = async (
 		}
 	}
 	try {
-		const response = await api.get(API_ENDPOINTS.RECIPES.GET_BY_ID(recipeId), {
-			timeout: requestOptions?.timeoutMs,
-		})
-		return response.data
+		const response = await api.get<ApiResponse<Recipe>>(
+			API_ENDPOINTS.RECIPES.GET_BY_ID(recipeId),
+			{
+				timeout: requestOptions?.timeoutMs,
+			},
+		)
+		const recipeResponse = response.data
+		const recipe = recipeResponse.data
+		if (!recipe || !Array.isArray(recipe.steps)) return recipeResponse
+
+		return {
+			...recipeResponse,
+			data: {
+				...recipe,
+				steps: recipe.steps.map(step => ({
+					...step,
+					variations: normalizeRecipeStepVariations(step.variations),
+				})),
+			},
+		}
 	} catch (error) {
 		logDevError('response failed:', error)
 		const axiosError = error as AxiosError<ApiResponse<Recipe>>

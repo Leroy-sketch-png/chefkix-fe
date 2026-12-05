@@ -68,4 +68,20 @@ describe('RecipeStepVariationsEditor', () => {
 			screen.queryByRole('button', { name: 'addStepVariation' }),
 		).not.toBeInTheDocument()
 	})
+
+	it('treats an explicit null from an older saved response as no variations', () => {
+		render(
+			<RecipeStepVariationsEditor
+				variations={null as never}
+				onChange={jest.fn()}
+			/>,
+		)
+
+		expect(
+			screen.getByRole('button', { name: 'addStepVariation' }),
+		).toBeInTheDocument()
+		expect(
+			screen.queryByRole('button', { name: 'removeStepVariation' }),
+		).toBeNull()
+	})
 })
