@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { RecipeIngredientChecklistItem } from '@/components/recipe/RecipeIngredientChecklistItem'
 import { PendingCookChoicePrompt } from '@/components/cooking/PendingCookChoicePrompt'
+import { CreatorPreviewStepVariations } from '@/components/cooking/CreatorPreviewStepVariations'
 import { FullIngredientListDialog } from '@/components/cooking/FullIngredientListDialog'
 import { usePendingCookChoiceTargetStep } from '@/components/cooking/usePendingCookChoiceTargetStep'
 import { StepV2Renderer } from '@/components/cooking/StepV2Renderer'
@@ -93,6 +94,37 @@ const otherRecipe = {
 	],
 } as Recipe
 
+const mushroomPreviewRecipe = {
+	id: 'preview-mien-xao-nam-huong',
+	title: 'Miến xào nấm hương · bản xem trước kiểm thử',
+	author: {
+		userId: 'cook-1',
+		username: 'cook-1',
+		displayName: 'Minh',
+	},
+	steps: [
+		{
+			stepNumber: 1,
+			title: 'Sơ chế nấm',
+			description: 'Thái lát nấm hương tươi.',
+			timerSeconds: 90,
+			variations: [
+				{
+					id: 'shiitake-form-1',
+					originalForm: 'nấm hương tươi',
+					alternativeForm: 'nấm hương khô',
+					instruction: 'Ngâm theo hướng dẫn trên bao bì, để ráo rồi thái lát.',
+				},
+			],
+		},
+		{
+			stepNumber: 2,
+			title: 'Xào miến',
+			description: 'Xào miến với nấm đã sơ chế.',
+		},
+	],
+} as Recipe
+
 const repeatedButterRecipe = {
 	...recipe,
 	steps: [
@@ -126,6 +158,7 @@ function HandoffHarness() {
 	const startPreviewCooking = useCookingStore(
 		state => state.startPreviewCooking,
 	)
+	const isPreviewMode = useCookingStore(state => state.isPreviewMode)
 	const allergenFlags = useAuthStore(state => state.user?.allergenFlags ?? [])
 	const activeStep = activeRecipe?.steps?.find(
 		step => step.stepNumber === session?.currentStep,
@@ -144,13 +177,17 @@ function HandoffHarness() {
 				note.sessionId === session?.sessionId &&
 				note.recipeId === activeRecipe?.id &&
 				note.stepNumber === session?.currentStep &&
-				note.ownerId === (useAuthStore.getState().user?.userId ?? null),
+				note.ownerId ===
+					(isPreviewMode
+						? null
+						: (useAuthStore.getState().user?.userId ?? null)),
 		)
 		.map(note => ({
 			originalIngredient: note.originalIngredient,
 			substituteIngredient: note.substituteIngredient,
 			adjustment: note.adjustment,
 			cookOwned: true,
+			authoredVariation: note.authoredVariation,
 		}))
 	const detailIngredient =
 		detailRecipe.id === recipe.id ? 'butter' : 'olive oil'
@@ -179,6 +216,14 @@ function HandoffHarness() {
 				}
 				onClearSavedUse={() => clearPendingCookChoice(detailRecipe.id)}
 			/>
+			{!session && (
+				<button
+					type='button'
+					onClick={() => startPreviewCooking(mushroomPreviewRecipe)}
+				>
+					Start creator preview fixture
+				</button>
+			)}
 			{!session && (
 				<button
 					type='button'
@@ -243,10 +288,19 @@ function HandoffHarness() {
 							originalIngredient: pending.originalIngredient,
 							substituteIngredient: pending.substituteIngredient,
 							adjustment,
+							authoredVariation: pending.authoredVariation,
 						})
 						clearPendingCookChoice(pending.recipeId)
 					}}
 					onCancel={() => clearPendingCookChoice(pending.recipeId)}
+				/>
+			)}
+			{isPreviewMode && activeRecipe && activeStep?.variations && (
+				<CreatorPreviewStepVariations
+					recipeId={activeRecipe.id}
+					stepNumber={activeStep.stepNumber}
+					variations={activeStep.variations}
+					authorName={activeRecipe.author?.displayName ?? 'Minh'}
 				/>
 			)}
 			{session && (
@@ -523,6 +577,128 @@ describe('saved-use to cooking-step handoff', () => {
 		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
 			'Làm nóng bơ trong chảo.',
 		)
+	})
+
+	it('previews and applies a creator-written Vietnamese variation locally to its named step', () => {
+		render(<HandoffHarness />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Start creator preview fixture' }),
+		)
+
+		expect(useCookingStore.getState().isPreviewMode).toBe(true)
+		act(() =>
+			useCookingStore.setState({
+				localTimers: new Map([
+					[1, { initialDuration: 90, startedAt: 1000, remaining: 75 }],
+				]),
+			}),
+		)
+		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+			'Thái lát nấm hương tươi.',
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'Xem trước cách dùng nấm hương khô thay cho nấm hương tươi',
+			}),
+		)
+		const prompt = screen.getByTestId('pending-cook-choice-prompt')
+		expect(prompt).toHaveTextContent('Biến thể do tác giả công thức viết')
+		expect(prompt).toHaveTextContent('Tác giả: Minh')
+		expect(prompt).toHaveTextContent(
+			'Ngâm theo hướng dẫn trên bao bì, để ráo rồi thái lát.',
+		)
+		expect(prompt).toHaveTextContent('không phải gợi ý từ mô hình')
+		fireEvent.click(
+			within(prompt).getByRole('button', {
+				name: 'Thêm lựa chọn của tôi vào bước 1',
+			}),
+		)
+
+		const appliedStep = screen.getByTestId('cook-choice-step-instruction')
+		expect(appliedStep).toHaveTextContent(
+			'Ngâm theo hướng dẫn trên bao bì, để ráo rồi thái lát.',
+		)
+		expect(appliedStep).toHaveTextContent(
+			'Hướng dẫn gốc của công thức (không thay đổi): Thái lát nấm hương tươi.',
+		)
+		expect(useCookingStore.getState().cookChoiceNotes[0]).toMatchObject({
+			recipeId: mushroomPreviewRecipe.id,
+			stepNumber: 1,
+			authoredVariation: {
+				id: 'shiitake-form-1',
+				authorName: 'Minh',
+			},
+			ownerId: null,
+		})
+		expect(useCookingStore.getState().localTimers.get(1)).toEqual({
+			initialDuration: 90,
+			startedAt: 1000,
+			remaining: 75,
+		})
+		const previewSessionId = useCookingStore.getState().session?.sessionId
+		const persisted = JSON.parse(
+			localStorage.getItem('chefkix-cooking-session') || '{}',
+		) as {
+			state?: {
+				session?: { sessionId?: string } | null
+				cookChoiceNotes?: unknown[]
+			}
+		}
+		expect(persisted.state?.session?.sessionId).not.toBe(previewSessionId)
+		expect(persisted.state?.cookChoiceNotes).toEqual([])
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Hoàn tác lựa chọn ở bước này' }),
+		)
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
+		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+			'Thái lát nấm hương tươi.',
+		)
+		expect(useCookingStore.getState().localTimers.get(1)).toEqual({
+			initialDuration: 90,
+			startedAt: 1000,
+			remaining: 75,
+		})
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Return to step 2 fixture' }),
+		)
+		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+			'Xào miến với nấm đã sơ chế.',
+		)
+		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
+		act(() => useCookingStore.getState().exitPreview())
+		expect(useCookingStore.getState().session).toBeNull()
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+	})
+
+	it('keeps creator-preview variation choices understandable in English', () => {
+		mockLocale = 'en'
+		render(<HandoffHarness />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Start creator preview fixture' }),
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'Preview nấm hương tươi as nấm hương khô',
+			}),
+		)
+		const prompt = screen.getByTestId('pending-cook-choice-prompt')
+		expect(prompt).toHaveTextContent("Recipe author's written variation")
+		expect(prompt).toHaveTextContent('Written by Minh')
+		expect(prompt).toHaveTextContent(
+			'This is recipe content, not a learned recommendation or safety check.',
+		)
+		fireEvent.click(
+			within(prompt).getByRole('button', {
+				name: 'Add my choice to step 1',
+			}),
+		)
+		expect(
+			screen.getByTestId('cook-choice-step-instruction'),
+		).toHaveTextContent('Ngâm theo hướng dẫn trên bao bì, để ráo rồi thái lát.')
+		act(() => useCookingStore.getState().exitPreview())
 	})
 
 	it('keeps a repeated ingredient adjustment on only its named step and separates it from the ingredient list', () => {

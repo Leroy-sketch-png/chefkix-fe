@@ -61,6 +61,7 @@ import { IngredientCheck } from './IngredientCheck'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
 import { StepV2Renderer } from './StepV2Renderer'
 import { PendingCookChoicePrompt } from './PendingCookChoicePrompt'
+import { CreatorPreviewStepVariations } from './CreatorPreviewStepVariations'
 import { usePendingCookChoiceTargetStep } from './usePendingCookChoiceTargetStep'
 import type { StepRenderMode } from './StepV2Renderer'
 import { VoiceModeButton } from './VoiceModeButton'
@@ -2434,6 +2435,16 @@ export const CookingPlayer = () => {
 													interactionMode === 'MONITORING' && 'opacity-70',
 												)}
 											>
+												{isPreviewMode && recipe && step.variations?.length ? (
+													<CreatorPreviewStepVariations
+														recipeId={recipe.id}
+														stepNumber={currentStepNumber}
+														variations={step.variations}
+														authorName={
+															recipe.author?.displayName || t('previewMode')
+														}
+													/>
+												) : null}
 												{applicablePendingCookChoice &&
 													pendingCookChoiceSafety && (
 														<PendingCookChoicePrompt

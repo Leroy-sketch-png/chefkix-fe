@@ -1786,6 +1786,8 @@
 		"chooseAuthoredVariation": "Choose this for the cook",
 		"authoredVariationSelected": "Chosen for this cook",
 		"authoredVariationLabel": "Recipe author's written variation",
+		"previewStepVariationsTitle": "Try a creator-written option for this step",
+		"previewStepVariationChoice": "Preview {original} as {alternative}",
 		"authoredVariationBy": "Written by {author}",
 		"authoredVariationSelectionDisclosure": "This is recipe content, not a learned recommendation or safety check. Your choice applies only to this step; the original instruction stays unchanged.",
 		"spokenAuthoredVariation": "You chose the recipe author's written option {alternative} instead of {original}: {instruction}. The original recipe instruction follows unchanged.",

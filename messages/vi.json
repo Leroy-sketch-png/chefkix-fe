@@ -760,6 +760,8 @@
 		"chooseAuthoredVariation": "Chọn cách này cho lần nấu",
 		"authoredVariationSelected": "Đã chọn cho lần nấu này",
 		"authoredVariationLabel": "Biến thể do tác giả công thức viết",
+		"previewStepVariationsTitle": "Thử cách làm do tác giả viết cho bước này",
+		"previewStepVariationChoice": "Xem trước cách dùng {alternative} thay cho {original}",
 		"authoredVariationBy": "Tác giả: {author}",
 		"authoredVariationSelectionDisclosure": "Đây là nội dung công thức, không phải gợi ý từ mô hình hay xác nhận an toàn. Lựa chọn chỉ áp dụng cho bước này; hướng dẫn gốc vẫn được giữ nguyên.",
 		"spokenAuthoredVariation": "Bạn đã chọn cách làm do tác giả viết: dùng {alternative} thay cho {original}. {instruction}. Hướng dẫn gốc của công thức vẫn được giữ nguyên.",
