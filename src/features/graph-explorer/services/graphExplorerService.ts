@@ -15,6 +15,7 @@ import type {
 const SAMPLE_LIMIT = 100
 const RENDER_LIMIT = 500
 const CANDIDATE_OVERVIEW_LIMIT = 30
+export const LEGACY_INGREDIENT_GRAPH_LIMIT = 80
 
 // The monolith's verified T395 integration test uses this canonical center.
 const EVIDENCE_SNAPSHOT_CENTER_ID = '1'
@@ -695,6 +696,61 @@ export async function getGraphData(query?: GraphQuery): Promise<GraphData> {
 		throw error instanceof Error
 			? error
 			: new Error('The Leader graph API could not be reached.')
+	}
+}
+
+export async function getLegacyIngredientGraphData(
+	query?: GraphQuery,
+): Promise<GraphData> {
+	const requestedLimit =
+		typeof query?.limit === 'number' && Number.isFinite(query.limit)
+			? Math.floor(query.limit)
+			: LEGACY_INGREDIENT_GRAPH_LIMIT
+	const limit = Math.min(
+		LEGACY_INGREDIENT_GRAPH_LIMIT,
+		Math.max(1, requestedLimit),
+	)
+	try {
+		const response = await api.get(API_ENDPOINTS.KNOWLEDGE.GRAPH, {
+			params: {
+				root: query?.rootId,
+				q: query?.query,
+				depth: query?.depth ?? 1,
+				limit,
+			},
+		})
+		const payload = unwrapData(response.data)
+		if (
+			!isRecord(payload) ||
+			!Array.isArray(payload.nodes) ||
+			!Array.isArray(payload.edges)
+		) {
+			throw new Error('The ingredient graph response is invalid.')
+		}
+		const substitutionEdges = payload.edges.filter(edge => {
+			if (!isRecord(edge)) return false
+			const type = asString(edge.type).trim().toLowerCase()
+			return type === 'substitution' || type === 'substitutes'
+		})
+		const graph = normalizeGraphData(
+			{ ...payload, edges: substitutionEdges },
+			'leader-api',
+			{
+				...query,
+				limit,
+			},
+		)
+		return {
+			...graph,
+			hasMore:
+				graph.hasMore ||
+				graph.nodes.length >= limit ||
+				(graph.totalNodeCount ?? 0) > graph.nodes.length,
+		}
+	} catch (error) {
+		throw error instanceof Error
+			? error
+			: new Error('The legacy ingredient graph could not be reached.')
 	}
 }
 

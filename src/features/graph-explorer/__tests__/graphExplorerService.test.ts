@@ -4,6 +4,8 @@ import {
 	getGraphEvidence,
 	getGraphEvidenceSnapshot,
 	getGraphNodeDetail,
+	getLegacyIngredientGraphData,
+	LEGACY_INGREDIENT_GRAPH_LIMIT,
 	normalizeGraphEvidence,
 	mergeGraphData,
 	normalizeGraphData,
@@ -320,6 +322,78 @@ describe('graph explorer data contract', () => {
 })
 
 describe('live graph API', () => {
+	it('always reads the legacy route and retains only recorded substitution links', async () => {
+		process.env.NEXT_PUBLIC_GRAPH_EXPLORER_MOCK = 'true'
+		process.env.NEXT_PUBLIC_GRAPH_CANDIDATE_PREVIEW_ENABLED = 'true'
+		;(api.get as jest.Mock).mockResolvedValue({
+			data: {
+				data: {
+					nodes: [
+						{ id: 'butter', name: 'Butter' },
+						{ id: 'ghee', name: 'Ghee' },
+						{ id: 'compound', name: 'Compound' },
+					],
+					edges: [
+						{
+							source: 'butter',
+							target: 'ghee',
+							type: 'substitution',
+							context: 'cooking',
+						},
+						{
+							source: 'butter',
+							target: 'compound',
+							type: 'chemical_similarity',
+						},
+						{ source: 'ghee', target: 'compound', type: 'co_occurrence' },
+						{ source: 'butter', target: 'compound', type: 'has_compound' },
+					],
+					totalNodeCount: 92,
+				},
+			},
+		})
+
+		try {
+			const result = await getLegacyIngredientGraphData({
+				query: 'butter',
+				limit: 500,
+			})
+
+			expect(api.get).toHaveBeenCalledWith(
+				expect.stringMatching(/\/knowledge\/graph$/),
+				{
+					params: {
+						root: undefined,
+						q: 'butter',
+						depth: 1,
+						limit: LEGACY_INGREDIENT_GRAPH_LIMIT,
+					},
+				},
+			)
+			expect(result.source).toBe('leader-api')
+			expect(result.totalNodeCount).toBe(92)
+			expect(result.edges).toEqual([
+				expect.objectContaining({
+					source: 'butter',
+					target: 'ghee',
+					type: 'substitution',
+					context: 'cooking',
+				}),
+			])
+			expect(result.edges[0].source).toBe('butter')
+		} finally {
+			delete process.env.NEXT_PUBLIC_GRAPH_EXPLORER_MOCK
+			delete process.env.NEXT_PUBLIC_GRAPH_CANDIDATE_PREVIEW_ENABLED
+		}
+	})
+
+	it('rejects a missing legacy graph payload instead of presenting a synthetic empty graph', async () => {
+		;(api.get as jest.Mock).mockResolvedValue({ data: { data: { nodes: [] } } })
+		await expect(getLegacyIngredientGraphData()).rejects.toThrow(
+			'The ingredient graph response is invalid.',
+		)
+	})
+
 	it('sends a bounded remote search and unwraps the graph response', async () => {
 		;(api.get as jest.Mock).mockResolvedValue({
 			data: {

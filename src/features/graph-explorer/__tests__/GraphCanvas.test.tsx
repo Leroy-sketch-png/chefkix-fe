@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { GraphCanvas } from '../components/GraphCanvas'
+import type { GraphCanvasCopy } from '../components/GraphCanvas'
 import type { GraphData } from '../types'
 
 jest.mock('next-intl', () => ({
@@ -173,6 +174,60 @@ it('keeps a selected source-presence edge visible against the light canvas', () 
 	expect(
 		container.querySelector('[aria-label="Relationship details"]'),
 	).toBeNull()
+})
+
+it('renders legacy substitutions as directed source records without chemistry details', () => {
+	const data: GraphData = {
+			nodes: [
+				{ id: 'butter', name: 'Onion', category: 'ingredient', allergenFlags: [] },
+			{
+					id: 'ginger',
+				name: 'Shallot',
+				category: 'ingredient',
+				allergenFlags: [],
+			},
+		],
+		edges: [
+			{
+				source: 'butter',
+				target: 'ginger',
+				type: 'substitution',
+				context: 'in cooked dishes',
+			},
+		],
+	}
+	const copy = {
+		sourceNodeDescription: 'Legacy ingredient record.',
+		sourceEdgeDescription: 'Recorded only; not a recommendation.',
+		sourceContextLabel: 'Source context:',
+	} as GraphCanvasCopy
+	const { container } = render(
+		<GraphCanvas
+			data={data}
+			query=''
+			signals={['substitution']}
+			searchPosition={0}
+			searchMatchCount={0}
+			sourceOnly
+			copy={copy}
+		/>,
+	)
+	const edge = screen.getByRole('button', {
+		name: 'View Onion to Shallot relationship',
+	})
+	expect(edge.querySelectorAll('line')[1]).toHaveAttribute(
+		'marker-end',
+		'url(#ingredient-edge-arrow)',
+	)
+	fireEvent.click(edge)
+	expect(screen.getByText('Onion → Shallot')).toBeInTheDocument()
+	expect(
+		screen.getByText('Recorded only; not a recommendation.'),
+	).toBeInTheDocument()
+	expect(
+		screen.getByText('Source context: in cooked dishes'),
+	).toBeInTheDocument()
+	expect(container.textContent).not.toContain('compound overlap')
 })
 
 it('keeps selected edge details distinct when ingredient IDs contain colons', () => {

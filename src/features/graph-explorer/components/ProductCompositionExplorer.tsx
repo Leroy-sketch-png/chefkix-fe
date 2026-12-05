@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { PATHS } from '@/constants'
 import { useAuthStore } from '@/store/authStore'
 import { GraphCanvas, type GraphCanvasCopy } from './GraphCanvas'
+import { IngredientRelationshipsTab } from './IngredientRelationshipsTab'
 import {
 	getProductCompoundFoods,
 	getProductFoodComposition,
@@ -106,7 +107,8 @@ function AccessMessage({
 	signInReturnTo: string
 }) {
 	const t = useTranslations('graphPresence')
-	const signInHref = PATHS.AUTH.SIGN_IN + '?returnTo=' + encodeURIComponent(signInReturnTo)
+	const signInHref =
+		PATHS.AUTH.SIGN_IN + '?returnTo=' + encodeURIComponent(signInReturnTo)
 	return (
 		<p
 			className='mt-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm text-text-secondary'
@@ -221,7 +223,9 @@ function FoodPicker({
 					{t('comparison.searching')}
 				</p>
 			)}
-			{error && <AccessMessage failure={error} signInReturnTo={signInReturnTo} />}
+			{error && (
+				<AccessMessage failure={error} signInReturnTo={signInReturnTo} />
+			)}
 			{search && !selectedFood && (
 				<div
 					className='mt-3 space-y-2'
@@ -701,7 +705,11 @@ function SingleFoodGraphTab({
 										{t('errors.unauthenticated')}{' '}
 										<Link
 											className='font-semibold text-primary underline'
-											href={PATHS.AUTH.SIGN_IN + '?returnTo=' + encodeURIComponent(signInReturnTo)}
+											href={
+												PATHS.AUTH.SIGN_IN +
+												'?returnTo=' +
+												encodeURIComponent(signInReturnTo)
+											}
 										>
 											{t('errors.signIn')}
 										</Link>
@@ -760,7 +768,11 @@ function SingleFoodGraphTab({
 							{t('errors.unauthenticated')}{' '}
 							<Link
 								className='font-semibold text-primary underline'
-								href={PATHS.AUTH.SIGN_IN + '?returnTo=' + encodeURIComponent(signInReturnTo)}
+								href={
+									PATHS.AUTH.SIGN_IN +
+									'?returnTo=' +
+									encodeURIComponent(signInReturnTo)
+								}
 							>
 								{t('errors.signIn')}
 							</Link>
@@ -945,11 +957,12 @@ export function ProductCompositionExplorer({
 	const authIdentityRef = useRef<string | null>(null)
 	const restoredComparisonRef = useRef(false)
 	const [authSessionRevision, setAuthSessionRevision] = useState(0)
-	const [activeTab, setActiveTab] = useState<'graph' | 'compare'>(() =>
-		hasSuggestedPair ? 'compare' : 'graph',
-	)
+	const [activeTab, setActiveTab] = useState<
+		'graph' | 'compare' | 'ingredients'
+	>(() => (hasSuggestedPair ? 'compare' : 'graph'))
 	const graphTabRef = useRef<HTMLButtonElement>(null)
 	const compareTabRef = useRef<HTMLButtonElement>(null)
+	const ingredientsTabRef = useRef<HTMLButtonElement>(null)
 	const [firstQuery, setFirstQuery] = useState(initialOriginal)
 	const [secondQuery, setSecondQuery] = useState(initialCandidate)
 	const [firstFood, setFirstFood] = useState<ProductFoodCandidate | null>(null)
@@ -1067,12 +1080,7 @@ export function ProductCompositionExplorer({
 			.finally(() => {
 				if (isCurrentSession()) setLoading(false)
 			})
-	}, [
-		isAuthHydrated,
-		isAuthenticated,
-		userId,
-		hasSuggestedPair,
-	])
+	}, [isAuthHydrated, isAuthenticated, userId, hasSuggestedPair])
 	const preserveComparisonForReturn = () => {
 		if (!firstFood || !secondFood) return
 		const state: ComparisonReturnState = {
@@ -1137,20 +1145,29 @@ export function ProductCompositionExplorer({
 	const canCompare = Boolean(
 		firstFood && secondFood && firstFood.foodId !== secondFood.foodId,
 	)
-	const focusTab = (tab: 'graph' | 'compare') => {
+	const focusTab = (tab: 'graph' | 'compare' | 'ingredients') => {
 		setActiveTab(tab)
-		;(tab === 'graph' ? graphTabRef : compareTabRef).current?.focus()
+		const refs = {
+			graph: graphTabRef,
+			compare: compareTabRef,
+			ingredients: ingredientsTabRef,
+		}
+		refs[tab].current?.focus()
 	}
 	const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
 		if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
 			event.preventDefault()
-			focusTab(activeTab === 'graph' ? 'compare' : 'graph')
+			const tabs = ['graph', 'compare', 'ingredients'] as const
+			const offset = event.key === 'ArrowRight' ? 1 : -1
+			focusTab(
+				tabs[(tabs.indexOf(activeTab) + offset + tabs.length) % tabs.length],
+			)
 		} else if (event.key === 'Home') {
 			event.preventDefault()
 			focusTab('graph')
 		} else if (event.key === 'End') {
 			event.preventDefault()
-			focusTab('compare')
+			focusTab('ingredients')
 		}
 	}
 
@@ -1313,8 +1330,14 @@ export function ProductCompositionExplorer({
 			</header>
 
 			{hasSuggestedPair && (
-				<p className='rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm leading-5 text-text-secondary' role='note'>
-					{t('identitySearchPair', { original: initialOriginal, candidate: initialCandidate })}
+				<p
+					className='rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm leading-5 text-text-secondary'
+					role='note'
+				>
+					{t('identitySearchPair', {
+						original: initialOriginal,
+						candidate: initialCandidate,
+					})}
 					<br />
 					{t('identitySearchNotice')}
 				</p>
@@ -1345,7 +1368,11 @@ export function ProductCompositionExplorer({
 						</p>
 					</div>
 					<Link
-						href={PATHS.AUTH.SIGN_IN + '?returnTo=' + encodeURIComponent(signInReturnTo)}
+						href={
+							PATHS.AUTH.SIGN_IN +
+							'?returnTo=' +
+							encodeURIComponent(signInReturnTo)
+						}
 						className='inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-card transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
 					>
 						{t('signInAction')}
@@ -1384,6 +1411,34 @@ export function ProductCompositionExplorer({
 						>
 							{t('compareTab')}
 						</button>
+						<button
+							ref={ingredientsTabRef}
+							id='ingredient-relationships-tab'
+							role='tab'
+							aria-selected={activeTab === 'ingredients'}
+							aria-controls='ingredient-relationships-panel'
+							tabIndex={activeTab === 'ingredients' ? 0 : -1}
+							onClick={() => setActiveTab('ingredients')}
+							onKeyDown={handleTabKeyDown}
+							className={`min-h-12 border-b-2 px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeTab === 'ingredients' ? 'border-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}
+						>
+							{t('ingredientRelationships.tab')}
+						</button>
+					</div>
+					<div
+						id='ingredient-relationships-panel'
+						role='tabpanel'
+						aria-labelledby='ingredient-relationships-tab'
+						hidden={activeTab !== 'ingredients'}
+						tabIndex={0}
+					>
+						<IngredientRelationshipsTab
+							key={`${authSessionRevision}:${userId ?? ''}`}
+							isActive={activeTab === 'ingredients'}
+							isAuthenticated={isAuthenticated}
+							userId={userId}
+							authSessionRevision={authSessionRevision}
+						/>
 					</div>
 					<div
 						id='food-presence-graph-panel'
@@ -1459,7 +1514,12 @@ export function ProductCompositionExplorer({
 								</button>
 							</div>
 
-							{failure && <AccessMessage failure={failure} signInReturnTo={signInReturnTo} />}
+							{failure && (
+								<AccessMessage
+									failure={failure}
+									signInReturnTo={signInReturnTo}
+								/>
+							)}
 
 							{comparison && (
 								<section

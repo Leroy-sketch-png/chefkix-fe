@@ -16,6 +16,7 @@ import {
 	PRODUCT_GRAPH_MANIFEST_SHA256,
 	PRODUCT_GRAPH_NODES_SHA256,
 } from '../services/productGraphService'
+import { getLegacyIngredientGraphData } from '../services/graphExplorerService'
 
 jest.mock('../services/productGraphService', () => ({
 	...jest.requireActual('../services/productGraphService'),
@@ -23,10 +24,16 @@ jest.mock('../services/productGraphService', () => ({
 	searchProductFoods: jest.fn(),
 	getProductFoodComposition: jest.fn(),
 }))
+jest.mock('../services/graphExplorerService', () => ({
+	...jest.requireActual('../services/graphExplorerService'),
+	getLegacyIngredientGraphData: jest.fn(),
+}))
 jest.mock('../components/GraphCanvas', () => ({
 	GraphCanvas: ({
 		data,
 		presenceOnly,
+		sourceOnly,
+		focusNodeId,
 		signals,
 		onNodeSelect,
 		copy,
@@ -36,6 +43,8 @@ jest.mock('../components/GraphCanvas', () => ({
 			edges: { type: string; source: string; target: string }[]
 		}
 		presenceOnly: boolean
+		sourceOnly?: boolean
+		focusNodeId?: string
 		signals: string[]
 		onNodeSelect?: (nodeId: string) => void
 		copy: {
@@ -53,6 +62,8 @@ jest.mock('../components/GraphCanvas', () => ({
 					.map(edge => `${edge.source}>${edge.target}`)
 					.join('|')}
 				data-presence-only={String(presenceOnly)}
+				data-source-only={String(sourceOnly)}
+				data-focus-node={focusNodeId ?? ''}
 				data-signals={signals.join(',')}
 			>
 				{data.nodes.map(node => node.id).join('|')}
@@ -270,9 +281,7 @@ it('turns two food selections into an honest shared-record comparison', async ()
 					]),
 		)
 
-	render(
-		<GraphExplorer initialOriginal='Apple' initialCandidate='Avocado' />,
-	)
+	render(<GraphExplorer initialOriginal='Apple' initialCandidate='Avocado' />)
 	expect(screen.getByRole('tabpanel', { name: 'Compare' })).toBeInTheDocument()
 	expect(screen.getByRole('tab', { name: 'Compare' })).toHaveAttribute(
 		'aria-selected',
@@ -932,9 +941,7 @@ it('traverses only the selected compound and renders capped returned Food links'
 				relation('Water', '43'),
 			]),
 		)
-		.mockResolvedValueOnce(
-			composition('Pear', '8', [relation('Pectin', '44')]),
-		)
+		.mockResolvedValueOnce(composition('Pear', '8', [relation('Pectin', '44')]))
 	jest
 		.mocked(getProductCompoundFoods)
 		.mockResolvedValueOnce(
@@ -944,7 +951,10 @@ it('traverses only the selected compound and renders capped returned Food links'
 			]),
 		)
 		.mockResolvedValueOnce(
-			compoundFoods([{ foodId: '9', name: 'Mango' }], 'foodb:1.0:compound-id:44'),
+			compoundFoods(
+				[{ foodId: '9', name: 'Mango' }],
+				'foodb:1.0:compound-id:44',
+			),
 		)
 	render(<GraphExplorer />)
 	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
@@ -995,13 +1005,17 @@ it('traverses only the selected compound and renders capped returned Food links'
 		expect(getProductFoodComposition).toHaveBeenCalledWith('8'),
 	)
 	expect(getProductCompoundFoods).toHaveBeenCalledTimes(1)
-	expect(await screen.findByRole('button', { name: 'Select Pectin' })).toBeInTheDocument()
+	expect(
+		await screen.findByRole('button', { name: 'Select Pectin' }),
+	).toBeInTheDocument()
 	expect(await screen.findByTestId('presence-graph-canvas')).toHaveAttribute(
 		'data-edge-pairs',
 		'foodb:1.0:food-id:8>foodb:1.0:compound-id:44',
 	)
 	fireEvent.click(screen.getByRole('button', { name: 'Select Pectin' }))
-	expect(await screen.findByText(/Focused on Pectin · recorded presence only/)).toBeInTheDocument()
+	expect(
+		await screen.findByText(/Focused on Pectin · recorded presence only/),
+	).toBeInTheDocument()
 	expect(getProductCompoundFoods).toHaveBeenLastCalledWith(
 		'foodb:1.0:compound-id:44',
 		'8',
@@ -1053,7 +1067,9 @@ it('renders explicit no-recorded-links and unavailable traversal states', async 
 	expect(
 		await screen.findByText(/No other eligible Food links are shown/),
 	).toBeInTheDocument()
-	fireEvent.click(screen.getByRole('button', { name: 'Inspect compound Water' }))
+	fireEvent.click(
+		screen.getByRole('button', { name: 'Inspect compound Water' }),
+	)
 	expect(
 		await screen.findByText(/unavailable in the selected source scope/),
 	).toBeInTheDocument()
@@ -1098,7 +1114,9 @@ it('discards a pending compound traversal when a newer compound is selected', as
 		await screen.findByRole('button', { name: /Rice.*View recorded links/ }),
 	)
 	fireEvent.click(await screen.findByRole('button', { name: 'Select Amylose' }))
-	fireEvent.click(screen.getByRole('button', { name: 'Inspect compound Water' }))
+	fireEvent.click(
+		screen.getByRole('button', { name: 'Inspect compound Water' }),
+	)
 	expect(await screen.findByTestId('presence-graph-canvas')).toHaveTextContent(
 		'foodb:1.0:compound-id:43',
 	)
@@ -1237,4 +1255,138 @@ it('keeps the existing Compare table and supports keyboard tab navigation', () =
 	expect(compareTab).toHaveAttribute('aria-selected', 'true')
 	expect(compareTab).toHaveFocus()
 	expect(screen.getByRole('tabpanel', { name: 'Compare' })).toBeInTheDocument()
+})
+
+it('loads legacy ingredient links only when selected and keeps Compare as a separate tab', async () => {
+	const graph = {
+		nodes: [
+			{ id: 'butter', name: 'Butter', category: 'ingredient' },
+			{ id: 'ghee', name: 'Ghee', category: 'ingredient' },
+		],
+		edges: [{ source: 'butter', target: 'ghee', type: 'substitution' }],
+		source: 'leader-api' as const,
+	}
+	jest.mocked(getLegacyIngredientGraphData).mockResolvedValue(graph as never)
+	render(<GraphExplorer />)
+
+	expect(screen.getByRole('tab', { name: 'Graph' })).toHaveAttribute(
+		'aria-selected',
+		'true',
+	)
+	expect(getLegacyIngredientGraphData).not.toHaveBeenCalled()
+	fireEvent.click(screen.getByRole('tab', { name: 'Ingredient relationships' }))
+	expect(await screen.findByTestId('presence-graph-canvas')).toHaveAttribute(
+		'data-source-only',
+		'true',
+	)
+	expect(getLegacyIngredientGraphData).toHaveBeenCalledWith({
+		query: undefined,
+		depth: 1,
+		limit: 80,
+	})
+	fireEvent.change(
+		screen.getByRole('textbox', { name: 'Search ingredient relationships' }),
+		{ target: { value: 'shallot' } },
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenCalledWith({
+			query: 'shallot',
+			depth: 1,
+			limit: 80,
+		}),
+	)
+	expect(screen.getByTestId('presence-graph-canvas')).toHaveAttribute(
+		'data-edge-types',
+		'substitution',
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Focus Ghee' }))
+	expect(screen.getByTestId('presence-graph-canvas')).toHaveAttribute(
+		'data-focus-node',
+		'ghee',
+	)
+	fireEvent.click(screen.getByRole('tab', { name: 'Compare' }))
+	expect(screen.getByRole('tabpanel', { name: 'Compare' })).toBeVisible()
+	fireEvent.click(screen.getByRole('tab', { name: 'Ingredient relationships' }))
+	expect(await screen.findByTestId('presence-graph-canvas')).toBeInTheDocument()
+})
+
+it.each([
+	[401, 'Your sign-in session expired.'],
+	[403, 'Your account cannot access the ingredient relationship records.'],
+])(
+	'shows the legacy graph access state for HTTP %s',
+	async (status, message) => {
+		jest.mocked(getLegacyIngredientGraphData).mockRejectedValueOnce({
+			response: { status },
+		})
+		render(<GraphExplorer />)
+		fireEvent.click(
+			screen.getByRole('tab', { name: 'Ingredient relationships' }),
+		)
+		expect(await screen.findByRole('alert')).toHaveTextContent(message)
+		if (status === 401) {
+			expect(
+				screen.getByRole('link', { name: 'Sign in again' }),
+			).toHaveAttribute('href', '/auth/sign-in?returnTo=%2Fexplore%2Fgraph')
+		}
+	},
+)
+
+it('preserves a prefilled Compare deep link when switching to ingredient relationships and back', () => {
+	render(<GraphExplorer initialOriginal='Apple' initialCandidate='Avocado' />)
+	const compareTab = screen.getByRole('tab', { name: 'Compare' })
+	expect(compareTab).toHaveAttribute('aria-selected', 'true')
+	fireEvent.click(screen.getByRole('tab', { name: 'Ingredient relationships' }))
+	fireEvent.click(compareTab)
+	expect(compareTab).toHaveAttribute('aria-selected', 'true')
+	expect(
+		screen.getByRole('textbox', { name: 'Search first food' }),
+	).toHaveValue('Apple')
+	expect(
+		screen.getByRole('textbox', { name: 'Search second food' }),
+	).toHaveValue('Avocado')
+})
+
+it('does not render an in-flight ingredient graph after the authenticated account changes', async () => {
+	let resolveFirst!: (value: { nodes: never[]; edges: never[] }) => void
+	const firstRequest = new Promise<{ nodes: never[]; edges: never[] }>(
+		resolve => {
+			resolveFirst = resolve
+		},
+	)
+	jest
+		.mocked(getLegacyIngredientGraphData)
+		.mockReturnValueOnce(firstRequest as never)
+		.mockResolvedValueOnce({
+			nodes: [
+				{ id: 'new-user-food', name: 'New User Food', category: 'ingredient' },
+			],
+			edges: [],
+			source: 'leader-api',
+		} as never)
+	useAuthStore.setState({ user: { userId: 'account-a' } as never })
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Ingredient relationships' }))
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(1),
+	)
+	act(() => useAuthStore.setState({ user: { userId: 'account-b' } as never }))
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(2),
+	)
+	await act(async () => {
+		resolveFirst({
+			nodes: [
+				{ id: 'old-user-food', name: 'Old User Food', category: 'ingredient' },
+			] as never,
+			edges: [],
+		})
+	})
+	await waitFor(() =>
+		expect(
+			screen.getByText(/No recorded substitution links are available/),
+		).toBeInTheDocument(),
+	)
+	expect(screen.queryByText('Old User Food')).not.toBeInTheDocument()
 })

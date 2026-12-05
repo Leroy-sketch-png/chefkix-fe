@@ -95,6 +95,10 @@ export type GraphCanvasCopy = {
 	presenceNodeDescription: string
 	presenceEdgeDescription: string
 	presencePredicateLabel: string
+	sourceNodeDescription?: string
+	sourceEdgeDescription?: string
+	sourceContextLabel?: string
+	signalLabel?: (signal: GraphSignal) => string
 }
 
 export function GraphCanvas({
@@ -109,6 +113,7 @@ export function GraphCanvas({
 	onNodeSelect,
 	onEdgeSelect,
 	presenceOnly = false,
+	sourceOnly = false,
 	copy,
 }: {
 	data: GraphData
@@ -122,6 +127,7 @@ export function GraphCanvas({
 	onNodeSelect?: (nodeId: string) => void
 	onEdgeSelect?: (edge: GraphEdge) => void
 	presenceOnly?: boolean
+	sourceOnly?: boolean
 	copy?: GraphCanvasCopy
 }) {
 	const [selected, setSelected] = useState<string | null>(null)
@@ -149,7 +155,7 @@ export function GraphCanvas({
 		480,
 		Math.min(height, Math.round((canvasWidth * height) / width)),
 	)
-	const text: GraphCanvasCopy = copy ?? {
+	const defaultText: GraphCanvasCopy = {
 		mapLabel: 'Relationship map',
 		kicker: '01 / Discover connections',
 		title: 'Relationship map',
@@ -190,7 +196,13 @@ export function GraphCanvas({
 		presenceEdgeDescription:
 			'The source records a compound-presence relation only; this does not indicate quantity, strength, similarity, safety, or substitution suitability.',
 		presencePredicateLabel: 'Recorded source predicate:',
+		sourceNodeDescription:
+			'This is a legacy source ingredient record; no chemical-equivalence or safety claim is made.',
+		sourceEdgeDescription:
+			'This directed relation is recorded by the source only; it is not a recommendation, validation, or instruction to substitute.',
+		sourceContextLabel: 'Recorded context:',
 	}
+	const text: GraphCanvasCopy = { ...defaultText, ...copy }
 
 	useEffect(() => {
 		if (focusNodeId && data.nodes.some(node => node.id === focusNodeId)) {
@@ -545,6 +557,21 @@ export function GraphCanvas({
 							panRef.current = null
 						}}
 					>
+						{sourceOnly && (
+							<defs>
+								<marker
+									id='ingredient-edge-arrow'
+									viewBox='0 0 10 10'
+									refX='8'
+									refY='5'
+									markerWidth='5'
+									markerHeight='5'
+									orient='auto-start-reverse'
+								>
+									<path d='M 0 0 L 10 5 L 0 10 z' fill='#38bdf8' />
+								</marker>
+							</defs>
+						)}
 						<rect
 							x='-10000'
 							y='-10000'
@@ -628,6 +655,9 @@ export function GraphCanvas({
 														: edge.confidence === undefined
 															? 1.2
 															: 0.8 + edge.confidence * 1.4
+										}
+										markerEnd={
+											sourceOnly ? 'url(#ingredient-edge-arrow)' : undefined
 										}
 									/>
 								</g>
@@ -749,7 +779,8 @@ export function GraphCanvas({
 								/>
 								{key === 'compound_presence'
 									? text.presenceLegend
-									: signalLabels[key as GraphSignal]}
+									: (text.signalLabel?.(key as GraphSignal) ??
+										signalLabels[key as GraphSignal])}
 							</span>
 						))}
 				</div>
@@ -793,7 +824,7 @@ export function GraphCanvas({
 						(() => {
 							const node = data.nodes.find(item => item.id === selected)
 							return node ? (
-								presenceOnly ? (
+								presenceOnly || sourceOnly ? (
 									<section
 										className='border-t border-border-subtle p-4 text-sm'
 										aria-label={text.detailNodeTitle}
@@ -802,7 +833,9 @@ export function GraphCanvas({
 											{node.name}
 										</p>
 										<p className='mt-2 text-text-secondary'>
-											{text.presenceNodeDescription}
+											{sourceOnly
+												? text.sourceNodeDescription
+												: text.presenceNodeDescription}
 										</p>
 										<code className='mt-2 block break-all text-xs text-text-muted'>
 											{node.id}
@@ -818,18 +851,27 @@ export function GraphCanvas({
 						})()}
 					{selectedEdge && (
 						<>
-							{presenceOnly ? (
+							{presenceOnly || sourceOnly ? (
 								<section className='border-t border-border-subtle p-4 text-sm'>
 									<p className='font-semibold text-text-primary'>
 										{nodeNames.get(selectedEdge.source)} →{' '}
 										{nodeNames.get(selectedEdge.target)}
 									</p>
 									<p className='mt-2 text-text-secondary'>
-										{text.presenceEdgeDescription}
+										{sourceOnly
+											? text.sourceEdgeDescription
+											: text.presenceEdgeDescription}
 									</p>
-									<code className='mt-2 block text-xs text-text-muted'>
-										{text.presencePredicateLabel} has_compound · PRESENT
-									</code>
+									{sourceOnly && selectedEdge.context && (
+										<p className='mt-2 text-text-secondary'>
+											{text.sourceContextLabel} {selectedEdge.context}
+										</p>
+									)}
+									{presenceOnly && (
+										<code className='mt-2 block text-xs text-text-muted'>
+											{text.presencePredicateLabel} has_compound · PRESENT
+										</code>
+									)}
 								</section>
 							) : (
 								<GraphEdgeDetailPanel
@@ -862,7 +904,11 @@ export function GraphCanvas({
 								key={node.id}
 								type='button'
 								onClick={() => selectNode(node.id)}
-								aria-label={text.indexItemLabel(node.name, node.category, node.id)}
+								aria-label={text.indexItemLabel(
+									node.name,
+									node.category,
+									node.id,
+								)}
 								aria-pressed={selected === node.id}
 								className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors ${selected === node.id ? 'bg-primary/10 text-text-primary' : 'text-text-primary hover:bg-bg-elevated'}`}
 							>
