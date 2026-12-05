@@ -22,8 +22,67 @@ jest.mock('../services/productGraphService', () => ({
 	getProductFoodComposition: jest.fn(),
 }))
 jest.mock('../components/GraphCanvas', () => ({
-	GraphCanvas: () => <div data-testid='legacy-graph-canvas' />,
+	GraphCanvas: ({
+		data,
+		presenceOnly,
+		signals,
+	}: {
+		data: { nodes: { id: string }[]; edges: { type: string }[] }
+		presenceOnly: boolean
+		signals: string[]
+	}) => (
+		<div
+			data-testid='presence-graph-canvas'
+			data-node-count={data.nodes.length}
+			data-edge-count={data.edges.length}
+			data-edge-types={data.edges.map(edge => edge.type).join(',')}
+			data-presence-only={String(presenceOnly)}
+			data-signals={signals.join(',')}
+		>
+			{data.nodes.map(node => node.id).join('|')}
+		</div>
+	),
 }))
+
+jest.mock('next-intl', () => {
+	const messages = require('../../../../messages/en.json')
+	return {
+		useTranslations:
+			(namespace: string) =>
+			(key: string, values?: Record<string, unknown>) => {
+				const scopedMessages = namespace
+					.split('.')
+					.reduce((value: unknown, part: string) => {
+						if (typeof value !== 'object' || value === null) return undefined
+						return (value as Record<string, unknown>)[part]
+					}, messages)
+				const message = key
+					.split('.')
+					.reduce((value: unknown, part: string) => {
+						if (typeof value !== 'object' || value === null) return undefined
+						return (value as Record<string, unknown>)[part]
+					}, scopedMessages)
+				if (typeof message !== 'string') return key
+				return message
+					.replace(
+					/\{(\w+), plural, one \{([^{}]*)\} other \{([^{}]*)\}\}/g,
+						(
+							_match: string,
+							name: string,
+							singular: string,
+							plural: string,
+						) => {
+							const count = Number(values?.[name] ?? 0)
+							const selected = count === 1 ? singular : plural
+							return selected.replace(/#/g, String(count))
+						},
+					)
+					.replace(/\{(\w+)\}/g, (_match: string, name: string) =>
+						String(values?.[name] ?? `{${name}}`),
+					)
+			},
+	}
+})
 
 const provenance = {
 	manifestSha256: PRODUCT_GRAPH_MANIFEST_SHA256,
@@ -99,10 +158,10 @@ it('explains the sign-in requirement before showing unusable search fields', () 
 	render(<GraphExplorer />)
 
 	expect(
-		screen.getByRole('heading', { name: 'Sign in to compare two foods' }),
+		screen.getByRole('heading', { name: 'Sign in to explore food records' }),
 	).toBeInTheDocument()
 	expect(
-		screen.getByRole('link', { name: 'Sign in to compare' }),
+		screen.getByRole('link', { name: 'Sign in to continue' }),
 	).toHaveAttribute('href', '/auth/sign-in?returnTo=%2Fexplore%2Fgraph')
 	expect(
 		screen.queryByRole('textbox', { name: 'Search first food' }),
@@ -117,14 +176,14 @@ it('waits for auth hydration before choosing the guest experience', () => {
 	expect(
 		screen.getByRole('status', { name: 'Checking access' }),
 	).toBeInTheDocument()
-	expect(screen.queryByRole('link', { name: 'Sign in to compare' })).toBeNull()
+	expect(screen.queryByRole('link', { name: 'Sign in to continue' })).toBeNull()
 	expect(
 		screen.queryByRole('textbox', { name: 'Search first food' }),
 	).toBeNull()
 
 	act(() => useAuthStore.setState({ isHydrated: true }))
 	expect(
-		screen.getByRole('link', { name: 'Sign in to compare' }),
+		screen.getByRole('link', { name: 'Sign in to continue' }),
 	).toBeInTheDocument()
 })
 
@@ -152,9 +211,7 @@ it('turns two food selections into an honest shared-record comparison', async ()
 		)
 
 	render(<GraphExplorer />)
-	expect(
-		screen.getByRole('heading', { name: 'What do two foods have in common?' }),
-	).toBeInTheDocument()
+	expect(screen.getByRole('tabpanel', { name: 'Compare' })).toBeInTheDocument()
 	expect(
 		screen.getByRole('button', { name: /Show what they share/ }),
 	).toBeDisabled()
@@ -195,20 +252,18 @@ it('turns two food selections into an honest shared-record comparison', async ()
 		firstFoodId: '42',
 		secondFoodId: '84',
 	})
+	expect(screen.getByText(/Listed in both records/i)).toBeInTheDocument()
 	expect(
-		screen.getByText(/which compound links appear in both source records/i),
-	).toBeInTheDocument()
-	expect(
-		screen.getByText(/does not describe amounts, nutrition, flavor, safety/i),
+		screen.getByText(/This comparison covers listed compound presence/i),
 	).toBeInTheDocument()
 	expect(getProductFoodComposition).toHaveBeenNthCalledWith(1, '42')
 	expect(getProductFoodComposition).toHaveBeenNthCalledWith(2, '84')
 	fireEvent.click(screen.getByText('Where these records come from'))
-	expect(screen.getByText(PRODUCT_GRAPH_MANIFEST_SHA256)).toBeInTheDocument()
+	expect(screen.getAllByText(PRODUCT_GRAPH_MANIFEST_SHA256)).toHaveLength(1)
 	expect(screen.getByText(PRODUCT_GRAPH_NODES_SHA256)).toBeInTheDocument()
 	expect(screen.getByText(PRODUCT_GRAPH_EDGES_SHA256)).toBeInTheDocument()
 	expect(window.location.search).toBe('')
-	fireEvent.click(screen.getByText('Browse 1 matching compound names'))
+	fireEvent.click(screen.getByText('Browse 1 matching compound name'))
 	expect(screen.getByText('foodb:1.0:compound-id:9')).toBeInTheDocument()
 
 	act(() =>
@@ -223,7 +278,7 @@ it('turns two food selections into an honest shared-record comparison', async ()
 		screen.queryByRole('region', { name: 'Food comparison results' }),
 	).not.toBeInTheDocument()
 	expect(
-		screen.getByRole('link', { name: 'Sign in to compare' }),
+		screen.getByRole('link', { name: 'Sign in to continue' }),
 	).toBeInTheDocument()
 })
 
@@ -320,7 +375,7 @@ it('keeps the compound list collapsed while showing its incompleteness warning',
 		name: 'Food comparison results',
 	})
 	const browseLabel = within(results).getByText(
-		'Browse 1 matching compound names',
+		'Browse 1 matching compound name',
 	)
 	const disclosure = browseLabel.closest('details')
 	expect(disclosure).not.toHaveAttribute('open')
@@ -374,12 +429,12 @@ it('separates shared and one-sided returned links and filters their names', asyn
 		{ target: { value: 'malic acid' } },
 	)
 	const sharedList = within(results).getByText(
-		'Browse 1 matching compound names',
+		'Browse 1 matching compound name',
 	)
 	fireEvent.click(sharedList)
 	expect(within(results).getByText('Malic acid')).toBeVisible()
 	expect(
-		within(results).getByText(/Showing 1 of 1 names matching “malic acid”/),
+		within(results).getByText('Showing 1 of 1 matching name “malic acid”.'),
 	).toBeVisible()
 	const pearOnly = within(results).getByText(
 		'Browse 1 compound listed for Pear, not Apple',
@@ -605,6 +660,51 @@ it('discards a pending food search when the authenticated account changes', asyn
 	).toBeNull()
 })
 
+it('clears the selected graph food and does not refetch it for another account', async () => {
+	useAuthStore.setState({ user: { userId: 'first-user' } as never })
+	jest.mocked(searchProductFoods).mockResolvedValue({
+		provenance,
+		foods: [food('Rice', '42')],
+	})
+	jest
+		.mocked(getProductFoodComposition)
+		.mockResolvedValue(
+			composition('Rice', '42', [relation('Amylose', '9')]),
+		)
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
+	fireEvent.change(
+		screen.getByRole('textbox', {
+			name: 'Choose one food from the pinned records',
+		}),
+		{ target: { value: 'Rice' } },
+	)
+	fireEvent.click(
+		await screen.findByRole('button', {
+			name: /Rice.*View recorded links/,
+		}),
+	)
+	await waitFor(() =>
+		expect(getProductFoodComposition).toHaveBeenCalledWith('42'),
+	)
+	await waitFor(() =>
+		expect(
+			screen.getByText('Rice', { selector: 'p' }),
+		).toBeInTheDocument(),
+	)
+
+	act(() => useAuthStore.setState({ user: { userId: 'second-user' } as never }))
+	await waitFor(() =>
+		expect(
+			screen.getByRole('textbox', {
+				name: 'Choose one food from the pinned records',
+			}),
+		).toHaveValue(''),
+	)
+	expect(screen.queryByText('Amylose')).not.toBeInTheDocument()
+	expect(getProductFoodComposition).toHaveBeenCalledTimes(1)
+})
+
 it('explains when a selected food cannot be compared from this subset', async () => {
 	jest.mocked(searchProductFoods).mockImplementation(async query => ({
 		provenance,
@@ -687,4 +787,139 @@ it('does not expose record IDs until the source disclosure is opened', async () 
 	await waitFor(() =>
 		expect(screen.getByText(PRODUCT_GRAPH_MANIFEST_SHA256)).toBeInTheDocument(),
 	)
+})
+
+it('renders a one-hop recorded-presence graph from the selected detail response', async () => {
+	jest.mocked(searchProductFoods).mockResolvedValue({
+		provenance,
+		foods: [food('Rice', '2')],
+	})
+	jest
+		.mocked(getProductFoodComposition)
+		.mockResolvedValue(
+			composition(
+				'Rice',
+				'2',
+				[relation('Amylose', '42'), relation('Water', '43')],
+				1,
+			),
+		)
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
+	fireEvent.change(
+		screen.getByRole('textbox', {
+			name: 'Choose one food from the pinned records',
+		}),
+		{
+			target: { value: 'rice' },
+		},
+	)
+	fireEvent.click(
+		await screen.findByRole('button', { name: /Rice.*View recorded links/ }),
+	)
+
+	const canvas = await screen.findByTestId('presence-graph-canvas')
+	expect(canvas).toHaveAttribute('data-presence-only', 'true')
+	expect(canvas).toHaveAttribute('data-signals', 'compound_presence')
+	expect(canvas).toHaveAttribute('data-node-count', '3')
+	expect(canvas).toHaveAttribute('data-edge-count', '2')
+	expect(canvas).toHaveAttribute(
+		'data-edge-types',
+		'compound_presence,compound_presence',
+	)
+	expect(canvas).toHaveTextContent('foodb:1.0:food-id:2')
+	expect(canvas).toHaveTextContent('foodb:1.0:compound-id:42')
+	expect(screen.getAllByText(PRODUCT_GRAPH_MANIFEST_SHA256)).toHaveLength(1)
+	expect(
+		screen.getByText(/FooDB 1.0 · released 2020-04-07 · CC BY-NC 4.0/),
+	).toBeInTheDocument()
+	expect(
+		screen.getByText(/additional known relation.*withheld/),
+	).toBeInTheDocument()
+	expect(getProductFoodComposition).toHaveBeenCalledTimes(1)
+})
+
+it('caps the visible graph without treating omitted or filtered relations as absent', async () => {
+	const compounds = Array.from({ length: 45 }, (_, index) =>
+		relation(`Compound ${index + 1}`, String(index + 1)),
+	)
+	jest.mocked(searchProductFoods).mockResolvedValue({
+		provenance,
+		foods: [food('Rice', '2')],
+	})
+	jest
+		.mocked(getProductFoodComposition)
+		.mockResolvedValue(composition('Rice', '2', compounds, 3))
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
+	fireEvent.change(
+		screen.getByRole('textbox', {
+			name: 'Choose one food from the pinned records',
+		}),
+		{
+			target: { value: 'rice' },
+		},
+	)
+	fireEvent.click(
+		await screen.findByRole('button', { name: /Rice.*View recorded links/ }),
+	)
+
+	const canvas = await screen.findByTestId('presence-graph-canvas')
+	expect(canvas).toHaveAttribute('data-node-count', '41')
+	expect(canvas).toHaveAttribute('data-edge-count', '40')
+	expect(
+		screen.getByText(/Showing the first 40 of 45 returned eligible links/),
+	).toBeInTheDocument()
+	expect(
+		screen.getByText(/additional known relation.*withheld/),
+	).toBeInTheDocument()
+})
+
+it('keeps an out-of-scope response unknown instead of drawing an empty graph', async () => {
+	jest.mocked(searchProductFoods).mockResolvedValue({
+		provenance,
+		foods: [food('Unlisted Food', '9')],
+	})
+	jest.mocked(getProductFoodComposition).mockResolvedValue({
+		status: 'UNKNOWN_OR_OUT_OF_SCOPE',
+		provenance,
+		food: null,
+		compounds: [],
+		filteredKnownRelationCount: 0,
+	})
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
+	fireEvent.change(
+		screen.getByRole('textbox', {
+			name: 'Choose one food from the pinned records',
+		}),
+		{
+			target: { value: 'unlisted' },
+		},
+	)
+	fireEvent.click(
+		await screen.findByRole('button', {
+			name: /Unlisted Food.*View recorded links/,
+		}),
+	)
+
+	expect(
+		await screen.findByText(/outside the returned source scope/),
+	).toBeInTheDocument()
+	expect(screen.queryByTestId('presence-graph-canvas')).toBeNull()
+	expect(getProductFoodComposition).toHaveBeenCalledTimes(1)
+})
+
+it('keeps the existing Compare table and supports keyboard tab navigation', () => {
+	render(<GraphExplorer />)
+	const compareTab = screen.getByRole('tab', { name: 'Compare' })
+	const graphTab = screen.getByRole('tab', { name: 'Graph' })
+	expect(compareTab).toHaveAttribute('aria-selected', 'true')
+	expect(screen.getByRole('tabpanel', { name: 'Compare' })).toBeInTheDocument()
+	fireEvent.keyDown(compareTab, { key: 'ArrowRight' })
+	expect(graphTab).toHaveAttribute('aria-selected', 'true')
+	expect(graphTab).toHaveFocus()
+	fireEvent.click(compareTab)
+	expect(compareTab).toHaveAttribute('aria-selected', 'true')
+	expect(screen.getByRole('tabpanel', { name: 'Compare' })).toBeInTheDocument()
 })

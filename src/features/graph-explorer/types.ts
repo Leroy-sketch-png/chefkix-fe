@@ -2,6 +2,7 @@ export type GraphSignal =
 	| 'substitution'
 	| 'chemical_similarity'
 	| 'co_occurrence'
+	| 'compound_presence'
 
 export type GraphDataSource =
 	| 'leader-api'

@@ -25,6 +25,8 @@ import {
 const width = 760
 const height = 600
 const categoryColors: Record<string, string> = {
+	food: '#60a5fa',
+	compound: '#c084fc',
 	baking: '#fbbf24',
 	condiment: '#f97316',
 	grain: '#a78bfa',
@@ -47,13 +49,53 @@ const signalColors: Record<GraphSignal, string> = {
 	substitution: '#38bdf8',
 	chemical_similarity: '#c084fc',
 	co_occurrence: '#f59e0b',
+	compound_presence: '#34d399',
 }
 const signalLabels: Record<GraphSignal, string> = {
 	substitution: 'Substitution',
 	chemical_similarity: 'Chemical similarity',
 	co_occurrence: 'Co-occurrence',
+	compound_presence: 'Recorded compound presence',
 }
 const initialView = { x: 0, y: 0, scale: 1 }
+
+export type GraphCanvasCopy = {
+	mapLabel: string
+	kicker: string
+	title: string
+	instructions: string
+	visibleLinks: (count: number) => string
+	controls: string
+	fit: string
+	zoomIn: string
+	zoomOut: string
+	reset: string
+	svgLabel: string
+	edgeAction: (source: string, target: string) => string
+	nodeAction: (name: string) => string
+	emptyTitle: string
+	emptyDescription: string
+	lineLegend: string
+	presenceLegend: string
+	nodeLegend: string
+	categoryLabel: (category: string) => string
+	detailsLabel: string
+	detailKicker: string
+	detailEdgeTitle: string
+	detailNodeTitle: string
+	detailEmptyTitle: string
+	detailEmptyText: string
+	indexKicker: string
+	indexTitle: (count: number) => string
+	indexDescription: string
+	indexItemLabel: (name: string) => string
+	indexLinkCount: (count: number) => string
+	indexNoLink: string
+	indexNoMatches: string
+	presenceNodeDescription: string
+	presenceEdgeDescription: string
+	presencePredicateLabel: string
+}
 
 export function GraphCanvas({
 	data,
@@ -65,6 +107,8 @@ export function GraphCanvas({
 	graphEvidence,
 	onNodeSelect,
 	onEdgeSelect,
+	presenceOnly = false,
+	copy,
 }: {
 	data: GraphData
 	query: string
@@ -75,6 +119,8 @@ export function GraphCanvas({
 	graphEvidence?: GraphEvidenceLoadState
 	onNodeSelect?: (nodeId: string) => void
 	onEdgeSelect?: (edge: GraphEdge) => void
+	presenceOnly?: boolean
+	copy?: GraphCanvasCopy
 }) {
 	const [selected, setSelected] = useState<string | null>(null)
 	const [selectedEdgeKey, setSelectedEdgeKey] = useState<string | null>(null)
@@ -101,6 +147,58 @@ export function GraphCanvas({
 		480,
 		Math.min(height, Math.round((canvasWidth * height) / width)),
 	)
+	const text: GraphCanvasCopy = copy ?? {
+		mapLabel: 'Relationship map',
+		kicker: '01 / Discover connections',
+		title: 'Relationship map',
+		instructions:
+			'Click a node to focus its direct links; click again to clear. Drag nodes to spread them out; drag empty space to pan and scroll to zoom.',
+		visibleLinks: count => `${count} visible ${count === 1 ? 'link' : 'links'}`,
+		controls: 'Relationship map controls',
+		fit: 'Fit graph to view',
+		zoomIn: 'Zoom in',
+		zoomOut: 'Zoom out',
+		reset: 'Reset graph view',
+		svgLabel: 'Ingredient force-directed knowledge graph',
+		edgeAction: (source, target) => `View ${source} to ${target} relationship`,
+		nodeAction: name => `Explore ${name}`,
+		emptyTitle: 'No links in this view',
+		emptyDescription:
+			'Try another relationship filter, or browse ingredients in the index.',
+		lineLegend: 'Line colors',
+		presenceLegend: 'Recorded presence',
+		nodeLegend: 'Ingredient colors',
+		categoryLabel: category => category.replace('-', ' '),
+		detailsLabel: 'Ingredient explorer',
+		detailKicker: '02 / Inspect the details',
+		detailEdgeTitle: 'Relationship details',
+		detailNodeTitle: 'Ingredient details',
+		detailEmptyTitle: 'Choose a starting point',
+		detailEmptyText:
+			'Select a node or line on the map, or choose an ingredient from the index below. The recorded context will appear here.',
+		indexKicker: '03 / Browse the index',
+		indexTitle: count => `All ingredients (${count})`,
+		indexDescription:
+			'Ingredients without a documented link stay available here.',
+		indexItemLabel: name => `Explore ${name}`,
+		indexLinkCount: count => `${count} ${count === 1 ? 'link' : 'links'}`,
+		indexNoLink: 'No link yet',
+		indexNoMatches: 'No ingredients match this search.',
+		presenceNodeDescription: 'This node is included in the source-record view.',
+		presenceEdgeDescription:
+			'The source records a compound-presence relation only; this does not indicate quantity, strength, similarity, safety, or substitution suitability.',
+		presencePredicateLabel: 'Recorded source predicate:',
+	}
+
+	useEffect(() => {
+		if (selected && !data.nodes.some(node => node.id === selected))
+			setSelected(null)
+		if (
+			selectedEdgeKey &&
+			!data.edges.some(edge => graphEdgeKey(edge) === selectedEdgeKey)
+		)
+			setSelectedEdgeKey(null)
+	}, [data.edges, data.nodes, selected, selectedEdgeKey])
 
 	useEffect(() => {
 		const canvas = canvasRef.current
@@ -319,36 +417,31 @@ export function GraphCanvas({
 		<div className='grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]'>
 			<section
 				className='overflow-hidden rounded-2xl border border-border-subtle bg-bg-card shadow-sm'
-				aria-label='Relationship map'
+				aria-label={text.mapLabel}
 			>
 				<div className='flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle px-5 py-4'>
 					<div>
 						<p className='text-[11px] font-bold uppercase tracking-[0.18em] text-primary'>
-							01 / Discover connections
+							{text.kicker}
 						</p>
 						<h2 className='mt-1 text-lg font-bold text-text-primary'>
-							Relationship map
+							{text.title}
 						</h2>
-						<p className='mt-1 text-xs text-text-muted'>
-							Click a node to focus its direct links; click again to clear. Drag
-							nodes to spread them out; drag empty space to pan and scroll to
-							zoom.
-						</p>
+						<p className='mt-1 text-xs text-text-muted'>{text.instructions}</p>
 					</div>
 					<div className='flex flex-wrap items-center gap-2 self-start'>
 						<span className='rounded-full border border-border-medium bg-bg-elevated px-3 py-1 text-xs font-medium text-text-muted'>
-							{layoutData.edges.length} visible{' '}
-							{layoutData.edges.length === 1 ? 'link' : 'links'}
+							{text.visibleLinks(layoutData.edges.length)}
 						</span>
 						<div
 							role='group'
-							aria-label='Relationship map controls'
+							aria-label={text.controls}
 							className='flex shrink-0 gap-1 rounded-xl border border-border-subtle bg-bg-card/90 p-1 shadow-sm'
 						>
 							<button
 								type='button'
-								aria-label='Fit graph to view'
-								title='Fit graph to view'
+								aria-label={text.fit}
+								title={text.fit}
 								onClick={fitGraph}
 								className='rounded-lg p-2 text-text-muted hover:bg-bg-elevated hover:text-text-primary'
 							>
@@ -356,7 +449,7 @@ export function GraphCanvas({
 							</button>
 							<button
 								type='button'
-								aria-label='Zoom in'
+								aria-label={text.zoomIn}
 								onClick={() => changeZoom(0.15)}
 								className='rounded-lg p-2 text-text-muted hover:bg-bg-elevated hover:text-text-primary'
 							>
@@ -364,7 +457,7 @@ export function GraphCanvas({
 							</button>
 							<button
 								type='button'
-								aria-label='Zoom out'
+								aria-label={text.zoomOut}
 								onClick={() => changeZoom(-0.15)}
 								className='rounded-lg p-2 text-text-muted hover:bg-bg-elevated hover:text-text-primary'
 							>
@@ -372,7 +465,7 @@ export function GraphCanvas({
 							</button>
 							<button
 								type='button'
-								aria-label='Reset graph view'
+								aria-label={text.reset}
 								onClick={resetView}
 								className='rounded-lg p-2 text-text-muted hover:bg-bg-elevated hover:text-text-primary'
 							>
@@ -394,7 +487,7 @@ export function GraphCanvas({
 						viewBox={`${view.x} ${view.y} ${canvasWidth / view.scale} ${canvasHeight / view.scale}`}
 						className='block w-full touch-none cursor-grab'
 						role='img'
-						aria-label='Ingredient force-directed knowledge graph'
+						aria-label={text.svgLabel}
 						onPointerMove={event => {
 							if (dragRef.current)
 								dragNode(dragRef.current, getGraphPosition(event))
@@ -465,7 +558,10 @@ export function GraphCanvas({
 									key={edgeKey}
 									role='button'
 									tabIndex={0}
-									aria-label={`View ${nodeNames.get(edge.source) ?? edge.source} to ${nodeNames.get(edge.target) ?? edge.target} relationship`}
+									aria-label={text.edgeAction(
+										nodeNames.get(edge.source) ?? edge.source,
+										nodeNames.get(edge.target) ?? edge.target,
+									)}
 									onClick={() => selectEdge(edge)}
 									onKeyDown={event => {
 										if (event.key === 'Enter' || event.key === ' ') {
@@ -488,7 +584,13 @@ export function GraphCanvas({
 										y1={source.y}
 										x2={target.x}
 										y2={target.y}
-										stroke={isSelectedEdge ? '#fff' : signalColors[edge.type]}
+										stroke={
+											isSelectedEdge
+												? presenceOnly
+													? 'var(--color-primary)'
+													: '#fff'
+												: signalColors[edge.type]
+										}
 										strokeOpacity={
 											isSelectedEdge
 												? 1
@@ -496,20 +598,26 @@ export function GraphCanvas({
 													? isRelatedToFocus
 														? 0.95
 														: 0.035
-													: edge.confidence === undefined
-														? 0.22
-														: 0.14 + edge.confidence * 0.34
+													: edge.type === 'compound_presence'
+														? 0.78
+														: edge.confidence === undefined
+															? 0.22
+															: 0.14 + edge.confidence * 0.34
 										}
 										strokeWidth={
 											isSelectedEdge
-												? 2.8
+												? presenceOnly
+													? 4
+													: 2.8
 												: focusedNodeId
 													? isRelatedToFocus
 														? 2.2
 														: 0.8
-													: edge.confidence === undefined
-														? 1.2
-														: 0.8 + edge.confidence * 1.4
+													: edge.type === 'compound_presence'
+														? 1.7
+														: edge.confidence === undefined
+															? 1.2
+															: 0.8 + edge.confidence * 1.4
 										}
 									/>
 								</g>
@@ -518,7 +626,9 @@ export function GraphCanvas({
 						{layoutData.nodes.map(node => {
 							const point = positions.get(node.id)
 							if (!point) return null
-							const radius = 11 + Math.min((degree.get(node.id) ?? 0) * 2, 6)
+							const radius = presenceOnly
+								? 13
+								: 11 + Math.min((degree.get(node.id) ?? 0) * 2, 6)
 							const isFocusNode = node.id === focusedNodeId
 							const focusOpacity =
 								!focusedNodeIds || isFocusNode
@@ -531,7 +641,7 @@ export function GraphCanvas({
 									key={node.id}
 									role='button'
 									tabIndex={0}
-									aria-label={`Explore ${node.name}`}
+									aria-label={text.nodeAction(node.name)}
 									aria-pressed={isFocusNode}
 									onPointerDown={event => {
 										userMovedViewRef.current = true
@@ -598,11 +708,10 @@ export function GraphCanvas({
 						<div className='pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center'>
 							<div className='max-w-xs rounded-2xl border border-border-medium bg-bg-card/95 p-5 shadow-sm'>
 								<div className='text-base font-semibold text-text-primary'>
-									No links in this view
+									{text.emptyTitle}
 								</div>
 								<p className='mt-2 text-sm text-text-muted'>
-									Try another relationship filter, or browse ingredients in the
-									index.
+									{text.emptyDescription}
 								</p>
 							</div>
 						</div>
@@ -617,20 +726,26 @@ export function GraphCanvas({
 					)}
 				</div>
 				<div className='flex flex-wrap gap-x-5 gap-y-2 border-t border-border-subtle px-5 py-3 text-xs text-text-muted'>
-					<span className='font-semibold text-text-primary'>Line colors</span>
-					{Object.entries(signalColors).map(([key, color]) => (
-						<span key={key} className='inline-flex items-center gap-1.5'>
-							<i
-								className='h-2.5 w-2.5 rounded-full'
-								style={{ backgroundColor: color }}
-							/>
-							{signalLabels[key as GraphSignal]}
-						</span>
-					))}
+					<span className='font-semibold text-text-primary'>
+						{text.lineLegend}
+					</span>
+					{Object.entries(signalColors)
+						.filter(([key]) => signals.includes(key as GraphSignal))
+						.map(([key, color]) => (
+							<span key={key} className='inline-flex items-center gap-1.5'>
+								<i
+									className='h-2.5 w-2.5 rounded-full'
+									style={{ backgroundColor: color }}
+								/>
+								{key === 'compound_presence'
+									? text.presenceLegend
+									: signalLabels[key as GraphSignal]}
+							</span>
+						))}
 				</div>
 				<div className='flex flex-wrap gap-x-4 gap-y-2 border-t border-border-subtle px-5 py-3 text-xs text-text-muted'>
 					<span className='font-semibold text-text-primary'>
-						Ingredient colors
+						{text.nodeLegend}
 					</span>
 					{[...new Set(data.nodes.map(node => node.category))]
 						.sort()
@@ -640,48 +755,79 @@ export function GraphCanvas({
 									className='h-2.5 w-2.5 rounded-full'
 									style={{ backgroundColor: categoryColors[key] ?? '#94a3b8' }}
 								/>
-								{key.replace('-', ' ')}
+								{text.categoryLabel(key)}
 							</span>
 						))}
 				</div>
 			</section>
-			<aside className='space-y-4' aria-label='Ingredient explorer'>
+			<aside className='space-y-4' aria-label={text.detailsLabel}>
 				<div className='rounded-2xl border border-border-subtle bg-bg-card shadow-sm'>
 					<div className='border-b border-border-subtle px-5 py-4'>
 						<p className='text-[11px] font-bold uppercase tracking-[0.18em] text-primary'>
-							02 / Inspect the details
+							{text.detailKicker}
 						</p>
 						<h2 className='mt-1 text-lg font-bold text-text-primary'>
 							{selectedEdge
-								? 'Relationship details'
+								? text.detailEdgeTitle
 								: selected
-									? 'Ingredient details'
-									: 'Choose a starting point'}
+									? text.detailNodeTitle
+									: text.detailEmptyTitle}
 						</h2>
 					</div>
 					{!selected && !selectedEdge && (
 						<div className='p-5 text-sm leading-6 text-text-muted'>
-							Select a node or line on the map, or choose an ingredient from the
-							index below. The recorded context will appear here.
+							{text.detailEmptyText}
 						</div>
 					)}
 					{selected &&
 						(() => {
 							const node = data.nodes.find(item => item.id === selected)
 							return node ? (
-								<GraphNodeDetailPanel
-									node={node}
-									connectionCount={degree.get(node.id) ?? 0}
-								/>
+								presenceOnly ? (
+									<section
+										className='border-t border-border-subtle p-4 text-sm'
+										aria-label={text.detailNodeTitle}
+									>
+										<p className='font-semibold text-text-primary'>
+											{node.name}
+										</p>
+										<p className='mt-2 text-text-secondary'>
+											{text.presenceNodeDescription}
+										</p>
+										<code className='mt-2 block break-all text-xs text-text-muted'>
+											{node.id}
+										</code>
+									</section>
+								) : (
+									<GraphNodeDetailPanel
+										node={node}
+										connectionCount={degree.get(node.id) ?? 0}
+									/>
+								)
 							) : null
 						})()}
 					{selectedEdge && (
 						<>
-							<GraphEdgeDetailPanel
-								edge={selectedEdge}
-								sourceName={nodeNames.get(selectedEdge.source)}
-								targetName={nodeNames.get(selectedEdge.target)}
-							/>
+							{presenceOnly ? (
+								<section className='border-t border-border-subtle p-4 text-sm'>
+									<p className='font-semibold text-text-primary'>
+										{nodeNames.get(selectedEdge.source)} →{' '}
+										{nodeNames.get(selectedEdge.target)}
+									</p>
+									<p className='mt-2 text-text-secondary'>
+										{text.presenceEdgeDescription}
+									</p>
+									<code className='mt-2 block text-xs text-text-muted'>
+										{text.presencePredicateLabel} has_compound · PRESENT
+									</code>
+								</section>
+							) : (
+								<GraphEdgeDetailPanel
+									edge={selectedEdge}
+									sourceName={nodeNames.get(selectedEdge.source)}
+									targetName={nodeNames.get(selectedEdge.target)}
+								/>
+							)}
 							{selectedEdgeEvidence && (
 								<GraphEvidencePanel state={selectedEdgeEvidence} />
 							)}
@@ -691,16 +837,13 @@ export function GraphCanvas({
 				<div className='overflow-hidden rounded-2xl border border-border-subtle bg-bg-card shadow-sm'>
 					<div className='border-b border-border-subtle px-5 py-4'>
 						<p className='text-[11px] font-bold uppercase tracking-[0.18em] text-primary'>
-							03 / Browse the index
+							{text.indexKicker}
 						</p>
 						<h2 className='mt-1 text-base font-bold text-text-primary'>
-							All ingredients{' '}
-							<span className='font-normal text-text-muted'>
-								({indexedNodes.length})
-							</span>
+							{text.indexTitle(indexedNodes.length)}
 						</h2>
 						<p className='mt-1 text-xs text-text-muted'>
-							Ingredients without a documented link stay available here.
+							{text.indexDescription}
 						</p>
 					</div>
 					<div className='max-h-[370px] space-y-1 overflow-y-auto p-2'>
@@ -709,6 +852,7 @@ export function GraphCanvas({
 								key={node.id}
 								type='button'
 								onClick={() => selectNode(node.id)}
+								aria-label={text.indexItemLabel(node.name)}
 								aria-pressed={selected === node.id}
 								className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors ${selected === node.id ? 'bg-primary/10 text-text-primary' : 'text-text-primary hover:bg-bg-elevated'}`}
 							>
@@ -723,14 +867,14 @@ export function GraphCanvas({
 								</span>
 								<span className='text-[11px] text-text-muted'>
 									{degree.get(node.id)
-										? `${degree.get(node.id)} link${degree.get(node.id) === 1 ? '' : 's'}`
-										: 'No link yet'}
+										? text.indexLinkCount(degree.get(node.id) ?? 0)
+										: text.indexNoLink}
 								</span>
 							</button>
 						))}
 						{!indexedNodes.length && (
 							<p className='p-3 text-sm text-text-muted'>
-								No ingredients match this search.
+								{text.indexNoMatches}
 							</p>
 						)}
 					</div>

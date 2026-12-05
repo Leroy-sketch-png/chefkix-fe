@@ -67,15 +67,17 @@ it('opens graph nodes and edges from the keyboard', () => {
 		/>,
 	)
 
-	fireEvent.keyDown(screen.getByRole('button', { name: 'Explore Butter' }), {
-		key: 'Enter',
-	})
+	fireEvent.keyDown(
+		screen.getAllByRole('button', { name: 'Explore Butter' })[0],
+		{ key: 'Enter' },
+	)
 	expect(onNodeSelect).toHaveBeenCalledWith('butter')
 	expect(screen.getByLabelText('Ingredient details')).toBeTruthy()
-	expect(screen.queryByRole('button', { name: 'Explore Ginger' })).toBeNull()
-	expect(
-		screen.getByRole('button', { name: 'Ginger No link yet' }),
-	).toBeTruthy()
+	const accessibleGinger = screen.getAllByRole('button', {
+		name: 'Explore Ginger',
+	})
+	expect(accessibleGinger).toHaveLength(1)
+	expect(accessibleGinger[0].tagName).toBe('BUTTON')
 
 	fireEvent.keyDown(
 		screen.getByRole('button', {
@@ -83,8 +85,57 @@ it('opens graph nodes and edges from the keyboard', () => {
 		}),
 		{ key: ' ' },
 	)
+	expect(
+		screen
+			.getByRole('button', { name: 'View Butter to Coconut Oil relationship' })
+			.querySelectorAll('line')[1],
+	).toHaveAttribute('stroke', '#fff')
 	expect(onEdgeSelect).toHaveBeenCalledWith(data.edges[0])
 	expect(screen.getByLabelText('Relationship details')).toBeTruthy()
+})
+
+it('keeps a selected source-presence edge visible against the light canvas', () => {
+	const data: GraphData = {
+		nodes: [
+			{ id: 'butter', name: 'Rice', category: 'food', allergenFlags: [] },
+			{
+				id: 'coconut oil',
+				name: 'Amylose',
+				category: 'compound',
+				allergenFlags: [],
+			},
+		],
+		edges: [
+			{
+				source: 'butter',
+				target: 'coconut oil',
+				type: 'compound_presence',
+			},
+		],
+	}
+	const { container } = render(
+		<GraphCanvas
+			data={data}
+			query=''
+			signals={['compound_presence']}
+			searchPosition={0}
+			searchMatchCount={0}
+			presenceOnly
+		/>,
+	)
+	const edge = screen.getByRole('button', {
+		name: 'View Rice to Amylose relationship',
+	})
+	const visibleStroke = edge.querySelectorAll('line')[1]
+	expect(visibleStroke).toHaveAttribute('stroke', '#34d399')
+	expect(visibleStroke).toHaveAttribute('stroke-width', '1.7')
+
+	fireEvent.click(edge)
+	expect(visibleStroke).toHaveAttribute('stroke', 'var(--color-primary)')
+	expect(visibleStroke).toHaveAttribute('stroke-width', '4')
+	expect(
+		container.querySelector('[aria-label="Relationship details"]'),
+	).toBeNull()
 })
 
 it('keeps selected edge details distinct when ingredient IDs contain colons', () => {
@@ -142,7 +193,9 @@ it('centers a searched ingredient even when it has no documented link', () => {
 			searchMatchCount={1}
 		/>,
 	)
-	expect(screen.getByRole('button', { name: 'Explore Ginger' })).toBeTruthy()
+	expect(
+		screen.getAllByRole('button', { name: 'Explore Ginger' }),
+	).toHaveLength(2)
 	expect(screen.queryByRole('button', { name: 'Explore Butter' })).toBeNull()
 	const graph = screen.getByRole('img', {
 		name: 'Ingredient force-directed knowledge graph',

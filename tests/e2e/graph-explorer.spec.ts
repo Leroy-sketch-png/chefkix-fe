@@ -4,6 +4,260 @@ const graphEvidenceEnabled =
 	process.env.NEXT_PUBLIC_GRAPH_EVIDENCE_ENABLED === 'true'
 const graphExplorerEnabled =
 	process.env.NEXT_PUBLIC_GRAPH_EXPLORER_ENABLED === 'true'
+const baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3200'
+
+test('pinned one-food presence graph and Compare remain usable in Vietnamese', async ({
+	page,
+}, testInfo) => {
+	test.skip(!graphExplorerEnabled, 'Requires the explicit Explorer build flag.')
+	const provenance = {
+		manifestSha256:
+			'a187fe108dc2e716169344f3cb120c881a8e481b923351acfd49881cf5a6a01f',
+		nodesSha256:
+			'ca26f6001a50c0ebe668019541fe392e6aee87cecd78c89b2429c3090ddbac94',
+		edgesSha256:
+			'd611e9effb7a0b2b7fd2d5bd9e09d78bb8822681d2955bb1f024cec39a8f403f',
+		source: 'FooDB 1.0',
+		releaseDate: '2020-04-07',
+		license: 'CC BY-NC 4.0',
+		scope: 'Top-255 profile scope; export-eligible edges only',
+		interpretation:
+			'Missing relations are unknown; presence is not quantity or substitution evidence.',
+	}
+	const foods = [
+		{ foodId: '2', name: 'Rice' },
+		{ foodId: '3', name: 'Lentil' },
+	]
+	const compounds: Record<string, { id: string; name: string }[]> = {
+		'2': [
+			{ id: 'foodb:1.0:compound-id:42', name: 'Amylose' },
+			{ id: 'foodb:1.0:compound-id:43', name: 'Water' },
+		],
+		'3': [
+			{ id: 'foodb:1.0:compound-id:43', name: 'Water' },
+			{ id: 'foodb:1.0:compound-id:44', name: 'Ferulic acid' },
+		],
+	}
+	const detailRequests: string[] = []
+	const user = {
+		userId: 'user-graph-e2e',
+		username: 'graph-chef',
+		email: 'graph@example.test',
+		displayName: 'Graph Chef',
+		firstName: 'Graph',
+		lastName: 'Chef',
+		avatarUrl: '',
+		statistics: {
+			currentLevel: 1,
+			currentXP: 0,
+			currentXPGoal: 1000,
+			streakCount: 0,
+			recipeCount: 0,
+			postCount: 0,
+		},
+	}
+	await page.addInitScript(user => {
+		const encode = (value: object) =>
+			btoa(JSON.stringify(value))
+				.replace(/=/g, '')
+				.replace(/\+/g, '-')
+				.replace(/\//g, '_')
+		const accessToken = `${encode({ alg: 'none', typ: 'JWT' })}.${encode({
+			sub: user.userId,
+			iat: Math.floor(Date.now() / 1000),
+			exp: Math.floor(Date.now() / 1000) + 3600,
+		})}.e2e-signature`
+		localStorage.setItem(
+			'auth-storage',
+			JSON.stringify({
+				state: {
+					isAuthenticated: true,
+					accessToken,
+					user,
+					isLoading: false,
+					isHydrated: true,
+				},
+				version: 0,
+			}),
+		)
+		localStorage.setItem('accessToken', accessToken)
+	}, user)
+	await page.context().addCookies([
+		{
+			name: 'NEXT_LOCALE',
+			value: 'vi',
+			url: `${baseUrl}/`,
+		},
+		{
+			name: 'refresh_token',
+			value: 'graph-e2e-refresh-token',
+			url: `${baseUrl}/`,
+			httpOnly: true,
+			sameSite: 'Strict',
+		},
+	])
+	await page.route('**/*', async route => {
+		const url = new URL(route.request().url())
+		if (!['localhost', '127.0.0.1'].includes(url.hostname)) {
+			await route.abort('blockedbyclient')
+			return
+		}
+		if (url.pathname === '/api/v1/auth/me') {
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ success: true, statusCode: 200, data: user }),
+			})
+			return
+		}
+		await route.continue()
+	})
+	await page.route('**/api/v1/knowledge/product/foods**', async route => {
+		const url = new URL(route.request().url())
+		if (url.pathname === '/api/v1/knowledge/product/foods') {
+			const query = (url.searchParams.get('q') ?? '').toLowerCase()
+			const matches = foods.filter(food =>
+				food.name.toLowerCase().includes(query),
+			)
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					success: true,
+					data: { provenance, foods: matches },
+				}),
+			})
+			return
+		}
+		const foodId = url.pathname.match(/\/foods\/(\d+)\/compounds$/)?.[1]
+		if (!foodId || !compounds[foodId]) {
+			await route.fulfill({ status: 404, body: 'Not found' })
+			return
+		}
+		detailRequests.push(foodId)
+		const food = foods.find(item => item.foodId === foodId)!
+		await route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({
+				success: true,
+				data: {
+					status: 'AVAILABLE',
+					provenance,
+					food: {
+						id: `foodb:1.0:food-id:${foodId}`,
+						name: food.name,
+						type: 'Food',
+					},
+					compounds: compounds[foodId].map(compound => ({
+						...compound,
+						predicate: 'has_compound',
+						presence: 'PRESENT',
+						contentRowSupport: 8,
+						exportEligibleSupport: 8,
+					})),
+					filteredKnownRelationCount: 0,
+				},
+			}),
+		})
+	})
+
+	await page.goto('/explore/graph', { waitUntil: 'domcontentloaded' })
+	await expect(page.getByRole('tab', { name: 'So sánh' })).toBeVisible()
+	await page.getByRole('tab', { name: 'Đồ thị' }).click()
+	await expect(page.getByText('BOTH')).toHaveCount(0)
+	await page
+		.getByRole('textbox', { name: 'Chọn một thực phẩm trong hồ sơ đã ghim' })
+		.fill('rice')
+	await page
+		.getByRole('button', { name: /Rice.*Xem liên kết được ghi nhận/ })
+		.click()
+	const graph = page.getByRole('img', {
+		name: 'Đồ thị tương tác gồm một Food và các liên kết Compound được ghi nhận',
+	})
+	await expect(graph).toBeVisible()
+	await expect(
+		page.getByRole('button', { name: 'Chọn nút nguồn Rice' }),
+	).toBeVisible()
+	await expect(
+		page.getByRole('button', {
+			name: 'Xem quan hệ được ghi nhận từ Rice đến Amylose',
+		}),
+	).toBeVisible()
+	await page
+		.getByRole('button', {
+			name: 'Xem quan hệ được ghi nhận từ Rice đến Amylose',
+		})
+		.click()
+	await expect(
+		page.getByText('Mệnh đề được ghi trong nguồn: has_compound · PRESENT'),
+	).toBeVisible()
+	await expect(page.getByLabel('Chi tiết nút được chọn')).toContainText(
+		'không cho biết lượng',
+	)
+	await expect(page.getByRole('button', { name: 'Phóng to' })).toBeVisible()
+	await expect(
+		page.getByRole('button', { name: 'Đặt lại góc nhìn đồ thị' }),
+	).toBeVisible()
+	await expect(page.getByText('Thực phẩm').first()).toBeVisible()
+	await expect(page.getByText('Hợp chất').first()).toBeVisible()
+	await expect(page.getByText(provenance.manifestSha256)).toBeHidden()
+	await page.getByText('Nguồn của các hồ sơ này').click()
+	await expect(page.getByText(provenance.manifestSha256)).toBeVisible()
+	await page.getByText('Nguồn của các hồ sơ này').click()
+	await expect(page.getByText(provenance.manifestSha256)).toBeHidden()
+	await page.waitForTimeout(300)
+	await page.screenshot({
+		path: testInfo.outputPath('product-presence-graph-vi.png'),
+		fullPage: true,
+	})
+
+	await page.getByRole('tab', { name: 'So sánh' }).click()
+	await expect(page.getByRole('tabpanel', { name: 'So sánh' })).toBeVisible()
+	if (testInfo.project.name === 'desktop-chromium') {
+		await expect(page.getByText('BOTH')).toBeVisible()
+	} else {
+		await expect(page.getByText('BOTH')).toHaveCount(1)
+	}
+	await page
+		.getByRole('textbox', { name: 'Tìm thực phẩm thứ nhất' })
+		.fill('rice')
+	await page.getByRole('button', { name: /Rice.*Chọn/ }).click()
+	await page
+		.getByRole('textbox', { name: 'Tìm thực phẩm thứ hai' })
+		.fill('lentil')
+	await page.getByRole('button', { name: /Lentil.*Chọn/ }).click()
+	await page.getByRole('button', { name: /Xem các điểm chung/ }).click()
+	await expect(
+		page.getByRole('region', { name: 'Kết quả so sánh thực phẩm' }),
+	).toContainText('Water')
+	const compoundFilter = page.getByRole('searchbox', {
+		name: 'Tìm hợp chất được liệt kê',
+	})
+	await compoundFilter.fill('water')
+	await page.getByText('Xem 1 tên hợp chất trùng khớp').click()
+	await expect(
+		page.getByText('Đang hiển thị 1/1 tên khớp với “water”.'),
+	).toBeVisible()
+	await compoundFilter.fill('không-có')
+	await expect(
+		page
+			.getByText(
+				'Không có tên hợp chất nào trong danh sách khớp với “không-có”.',
+			)
+			.first(),
+	).toBeVisible()
+	await compoundFilter.fill('')
+	await page.screenshot({
+		path: testInfo.outputPath('product-presence-compare-vi.png'),
+		fullPage: true,
+	})
+	expect(detailRequests).toEqual(expect.arrayContaining(['2', '3']))
+	const hasHorizontalOverflow = await page.evaluate(
+		() => document.documentElement.scrollWidth > window.innerWidth,
+	)
+	expect(hasHorizontalOverflow).toBe(false)
+})
 
 test('graph search and ingredient inspection preserve evidence labels', async ({
 	page,

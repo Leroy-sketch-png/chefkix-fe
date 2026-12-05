@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowDown, ArrowLeft, ArrowRight, Check, Search } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { PATHS } from '@/constants'
 import { useAuthStore } from '@/store/authStore'
+import { GraphCanvas, type GraphCanvasCopy } from './GraphCanvas'
 import {
 	getProductFoodComposition,
 	searchProductFoods,
@@ -17,9 +19,11 @@ import type {
 	ProductFoodCompositionResponse,
 	ProductFoodSearchResponse,
 } from '../types/productGraph'
+import type { GraphData } from '../types'
 
 type RequestFailure = 'unauthenticated' | 'forbidden' | 'unavailable'
 type PickerSide = 'first' | 'second'
+const MAX_PRESENCE_COMPOUNDS = 40
 const COMPARISON_RETURN_KEY = 'chefkix:product-comparison-return:v1'
 
 type ComparisonReturnState = {
@@ -93,6 +97,7 @@ function useFoodSearch(query: string, authSessionRevision: number) {
 }
 
 function AccessMessage({ failure }: { failure: RequestFailure }) {
+	const t = useTranslations('graphPresence')
 	const signInHref = `${PATHS.AUTH.SIGN_IN}?returnTo=${encodeURIComponent(PATHS.EXPLORE_GRAPH)}`
 	return (
 		<p
@@ -101,18 +106,18 @@ function AccessMessage({ failure }: { failure: RequestFailure }) {
 		>
 			{failure === 'unauthenticated' ? (
 				<>
-					Sign in to search the pinned food records.{' '}
+					{t('access.unauthenticated')}{' '}
 					<Link
 						href={signInHref}
 						className='font-semibold text-primary underline underline-offset-2'
 					>
-						Sign in
+						{t('access.signIn')}
 					</Link>
 				</>
 			) : failure === 'forbidden' ? (
-				'Your account cannot access these pinned food records.'
+				t('access.forbidden')
 			) : (
-				'The pinned food records could not be reached. Try again in a moment.'
+				t('access.unavailable')
 			)}
 		</p>
 	)
@@ -137,9 +142,11 @@ function FoodPicker({
 	onQueryChange: (value: string) => void
 	onSelect: (food: ProductFoodCandidate) => void
 }) {
+	const t = useTranslations('graphPresence')
 	const { search, error, searching } = useFoodSearch(query, authSessionRevision)
 	const number = side === 'first' ? 'A' : 'B'
-	const label = side === 'first' ? 'First food' : 'Second food'
+	const label =
+		side === 'first' ? t('comparison.firstFood') : t('comparison.secondFood')
 	const accent = side === 'first' ? 'border-l-primary' : 'border-l-accent-teal'
 	const duplicate = (food: ProductFoodCandidate) =>
 		food.foodId === otherFood?.foodId
@@ -147,7 +154,7 @@ function FoodPicker({
 	return (
 		<section
 			className={`rounded-2xl border border-border-subtle border-l-4 ${accent} bg-bg-card p-4 shadow-card sm:p-5`}
-			aria-label={label}
+			aria-label={t('comparison.foodPicker', { label })}
 		>
 			<div className='mb-3 flex items-center gap-3'>
 				<span className='grid size-9 place-items-center rounded-full bg-bg-elevated text-xs font-bold tabular-nums text-text-secondary'>
@@ -155,7 +162,7 @@ function FoodPicker({
 				</span>
 				<div className='min-w-0 flex-1'>
 					<p className='text-xs font-semibold uppercase tracking-[0.14em] text-text-muted'>
-						{selectedFood ? 'Selected food' : label}
+						{selectedFood ? t('comparison.selectedFood') : label}
 					</p>
 					{selectedFood && (
 						<p className='truncate text-lg font-bold text-text-primary'>
@@ -170,14 +177,14 @@ function FoodPicker({
 						onClick={() => onQueryChange('')}
 						className='min-h-10 rounded-lg px-3 text-sm font-semibold text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
 					>
-						Change
+						{t('comparison.change')}
 					</button>
 				)}
 			</div>
 			{!selectedFood && (
 				<>
 					<label className='sr-only' htmlFor={`food-search-${side}`}>
-						Search {label.toLowerCase()}
+						{t('comparison.searchLabel', { label: label.toLocaleLowerCase() })}
 					</label>
 					<div className='relative'>
 						<Search
@@ -190,8 +197,8 @@ function FoodPicker({
 							onChange={event => onQueryChange(event.target.value)}
 							placeholder={
 								side === 'first'
-									? 'Try apple, rice, or lentil'
-									: 'Choose another food'
+									? t('comparison.firstPlaceholder')
+									: t('comparison.secondPlaceholder')
 							}
 							maxLength={120}
 							className='min-h-12 w-full rounded-xl border border-border-medium bg-bg-input pl-10 pr-3 text-sm text-text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20'
@@ -201,12 +208,15 @@ function FoodPicker({
 			)}
 			{searching && (
 				<p className='mt-3 text-sm text-text-muted' role='status'>
-					Finding matching records…
+					{t('comparison.searching')}
 				</p>
 			)}
 			{error && <AccessMessage failure={error} />}
 			{search && !selectedFood && (
-				<div className='mt-3 space-y-2' aria-label={`${label} search results`}>
+				<div
+					className='mt-3 space-y-2'
+					aria-label={t('comparison.searchResults', { label })}
+				>
 					{search.foods.length ? (
 						search.foods.map(food => {
 							const isDuplicate = duplicate(food)
@@ -222,34 +232,41 @@ function FoodPicker({
 										{food.name}
 									</span>
 									<span className='text-xs text-text-muted'>
-										{isDuplicate ? 'Already chosen' : 'Choose'}
+										{isDuplicate
+											? t('comparison.alreadyChosen')
+											: t('comparison.choose')}
 									</span>
 								</button>
 							)
 						})
 					) : (
 						<p className='rounded-xl bg-bg-elevated p-3 text-sm text-text-secondary'>
-							No matching record in this selected subset. That does not mean the
-							food is absent from FooDB.
+							{t('comparison.noMatchingRecord')}
 						</p>
 					)}
 				</div>
 			)}
 			{!query.trim() && !selectedFood && (
 				<p className='mt-3 text-sm leading-5 text-text-muted'>
-					Search by the food’s source-record name.
+					{t('comparison.searchBySourceName')}
 				</p>
 			)}
 		</section>
 	)
 }
 
-function relationMessage(response: ProductFoodCompositionResponse) {
+function relationMessage(
+	response: ProductFoodCompositionResponse,
+	copy: {
+		outOfScope: (food: string) => string
+		noEligible: (food: string) => string
+	},
+) {
 	if (response.status === 'UNKNOWN_OR_OUT_OF_SCOPE') {
-		return `${response.food?.name ?? 'This food'} is outside the selected record scope. Its links are unknown here.`
+		return copy.outOfScope(response.food?.name ?? '')
 	}
 	if (response.status === 'NO_ELIGIBLE_RELATION_UNKNOWN') {
-		return `No export-eligible links are shown for ${response.food?.name ?? 'this food'}. That is unknown, not proof that no links exist.`
+		return copy.noEligible(response.food?.name ?? '')
 	}
 	return null
 }
@@ -276,6 +293,7 @@ function CompoundListDisclosure({
 	total: number
 	query: string
 }) {
+	const t = useTranslations('graphPresence.comparison')
 	return (
 		<details className='group rounded-xl border border-border-subtle bg-bg-elevated/40 px-4 py-3'>
 			<summary className='flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-text-primary marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden'>
@@ -290,7 +308,11 @@ function CompoundListDisclosure({
 			<div className='mt-3 border-t border-border-subtle pt-3'>
 				{query && (
 					<p className='mb-3 text-xs text-text-muted' role='status'>
-						Showing {compounds.length} of {total} names matching “{query}”.
+						{t('filteredNames', {
+							shown: compounds.length,
+							total,
+							query,
+						})}
 					</p>
 				)}
 				{compounds.length ? (
@@ -316,7 +338,7 @@ function CompoundListDisclosure({
 					</ul>
 				) : (
 					<p className='rounded-lg bg-bg p-3 text-sm text-text-secondary'>
-						No listed compound name matches “{query}”.
+						{t('noFilteredNameMatch', { query })}
 					</p>
 				)}
 			</div>
@@ -324,7 +346,362 @@ function CompoundListDisclosure({
 	)
 }
 
+function SingleFoodGraphTab({
+	authSessionRevision,
+	isAuthenticated,
+	userId,
+}: {
+	authSessionRevision: number
+	isAuthenticated: boolean
+	userId: string | null
+}) {
+	const t = useTranslations('graphPresence')
+	const [query, setQuery] = useState('')
+	const [food, setFood] = useState<ProductFoodCandidate | null>(null)
+	const [composition, setComposition] =
+		useState<ProductFoodCompositionResponse | null>(null)
+	const [loadingDetail, setLoadingDetail] = useState(false)
+	const [detailFailure, setDetailFailure] = useState<RequestFailure | null>(
+		null,
+	)
+	const {
+		search,
+		error: searchFailure,
+		searching,
+	} = useFoodSearch(query, authSessionRevision)
+	const isAuthenticatedNow = useCallback(() => {
+		const current = useAuthStore.getState()
+		return current.isAuthenticated && (current.user?.userId ?? null) === userId
+	}, [userId])
+	useEffect(() => {
+		if (!food || !isAuthenticated) {
+			setComposition(null)
+			setLoadingDetail(false)
+			setDetailFailure(null)
+			return
+		}
+		let active = true
+		const requestUserId = userId
+		setComposition(null)
+		setDetailFailure(null)
+		setLoadingDetail(true)
+		void getProductFoodComposition(food.foodId)
+			.then(result => {
+				const current = useAuthStore.getState()
+				if (
+					!active ||
+					!current.isAuthenticated ||
+					(current.user?.userId ?? null) !== requestUserId
+				)
+					return
+				if (
+					(result.food &&
+						result.food.id !== `foodb:1.0:food-id:${food.foodId}`) ||
+					(result.status === 'AVAILABLE' && !result.food)
+				) {
+					setDetailFailure('unavailable')
+					return
+				}
+				setComposition(result)
+			})
+			.catch(error => {
+				if (active && isAuthenticatedNow())
+					setDetailFailure(classifyRequestFailure(error))
+			})
+			.finally(() => {
+				if (active && isAuthenticatedNow()) setLoadingDetail(false)
+			})
+		return () => {
+			active = false
+		}
+	}, [food, isAuthenticated, userId, authSessionRevision, isAuthenticatedNow])
+
+	const graphData = useMemo<GraphData | null>(() => {
+		if (!composition?.food || composition.status !== 'AVAILABLE') return null
+		const compounds = composition.compounds.slice(0, MAX_PRESENCE_COMPOUNDS)
+		return {
+			nodes: [
+				{
+					id: composition.food.id,
+					name: composition.food.name,
+					category: 'food',
+					allergenFlags: [],
+					detailStatus: 'complete',
+				},
+				...compounds.map(compound => ({
+					id: compound.id,
+					name: compound.name,
+					category: 'compound',
+					allergenFlags: [],
+					detailStatus: 'complete' as const,
+				})),
+			],
+			edges: compounds.map(compound => ({
+				source: composition.food!.id,
+				target: compound.id,
+				type: 'compound_presence' as const,
+			})),
+			source: 'leader-api',
+			totalNodeCount: 1 + composition.compounds.length,
+			totalEdgeCount: composition.compounds.length,
+			hasMore:
+				composition.compounds.length > MAX_PRESENCE_COMPOUNDS ||
+				composition.filteredKnownRelationCount > 0,
+			loadedRootId: composition.food.id,
+			manifestSha256: composition.provenance.manifestSha256,
+		}
+	}, [composition])
+
+	const canvasCopy: GraphCanvasCopy = {
+		mapLabel: t('canvas.mapLabel'),
+		kicker: t('canvas.kicker'),
+		title: t('canvas.title'),
+		instructions: t('canvas.instructions'),
+		visibleLinks: count => t('canvas.visibleLinks', { count }),
+		controls: t('canvas.controls'),
+		fit: t('canvas.fit'),
+		zoomIn: t('canvas.zoomIn'),
+		zoomOut: t('canvas.zoomOut'),
+		reset: t('canvas.reset'),
+		svgLabel: t('canvas.svgLabel'),
+		edgeAction: (source, target) => t('canvas.edgeAction', { source, target }),
+		nodeAction: name => t('canvas.nodeAction', { name }),
+		emptyTitle: t('canvas.emptyTitle'),
+		emptyDescription: t('canvas.emptyDescription'),
+		lineLegend: t('canvas.lineLegend'),
+		presenceLegend: t('canvas.presenceLegend'),
+		nodeLegend: t('canvas.nodeLegend'),
+		categoryLabel: category =>
+			category === 'food' ? t('canvas.foodNode') : t('canvas.compoundNode'),
+		detailsLabel: t('canvas.detailsLabel'),
+		detailKicker: t('canvas.detailKicker'),
+		detailEdgeTitle: t('canvas.detailEdgeTitle'),
+		detailNodeTitle: t('canvas.detailNodeTitle'),
+		detailEmptyTitle: t('canvas.detailEmptyTitle'),
+		detailEmptyText: t('canvas.detailEmptyText'),
+		indexKicker: t('canvas.indexKicker'),
+		indexTitle: count => t('canvas.indexTitle', { count }),
+		indexDescription: t('canvas.indexDescription'),
+		indexItemLabel: name => t('canvas.indexItemLabel', { name }),
+		indexLinkCount: count => t('canvas.indexLinkCount', { count }),
+		indexNoLink: t('canvas.indexNoLink'),
+		indexNoMatches: t('canvas.indexNoMatches'),
+		presenceNodeDescription: t('canvas.presenceNodeDescription'),
+		presenceEdgeDescription: t('canvas.presenceEdgeDescription'),
+		presencePredicateLabel: t('canvas.presencePredicateLabel'),
+	}
+
+	return (
+		<section className='space-y-5' aria-label={t('graphPanelLabel')}>
+			<div className='rounded-2xl border border-border-subtle bg-bg-card p-4 sm:p-5'>
+				{food ? (
+					<div className='flex flex-wrap items-center justify-between gap-3'>
+						<div className='min-w-0'>
+							<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
+								{t('selectedFood')}
+							</p>
+							<p className='mt-1 break-words text-lg font-bold text-text-primary'>
+								{food.name}
+							</p>
+						</div>
+						<button
+							type='button'
+							onClick={() => {
+								setFood(null)
+								setQuery('')
+								setComposition(null)
+								setDetailFailure(null)
+							}}
+							className='inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+						>
+							{t('changeFood')}
+						</button>
+					</div>
+				) : (
+					<>
+						<label
+							className='mb-2 block text-sm font-semibold text-text-primary'
+							htmlFor='presence-food-search'
+						>
+							{t('searchLabel')}
+						</label>
+						<div className='relative'>
+							<Search
+								aria-hidden='true'
+								className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted'
+							/>
+							<input
+								id='presence-food-search'
+								value={query}
+								onChange={event => setQuery(event.target.value)}
+								placeholder={t('searchPlaceholder')}
+								maxLength={120}
+								className='min-h-12 w-full rounded-xl border border-border-medium bg-bg-input pl-10 pr-3 text-sm text-text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20'
+							/>
+						</div>
+						{searching && (
+							<p className='mt-3 text-sm text-text-muted' role='status'>
+								{t('searching')}
+							</p>
+						)}
+						{searchFailure && (
+							<p
+								className='mt-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm text-text-secondary'
+								role='alert'
+							>
+								{searchFailure === 'unauthenticated' ? (
+									<>
+										{t('errors.unauthenticated')}{' '}
+										<Link
+											className='font-semibold text-primary underline'
+											href={`${PATHS.AUTH.SIGN_IN}?returnTo=${encodeURIComponent(PATHS.EXPLORE_GRAPH)}`}
+										>
+											{t('errors.signIn')}
+										</Link>
+									</>
+								) : searchFailure === 'forbidden' ? (
+									t('errors.forbidden')
+								) : (
+									t('errors.unavailable')
+								)}
+							</p>
+						)}
+						{search && (
+							<div className='mt-3 space-y-2' aria-label={t('searchResults')}>
+								{search.foods.length ? (
+									search.foods.map(result => (
+										<button
+											key={result.foodId}
+											type='button'
+											onClick={() => {
+												setFood(result)
+												setQuery('')
+											}}
+											className='flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg px-3 py-2 text-left transition hover:border-primary/50 hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+										>
+											<span className='font-semibold text-text-primary'>
+												{result.name}
+											</span>
+											<span className='text-xs text-text-muted'>
+												{t('chooseFood')}
+											</span>
+										</button>
+									))
+								) : (
+									<p className='rounded-xl bg-bg-elevated p-3 text-sm text-text-secondary'>
+										{t('noMatchingRecord')}
+									</p>
+								)}
+							</div>
+						)}
+						<p className='mt-3 text-xs leading-5 text-text-muted'>
+							{t('searchScope')}
+						</p>
+					</>
+				)}
+			</div>
+
+			{detailFailure && (
+				<p
+					className='rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm text-text-secondary'
+					role='alert'
+				>
+					{detailFailure === 'unauthenticated' ? (
+						<>
+							{t('errors.unauthenticated')}{' '}
+							<Link
+								className='font-semibold text-primary underline'
+								href={`${PATHS.AUTH.SIGN_IN}?returnTo=${encodeURIComponent(PATHS.EXPLORE_GRAPH)}`}
+							>
+								{t('errors.signIn')}
+							</Link>
+						</>
+					) : detailFailure === 'forbidden' ? (
+						t('errors.forbidden')
+					) : (
+						t('errors.unavailable')
+					)}
+				</p>
+			)}
+			{loadingDetail && (
+				<p
+					className='rounded-xl bg-bg-card p-4 text-sm text-text-secondary'
+					role='status'
+				>
+					{t('loading')}
+				</p>
+			)}
+			{composition?.status === 'UNKNOWN_OR_OUT_OF_SCOPE' && (
+				<p
+					className='rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm leading-6 text-text-secondary'
+					role='status'
+				>
+					{t('unknownScope')}
+				</p>
+			)}
+			{composition?.status === 'NO_ELIGIBLE_RELATION_UNKNOWN' && (
+				<p
+					className='rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm leading-6 text-text-secondary'
+					role='status'
+				>
+					{t('noEligibleRelations')}
+				</p>
+			)}
+			{composition?.status === 'AVAILABLE' && graphData && (
+				<>
+					<div className='rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-xs leading-5 text-text-secondary sm:flex sm:flex-wrap sm:items-center sm:gap-x-2'>
+						<span>
+							{t('sourceLine', {
+								source: composition.provenance.source,
+								releaseDate: composition.provenance.releaseDate,
+								license: composition.provenance.license,
+							})}
+						</span>
+						<span aria-hidden='true' className='hidden sm:inline'>
+							·
+						</span>
+						<span>
+							{t('meaningLine', {
+								meaning:
+									composition.provenance.interpretation ===
+									'Missing relations are unknown; presence is not quantity or substitution evidence.'
+										? t('sourceMeaning')
+										: composition.provenance.interpretation,
+							})}
+						</span>
+						{composition.compounds.length > MAX_PRESENCE_COMPOUNDS && (
+							<p className='mt-1 sm:mt-0' role='status'>
+								{t('renderCap', {
+									shown: MAX_PRESENCE_COMPOUNDS,
+									total: composition.compounds.length,
+								})}
+							</p>
+						)}
+						{composition.filteredKnownRelationCount > 0 && (
+							<p className='mt-1 sm:mt-0' role='status'>
+								{t('withheldLinks', {
+									count: composition.filteredKnownRelationCount,
+								})}
+							</p>
+						)}
+					</div>
+					<GraphCanvas
+						data={graphData}
+						query=''
+						signals={['compound_presence']}
+						searchPosition={0}
+						searchMatchCount={0}
+						presenceOnly
+						copy={canvasCopy}
+					/>
+				</>
+			)}
+		</section>
+	)
+}
+
 export function ProductCompositionExplorer() {
+	const t = useTranslations('graphPresence')
 	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
 	const isAuthHydrated = useAuthStore(state => state.isHydrated)
 	const userId = useAuthStore(state => state.user?.userId ?? null)
@@ -332,6 +709,9 @@ export function ProductCompositionExplorer() {
 	const authIdentityRef = useRef<string | null>(null)
 	const restoredComparisonRef = useRef(false)
 	const [authSessionRevision, setAuthSessionRevision] = useState(0)
+	const [activeTab, setActiveTab] = useState<'graph' | 'compare'>('compare')
+	const graphTabRef = useRef<HTMLButtonElement>(null)
+	const compareTabRef = useRef<HTMLButtonElement>(null)
 	const [firstQuery, setFirstQuery] = useState('')
 	const [secondQuery, setSecondQuery] = useState('')
 	const [firstFood, setFirstFood] = useState<ProductFoodCandidate | null>(null)
@@ -456,8 +836,16 @@ export function ProductCompositionExplorer() {
 			// Navigation still works if this browser disables session storage.
 		}
 	}
-	const firstProblem = comparison ? relationMessage(comparison.first) : null
-	const secondProblem = comparison ? relationMessage(comparison.second) : null
+	const relationCopy = {
+		outOfScope: (food: string) => t('comparison.outOfScope', { food }),
+		noEligible: (food: string) => t('comparison.noEligibleLinks', { food }),
+	}
+	const firstProblem = comparison
+		? relationMessage(comparison.first, relationCopy)
+		: null
+	const secondProblem = comparison
+		? relationMessage(comparison.second, relationCopy)
+		: null
 	const sharedCompounds = useMemo(() => {
 		if (!comparison || firstProblem || secondProblem) return []
 		const secondIds = new Set(
@@ -495,6 +883,22 @@ export function ProductCompositionExplorer() {
 	const canCompare = Boolean(
 		firstFood && secondFood && firstFood.foodId !== secondFood.foodId,
 	)
+	const focusTab = (tab: 'graph' | 'compare') => {
+		setActiveTab(tab)
+		;(tab === 'graph' ? graphTabRef : compareTabRef).current?.focus()
+	}
+	const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+		if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+			event.preventDefault()
+			focusTab(activeTab === 'graph' ? 'compare' : 'graph')
+		} else if (event.key === 'Home') {
+			event.preventDefault()
+			focusTab('graph')
+		} else if (event.key === 'End') {
+			event.preventDefault()
+			focusTab('compare')
+		}
+	}
 
 	const chooseFood = (side: PickerSide, food: ProductFoodCandidate) => {
 		if (side === 'first') {
@@ -561,104 +965,106 @@ export function ProductCompositionExplorer() {
 	)
 
 	return (
-		<section className='space-y-6' aria-label='Compare food records'>
+		<section className='space-y-6' aria-label={t('pageLabel')}>
 			<header className='relative isolate overflow-hidden rounded-[2rem] border border-border-subtle bg-gradient-to-br from-bg-card via-bg-card to-bg-elevated px-5 py-6 shadow-card sm:px-8 sm:py-8'>
-				<svg
-					aria-hidden='true'
-					viewBox='0 0 240 120'
-					className='pointer-events-none absolute right-8 top-1/2 hidden h-32 w-64 -translate-y-1/2 text-text-primary lg:block'
-				>
-					<defs>
-						<clipPath id='food-comparison-left'>
-							<circle cx='91' cy='60' r='48' />
-						</clipPath>
-					</defs>
-					<circle
-						cx='91'
-						cy='60'
-						r='48'
-						fill='var(--color-brand)'
-						fillOpacity='.14'
-						stroke='var(--color-brand)'
-						strokeOpacity='.55'
-						strokeWidth='2'
-					/>
-					<circle
-						cx='149'
-						cy='60'
-						r='48'
-						fill='var(--color-accent-teal)'
-						fillOpacity='.16'
-						stroke='var(--color-accent-teal)'
-						strokeOpacity='.65'
-						strokeWidth='2'
-					/>
-					<circle
-						cx='149'
-						cy='60'
-						r='48'
-						fill='var(--color-accent-purple)'
-						fillOpacity='.26'
-						clipPath='url(#food-comparison-left)'
-					/>
-					<text
-						x='62'
-						y='64'
-						textAnchor='middle'
-						fill='currentColor'
-						fontSize='12'
-						fontWeight='700'
+				{activeTab === 'compare' && (
+					<svg
+						aria-hidden='true'
+						viewBox='0 0 240 120'
+						className='pointer-events-none absolute right-8 top-1/2 hidden h-32 w-64 -translate-y-1/2 text-text-primary lg:block'
 					>
-						A
-					</text>
-					<text
-						x='120'
-						y='64'
-						textAnchor='middle'
-						fill='currentColor'
-						fontSize='10'
-						fontWeight='700'
-					>
-						BOTH
-					</text>
-					<text
-						x='178'
-						y='64'
-						textAnchor='middle'
-						fill='currentColor'
-						fontSize='12'
-						fontWeight='700'
-					>
-						B
-					</text>
-				</svg>
+						<defs>
+							<clipPath id='food-comparison-left'>
+								<circle cx='91' cy='60' r='48' />
+							</clipPath>
+						</defs>
+						<circle
+							cx='91'
+							cy='60'
+							r='48'
+							fill='var(--color-brand)'
+							fillOpacity='.14'
+							stroke='var(--color-brand)'
+							strokeOpacity='.55'
+							strokeWidth='2'
+						/>
+						<circle
+							cx='149'
+							cy='60'
+							r='48'
+							fill='var(--color-accent-teal)'
+							fillOpacity='.16'
+							stroke='var(--color-accent-teal)'
+							strokeOpacity='.65'
+							strokeWidth='2'
+						/>
+						<circle
+							cx='149'
+							cy='60'
+							r='48'
+							fill='var(--color-accent-purple)'
+							fillOpacity='.26'
+							clipPath='url(#food-comparison-left)'
+						/>
+						<text
+							x='62'
+							y='64'
+							textAnchor='middle'
+							fill='currentColor'
+							fontSize='12'
+							fontWeight='700'
+						>
+							A
+						</text>
+						<text
+							x='120'
+							y='64'
+							textAnchor='middle'
+							fill='currentColor'
+							fontSize='10'
+							fontWeight='700'
+						>
+							BOTH
+						</text>
+						<text
+							x='178'
+							y='64'
+							textAnchor='middle'
+							fill='currentColor'
+							fontSize='12'
+							fontWeight='700'
+						>
+							B
+						</text>
+					</svg>
+				)}
 				<div className='relative max-w-2xl'>
 					<Link
 						href={PATHS.EXPLORE}
 						className='mb-5 inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
 					>
-						<ArrowLeft aria-hidden='true' className='size-4' /> Back to Explore
+						<ArrowLeft aria-hidden='true' className='size-4' />{' '}
+						{t('backToExplore')}
 					</Link>
 					<p className='inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-primary'>
-						FooDB · Food comparison
+						{t('eyebrow')}
 					</p>
 					<h1 className='mt-2 max-w-xl text-3xl font-bold leading-tight tracking-tight text-text-primary sm:text-4xl'>
-						What do two foods have in common?
+						{t('pageTitle')}
 					</h1>
 					<p className='mt-3 max-w-xl text-sm leading-6 text-text-secondary sm:text-base'>
-						Pick two foods to see which compound links appear in both source
-						records.
+						{t('pageDescription')}
 					</p>
 				</div>
 			</header>
 
 			{!isAuthHydrated ? (
 				<section
-					aria-label='Checking access'
+					aria-label={t('checkingAccessLabel')}
 					className='rounded-2xl border border-border-subtle bg-bg-card p-5 text-sm text-text-secondary shadow-card'
 					role='status'
 				>
-					Checking whether food-record search is available…
+					{t('checkingAccess')}
 				</section>
 			) : !isAuthenticated ? (
 				<section
@@ -670,243 +1076,350 @@ export function ProductCompositionExplorer() {
 							id='food-comparison-sign-in-title'
 							className='text-lg font-bold text-text-primary'
 						>
-							Sign in to compare two foods
+							{t('signInTitle')}
 						</h2>
 						<p className='mt-2 text-sm leading-6 text-text-secondary'>
-							Search the pinned FooDB records and compare their listed compound
-							links. This shows source-record overlap only—not taste, nutrition,
-							safety, or substitution advice.
+							{t('signInDescription')}
 						</p>
 					</div>
 					<Link
 						href={`${PATHS.AUTH.SIGN_IN}?returnTo=${encodeURIComponent(PATHS.EXPLORE_GRAPH)}`}
 						className='inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-card transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
 					>
-						Sign in to compare
+						{t('signInAction')}
 					</Link>
 				</section>
 			) : (
 				<>
-					<div className='grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-center'>
-						<FoodPicker
-							side='first'
-							query={firstQuery}
-							authSessionRevision={authSessionRevision}
-							selectedFood={firstFood}
-							otherFood={secondFood}
-							isBusy={loading}
-							onQueryChange={value => changeQuery('first', value)}
-							onSelect={food => chooseFood('first', food)}
-						/>
-						<div
-							aria-hidden='true'
-							className='mx-auto grid size-11 place-items-center rounded-full border border-border-subtle bg-bg-elevated text-text-muted max-md:-my-1'
-						>
-							<ArrowRight className='hidden size-5 md:block' />
-							<ArrowDown className='size-5 md:hidden' />
-						</div>
-						<FoodPicker
-							side='second'
-							query={secondQuery}
-							authSessionRevision={authSessionRevision}
-							selectedFood={secondFood}
-							otherFood={firstFood}
-							isBusy={loading}
-							onQueryChange={value => changeQuery('second', value)}
-							onSelect={food => chooseFood('second', food)}
-						/>
-					</div>
-
-					<div className='flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-border-subtle bg-bg-elevated/60 p-4 sm:flex-row sm:items-center sm:px-5'>
-						<p className='text-sm leading-5 text-text-secondary'>
-							We match the same source compound IDs—not similar-sounding names.
-						</p>
+					<div
+						role='tablist'
+						aria-label={t('tabsLabel')}
+						className='flex gap-2 border-b border-border-subtle'
+					>
 						<button
-							type='button'
-							disabled={!canCompare || loading}
-							onClick={compareFoods}
-							className='inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-text-muted disabled:text-bg'
+							ref={graphTabRef}
+							id='food-presence-graph-tab'
+							role='tab'
+							aria-selected={activeTab === 'graph'}
+							aria-controls='food-presence-graph-panel'
+							tabIndex={activeTab === 'graph' ? 0 : -1}
+							onClick={() => setActiveTab('graph')}
+							onKeyDown={handleTabKeyDown}
+							className={`min-h-12 border-b-2 px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeTab === 'graph' ? 'border-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}
 						>
-							{loading ? 'Comparing records…' : 'Show what they share'}
-							{!loading && <ArrowRight aria-hidden='true' className='size-4' />}
+							{t('graphTab')}
+						</button>
+						<button
+							ref={compareTabRef}
+							id='food-presence-compare-tab'
+							role='tab'
+							aria-selected={activeTab === 'compare'}
+							aria-controls='food-presence-compare-panel'
+							tabIndex={activeTab === 'compare' ? 0 : -1}
+							onClick={() => setActiveTab('compare')}
+							onKeyDown={handleTabKeyDown}
+							className={`min-h-12 border-b-2 px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeTab === 'compare' ? 'border-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}
+						>
+							{t('compareTab')}
 						</button>
 					</div>
-
-					{failure && <AccessMessage failure={failure} />}
-
-					{comparison && (
-						<section
-							className='overflow-hidden rounded-[1.75rem] border border-border-subtle bg-bg-card shadow-card'
-							aria-label='Food comparison results'
-						>
-							<div className='grid gap-4 bg-bg-elevated/70 p-5 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:px-7 sm:py-6'>
-								<div>
-									<p className='text-xs font-semibold uppercase tracking-[0.15em] text-text-muted'>
-										First food
-									</p>
-									<h2 className='mt-1 text-xl font-bold text-text-primary'>
-										{comparison.first.food?.name ?? firstFood?.name}
-									</h2>
-									<code className='mt-1 block break-all text-xs text-text-muted'>
-										{comparison.first.food?.id ??
-											`foodb:1.0:food-id:${firstFood?.foodId}`}
-									</code>
+					<div
+						id='food-presence-graph-panel'
+						role='tabpanel'
+						aria-labelledby='food-presence-graph-tab'
+						hidden={activeTab !== 'graph'}
+						tabIndex={0}
+					>
+						<SingleFoodGraphTab
+							key={`${authSessionRevision}:${userId ?? ''}`}
+							authSessionRevision={authSessionRevision}
+							isAuthenticated={isAuthenticated}
+							userId={userId}
+						/>
+					</div>
+					<div
+						id='food-presence-compare-panel'
+						role='tabpanel'
+						aria-labelledby='food-presence-compare-tab'
+						hidden={activeTab !== 'compare'}
+						tabIndex={0}
+					>
+						<section className='space-y-6' aria-label={t('comparePanelLabel')}>
+							<div className='grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-center'>
+								<FoodPicker
+									side='first'
+									query={firstQuery}
+									authSessionRevision={authSessionRevision}
+									selectedFood={firstFood}
+									otherFood={secondFood}
+									isBusy={loading}
+									onQueryChange={value => changeQuery('first', value)}
+									onSelect={food => chooseFood('first', food)}
+								/>
+								<div
+									aria-hidden='true'
+									className='mx-auto grid size-11 place-items-center rounded-full border border-border-subtle bg-bg-elevated text-text-muted max-md:-my-1'
+								>
+									<ArrowRight className='hidden size-5 md:block' />
+									<ArrowDown className='size-5 md:hidden' />
 								</div>
-								<div className='mx-auto grid size-12 place-items-center rounded-full bg-bg-card text-primary shadow-sm'>
-									<ArrowRight aria-hidden='true' className='size-5' />
-								</div>
-								<div className='sm:text-right'>
-									<p className='text-xs font-semibold uppercase tracking-[0.15em] text-text-muted'>
-										Second food
-									</p>
-									<h2 className='mt-1 text-xl font-bold text-text-primary'>
-										{comparison.second.food?.name ?? secondFood?.name}
-									</h2>
-									<code className='mt-1 block break-all text-xs text-text-muted'>
-										{comparison.second.food?.id ??
-											`foodb:1.0:food-id:${secondFood?.foodId}`}
-									</code>
-								</div>
+								<FoodPicker
+									side='second'
+									query={secondQuery}
+									authSessionRevision={authSessionRevision}
+									selectedFood={secondFood}
+									otherFood={firstFood}
+									isBusy={loading}
+									onQueryChange={value => changeQuery('second', value)}
+									onSelect={food => chooseFood('second', food)}
+								/>
 							</div>
-							{firstProblem || secondProblem ? (
-								<div className='p-5 sm:p-7' role='status'>
-									<p className='font-semibold text-text-primary'>
-										We can’t make this comparison from the available records.
-									</p>
-									<p className='mt-2 text-sm leading-6 text-text-secondary'>
-										{firstProblem}
-										{firstProblem && secondProblem ? ' ' : ''}
-										{secondProblem}
-									</p>
-								</div>
-							) : (
-								<div className='p-5 sm:p-7'>
-									<div className='mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border-subtle pb-4'>
-										<p className='text-sm font-semibold text-text-primary'>
-											Take either food into recipe search
-										</p>
-										<Link
-											href={PATHS.EXPLORE_SEARCH(
-												comparison.first.food?.name ?? firstFood?.name ?? '',
-											)}
-											className='inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
-											onClick={preserveComparisonForReturn}
-										>
-											Search recipes for{' '}
-											{comparison.first.food?.name ?? firstFood?.name}
-											<ArrowRight aria-hidden='true' className='size-4' />
-										</Link>
-										<Link
-											href={PATHS.EXPLORE_SEARCH(
-												comparison.second.food?.name ?? secondFood?.name ?? '',
-											)}
-											className='inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
-											onClick={preserveComparisonForReturn}
-										>
-											Search recipes for{' '}
-											{comparison.second.food?.name ?? secondFood?.name}
-											<ArrowRight aria-hidden='true' className='size-4' />
-										</Link>
-									</div>
-									<div className='flex flex-wrap items-end justify-between gap-3'>
+
+							<div className='flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-border-subtle bg-bg-elevated/60 p-4 sm:flex-row sm:items-center sm:px-5'>
+								<p className='text-sm leading-5 text-text-secondary'>
+									{t('comparison.matchBySourceId')}
+								</p>
+								<button
+									type='button'
+									disabled={!canCompare || loading}
+									onClick={compareFoods}
+									className='inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-text-muted disabled:text-bg'
+								>
+									{loading
+										? t('comparison.comparing')
+										: t('comparison.showShared')}
+									{!loading && (
+										<ArrowRight aria-hidden='true' className='size-4' />
+									)}
+								</button>
+							</div>
+
+							{failure && <AccessMessage failure={failure} />}
+
+							{comparison && (
+								<section
+									className='overflow-hidden rounded-[1.75rem] border border-border-subtle bg-bg-card shadow-card'
+									aria-label={t('comparison.resultsLabel')}
+								>
+									<div className='grid gap-4 bg-bg-elevated/70 p-5 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:px-7 sm:py-6'>
 										<div>
-											<p className='text-sm font-semibold text-text-secondary'>
-												Listed in both records
+											<p className='text-xs font-semibold uppercase tracking-[0.15em] text-text-muted'>
+												{t('comparison.firstFood')}
 											</p>
-											<p className='mt-1 text-4xl font-bold tabular-nums tracking-tight text-text-primary'>
-												{sharedCompounds.length}
-												<span className='ml-2 text-base font-medium tracking-normal text-text-muted'>
-													{sharedCompounds.length === 1
-														? 'matching compound'
-														: 'matching compounds'}
-												</span>
+											<h2 className='mt-1 text-xl font-bold text-text-primary'>
+												{comparison.first.food?.name ?? firstFood?.name}
+											</h2>
+											<code className='mt-1 block break-all text-xs text-text-muted'>
+												{comparison.first.food?.id ??
+													`foodb:1.0:food-id:${firstFood?.foodId}`}
+											</code>
+										</div>
+										<div className='mx-auto grid size-12 place-items-center rounded-full bg-bg-card text-primary shadow-sm'>
+											<ArrowRight aria-hidden='true' className='size-5' />
+										</div>
+										<div className='sm:text-right'>
+											<p className='text-xs font-semibold uppercase tracking-[0.15em] text-text-muted'>
+												{t('comparison.secondFood')}
+											</p>
+											<h2 className='mt-1 text-xl font-bold text-text-primary'>
+												{comparison.second.food?.name ?? secondFood?.name}
+											</h2>
+											<code className='mt-1 block break-all text-xs text-text-muted'>
+												{comparison.second.food?.id ??
+													`foodb:1.0:food-id:${secondFood?.foodId}`}
+											</code>
+										</div>
+									</div>
+									{firstProblem || secondProblem ? (
+										<div className='p-5 sm:p-7' role='status'>
+											<p className='font-semibold text-text-primary'>
+												{t('comparison.unavailableTitle')}
+											</p>
+											<p className='mt-2 text-sm leading-6 text-text-secondary'>
+												{firstProblem}
+												{firstProblem && secondProblem ? ' ' : ''}
+												{secondProblem}
 											</p>
 										</div>
-										<p className='sr-only' role='status'>
-											{sharedCompounds.length} shared listed compounds found.
-										</p>
-									</div>
-									{hasUnknownLinks && (
-										<p className='mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm leading-5 text-text-secondary'>
-											The source export withheld additional known links for one
-											or both foods. This overlap may be incomplete.
-										</p>
-									)}
-									<div className='mt-5 grid gap-2 sm:grid-cols-2'>
-										<ComparisonCount
-											label={`In ${comparison.first.food?.name ?? firstFood?.name}’s returned list, not ${comparison.second.food?.name ?? secondFood?.name}’s`}
-											count={oneSidedCompounds.first.length}
-										/>
-										<ComparisonCount
-											label={`In ${comparison.second.food?.name ?? secondFood?.name}’s returned list, not ${comparison.first.food?.name ?? firstFood?.name}’s`}
-											count={oneSidedCompounds.second.length}
-										/>
-									</div>
-									{sharedCompounds.length +
-										oneSidedCompounds.first.length +
-										oneSidedCompounds.second.length >
-										0 && (
-										<div className='mt-5 space-y-3'>
-											<label
-												className='block text-sm font-semibold text-text-primary'
-												htmlFor='compound-name-filter'
-											>
-												Find a listed compound
-											</label>
-											<input
-												id='compound-name-filter'
-												type='search'
-												value={compoundQuery}
-												onChange={event => setCompoundQuery(event.target.value)}
-												placeholder='Try malic acid'
-												className='min-h-11 w-full rounded-xl border border-border-medium bg-bg-input px-3 text-sm text-text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20'
-											/>
-											<p className='text-xs leading-5 text-text-muted'>
-												Filters names in these returned lists; it does not add
-												meaning beyond the source records.
-											</p>
-										</div>
-									)}
-									{sharedCompounds.length ? (
-										<CompoundListDisclosure
-											summaryLabel={`Browse ${sharedCompounds.length} matching compound names`}
-											compounds={matchingNames(sharedCompounds)}
-											total={sharedCompounds.length}
-											query={normalizedCompoundQuery}
-										/>
 									) : (
-										<p className='mt-5 rounded-xl border border-border-subtle bg-bg-elevated/70 p-4 text-sm leading-6 text-text-secondary'>
-											No compound appears in both displayed records. The source
-											subset may omit links, so this is not proof the foods have
-											nothing in common.
-										</p>
+										<div className='p-5 sm:p-7'>
+											<div className='mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border-subtle pb-4'>
+												<p className='text-sm font-semibold text-text-primary'>
+													{t('comparison.recipeSearchTitle')}
+												</p>
+												<Link
+													href={PATHS.EXPLORE_SEARCH(
+														comparison.first.food?.name ??
+															firstFood?.name ??
+															'',
+													)}
+													className='inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+													onClick={preserveComparisonForReturn}
+												>
+													{t('comparison.searchRecipesFor', {
+														food:
+															comparison.first.food?.name ??
+															firstFood?.name ??
+															'',
+													})}
+													<ArrowRight aria-hidden='true' className='size-4' />
+												</Link>
+												<Link
+													href={PATHS.EXPLORE_SEARCH(
+														comparison.second.food?.name ??
+															secondFood?.name ??
+															'',
+													)}
+													className='inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+													onClick={preserveComparisonForReturn}
+												>
+													{t('comparison.searchRecipesFor', {
+														food:
+															comparison.second.food?.name ??
+															secondFood?.name ??
+															'',
+													})}
+													<ArrowRight aria-hidden='true' className='size-4' />
+												</Link>
+											</div>
+											<div className='flex flex-wrap items-end justify-between gap-3'>
+												<div>
+													<p className='text-sm font-semibold text-text-secondary'>
+														{t('comparison.listedInBoth')}
+													</p>
+													<p className='mt-1 text-4xl font-bold tabular-nums tracking-tight text-text-primary'>
+														{sharedCompounds.length}
+														<span className='ml-2 text-base font-medium tracking-normal text-text-muted'>
+															{t('comparison.matchingCompounds', {
+																count: sharedCompounds.length,
+															})}
+														</span>
+													</p>
+												</div>
+												<p className='sr-only' role='status'>
+													{t('comparison.sharedStatus', {
+														count: sharedCompounds.length,
+													})}
+												</p>
+											</div>
+											{hasUnknownLinks && (
+												<p className='mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm leading-5 text-text-secondary'>
+													{t('comparison.withheldLinks')}
+												</p>
+											)}
+											<div className='mt-5 grid gap-2 sm:grid-cols-2'>
+												<ComparisonCount
+													label={t('comparison.oneSidedCount', {
+														food:
+															comparison.first.food?.name ??
+															firstFood?.name ??
+															'',
+														other:
+															comparison.second.food?.name ??
+															secondFood?.name ??
+															'',
+													})}
+													count={oneSidedCompounds.first.length}
+												/>
+												<ComparisonCount
+													label={t('comparison.oneSidedCount', {
+														food:
+															comparison.second.food?.name ??
+															secondFood?.name ??
+															'',
+														other:
+															comparison.first.food?.name ??
+															firstFood?.name ??
+															'',
+													})}
+													count={oneSidedCompounds.second.length}
+												/>
+											</div>
+											{sharedCompounds.length +
+												oneSidedCompounds.first.length +
+												oneSidedCompounds.second.length >
+												0 && (
+												<div className='mt-5 space-y-3'>
+													<label
+														className='block text-sm font-semibold text-text-primary'
+														htmlFor='compound-name-filter'
+													>
+														{t('comparison.findCompound')}
+													</label>
+													<input
+														id='compound-name-filter'
+														type='search'
+														value={compoundQuery}
+														onChange={event =>
+															setCompoundQuery(event.target.value)
+														}
+														placeholder={t('comparison.compoundPlaceholder')}
+														className='min-h-11 w-full rounded-xl border border-border-medium bg-bg-input px-3 text-sm text-text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20'
+													/>
+													<p className='text-xs leading-5 text-text-muted'>
+														{t('comparison.filterNote')}
+													</p>
+												</div>
+											)}
+											{sharedCompounds.length ? (
+												<CompoundListDisclosure
+													summaryLabel={t('comparison.browseShared', {
+														count: sharedCompounds.length,
+													})}
+													compounds={matchingNames(sharedCompounds)}
+													total={sharedCompounds.length}
+													query={normalizedCompoundQuery}
+												/>
+											) : (
+												<p className='mt-5 rounded-xl border border-border-subtle bg-bg-elevated/70 p-4 text-sm leading-6 text-text-secondary'>
+													{t('comparison.noSharedCompounds')}
+												</p>
+											)}
+											{oneSidedCompounds.first.length > 0 && (
+												<CompoundListDisclosure
+													summaryLabel={t('comparison.browseOneSided', {
+														count: oneSidedCompounds.first.length,
+														food:
+															comparison.first.food?.name ??
+															firstFood?.name ??
+															'',
+														other:
+															comparison.second.food?.name ??
+															secondFood?.name ??
+															'',
+													})}
+													compounds={matchingNames(oneSidedCompounds.first)}
+													total={oneSidedCompounds.first.length}
+													query={normalizedCompoundQuery}
+												/>
+											)}
+											{oneSidedCompounds.second.length > 0 && (
+												<CompoundListDisclosure
+													summaryLabel={t('comparison.browseOneSided', {
+														count: oneSidedCompounds.second.length,
+														food:
+															comparison.second.food?.name ??
+															secondFood?.name ??
+															'',
+														other:
+															comparison.first.food?.name ??
+															firstFood?.name ??
+															'',
+													})}
+													compounds={matchingNames(oneSidedCompounds.second)}
+													total={oneSidedCompounds.second.length}
+													query={normalizedCompoundQuery}
+												/>
+											)}
+											<p className='mt-5 border-t border-border-subtle pt-4 text-xs leading-5 text-text-muted'>
+												{t('comparison.disclaimer')}
+											</p>
+										</div>
 									)}
-									{oneSidedCompounds.first.length > 0 && (
-										<CompoundListDisclosure
-											summaryLabel={`Browse ${oneSidedCompounds.first.length} ${oneSidedCompounds.first.length === 1 ? 'compound' : 'compounds'} listed for ${comparison.first.food?.name ?? firstFood?.name}, not ${comparison.second.food?.name ?? secondFood?.name}`}
-											compounds={matchingNames(oneSidedCompounds.first)}
-											total={oneSidedCompounds.first.length}
-											query={normalizedCompoundQuery}
-										/>
-									)}
-									{oneSidedCompounds.second.length > 0 && (
-										<CompoundListDisclosure
-											summaryLabel={`Browse ${oneSidedCompounds.second.length} ${oneSidedCompounds.second.length === 1 ? 'compound' : 'compounds'} listed for ${comparison.second.food?.name ?? secondFood?.name}, not ${comparison.first.food?.name ?? firstFood?.name}`}
-											compounds={matchingNames(oneSidedCompounds.second)}
-											total={oneSidedCompounds.second.length}
-											query={normalizedCompoundQuery}
-										/>
-									)}
-									<p className='mt-5 border-t border-border-subtle pt-4 text-xs leading-5 text-text-muted'>
-										This comparison covers listed compound presence in a
-										selected FooDB subset only. It does not describe amounts,
-										nutrition, flavor, safety, allergens, or whether one food
-										can replace another.
-									</p>
-								</div>
+								</section>
 							)}
 						</section>
-					)}
+					</div>
 				</>
 			)}
 
@@ -919,28 +1432,22 @@ export function ProductCompositionExplorer() {
 						>
 							›
 						</span>
-						Where these records come from
+						{t('sourceDetails.title')}
 					</span>
 				</summary>
 				<div className='mt-3 space-y-2 border-t border-border-subtle pt-3 text-xs leading-5'>
+					<p>{t('sourceDetails.attribution')}</p>
+					<p>{t('sourceDetails.scope')}</p>
 					<p>
-						FooDB 1.0, released 2020-04-07 · selected top-255 profile subset ·
-						CC BY-NC 4.0.
-					</p>
-					<p>
-						Only source-listed, export-eligible compound links are compared.
-						Missing links are unknown.
-					</p>
-					<p>
-						Source manifest:{' '}
+						{t('sourceDetails.manifest')}{' '}
 						<code className='break-all'>{PRODUCT_GRAPH_MANIFEST_SHA256}</code>
 					</p>
 					<p>
-						Node file SHA-256:{' '}
+						{t('sourceDetails.nodes')}{' '}
 						<code className='break-all'>{PRODUCT_GRAPH_NODES_SHA256}</code>
 					</p>
 					<p>
-						Edge file SHA-256:{' '}
+						{t('sourceDetails.edges')}{' '}
 						<code className='break-all'>{PRODUCT_GRAPH_EDGES_SHA256}</code>
 					</p>
 				</div>
