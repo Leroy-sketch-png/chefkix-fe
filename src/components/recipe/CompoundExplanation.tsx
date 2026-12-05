@@ -1,6 +1,7 @@
 'use client'
 
 import { Beaker, Check, Scale, Sparkles } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { Substitution } from '@/services/ai'
 import { AllergenSafetyIndicator } from './AllergenSafetyIndicator'
@@ -284,9 +285,9 @@ const ComparisonMetric = ({
 	value: string
 	unit?: string
 }) => (
-	<div className='rounded-lg bg-bg-elevated/60 p-2'>
+	<div className='min-w-0 rounded-lg bg-bg-elevated/60 p-2'>
 		<div className='text-2xs text-text-muted'>{label}</div>
-		<div className='mt-1 text-xs font-bold text-text-primary'>
+		<div className='mt-1 break-words text-xs font-bold text-text-primary'>
 			{value}
 			{value === 'Unavailable' ? '' : unit}
 		</div>
@@ -298,11 +299,21 @@ export const CompoundComparison = ({
 	substitutions,
 	allergenFlags,
 }: CompoundComparisonProps) => {
+	const t = useTranslations('recipe')
 	const rows = substitutions.map(substitution => ({
 		substitution,
 		insight: getCompoundExplanation(originalIngredient, substitution),
 	}))
 	if (rows.length < 2) return null
+	const hasComparableData = rows.some(
+		({ insight }) =>
+			insight !== null &&
+			[
+				insight.overlapPercent,
+				insight.substituteNutrition.calories,
+				insight.substituteNutrition.protein,
+			].some(value => value !== null),
+	)
 
 	return (
 		<div
@@ -320,54 +331,64 @@ export const CompoundComparison = ({
 				</div>
 				<ScaleIcon />
 			</div>
-			<div className='grid gap-2 sm:grid-cols-2'>
-				{rows.map(({ substitution, insight }) => (
-					<div
-						key={substitution.name}
-						className='space-y-2 rounded-lg border border-border-subtle bg-bg-card p-2.5'
-					>
-						<div className='flex items-center justify-between gap-2'>
-							<span className='truncate text-xs font-semibold text-text-primary'>
-								{substitution.name}
-							</span>
-							{substitution.confidenceScore != null && (
-								<span
-									className={cn(
-										'text-xs font-bold',
-										confidenceTone(substitution.confidenceScore).text,
-									)}
-								>
-									{Math.round(substitution.confidenceScore * 100)}%
+			{hasComparableData ? (
+				<div className='grid gap-2 sm:grid-cols-2'>
+					{rows.map(({ substitution, insight }) => (
+						<div
+							key={substitution.name}
+							className='min-w-0 space-y-2 rounded-lg border border-border-subtle bg-bg-card p-2.5'
+						>
+							<div className='flex items-center justify-between gap-2'>
+								<span className='truncate text-xs font-semibold text-text-primary'>
+									{substitution.name}
 								</span>
-							)}
+								{substitution.confidenceScore != null && (
+									<span
+										className={cn(
+											'text-xs font-bold',
+											confidenceTone(substitution.confidenceScore).text,
+										)}
+									>
+										{Math.round(substitution.confidenceScore * 100)}%
+									</span>
+								)}
+							</div>
+							<div className='grid grid-cols-1 gap-1 sm:grid-cols-3'>
+								<ComparisonMetric
+									label='Overlap'
+									value={formatNutrition(insight?.overlapPercent)}
+								/>
+								<ComparisonMetric
+									label='Calories'
+									value={formatNutrition(insight?.substituteNutrition.calories)}
+									unit=''
+								/>
+								<ComparisonMetric
+									label='Protein'
+									value={
+										insight
+											? formatNutrition(insight.substituteNutrition.protein)
+											: '—'
+									}
+									unit='g'
+								/>
+							</div>
+							<AllergenSafetyIndicator
+								safety={resolveAllergenSafety(substitution, allergenFlags)}
+								compact
+							/>
 						</div>
-						<div className='grid grid-cols-3 gap-1'>
-							<ComparisonMetric
-								label='Overlap'
-								value={formatNutrition(insight?.overlapPercent)}
-							/>
-							<ComparisonMetric
-								label='Calories'
-								value={formatNutrition(insight?.substituteNutrition.calories)}
-								unit=''
-							/>
-							<ComparisonMetric
-								label='Protein'
-								value={
-									insight
-										? formatNutrition(insight.substituteNutrition.protein)
-										: '—'
-								}
-								unit='g'
-							/>
-						</div>
-						<AllergenSafetyIndicator
-							safety={resolveAllergenSafety(substitution, allergenFlags)}
-							compact
-						/>
-					</div>
-				))}
-			</div>
+					))}
+				</div>
+			) : (
+				<p
+					role='status'
+					data-testid='compound-comparison-empty'
+					className='rounded-lg border border-dashed border-border-subtle bg-bg-elevated/40 p-2.5 text-xs text-text-muted'
+				>
+					{t('compoundComparisonUnavailable')}
+				</p>
+			)}
 		</div>
 	)
 }

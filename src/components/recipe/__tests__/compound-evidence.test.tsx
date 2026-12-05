@@ -7,7 +7,8 @@ jest.mock('next-intl', () => ({
 			allergenStatusSafe: 'Safe',
 			allergenStatusCheck: 'Check',
 			allergenStatusBlocked: 'Blocked',
-		}[key] ?? key),
+			compoundComparisonUnavailable: 'No comparison data',
+		})[key] ?? key,
 }))
 
 const candidate = {
@@ -32,11 +33,45 @@ it('shows unavailable metrics and no independent safety or grounded claim', () =
 	)
 	expect(screen.getByText('Compound overlap unavailable')).toBeInTheDocument()
 	expect(screen.getAllByText(/Unavailable/).length).toBeGreaterThan(2)
+	expect(screen.getByTestId('compound-comparison-empty')).toHaveTextContent(
+		'No comparison data',
+	)
+	expect(
+		screen.getByTestId('compound-comparison').querySelector('.grid-cols-1'),
+	).toBeNull()
 	expect(
 		screen.queryByText(
 			/0% shared|Chemistry-grounded|Allergen profile compatible/,
 		),
 	).toBeNull()
+})
+
+it('keeps partially populated metrics readable in a responsive layout', () => {
+	const partialCandidate = {
+		...candidate,
+		compoundExplanation: {
+			isGrounded: true,
+			overlapPercent: 24,
+			explanation: 'Recorded presence overlap only.',
+			substituteNutrition: { calories: 120, fat: null, protein: 2.5 },
+		},
+	}
+	render(
+		<CompoundComparison
+			originalIngredient='butter'
+			substitutions={[partialCandidate, { ...candidate, name: 'canola oil' }]}
+		/>,
+	)
+
+	expect(screen.queryByTestId('compound-comparison-empty')).toBeNull()
+	expect(screen.getByText('24%')).toBeInTheDocument()
+	expect(screen.getByText('120')).toBeInTheDocument()
+	expect(
+		screen.getByTestId('compound-comparison').querySelector('.grid-cols-1'),
+	).toBeInTheDocument()
+	expect(screen.getByTestId('compound-comparison').textContent).toContain(
+		'Unavailable',
+	)
 })
 
 it('does not display absent confidence as a numeric score', () => {

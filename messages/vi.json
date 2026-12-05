@@ -256,6 +256,8 @@
 		"substitutionWithheld": "AI đã đề xuất phương án thay thế, nhưng ChefKix không hiển thị vì không có phương án nào vượt qua các bước kiểm tra. Đây không phải kết luận về an toàn thực phẩm.",
 		"substitutionEmptyResponse": "Yêu cầu này không trả về lựa chọn thay thế nào.",
 		"substitutionMethodFitUnverifiedInRecipe": "Các gợi ý AI này chưa được xác minh là phù hợp với kỹ thuật của công thức. Chọn một gợi ý không chỉnh sửa công thức; hãy tự kiểm tra hướng dẫn gốc.",
+		"compoundComparisonUnavailable": "Chưa có dữ liệu để so sánh các lựa chọn này.",
+		"substitutionRefresh": "Làm mới gợi ý",
 		"formServings": "Khẩu phần",
 		"formDifficulty": "Độ khó",
 		"aiFlowCuisine": "Ẩm thực",

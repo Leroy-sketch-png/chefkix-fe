@@ -24,6 +24,11 @@ jest.mock('@/hooks/useAuthActionGuard', () => ({
 
 const mockedSuggest = jest.mocked(suggestSubstitutions)
 const mockedSubmit = jest.mocked(submitSubstitutionFeedback)
+const mockUseAuth = jest.fn()
+
+jest.mock('@/hooks/useAuth', () => ({
+	useAuth: () => mockUseAuth(),
+}))
 
 function deferred<T>() {
 	let resolve!: (value: T) => void
@@ -37,7 +42,10 @@ function deferred<T>() {
 
 describe('SubstitutionButton feedback evidence', () => {
 	beforeEach(() => {
-		jest.clearAllMocks()
+		jest.resetAllMocks()
+		mockUseAuth.mockReturnValue({
+			user: { userId: 'test-user', allergenFlags: [] },
+		})
 		mockedRequireAuth.mockReturnValue(true)
 		mockedSuggest.mockResolvedValue({
 			success: true,
@@ -139,6 +147,7 @@ describe('SubstitutionButton feedback evidence', () => {
 		fireEvent.click(
 			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
 		)
+		await waitFor(() => expect(mockedSuggest).toHaveBeenCalledTimes(2))
 
 		await act(async () => {
 			oldRequest.resolve({
@@ -187,6 +196,162 @@ describe('SubstitutionButton feedback evidence', () => {
 			await currentRequest.promise
 		})
 		expect(await screen.findByText('current suggestion')).toBeTruthy()
+	})
+
+	it('reuses only a recent safe result on reopen and offers an explicit refresh', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				substitutions: [
+					{ name: 'olive oil', ratio: null, notes: 'Option only.' },
+				],
+			},
+		})
+		render(<SubstitutionButton ingredientName='butter' recipeTitle='Sauté' />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		await screen.findByText('olive oil')
+		expect(mockedSuggest).toHaveBeenCalledTimes(1)
+
+		fireEvent.click(screen.getByRole('button', { name: 'subClose' }))
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		await screen.findByText('olive oil')
+		expect(mockedSuggest).toHaveBeenCalledTimes(1)
+		fireEvent.click(screen.getByRole('button', { name: 'substitutionRefresh' }))
+		await waitFor(() => expect(mockedSuggest).toHaveBeenCalledTimes(2))
+	})
+
+	it('retries a failed request on reopen', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: false,
+			message: 'failed',
+			statusCode: 502,
+		})
+		render(<SubstitutionButton ingredientName='butter' />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		await screen.findByText('failed')
+		expect(mockedSuggest).toHaveBeenCalledTimes(1)
+
+		fireEvent.click(screen.getByRole('button', { name: 'subClose' }))
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		await waitFor(() => expect(mockedSuggest).toHaveBeenCalledTimes(2))
+	})
+
+	it('does not retain session receipts or allergy results across close and reopen', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				substitutions: [
+					{
+						name: 'olive oil',
+						ratio: null,
+						notes: '',
+						suggestionId: 'session-option',
+						candidateReceipt: 'session-receipt',
+					},
+				],
+			},
+		})
+		render(<SubstitutionButton ingredientName='butter' sessionId='session-1' />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		await screen.findByText('olive oil')
+		fireEvent.click(screen.getByRole('button', { name: 'subClose' }))
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		await waitFor(() => expect(mockedSuggest).toHaveBeenCalledTimes(2))
+		await screen.findByText('olive oil')
+		expect(mockedSuggest).toHaveBeenCalledTimes(2)
+	})
+
+	it('does not retain allergy results across close and reopen', async () => {
+		mockedSuggest
+			.mockResolvedValueOnce({
+				success: true,
+				message: 'ok',
+				statusCode: 200,
+				data: {
+					originalIngredient: 'butter',
+					reason: 'unavailable',
+					substitutions: [
+						{ name: 'olive oil', ratio: null, notes: 'Option only.' },
+					],
+				},
+			})
+			.mockResolvedValueOnce({
+				success: true,
+				message: 'ok',
+				statusCode: 200,
+				data: {
+					originalIngredient: 'butter',
+					reason: 'allergy',
+					substitutions: [
+						{ name: 'allergy-only result', ratio: null, notes: '' },
+					],
+				},
+			})
+		render(<SubstitutionButton ingredientName='butter' />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		await screen.findByText('olive oil')
+		fireEvent.click(screen.getByRole('button', { name: 'reasonAllergy' }))
+		await screen.findByText('allergy-only result')
+		fireEvent.click(screen.getByRole('button', { name: 'subClose' }))
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		await waitFor(() => expect(mockedSuggest).toHaveBeenCalledTimes(3))
+		expect(screen.queryByText('allergy-only result')).toBeNull()
+	})
+
+	it('clears the completed result when the recipe context changes', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				substitutions: [
+					{ name: 'olive oil', ratio: null, notes: 'Option only.' },
+				],
+			},
+		})
+		const { rerender } = render(
+			<SubstitutionButton ingredientName='butter' recipeTitle='Sauté' />,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		await screen.findByText('olive oil')
+		fireEvent.click(screen.getByRole('button', { name: 'subClose' }))
+
+		rerender(
+			<SubstitutionButton ingredientName='butter' recipeTitle='Cookie dough' />,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		await waitFor(() => expect(mockedSuggest).toHaveBeenCalledTimes(2))
+		expect(mockedSuggest.mock.calls[1][2]).toBe('Recipe: Cookie dough')
 	})
 
 	it('does not expose feedback controls for an unreceipted candidate', async () => {
@@ -248,9 +413,8 @@ describe('SubstitutionButton feedback evidence', () => {
 		expect(screen.queryByText('3:4')).toBeNull()
 		expect(screen.queryByText('82%')).toBeNull()
 	})
-})
 
-it('excludes a blocked candidate from the positive feedback action', async () => {
+	it('excludes a blocked candidate from the positive feedback action', async () => {
 	mockedSuggest.mockResolvedValueOnce({
 		success: true,
 		message: 'ok',
@@ -282,4 +446,5 @@ it('excludes a blocked candidate from the positive feedback action', async () =>
 	expect(
 		screen.getByRole('button', { name: 'substitutionDoesNotWork' }),
 	).not.toBeDisabled()
+})
 })

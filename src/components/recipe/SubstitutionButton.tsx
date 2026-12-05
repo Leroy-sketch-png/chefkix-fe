@@ -39,6 +39,29 @@ interface SubstitutionButtonProps {
 	}
 }
 
+interface CachedSuggestionResult {
+	key: string
+	expiresAt: number
+	substitutions: Substitution[]
+	disposition: 'abstain' | 'withheld' | null
+	reason: SubstitutionReason
+}
+
+const createSuggestionCacheKey = (
+	ingredientName: string,
+	recipeTitle: string | undefined,
+	reason: SubstitutionReason,
+	userId: string | undefined,
+	allergenFlagsKey: string,
+) =>
+	JSON.stringify([
+		ingredientName,
+		recipeTitle ?? null,
+		reason,
+		userId ?? null,
+		allergenFlagsKey,
+	])
+
 export function SubstitutionButton({
 	ingredientName,
 	recipeTitle,
@@ -67,6 +90,7 @@ export function SubstitutionButton({
 		useState<ResearchSubstitutionResponse | null>(null)
 	const [reason, setReason] = useState<SubstitutionReason>('unavailable')
 	const [error, setError] = useState<string | null>(null)
+	const [cachedResultVisible, setCachedResultVisible] = useState(false)
 	const [feedbackState, setFeedbackState] = useState<
 		Record<string, 'submitting' | 'accepted' | 'rejected' | 'error'>
 	>({})
@@ -74,6 +98,7 @@ export function SubstitutionButton({
 	const dialogRef = useRef<HTMLDivElement>(null)
 	const closeButtonRef = useRef<HTMLButtonElement>(null)
 	const requestGenerationRef = useRef(0)
+	const completedResultRef = useRef<CachedSuggestionResult | null>(null)
 	const requestContextRef = useRef({
 		ingredientName,
 		recipeTitle,
@@ -141,6 +166,8 @@ export function SubstitutionButton({
 		setError(null)
 		setReason('unavailable')
 		setFeedbackState({})
+		completedResultRef.current = null
+		setCachedResultVisible(false)
 	}, [
 		activeResearchMode?.fetcher,
 		allergenFlagsKey,
@@ -248,8 +275,17 @@ export function SubstitutionButton({
 
 	const handleFetch = async (r: SubstitutionReason) => {
 		const requestGeneration = ++requestGenerationRef.current
+		if (
+			activeResearchMode ||
+			sessionId ||
+			allergenFlagsKey.length > 0 ||
+			r !== 'unavailable'
+		) {
+			completedResultRef.current = null
+		}
 		setReason(r)
 		setLoading(true)
+		setCachedResultVisible(false)
 		setError(null)
 		setSuggestionDisposition(null)
 		setResearchEvidence(null)
@@ -289,12 +325,43 @@ export function SubstitutionButton({
 			if (requestGeneration !== requestGenerationRef.current) return
 			if (res.success && res.data) {
 				const disposition = res.data.suggestionDisposition
+				const nextSubstitutions =
+					disposition === 'abstain' || disposition === 'withheld'
+						? []
+						: res.data.substitutions
 				if (disposition === 'abstain' || disposition === 'withheld') {
 					setSuggestionDisposition(disposition)
-					setSubstitutions([])
+					setSubstitutions(nextSubstitutions)
 				} else {
 					setSuggestionDisposition(null)
-					setSubstitutions(res.data.substitutions)
+					setSubstitutions(nextSubstitutions)
+				}
+				const containsSessionReceipt = nextSubstitutions.some(
+					candidate => candidate.suggestionId || candidate.candidateReceipt,
+				)
+				const mayRetainResult =
+					!activeResearchMode &&
+					!sessionId &&
+					r === 'unavailable' &&
+					allergenFlagsKey.length === 0 &&
+					!containsSessionReceipt &&
+					(nextSubstitutions.length > 0 ||
+						disposition === 'abstain' ||
+						disposition === 'withheld')
+				if (mayRetainResult) {
+					completedResultRef.current = {
+						key: createSuggestionCacheKey(
+							ingredientName,
+							recipeTitle,
+							r,
+							user?.userId,
+							allergenFlagsKey,
+						),
+						expiresAt: Date.now() + 2 * 60 * 1000,
+						substitutions: nextSubstitutions,
+						disposition: disposition ?? null,
+						reason: r,
+					}
 				}
 			} else {
 				setError(res.message || t('failedToGetSuggestions'))
@@ -320,12 +387,46 @@ export function SubstitutionButton({
 			return
 		}
 		setOpen(true)
+		const cacheKey = createSuggestionCacheKey(
+			ingredientName,
+			recipeTitle,
+			'unavailable',
+			user?.userId,
+			allergenFlagsKey,
+		)
+		const cached = completedResultRef.current
+		if (
+			!activeResearchMode &&
+			!sessionId &&
+			allergenFlagsKey.length === 0 &&
+			cached?.key === cacheKey &&
+			cached.expiresAt > Date.now()
+		) {
+			setReason(cached.reason)
+			setSubstitutions(cached.substitutions)
+			setSuggestionDisposition(cached.disposition)
+			setResearchEvidence(null)
+			setError(null)
+			setLoading(false)
+			setFeedbackState({})
+			setCachedResultVisible(true)
+			return
+		}
+		if (cached && cached.expiresAt <= Date.now())
+			completedResultRef.current = null
 		setSubstitutions(null)
 		setSuggestionDisposition(null)
 		setResearchEvidence(null)
 		setError(null)
 		setFeedbackState({})
-		handleFetch('unavailable')
+		setReason('unavailable')
+		setCachedResultVisible(false)
+		void handleFetch('unavailable')
+	}
+
+	const handleRefresh = () => {
+		completedResultRef.current = null
+		void handleFetch(reason)
 	}
 
 	const handleFeedback = async (sub: Substitution, accepted: boolean) => {
@@ -396,10 +497,20 @@ export function SubstitutionButton({
 								onMouseDown={e => e.stopPropagation()}
 							>
 								{/* Header */}
-								<div className='mb-3 flex items-center justify-between'>
+								<div className='mb-3 flex items-center justify-between gap-2'>
 									<h4 className='text-sm font-semibold text-text-primary'>
 										{t('swapIngredient', { ingredient: ingredientName })}
 									</h4>
+					{cachedResultVisible && (
+										<button
+											type='button'
+											disabled={loading}
+											onClick={handleRefresh}
+											className='min-h-8 rounded-md border border-border px-2 py-1 text-xs font-medium text-text-secondary hover:bg-bg-elevated disabled:opacity-50'
+										>
+											{t('substitutionRefresh')}
+										</button>
+									)}
 									<button
 										ref={attachCloseButton}
 										type='button'

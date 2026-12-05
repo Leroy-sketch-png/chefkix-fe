@@ -1066,6 +1066,8 @@
 		"substitutionWithheld": "The AI proposed alternatives, but ChefKix withheld them because none passed its checks. This is not a food-safety verdict.",
 		"substitutionEmptyResponse": "No alternative suggestions were returned for this request.",
 		"substitutionMethodFitUnverifiedInRecipe": "These AI suggestions are not independently verified for this recipe's technique. Choosing one does not change the recipe; check the original instructions yourself.",
+		"compoundComparisonUnavailable": "Comparison data is unavailable for these options.",
+		"substitutionRefresh": "Refresh suggestions",
 		"noSubstitutionsFound": "No substitutions found",
 		"substitutionWorks": "Works for me",
 		"substitutionDoesNotWork": "Not for me",
