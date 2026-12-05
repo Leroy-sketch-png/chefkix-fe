@@ -88,7 +88,7 @@ export type GraphCanvasCopy = {
 	indexKicker: string
 	indexTitle: (count: number) => string
 	indexDescription: string
-	indexItemLabel: (name: string) => string
+	indexItemLabel: (name: string, category: string, nodeId: string) => string
 	indexLinkCount: (count: number) => string
 	indexNoLink: string
 	indexNoMatches: string
@@ -101,6 +101,7 @@ export function GraphCanvas({
 	data,
 	query,
 	signals,
+	focusNodeId,
 	searchTargetId,
 	searchPosition,
 	searchMatchCount,
@@ -113,6 +114,7 @@ export function GraphCanvas({
 	data: GraphData
 	query: string
 	signals: GraphSignal[]
+	focusNodeId?: string
 	searchTargetId?: string
 	searchPosition: number
 	searchMatchCount: number
@@ -189,6 +191,13 @@ export function GraphCanvas({
 			'The source records a compound-presence relation only; this does not indicate quantity, strength, similarity, safety, or substitution suitability.',
 		presencePredicateLabel: 'Recorded source predicate:',
 	}
+
+	useEffect(() => {
+		if (focusNodeId && data.nodes.some(node => node.id === focusNodeId)) {
+			setSelected(focusNodeId)
+			setSelectedEdgeKey(null)
+		}
+	}, [data.nodes, focusNodeId])
 
 	useEffect(() => {
 		if (selected && !data.nodes.some(node => node.id === selected))
@@ -312,11 +321,12 @@ export function GraphCanvas({
 			centeredSelectionRef.current = null
 			return
 		}
-		if (centeredSelectionRef.current === selected) return
+		const selectionKey = `${selected}:${layoutData.nodes.map(node => node.id).join('|')}`
+		if (centeredSelectionRef.current === selectionKey) return
 		const node = positions.get(selected)
 		if (!node) return
 
-		centeredSelectionRef.current = selected
+		centeredSelectionRef.current = selectionKey
 		userMovedViewRef.current = true
 		const scale = 1.35
 		setView({
@@ -324,7 +334,7 @@ export function GraphCanvas({
 			y: node.y - canvasHeight / scale / 2,
 			scale,
 		})
-	}, [canvasHeight, canvasWidth, positions, selected])
+	}, [canvasHeight, canvasWidth, layoutData.nodes, positions, selected])
 
 	function getGraphPosition(
 		event: ReactPointerEvent<SVGSVGElement>,
@@ -852,7 +862,7 @@ export function GraphCanvas({
 								key={node.id}
 								type='button'
 								onClick={() => selectNode(node.id)}
-								aria-label={text.indexItemLabel(node.name)}
+								aria-label={text.indexItemLabel(node.name, node.category, node.id)}
 								aria-pressed={selected === node.id}
 								className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors ${selected === node.id ? 'bg-primary/10 text-text-primary' : 'text-text-primary hover:bg-bg-elevated'}`}
 							>

@@ -327,6 +327,18 @@
 		"scopeLine": "Scope: {scope}. Only this Food and its direct Compound links are drawn.",
 		"meaningLine": "{meaning}",
 		"renderCap": "Showing the first {shown} of {total} returned eligible links. The remaining returned links are not drawn.",
+		"traversal": {
+			"loading": "Loading foods with a recorded presence edge to this compound…",
+			"noRecordedLinks": "No other eligible Food links are shown for this compound. Missing relations remain unknown; this is not evidence that no other foods contain it.",
+			"unavailable": "Food links for this compound are unavailable in the selected source scope.",
+			"focusedOn": "Focused on {compound} · recorded presence only",
+			"backToFood": "Back to this Food’s compounds",
+			"resultListTitle": "Foods and source nodes ({count})",
+			"resultListDescription": "Select the compound to inspect its links, or continue from a listed Food. Every line shown is a recorded compound-presence edge.",
+			"selectCompound": "Inspect compound {name}",
+			"backToRootFood": "Back to {name} compounds",
+			"continueFromFood": "Continue exploring from {name}"
+		},
 		"withheldLinks": "The export reports {count, plural, one {# additional known relation withheld} other {# additional known relations withheld}}. The visible graph is incomplete.",
 		"sourceScopeTop255": "Top-255 profile subset; export-eligible relations only",
 		"sourceMeaning": "Missing relations are unknown; presence is not quantity or substitution evidence.",

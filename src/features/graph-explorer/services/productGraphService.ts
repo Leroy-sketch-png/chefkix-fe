@@ -4,6 +4,7 @@ import type {
 	ProductFoodCandidate,
 	ProductFoodCompositionResponse,
 	ProductFoodSearchResponse,
+	ProductCompoundFoodsResponse,
 	ProductGraphProvenance,
 } from '../types/productGraph'
 
@@ -16,7 +17,7 @@ export const PRODUCT_GRAPH_EDGES_SHA256 =
 
 const FOOD_ID = /^[1-9]\d{0,18}$/
 const FOOD_NODE_ID = /^foodb:1\.0:food-id:[1-9]\d{0,18}$/
-const COMPOUND_NODE_ID = /^foodb:1\.0:compound-id:[1-9]\d{0,18}$/
+const COMPOUND_NODE_ID = /^foodb:1\.0:compound-id:([1-9]\d{0,18})$/
 const EXPECTED_SCOPE = 'Top-255 profile scope; export-eligible edges only'
 const EXPECTED_INTERPRETATION =
 	'Missing relations are unknown; presence is not quantity or substitution evidence.'
@@ -160,4 +161,69 @@ export async function getProductFoodComposition(foodId: string) {
 		compounds,
 		filteredKnownRelationCount: payload.filteredKnownRelationCount,
 	} satisfies ProductFoodCompositionResponse
+}
+
+export async function getProductCompoundFoods(
+	compoundId: string,
+	excludeFoodId: string,
+) {
+	const match = COMPOUND_NODE_ID.exec(compoundId)
+	if (!match || !FOOD_ID.test(excludeFoodId)) {
+		throw new Error('The selected source identity is invalid.')
+	}
+	const sourceId = match[1]
+	const limit = 8
+	const response = await api.get(
+		`${API_PREFIX}/knowledge/product/compounds/${sourceId}/foods`,
+		{ params: { limit, excludeFoodId } },
+	)
+	const payload = unwrap(response.data)
+	if (
+		!isRecord(payload) ||
+		(payload.status !== 'AVAILABLE' &&
+			payload.status !== 'NO_ELIGIBLE_RELATION_UNKNOWN' &&
+			payload.status !== 'UNKNOWN_OR_OUT_OF_SCOPE') ||
+		!Array.isArray(payload.foods) ||
+		payload.foods.length > limit
+	) {
+		throw new Error('The compound traversal response is invalid.')
+	}
+	const returnedCompoundId = payload.compoundId
+	if (
+		returnedCompoundId !== null &&
+		(typeof returnedCompoundId !== 'string' ||
+			!COMPOUND_NODE_ID.test(returnedCompoundId))
+	) {
+		throw new Error('The compound traversal returned an invalid identity.')
+	}
+	if (
+		payload.status !== 'UNKNOWN_OR_OUT_OF_SCOPE' &&
+		returnedCompoundId !== compoundId
+	) {
+		throw new Error('The compound traversal returned a different compound ID.')
+	}
+	const foods = payload.foods.map(item => candidate(item))
+	const ids = new Set<string>()
+	for (const food of foods) {
+		if (food.foodId === excludeFoodId || ids.has(food.foodId)) {
+			throw new Error(
+				'The compound traversal returned a duplicate or root Food.',
+			)
+		}
+		ids.add(food.foodId)
+	}
+	if (
+		(payload.status === 'AVAILABLE' && foods.length === 0) ||
+		(payload.status === 'NO_ELIGIBLE_RELATION_UNKNOWN' && foods.length > 0) ||
+		(payload.status === 'UNKNOWN_OR_OUT_OF_SCOPE' &&
+			(returnedCompoundId !== null || foods.length > 0))
+	) {
+		throw new Error('The compound traversal status contradicts its relations.')
+	}
+	return {
+		status: payload.status,
+		provenance: provenance(payload.provenance),
+		compoundId: returnedCompoundId as string | null,
+		foods,
+	} satisfies ProductCompoundFoodsResponse
 }

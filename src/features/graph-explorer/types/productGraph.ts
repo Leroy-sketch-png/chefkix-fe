@@ -41,3 +41,13 @@ export interface ProductFoodCompositionResponse {
 	compounds: ProductCompoundRelation[]
 	filteredKnownRelationCount: number
 }
+
+export interface ProductCompoundFoodsResponse {
+	status:
+		| 'AVAILABLE'
+		| 'NO_ELIGIBLE_RELATION_UNKNOWN'
+		| 'UNKNOWN_OR_OUT_OF_SCOPE'
+	provenance: ProductGraphProvenance
+	compoundId: string | null
+	foods: ProductFoodCandidate[]
+}

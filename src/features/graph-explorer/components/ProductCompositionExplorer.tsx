@@ -8,6 +8,7 @@ import { PATHS } from '@/constants'
 import { useAuthStore } from '@/store/authStore'
 import { GraphCanvas, type GraphCanvasCopy } from './GraphCanvas'
 import {
+	getProductCompoundFoods,
 	getProductFoodComposition,
 	searchProductFoods,
 	PRODUCT_GRAPH_MANIFEST_SHA256,
@@ -18,6 +19,7 @@ import type {
 	ProductFoodCandidate,
 	ProductFoodCompositionResponse,
 	ProductFoodSearchResponse,
+	ProductCompoundFoodsResponse,
 } from '../types/productGraph'
 import type { GraphData } from '../types'
 
@@ -357,10 +359,12 @@ function CompoundListDisclosure({
 function SingleFoodGraphTab({
 	authSessionRevision,
 	isAuthenticated,
+	signInReturnTo,
 	userId,
 }: {
 	authSessionRevision: number
 	isAuthenticated: boolean
+	signInReturnTo: string
 	userId: string | null
 }) {
 	const t = useTranslations('graphPresence')
@@ -372,6 +376,14 @@ function SingleFoodGraphTab({
 	const [detailFailure, setDetailFailure] = useState<RequestFailure | null>(
 		null,
 	)
+	const [selectedCompoundId, setSelectedCompoundId] = useState<string | null>(
+		null,
+	)
+	const [traversal, setTraversal] =
+		useState<ProductCompoundFoodsResponse | null>(null)
+	const [loadingTraversal, setLoadingTraversal] = useState(false)
+	const [traversalFailure, setTraversalFailure] =
+		useState<RequestFailure | null>(null)
 	const {
 		search,
 		error: searchFailure,
@@ -424,6 +436,57 @@ function SingleFoodGraphTab({
 		}
 	}, [food, isAuthenticated, userId, authSessionRevision, isAuthenticatedNow])
 
+	useEffect(() => {
+		if (!selectedCompoundId || !food || !isAuthenticated) {
+			setTraversal(null)
+			setLoadingTraversal(false)
+			setTraversalFailure(null)
+			return
+		}
+		let active = true
+		const requestUserId = userId
+		const requestRevision = authSessionRevision
+		setTraversal(null)
+		setTraversalFailure(null)
+		setLoadingTraversal(true)
+		void getProductCompoundFoods(selectedCompoundId, food.foodId)
+			.then(result => {
+				const current = useAuthStore.getState()
+				if (
+					!active ||
+					requestRevision !== authSessionRevision ||
+					!current.isAuthenticated ||
+					(current.user?.userId ?? null) !== requestUserId
+				)
+					return
+				if (
+					result.status !== 'UNKNOWN_OR_OUT_OF_SCOPE' &&
+					result.compoundId !== selectedCompoundId
+				) {
+					setTraversalFailure('unavailable')
+					return
+				}
+				setTraversal(result)
+			})
+			.catch(error => {
+				if (active && isAuthenticatedNow())
+					setTraversalFailure(classifyRequestFailure(error))
+			})
+			.finally(() => {
+				if (active && isAuthenticatedNow()) setLoadingTraversal(false)
+			})
+		return () => {
+			active = false
+		}
+	}, [
+		selectedCompoundId,
+		food,
+		isAuthenticated,
+		userId,
+		authSessionRevision,
+		isAuthenticatedNow,
+	])
+
 	const graphData = useMemo<GraphData | null>(() => {
 		if (!composition?.food || composition.status !== 'AVAILABLE') return null
 		const compounds = composition.compounds.slice(0, MAX_PRESENCE_COMPOUNDS)
@@ -459,6 +522,63 @@ function SingleFoodGraphTab({
 			manifestSha256: composition.provenance.manifestSha256,
 		}
 	}, [composition])
+	const traversalGraphData = useMemo<GraphData | null>(() => {
+		if (
+			!traversal ||
+			traversal.status !== 'AVAILABLE' ||
+			!composition?.food ||
+			!selectedCompoundId
+		)
+			return null
+		const compound = composition.compounds.find(
+			item => item.id === selectedCompoundId,
+		)
+		if (!compound) return null
+		const rootFood = composition.food
+		return {
+			nodes: [
+				{
+					id: compound.id,
+					name: compound.name,
+					category: 'compound',
+					allergenFlags: [],
+					detailStatus: 'complete',
+				},
+				{
+					id: rootFood.id,
+					name: rootFood.name,
+					category: 'food',
+					allergenFlags: [],
+					detailStatus: 'complete',
+				},
+				...traversal.foods.map(item => ({
+					id: `foodb:1.0:food-id:${item.foodId}`,
+					name: item.name,
+					category: 'food',
+					allergenFlags: [],
+					detailStatus: 'complete' as const,
+				})),
+			],
+			edges: [
+				{
+					source: rootFood.id,
+					target: compound.id,
+					type: 'compound_presence' as const,
+				},
+				...traversal.foods.map(item => ({
+					source: `foodb:1.0:food-id:${item.foodId}`,
+					target: compound.id,
+					type: 'compound_presence' as const,
+				})),
+			],
+			source: 'leader-api',
+			totalNodeCount: traversal.foods.length + 2,
+			totalEdgeCount: traversal.foods.length + 1,
+			hasMore: false,
+			loadedRootId: rootFood.id,
+			manifestSha256: traversal.provenance.manifestSha256,
+		}
+	}, [composition, selectedCompoundId, traversal])
 
 	const canvasCopy: GraphCanvasCopy = {
 		mapLabel: t('canvas.mapLabel'),
@@ -488,9 +608,26 @@ function SingleFoodGraphTab({
 		detailEmptyTitle: t('canvas.detailEmptyTitle'),
 		detailEmptyText: t('canvas.detailEmptyText'),
 		indexKicker: t('canvas.indexKicker'),
-		indexTitle: count => t('canvas.indexTitle', { count }),
-		indexDescription: t('canvas.indexDescription'),
-		indexItemLabel: name => t('canvas.indexItemLabel', { name }),
+		indexTitle: count =>
+			selectedCompoundId
+				? t('traversal.resultListTitle', { count })
+				: t('canvas.indexTitle', { count }),
+		indexDescription: selectedCompoundId
+			? t('traversal.resultListDescription')
+			: t('canvas.indexDescription'),
+		indexItemLabel: (name, category, nodeId) => {
+			if (selectedCompoundId && category === 'compound')
+				return t('traversal.selectCompound', { name })
+			if (
+				selectedCompoundId &&
+				category === 'food' &&
+				nodeId === composition?.food?.id
+			)
+				return t('traversal.backToRootFood', { name })
+			if (selectedCompoundId && category === 'food')
+				return t('traversal.continueFromFood', { name })
+			return t('canvas.indexItemLabel', { name })
+		},
 		indexLinkCount: count => t('canvas.indexLinkCount', { count }),
 		indexNoLink: t('canvas.indexNoLink'),
 		indexNoMatches: t('canvas.indexNoMatches'),
@@ -519,6 +656,8 @@ function SingleFoodGraphTab({
 								setQuery('')
 								setComposition(null)
 								setDetailFailure(null)
+								setSelectedCompoundId(null)
+								setTraversal(null)
 							}}
 							className='inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
 						>
@@ -584,6 +723,8 @@ function SingleFoodGraphTab({
 											onClick={() => {
 												setFood(result)
 												setQuery('')
+												setSelectedCompoundId(null)
+												setTraversal(null)
 											}}
 											className='flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg px-3 py-2 text-left transition hover:border-primary/50 hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
 										>
@@ -657,6 +798,58 @@ function SingleFoodGraphTab({
 			)}
 			{composition?.status === 'AVAILABLE' && graphData && (
 				<>
+					{selectedCompoundId && (
+						<div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-card px-4 py-3'>
+							<p className='text-sm font-semibold text-text-primary'>
+								{t('traversal.focusedOn', {
+									compound:
+										composition.compounds.find(
+											item => item.id === selectedCompoundId,
+										)?.name ?? '',
+								})}
+							</p>
+							<button
+								type='button'
+								onClick={() => {
+									setSelectedCompoundId(null)
+									setTraversal(null)
+								}}
+								className='min-h-10 rounded-lg px-3 text-sm font-semibold text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+							>
+								{t('traversal.backToFood')}
+							</button>
+						</div>
+					)}
+					{loadingTraversal && (
+						<p
+							className='rounded-xl bg-bg-card p-4 text-sm text-text-secondary'
+							role='status'
+						>
+							{t('traversal.loading')}
+						</p>
+					)}
+					{traversalFailure && (
+						<AccessMessage
+							failure={traversalFailure}
+							signInReturnTo={signInReturnTo}
+						/>
+					)}
+					{traversal?.status === 'NO_ELIGIBLE_RELATION_UNKNOWN' && (
+						<p
+							className='rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm leading-6 text-text-secondary'
+							role='status'
+						>
+							{t('traversal.noRecordedLinks')}
+						</p>
+					)}
+					{traversal?.status === 'UNKNOWN_OR_OUT_OF_SCOPE' && (
+						<p
+							className='rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm leading-6 text-text-secondary'
+							role='status'
+						>
+							{t('traversal.unavailable')}
+						</p>
+					)}
 					<div className='rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-xs leading-5 text-text-secondary sm:flex sm:flex-wrap sm:items-center sm:gap-x-2'>
 						<span>
 							{t('sourceLine', {
@@ -694,12 +887,36 @@ function SingleFoodGraphTab({
 						)}
 					</div>
 					<GraphCanvas
-						data={graphData}
+						data={traversalGraphData ?? graphData}
 						query=''
 						signals={['compound_presence']}
+						focusNodeId={selectedCompoundId ?? undefined}
 						searchPosition={0}
 						searchMatchCount={0}
 						presenceOnly
+						onNodeSelect={nodeId => {
+							if (composition.compounds.some(item => item.id === nodeId)) {
+								setSelectedCompoundId(nodeId)
+								setTraversal(null)
+								setTraversalFailure(null)
+								return
+							}
+							if (composition.food?.id === nodeId) {
+								setSelectedCompoundId(null)
+								setTraversal(null)
+								setTraversalFailure(null)
+								return
+							}
+							const nextFood = traversal?.foods.find(
+								item => `foodb:1.0:food-id:${item.foodId}` === nodeId,
+							)
+							if (!nextFood) return
+							setFood(nextFood)
+							setQuery('')
+							setSelectedCompoundId(null)
+							setTraversal(null)
+							setTraversalFailure(null)
+						}}
 						copy={canvasCopy}
 					/>
 				</>
@@ -1176,6 +1393,7 @@ export function ProductCompositionExplorer({
 							key={`${authSessionRevision}:${userId ?? ''}`}
 							authSessionRevision={authSessionRevision}
 							isAuthenticated={isAuthenticated}
+							signInReturnTo={signInReturnTo}
 							userId={userId}
 						/>
 					</div>

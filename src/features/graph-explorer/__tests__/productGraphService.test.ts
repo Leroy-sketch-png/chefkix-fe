@@ -1,6 +1,7 @@
 import { api } from '@/lib/axios'
 import { API_PREFIX } from '@/constants'
 import {
+	getProductCompoundFoods,
 	getProductFoodComposition,
 	PRODUCT_GRAPH_EDGES_SHA256,
 	PRODUCT_GRAPH_MANIFEST_SHA256,
@@ -132,4 +133,94 @@ it('rejects contradictory status and data rather than converting it into an empt
 	await expect(getProductFoodComposition('42')).rejects.toThrow(
 		'contradicts its typed source relations',
 	)
+})
+
+it('requests capped compound neighbors with exact pinned provenance and root exclusion', async () => {
+	jest.mocked(api.get).mockResolvedValue({
+		data: {
+			data: {
+				status: 'AVAILABLE',
+				provenance,
+				compoundId: 'foodb:1.0:compound-id:9',
+				foods: [{ foodId: '84', name: 'Pear' }],
+			},
+		},
+	})
+	await expect(
+		getProductCompoundFoods('foodb:1.0:compound-id:9', '42'),
+	).resolves.toEqual({
+		status: 'AVAILABLE',
+		provenance,
+		compoundId: 'foodb:1.0:compound-id:9',
+		foods: [{ foodId: '84', name: 'Pear' }],
+	})
+	expect(api.get).toHaveBeenCalledWith(
+		`${API_PREFIX}/knowledge/product/compounds/9/foods`,
+		{ params: { limit: 8, excludeFoodId: '42' } },
+	)
+})
+
+it('rejects wrong compound identity, wrong provenance, root IDs, duplicates and over-cap payloads', async () => {
+	const valid = {
+		status: 'AVAILABLE',
+		provenance,
+		compoundId: 'foodb:1.0:compound-id:9',
+		foods: [{ foodId: '84', name: 'Pear' }],
+	}
+	for (const payload of [
+		{ ...valid, compoundId: 'foodb:1.0:compound-id:10' },
+		{ ...valid, provenance: { ...provenance, nodesSha256: '0'.repeat(64) } },
+		{ ...valid, foods: [{ foodId: '42', name: 'Rice' }] },
+		{
+			...valid,
+			foods: [
+				{ foodId: '84', name: 'Pear' },
+				{ foodId: '84', name: 'Pear' },
+			],
+		},
+		{
+			...valid,
+			foods: Array.from({ length: 9 }, (_, index) => ({
+				foodId: String(index + 100),
+				name: `Food ${index}`,
+			})),
+		},
+	]) {
+		jest.mocked(api.get).mockResolvedValueOnce({ data: payload })
+		await expect(
+			getProductCompoundFoods('foodb:1.0:compound-id:9', '42'),
+		).rejects.toThrow()
+	}
+})
+
+it('keeps unknown and no-eligible traversal statuses explicit and consistent', async () => {
+	jest.mocked(api.get).mockResolvedValueOnce({
+		data: {
+			status: 'UNKNOWN_OR_OUT_OF_SCOPE',
+			provenance,
+			compoundId: null,
+			foods: [],
+		},
+	})
+	await expect(
+		getProductCompoundFoods('foodb:1.0:compound-id:9', '42'),
+	).resolves.toMatchObject({
+		status: 'UNKNOWN_OR_OUT_OF_SCOPE',
+		compoundId: null,
+	})
+
+	jest.mocked(api.get).mockResolvedValueOnce({
+		data: {
+			status: 'NO_ELIGIBLE_RELATION_UNKNOWN',
+			provenance,
+			compoundId: 'foodb:1.0:compound-id:9',
+			foods: [],
+		},
+	})
+	await expect(
+		getProductCompoundFoods('foodb:1.0:compound-id:9', '42'),
+	).resolves.toMatchObject({
+		status: 'NO_ELIGIBLE_RELATION_UNKNOWN',
+		foods: [],
+	})
 })

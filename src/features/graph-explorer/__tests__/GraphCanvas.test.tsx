@@ -94,6 +94,43 @@ it('opens graph nodes and edges from the keyboard', () => {
 	expect(screen.getByLabelText('Relationship details')).toBeTruthy()
 })
 
+it('re-centers on an accessible node-list selection and reports it to the parent', () => {
+	const data: GraphData = {
+		nodes: [
+			{ id: 'rice', name: 'Rice', category: 'food', allergenFlags: [] },
+			{
+				id: 'amylose',
+				name: 'Amylose',
+				category: 'compound',
+				allergenFlags: [],
+			},
+			{ id: 'a', name: 'Apple', category: 'food', allergenFlags: [] },
+		],
+		edges: [
+			{ source: 'rice', target: 'amylose', type: 'compound_presence' },
+			{ source: 'a', target: 'amylose', type: 'compound_presence' },
+		],
+	}
+	const onNodeSelect = jest.fn()
+	render(
+		<GraphCanvas
+			data={data}
+			query=''
+			signals={['compound_presence']}
+			searchPosition={0}
+			searchMatchCount={0}
+			onNodeSelect={onNodeSelect}
+		/>,
+	)
+	const graph = screen.getByRole('img', {
+		name: 'Ingredient force-directed knowledge graph',
+	})
+	const initialView = graph.getAttribute('viewBox')
+	fireEvent.click(screen.getAllByRole('button', { name: 'Explore Apple' })[1])
+	expect(onNodeSelect).toHaveBeenCalledWith('a')
+	expect(graph.getAttribute('viewBox')).not.toBe(initialView)
+})
+
 it('keeps a selected source-presence edge visible against the light canvas', () => {
 	const data: GraphData = {
 		nodes: [

@@ -4,8 +4,21 @@ import PublicGraphExplorerPage from '../page'
 import { PATHS } from '@/constants'
 
 jest.mock('@/features/graph-explorer/components/GraphExplorer', () => ({
-	GraphExplorer: () => (
-		<div data-testid='graph-explorer'>
+	GraphExplorer: ({
+		initialOriginal,
+		initialCandidate,
+		signInReturnTo,
+	}: {
+		initialOriginal?: string
+		initialCandidate?: string
+		signInReturnTo?: string
+	}) => (
+		<div
+			data-testid='graph-explorer'
+			data-initial-original={initialOriginal}
+			data-initial-candidate={initialCandidate}
+			data-sign-in-return-to={signInReturnTo}
+		>
 			<Link href='/explore'>Back to Explore</Link>
 			<h1>What do two foods have in common?</h1>
 		</div>
@@ -18,10 +31,13 @@ afterEach(() => {
 	delete process.env[FLAG]
 })
 
-it('keeps the graph route off by default while verified data is unavailable', () => {
+it('keeps the graph route off by default while verified data is unavailable', async () => {
 	delete process.env[FLAG]
 
-	render(<PublicGraphExplorerPage />)
+	const page = await PublicGraphExplorerPage({
+		searchParams: Promise.resolve({}),
+	})
+	render(page)
 
 	expect(
 		screen.getByRole('heading', { name: 'Food comparison is unavailable' }),
@@ -36,10 +52,13 @@ it('keeps the graph route off by default while verified data is unavailable', ()
 	)
 })
 
-it('mounts the graph explorer only when the explicit build flag is true', () => {
+it('mounts the graph explorer only when the explicit build flag is true', async () => {
 	process.env[FLAG] = 'true'
 
-	render(<PublicGraphExplorerPage />)
+	const page = await PublicGraphExplorerPage({
+		searchParams: Promise.resolve({}),
+	})
+	render(page)
 
 	expect(
 		screen.getByRole('heading', { name: 'What do two foods have in common?' }),
@@ -57,5 +76,21 @@ it('mounts the graph explorer only when the explicit build flag is true', () => 
 	)
 	expect(screen.getAllByRole('link', { name: 'Back to Explore' })).toHaveLength(
 		1,
+	)
+})
+
+it('forwards a prefilled Compare pair and preserves it through sign-in return', async () => {
+	process.env[FLAG] = 'true'
+	const page = await PublicGraphExplorerPage({
+		searchParams: Promise.resolve({ original: '  rice  ', candidate: 'apple' }),
+	})
+	render(page)
+
+	const explorer = screen.getByTestId('graph-explorer')
+	expect(explorer).toHaveAttribute('data-initial-original', 'rice')
+	expect(explorer).toHaveAttribute('data-initial-candidate', 'apple')
+	expect(explorer).toHaveAttribute(
+		'data-sign-in-return-to',
+		'/explore/graph?original=rice&candidate=apple',
 	)
 })

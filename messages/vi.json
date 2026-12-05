@@ -464,6 +464,18 @@
 		"scopeLine": "Phạm vi: {scope}. Chỉ Food này và các liên kết Compound trực tiếp được vẽ.",
 		"meaningLine": "{meaning}",
 		"renderCap": "Đang hiển thị {shown} liên kết đủ điều kiện đầu tiên trong {total} liên kết được trả về. Các liên kết còn lại không được vẽ.",
+		"traversal": {
+			"loading": "Đang tải các thực phẩm có cạnh hiện diện được ghi nhận tới hợp chất này…",
+			"noRecordedLinks": "Không có liên kết Food đủ điều kiện nào khác được hiển thị cho hợp chất này. Quan hệ thiếu vẫn chưa được biết; đây không phải bằng chứng rằng thực phẩm khác không chứa hợp chất.",
+			"unavailable": "Không thể truy xuất liên kết Food của hợp chất này trong phạm vi nguồn đã chọn.",
+			"focusedOn": "Đang tập trung vào {compound} · chỉ sự hiện diện được ghi nhận",
+			"backToFood": "Quay lại các hợp chất của Food này",
+			"resultListTitle": "Food và nút nguồn ({count})",
+			"resultListDescription": "Chọn hợp chất để xem các liên kết, hoặc tiếp tục từ một Food trong danh sách. Mỗi đường nối là một cạnh hiện diện hợp chất được ghi nhận.",
+			"selectCompound": "Xem liên kết của hợp chất {name}",
+			"backToRootFood": "Quay lại các hợp chất của {name}",
+			"continueFromFood": "Tiếp tục khám phá từ {name}"
+		},
 		"withheldLinks": "Bản xuất báo có thêm {count, plural, one {# quan hệ đã biết bị giữ lại} other {# quan hệ đã biết bị giữ lại}}. Đồ thị đang hiển thị chưa đầy đủ.",
 		"sourceScopeTop255": "Tập con hồ sơ Top-255; chỉ các quan hệ đủ điều kiện xuất",
 		"sourceMeaning": "Quan hệ bị thiếu được xem là chưa biết; sự hiện diện không cho biết số lượng hay khả năng thay thế.",

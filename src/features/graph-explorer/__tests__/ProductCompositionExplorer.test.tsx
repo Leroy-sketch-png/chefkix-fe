@@ -9,6 +9,7 @@ import {
 import { GraphExplorer } from '../components/GraphExplorer'
 import { useAuthStore } from '@/store/authStore'
 import {
+	getProductCompoundFoods,
 	getProductFoodComposition,
 	searchProductFoods,
 	PRODUCT_GRAPH_EDGES_SHA256,
@@ -18,6 +19,7 @@ import {
 
 jest.mock('../services/productGraphService', () => ({
 	...jest.requireActual('../services/productGraphService'),
+	getProductCompoundFoods: jest.fn(),
 	searchProductFoods: jest.fn(),
 	getProductFoodComposition: jest.fn(),
 }))
@@ -26,21 +28,48 @@ jest.mock('../components/GraphCanvas', () => ({
 		data,
 		presenceOnly,
 		signals,
+		onNodeSelect,
+		copy,
 	}: {
-		data: { nodes: { id: string }[]; edges: { type: string }[] }
+		data: {
+			nodes: { id: string; name: string; category: string }[]
+			edges: { type: string; source: string; target: string }[]
+		}
 		presenceOnly: boolean
 		signals: string[]
+		onNodeSelect?: (nodeId: string) => void
+		copy: {
+			indexTitle: (count: number) => string
+			indexItemLabel: (name: string, category: string, nodeId: string) => string
+		}
 	}) => (
-		<div
-			data-testid='presence-graph-canvas'
-			data-node-count={data.nodes.length}
-			data-edge-count={data.edges.length}
-			data-edge-types={data.edges.map(edge => edge.type).join(',')}
-			data-presence-only={String(presenceOnly)}
-			data-signals={signals.join(',')}
-		>
-			{data.nodes.map(node => node.id).join('|')}
-		</div>
+		<>
+			<div
+				data-testid='presence-graph-canvas'
+				data-node-count={data.nodes.length}
+				data-edge-count={data.edges.length}
+				data-edge-types={data.edges.map(edge => edge.type).join(',')}
+				data-edge-pairs={data.edges
+					.map(edge => `${edge.source}>${edge.target}`)
+					.join('|')}
+				data-presence-only={String(presenceOnly)}
+				data-signals={signals.join(',')}
+			>
+				{data.nodes.map(node => node.id).join('|')}
+			</div>
+			<section aria-label={copy.indexTitle(data.nodes.length)}>
+				{data.nodes.map(node => (
+					<button
+						key={node.id}
+						type='button'
+						aria-label={copy.indexItemLabel(node.name, node.category, node.id)}
+						onClick={() => onNodeSelect?.(node.id)}
+					>
+						{node.name}
+					</button>
+				))}
+			</section>
+		</>
 	),
 }))
 
@@ -65,7 +94,7 @@ jest.mock('next-intl', () => {
 				if (typeof message !== 'string') return key
 				return message
 					.replace(
-					/\{(\w+), plural, one \{([^{}]*)\} other \{([^{}]*)\}\}/g,
+						/\{(\w+), plural, one \{([^{}]*)\} other \{([^{}]*)\}\}/g,
 						(
 							_match: string,
 							name: string,
@@ -125,6 +154,18 @@ function composition(
 		food: { id: `foodb:1.0:food-id:${id}`, name, type: 'Food' as const },
 		compounds,
 		filteredKnownRelationCount,
+	}
+}
+
+function compoundFoods(
+	foods: { foodId: string; name: string }[],
+	compoundId = 'foodb:1.0:compound-id:42',
+) {
+	return {
+		status: 'AVAILABLE' as const,
+		provenance,
+		compoundId,
+		foods,
 	}
 }
 
@@ -668,9 +709,7 @@ it('clears the selected graph food and does not refetch it for another account',
 	})
 	jest
 		.mocked(getProductFoodComposition)
-		.mockResolvedValue(
-			composition('Rice', '42', [relation('Amylose', '9')]),
-		)
+		.mockResolvedValue(composition('Rice', '42', [relation('Amylose', '9')]))
 	render(<GraphExplorer />)
 	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
 	fireEvent.change(
@@ -688,9 +727,7 @@ it('clears the selected graph food and does not refetch it for another account',
 		expect(getProductFoodComposition).toHaveBeenCalledWith('42'),
 	)
 	await waitFor(() =>
-		expect(
-			screen.getByText('Rice', { selector: 'p' }),
-		).toBeInTheDocument(),
+		expect(screen.getByText('Rice', { selector: 'p' })).toBeInTheDocument(),
 	)
 
 	act(() => useAuthStore.setState({ user: { userId: 'second-user' } as never }))
@@ -837,6 +874,238 @@ it('renders a one-hop recorded-presence graph from the selected detail response'
 		screen.getByText(/additional known relation.*withheld/),
 	).toBeInTheDocument()
 	expect(getProductFoodComposition).toHaveBeenCalledTimes(1)
+})
+
+it('traverses only the selected compound and renders capped returned Food links', async () => {
+	jest
+		.mocked(searchProductFoods)
+		.mockResolvedValue({ provenance, foods: [food('Rice', '2')] })
+	jest
+		.mocked(getProductFoodComposition)
+		.mockResolvedValueOnce(
+			composition('Rice', '2', [
+				relation('Amylose', '42'),
+				relation('Water', '43'),
+			]),
+		)
+		.mockResolvedValueOnce(
+			composition('Pear', '8', [relation('Pectin', '44')]),
+		)
+	jest
+		.mocked(getProductCompoundFoods)
+		.mockResolvedValueOnce(
+			compoundFoods([
+				{ foodId: '7', name: 'Apple' },
+				{ foodId: '8', name: 'Pear' },
+			]),
+		)
+		.mockResolvedValueOnce(
+			compoundFoods([{ foodId: '9', name: 'Mango' }], 'foodb:1.0:compound-id:44'),
+		)
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
+	fireEvent.change(
+		screen.getByRole('textbox', {
+			name: 'Choose one food from the pinned records',
+		}),
+		{ target: { value: 'rice' } },
+	)
+	fireEvent.click(
+		await screen.findByRole('button', { name: /Rice.*View recorded links/ }),
+	)
+	fireEvent.click(await screen.findByRole('button', { name: 'Select Amylose' }))
+	expect(await screen.findByRole('status')).toHaveTextContent(
+		'Loading foods with a recorded presence edge to this compound',
+	)
+
+	const canvas = await screen.findByTestId('presence-graph-canvas')
+	expect(getProductCompoundFoods).toHaveBeenCalledWith(
+		'foodb:1.0:compound-id:42',
+		'2',
+	)
+	expect(canvas).toHaveAttribute('data-node-count', '4')
+	expect(canvas).toHaveAttribute('data-edge-count', '3')
+	expect(canvas).toHaveAttribute(
+		'data-edge-types',
+		'compound_presence,compound_presence,compound_presence',
+	)
+	expect(canvas).toHaveAttribute(
+		'data-edge-pairs',
+		'foodb:1.0:food-id:2>foodb:1.0:compound-id:42|foodb:1.0:food-id:7>foodb:1.0:compound-id:42|foodb:1.0:food-id:8>foodb:1.0:compound-id:42',
+	)
+	expect(
+		screen.getByRole('region', { name: 'Foods and source nodes (4)' }),
+	).toBeInTheDocument()
+	expect(
+		screen.getByRole('button', { name: 'Continue exploring from Pear' }),
+	).toBeInTheDocument()
+	expect(
+		screen.getByText(/Focused on Amylose · recorded presence only/),
+	).toBeInTheDocument()
+	expect(canvas).toHaveAttribute('data-signals', 'compound_presence')
+	// A related Food becomes the next exact-source anchor, so exploration continues.
+	fireEvent.click(
+		screen.getByRole('button', { name: 'Continue exploring from Pear' }),
+	)
+	await waitFor(() =>
+		expect(getProductFoodComposition).toHaveBeenCalledWith('8'),
+	)
+	expect(getProductCompoundFoods).toHaveBeenCalledTimes(1)
+	expect(await screen.findByRole('button', { name: 'Select Pectin' })).toBeInTheDocument()
+	expect(await screen.findByTestId('presence-graph-canvas')).toHaveAttribute(
+		'data-edge-pairs',
+		'foodb:1.0:food-id:8>foodb:1.0:compound-id:44',
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Select Pectin' }))
+	expect(await screen.findByText(/Focused on Pectin · recorded presence only/)).toBeInTheDocument()
+	expect(getProductCompoundFoods).toHaveBeenLastCalledWith(
+		'foodb:1.0:compound-id:44',
+		'8',
+	)
+	expect(screen.getByTestId('presence-graph-canvas')).toHaveAttribute(
+		'data-edge-pairs',
+		'foodb:1.0:food-id:8>foodb:1.0:compound-id:44|foodb:1.0:food-id:9>foodb:1.0:compound-id:44',
+	)
+})
+
+it('renders explicit no-recorded-links and unavailable traversal states', async () => {
+	jest
+		.mocked(searchProductFoods)
+		.mockResolvedValue({ provenance, foods: [food('Rice', '2')] })
+	jest
+		.mocked(getProductFoodComposition)
+		.mockResolvedValue(
+			composition('Rice', '2', [
+				relation('Amylose', '42'),
+				relation('Water', '43'),
+			]),
+		)
+	jest
+		.mocked(getProductCompoundFoods)
+		.mockResolvedValueOnce({
+			status: 'NO_ELIGIBLE_RELATION_UNKNOWN',
+			provenance,
+			compoundId: 'foodb:1.0:compound-id:42',
+			foods: [],
+		})
+		.mockResolvedValueOnce({
+			status: 'UNKNOWN_OR_OUT_OF_SCOPE',
+			provenance,
+			compoundId: null,
+			foods: [],
+		})
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
+	fireEvent.change(
+		screen.getByRole('textbox', {
+			name: 'Choose one food from the pinned records',
+		}),
+		{ target: { value: 'rice' } },
+	)
+	fireEvent.click(
+		await screen.findByRole('button', { name: /Rice.*View recorded links/ }),
+	)
+	fireEvent.click(await screen.findByRole('button', { name: 'Select Amylose' }))
+	expect(
+		await screen.findByText(/No other eligible Food links are shown/),
+	).toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: 'Inspect compound Water' }))
+	expect(
+		await screen.findByText(/unavailable in the selected source scope/),
+	).toBeInTheDocument()
+})
+
+it('discards a pending compound traversal when a newer compound is selected', async () => {
+	jest
+		.mocked(searchProductFoods)
+		.mockResolvedValue({ provenance, foods: [food('Rice', '2')] })
+	jest
+		.mocked(getProductFoodComposition)
+		.mockResolvedValue(
+			composition('Rice', '2', [
+				relation('Amylose', '42'),
+				relation('Water', '43'),
+			]),
+		)
+	let resolveAmylose:
+		| ((value: ReturnType<typeof compoundFoods>) => void)
+		| undefined
+	jest
+		.mocked(getProductCompoundFoods)
+		.mockImplementationOnce(
+			() =>
+				new Promise(resolve => {
+					resolveAmylose = resolve
+				}),
+		)
+		.mockResolvedValueOnce({
+			...compoundFoods([{ foodId: '8', name: 'Pear' }]),
+			compoundId: 'foodb:1.0:compound-id:43',
+		})
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
+	fireEvent.change(
+		screen.getByRole('textbox', {
+			name: 'Choose one food from the pinned records',
+		}),
+		{ target: { value: 'rice' } },
+	)
+	fireEvent.click(
+		await screen.findByRole('button', { name: /Rice.*View recorded links/ }),
+	)
+	fireEvent.click(await screen.findByRole('button', { name: 'Select Amylose' }))
+	fireEvent.click(screen.getByRole('button', { name: 'Inspect compound Water' }))
+	expect(await screen.findByTestId('presence-graph-canvas')).toHaveTextContent(
+		'foodb:1.0:compound-id:43',
+	)
+	await act(async () =>
+		resolveAmylose?.(compoundFoods([{ foodId: '7', name: 'Apple' }])),
+	)
+	expect(screen.getByTestId('presence-graph-canvas')).toHaveTextContent(
+		'foodb:1.0:compound-id:43',
+	)
+	expect(screen.getByTestId('presence-graph-canvas')).not.toHaveTextContent(
+		'foodb:1.0:food-id:7',
+	)
+})
+
+it('discards a pending compound traversal when the authenticated account changes', async () => {
+	useAuthStore.setState({ user: { userId: 'first-user' } as never })
+	jest
+		.mocked(searchProductFoods)
+		.mockResolvedValue({ provenance, foods: [food('Rice', '2')] })
+	jest
+		.mocked(getProductFoodComposition)
+		.mockResolvedValue(composition('Rice', '2', [relation('Amylose', '42')]))
+	let resolveTraversal:
+		| ((value: ReturnType<typeof compoundFoods>) => void)
+		| undefined
+	jest.mocked(getProductCompoundFoods).mockImplementation(
+		() =>
+			new Promise(resolve => {
+				resolveTraversal = resolve
+			}),
+	)
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
+	fireEvent.change(
+		screen.getByRole('textbox', {
+			name: 'Choose one food from the pinned records',
+		}),
+		{ target: { value: 'rice' } },
+	)
+	fireEvent.click(
+		await screen.findByRole('button', { name: /Rice.*View recorded links/ }),
+	)
+	fireEvent.click(await screen.findByRole('button', { name: 'Select Amylose' }))
+	act(() => useAuthStore.setState({ user: { userId: 'next-user' } as never }))
+	await act(async () =>
+		resolveTraversal?.(
+			compoundFoods([{ foodId: '7', name: 'Prior session food' }]),
+		),
+	)
+	expect(screen.queryByText('Prior session food')).not.toBeInTheDocument()
+	expect(getProductCompoundFoods).toHaveBeenCalledTimes(1)
 })
 
 it('caps the visible graph without treating omitted or filtered relations as absent', async () => {
