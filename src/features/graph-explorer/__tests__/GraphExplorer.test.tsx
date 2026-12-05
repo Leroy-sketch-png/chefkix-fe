@@ -36,25 +36,25 @@ beforeEach(() => {
 	})
 })
 
-it('keeps the Explorer on the pinned product graph without a legacy fallback', () => {
+it('opens on Graph without a compare pair and keeps Compare available', () => {
 	render(<GraphExplorer />)
 
 	expect(
-		screen.getByRole('region', { name: 'Compare two food records' }),
-	).toBeInTheDocument()
-	expect(
 		screen.getByRole('tablist', { name: 'Food record view' }),
 	).toBeInTheDocument()
-	expect(screen.getByRole('tabpanel', { name: 'Compare' })).toBeInTheDocument()
+	expect(screen.getByRole('tab', { name: 'Graph' })).toHaveAttribute(
+		'aria-selected',
+		'true',
+	)
 	expect(
-		screen.getByRole('textbox', { name: 'Search first food' }),
+		screen.getByRole('region', {
+			name: 'One-food compound presence graph',
+		}),
 	).toBeInTheDocument()
-	expect(
-		screen.getByRole('textbox', { name: 'Search second food' }),
-	).toBeInTheDocument()
-	expect(
-		screen.getByRole('button', { name: 'Show what they share' }),
-	).toBeDisabled()
+	expect(screen.getByRole('tab', { name: 'Compare' })).toHaveAttribute(
+		'aria-selected',
+		'false',
+	)
 	expect(
 		screen.queryByRole('button', { name: 'Legacy knowledge graph' }),
 	).toBeNull()

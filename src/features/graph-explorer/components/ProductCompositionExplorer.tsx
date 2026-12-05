@@ -945,7 +945,9 @@ export function ProductCompositionExplorer({
 	const authIdentityRef = useRef<string | null>(null)
 	const restoredComparisonRef = useRef(false)
 	const [authSessionRevision, setAuthSessionRevision] = useState(0)
-	const [activeTab, setActiveTab] = useState<'graph' | 'compare'>('compare')
+	const [activeTab, setActiveTab] = useState<'graph' | 'compare'>(() =>
+		hasSuggestedPair ? 'compare' : 'graph',
+	)
 	const graphTabRef = useRef<HTMLButtonElement>(null)
 	const compareTabRef = useRef<HTMLButtonElement>(null)
 	const [firstQuery, setFirstQuery] = useState(initialOriginal)
@@ -1026,6 +1028,7 @@ export function ProductCompositionExplorer({
 			return
 		}
 		if (!saved) return
+		setActiveTab('compare')
 		const { firstFoodId, secondFoodId } = saved
 		const requestSessionRevision = authSessionRevisionRef.current
 		const requestUserId = useAuthStore.getState().user?.userId ?? null

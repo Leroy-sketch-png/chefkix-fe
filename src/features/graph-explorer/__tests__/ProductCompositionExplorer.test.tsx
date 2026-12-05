@@ -194,16 +194,29 @@ async function chooseFood(side: 'first' | 'second', name: string) {
 	)
 }
 
+function openCompareTab() {
+	fireEvent.click(screen.getByRole('tab', { name: 'Compare' }))
+}
+
 it('explains the sign-in requirement before showing unusable search fields', () => {
 	useAuthStore.setState({ isAuthenticated: false, accessToken: null })
-	render(<GraphExplorer />)
+	render(
+		<GraphExplorer
+			initialOriginal='Apple'
+			initialCandidate='Avocado'
+			signInReturnTo='/explore/graph?original=Apple&candidate=Avocado'
+		/>,
+	)
 
 	expect(
 		screen.getByRole('heading', { name: 'Sign in to explore food records' }),
 	).toBeInTheDocument()
 	expect(
 		screen.getByRole('link', { name: 'Sign in to continue' }),
-	).toHaveAttribute('href', '/auth/sign-in?returnTo=%2Fexplore%2Fgraph')
+	).toHaveAttribute(
+		'href',
+		'/auth/sign-in?returnTo=%2Fexplore%2Fgraph%3Foriginal%3DApple%26candidate%3DAvocado',
+	)
 	expect(
 		screen.queryByRole('textbox', { name: 'Search first food' }),
 	).toBeNull()
@@ -212,7 +225,13 @@ it('explains the sign-in requirement before showing unusable search fields', () 
 
 it('waits for auth hydration before choosing the guest experience', () => {
 	useAuthStore.setState({ isAuthenticated: false, isHydrated: false })
-	render(<GraphExplorer />)
+	render(
+		<GraphExplorer
+			initialOriginal='Apple'
+			initialCandidate='Avocado'
+			signInReturnTo='/explore/graph?original=Apple&candidate=Avocado'
+		/>,
+	)
 
 	expect(
 		screen.getByRole('status', { name: 'Checking access' }),
@@ -251,8 +270,14 @@ it('turns two food selections into an honest shared-record comparison', async ()
 					]),
 		)
 
-	render(<GraphExplorer />)
+	render(
+		<GraphExplorer initialOriginal='Apple' initialCandidate='Avocado' />,
+	)
 	expect(screen.getByRole('tabpanel', { name: 'Compare' })).toBeInTheDocument()
+	expect(screen.getByRole('tab', { name: 'Compare' })).toHaveAttribute(
+		'aria-selected',
+		'true',
+	)
 	expect(
 		screen.getByRole('button', { name: /Show what they share/ }),
 	).toBeDisabled()
@@ -263,6 +288,10 @@ it('turns two food selections into an honest shared-record comparison', async ()
 	fireEvent.click(screen.getByRole('button', { name: /Show what they share/ }))
 
 	expect(await screen.findByText('Shared record')).toBeInTheDocument()
+	expect(screen.getByRole('tab', { name: 'Compare' })).toHaveAttribute(
+		'aria-selected',
+		'true',
+	)
 	expect(
 		screen.getByRole('region', { name: 'Food comparison results' }),
 	).toHaveTextContent(/1\s*matching compound/)
@@ -344,6 +373,10 @@ it('restores the selected comparison after returning from recipe search', async 
 	render(<GraphExplorer />)
 
 	expect(await screen.findByText('Shared record')).toBeInTheDocument()
+	expect(screen.getByRole('tab', { name: 'Compare' })).toHaveAttribute(
+		'aria-selected',
+		'true',
+	)
 	expect(screen.getByText('foodb:1.0:food-id:42')).toBeInTheDocument()
 	expect(screen.getByText('foodb:1.0:food-id:84')).toBeInTheDocument()
 	expect(getProductFoodComposition).toHaveBeenNthCalledWith(1, '42')
@@ -392,6 +425,7 @@ it('does not restore another authenticated user’s comparison', async () => {
 		).toBeNull(),
 	)
 	expect(getProductFoodComposition).not.toHaveBeenCalled()
+	openCompareTab()
 	expect(
 		screen.getByRole('textbox', { name: 'Search first food' }),
 	).toBeInTheDocument()
@@ -408,6 +442,7 @@ it('keeps the compound list collapsed while showing its incompleteness warning',
 			composition('Food', id, [relation('Shared record', '9')], 1),
 		)
 	render(<GraphExplorer />)
+	openCompareTab()
 	await chooseFood('first', 'Apple')
 	await chooseFood('second', 'Avocado')
 	fireEvent.click(screen.getByRole('button', { name: /Show what they share/ }))
@@ -449,6 +484,7 @@ it('separates shared and one-sided returned links and filters their names', asyn
 					]),
 		)
 	render(<GraphExplorer />)
+	openCompareTab()
 	await chooseFood('first', 'Apple')
 	await chooseFood('second', 'Pear')
 	fireEvent.click(screen.getByRole('button', { name: /Show what they share/ }))
@@ -501,6 +537,7 @@ it('does not turn no shared listed links into a claim of absence', async () => {
 				: composition('Avocado', id, [relation('Avocado link', '2')]),
 		)
 	render(<GraphExplorer />)
+	openCompareTab()
 	await chooseFood('first', 'Apple')
 	await chooseFood('second', 'Avocado')
 	fireEvent.click(screen.getByRole('button', { name: /Show what they share/ }))
@@ -535,6 +572,7 @@ it('locks food choices while the comparison is loading', async () => {
 			}),
 	)
 	render(<GraphExplorer />)
+	openCompareTab()
 	await chooseFood('first', 'Apple')
 	await chooseFood('second', 'Avocado')
 	fireEvent.click(screen.getByRole('button', { name: /Show what they share/ }))
@@ -572,6 +610,7 @@ it('does not let a comparison started before logout appear in the next session',
 			}),
 	)
 	render(<GraphExplorer />)
+	openCompareTab()
 	await chooseFood('first', 'Apple')
 	await chooseFood('second', 'Avocado')
 	fireEvent.click(screen.getByRole('button', { name: /Show what they share/ }))
@@ -636,6 +675,7 @@ it('clears a pending comparison when the authenticated account changes', async (
 	)
 	useAuthStore.setState({ user: { userId: 'first-user' } as never })
 	render(<GraphExplorer />)
+	openCompareTab()
 	await chooseFood('first', 'Apple')
 	await chooseFood('second', 'Avocado')
 	fireEvent.click(screen.getByRole('button', { name: /Show what they share/ }))
@@ -680,6 +720,7 @@ it('discards a pending food search when the authenticated account changes', asyn
 	)
 	useAuthStore.setState({ user: { userId: 'first-user' } as never })
 	render(<GraphExplorer />)
+	openCompareTab()
 	fireEvent.change(screen.getByRole('textbox', { name: 'Search first food' }), {
 		target: { value: 'Apple' },
 	})
@@ -759,6 +800,7 @@ it('explains when a selected food cannot be compared from this subset', async ()
 				},
 	)
 	render(<GraphExplorer />)
+	openCompareTab()
 	await chooseFood('first', 'Apple')
 	await chooseFood('second', 'Avocado')
 	fireEvent.click(screen.getByRole('button', { name: /Show what they share/ }))
@@ -777,6 +819,7 @@ it('keeps authentication and access errors distinct', async () => {
 		.mocked(searchProductFoods)
 		.mockRejectedValue({ response: { status: 401 } })
 	render(<GraphExplorer />)
+	openCompareTab()
 	fireEvent.change(screen.getByRole('textbox', { name: 'Search first food' }), {
 		target: { value: 'Apple' },
 	})
@@ -796,6 +839,7 @@ it('requires two distinct selected source records', async () => {
 		foods: [food('Apple', '42')],
 	})
 	render(<GraphExplorer />)
+	openCompareTab()
 	await chooseFood('first', 'Apple')
 	fireEvent.change(
 		screen.getByRole('textbox', { name: 'Search second food' }),
@@ -1183,12 +1227,14 @@ it('keeps the existing Compare table and supports keyboard tab navigation', () =
 	render(<GraphExplorer />)
 	const compareTab = screen.getByRole('tab', { name: 'Compare' })
 	const graphTab = screen.getByRole('tab', { name: 'Graph' })
-	expect(compareTab).toHaveAttribute('aria-selected', 'true')
-	expect(screen.getByRole('tabpanel', { name: 'Compare' })).toBeInTheDocument()
-	fireEvent.keyDown(compareTab, { key: 'ArrowRight' })
 	expect(graphTab).toHaveAttribute('aria-selected', 'true')
-	expect(graphTab).toHaveFocus()
-	fireEvent.click(compareTab)
+	expect(
+		screen.getByRole('tabpanel', {
+			name: 'Graph',
+		}),
+	).toBeInTheDocument()
+	fireEvent.keyDown(graphTab, { key: 'ArrowRight' })
 	expect(compareTab).toHaveAttribute('aria-selected', 'true')
+	expect(compareTab).toHaveFocus()
 	expect(screen.getByRole('tabpanel', { name: 'Compare' })).toBeInTheDocument()
 })
