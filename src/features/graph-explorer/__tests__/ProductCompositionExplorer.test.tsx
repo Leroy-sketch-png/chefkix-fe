@@ -182,6 +182,12 @@ function compoundFoods(
 
 beforeEach(() => {
 	jest.clearAllMocks()
+	jest.mocked(getLegacyIngredientGraphData).mockReset()
+	jest.mocked(getLegacyIngredientGraphData).mockResolvedValue({
+		nodes: [],
+		edges: [],
+		source: 'leader-api',
+	})
 	window.history.replaceState({}, '', '/explore/graph')
 	window.sessionStorage.removeItem('chefkix:product-comparison-return:v1')
 	useAuthStore.setState({
@@ -1266,7 +1272,19 @@ it('loads legacy ingredient links only when selected and keeps Compare as a sepa
 		edges: [{ source: 'butter', target: 'ghee', type: 'substitution' }],
 		source: 'leader-api' as const,
 	}
-	jest.mocked(getLegacyIngredientGraphData).mockResolvedValue(graph as never)
+	const lookup = {
+		nodes: [{ id: 'shallot', name: 'Shallot', category: 'ingredient' }],
+		edges: [],
+		source: 'leader-api' as const,
+	}
+	jest
+		.mocked(getLegacyIngredientGraphData)
+		.mockResolvedValueOnce(graph as never)
+		.mockResolvedValueOnce(lookup as never)
+		.mockResolvedValueOnce(graph as never)
+		.mockResolvedValueOnce(lookup as never)
+		.mockResolvedValueOnce(graph as never)
+		.mockResolvedValue(graph as never)
 	render(<GraphExplorer />)
 
 	expect(screen.getByRole('tab', { name: 'Graph' })).toHaveAttribute(
@@ -1291,7 +1309,7 @@ it('loads legacy ingredient links only when selected and keeps Compare as a sepa
 	fireEvent.click(screen.getByRole('button', { name: 'Search' }))
 	await waitFor(() =>
 		expect(getLegacyIngredientGraphData).toHaveBeenCalledWith({
-			query: 'shallot',
+			rootId: 'shallot',
 			depth: 1,
 			limit: 80,
 		}),
@@ -1309,6 +1327,231 @@ it('loads legacy ingredient links only when selected and keeps Compare as a sepa
 	expect(screen.getByRole('tabpanel', { name: 'Compare' })).toBeVisible()
 	fireEvent.click(screen.getByRole('tab', { name: 'Ingredient relationships' }))
 	expect(await screen.findByTestId('presence-graph-canvas')).toBeInTheDocument()
+})
+
+it('resolves an exact Lemon lookup to its rooted neighborhood before drawing links', async () => {
+	const overview = { nodes: [], edges: [], source: 'leader-api' as const }
+	const lookup = {
+		nodes: [{ id: 'Lemon', name: 'Lemon', category: 'ingredient' }],
+		edges: [],
+		source: 'leader-api' as const,
+	}
+	const neighborhood = {
+		nodes: [
+			{ id: 'Lemon', name: 'Lemon', category: 'ingredient' },
+			{ id: 'Rice Vinegar', name: 'Rice Vinegar', category: 'ingredient' },
+		],
+		edges: [
+			{
+				source: 'Lemon',
+				target: 'Rice Vinegar',
+				type: 'substitution',
+				context: 'for acidity',
+			},
+		],
+		source: 'leader-api' as const,
+	}
+	jest
+		.mocked(getLegacyIngredientGraphData)
+		.mockResolvedValueOnce(overview as never)
+		.mockResolvedValueOnce(lookup as never)
+		.mockResolvedValueOnce(neighborhood as never)
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Ingredient relationships' }))
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(1),
+	)
+	fireEvent.change(
+		screen.getByRole('textbox', { name: 'Search ingredient relationships' }),
+		{ target: { value: 'Lemon' } },
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenNthCalledWith(2, {
+			query: 'Lemon',
+			depth: 1,
+			limit: 80,
+		}),
+	)
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenNthCalledWith(3, {
+			rootId: 'Lemon',
+			depth: 1,
+			limit: 80,
+		}),
+	)
+	expect(await screen.findByTestId('presence-graph-canvas')).toHaveAttribute(
+		'data-edge-pairs',
+		'Lemon>Rice Vinegar',
+	)
+})
+
+it('requires an explicit choice when the ingredient lookup is ambiguous', async () => {
+	const overview = { nodes: [], edges: [], source: 'leader-api' as const }
+	const matches = {
+		nodes: [
+			{ id: 'lemon-a', name: 'Lemon', category: 'ingredient' },
+			{ id: 'lemon-b', name: 'Lemon', category: 'ingredient' },
+		],
+		edges: [],
+		source: 'leader-api' as const,
+	}
+	const neighborhood = {
+		nodes: [
+			{ id: 'lemon-b', name: 'Lemon', category: 'ingredient' },
+			{ id: 'Rice Vinegar', name: 'Rice Vinegar', category: 'ingredient' },
+		],
+		edges: [
+			{ source: 'lemon-b', target: 'Rice Vinegar', type: 'substitution' },
+		],
+		source: 'leader-api' as const,
+	}
+	jest
+		.mocked(getLegacyIngredientGraphData)
+		.mockResolvedValueOnce(overview as never)
+		.mockResolvedValueOnce(matches as never)
+		.mockResolvedValueOnce(neighborhood as never)
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Ingredient relationships' }))
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(1),
+	)
+	fireEvent.change(
+		screen.getByRole('textbox', { name: 'Search ingredient relationships' }),
+		{ target: { value: 'Lemon' } },
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+	const choices = await screen.findAllByRole('button', {
+		name: 'Show recorded links for Lemon',
+	})
+	expect(choices).toHaveLength(2)
+	expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(2)
+	fireEvent.click(choices[1])
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenNthCalledWith(3, {
+			rootId: 'lemon-b',
+			depth: 1,
+			limit: 80,
+		}),
+	)
+	expect(await screen.findByTestId('presence-graph-canvas')).toHaveAttribute(
+		'data-edge-pairs',
+		'lemon-b>Rice Vinegar',
+	)
+})
+
+it('requires an explicit choice when the exact lookup is truncated', async () => {
+	const overview = { nodes: [], edges: [], source: 'leader-api' as const }
+	const truncatedLookup = {
+		nodes: [{ id: 'Lemon', name: 'Lemon', category: 'ingredient' }],
+		edges: [],
+		hasMore: true,
+		source: 'leader-api' as const,
+	}
+	const neighborhood = {
+		nodes: [{ id: 'Lemon', name: 'Lemon', category: 'ingredient' }],
+		edges: [],
+		source: 'leader-api' as const,
+	}
+	jest
+		.mocked(getLegacyIngredientGraphData)
+		.mockResolvedValueOnce(overview as never)
+		.mockResolvedValueOnce(truncatedLookup as never)
+		.mockResolvedValueOnce(neighborhood as never)
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Ingredient relationships' }))
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(1),
+	)
+	fireEvent.change(
+		screen.getByRole('textbox', { name: 'Search ingredient relationships' }),
+		{ target: { value: 'Lemon' } },
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+	const choice = await screen.findByRole('button', {
+		name: 'Show recorded links for Lemon',
+	})
+	expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(2)
+	fireEvent.click(choice)
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenNthCalledWith(3, {
+			rootId: 'Lemon',
+			depth: 1,
+			limit: 80,
+		}),
+	)
+})
+
+it('does not turn an empty lookup into a claim about missing relationships', async () => {
+	jest
+		.mocked(getLegacyIngredientGraphData)
+		.mockResolvedValueOnce({
+			nodes: [],
+			edges: [],
+			source: 'leader-api',
+		} as never)
+		.mockResolvedValueOnce({
+			nodes: [],
+			edges: [],
+			source: 'leader-api',
+		} as never)
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Ingredient relationships' }))
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(1),
+	)
+	fireEvent.change(
+		screen.getByRole('textbox', { name: 'Search ingredient relationships' }),
+		{ target: { value: 'Lemon' } },
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+	expect(
+		await screen.findByText(/No ingredient records matched this search/),
+	).toBeInTheDocument()
+	expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(2)
+	expect(
+		screen.queryByText(/No recorded substitution links are available/),
+	).toBeNull()
+})
+
+it('does not root-fetch from a lookup that resolves after leaving the tab', async () => {
+	let resolveLookup!: (value: { nodes: never[]; edges: never[] }) => void
+	const pendingLookup = new Promise<{ nodes: never[]; edges: never[] }>(
+		resolve => {
+			resolveLookup = resolve
+		},
+	)
+	jest
+		.mocked(getLegacyIngredientGraphData)
+		.mockResolvedValueOnce({
+			nodes: [],
+			edges: [],
+			source: 'leader-api',
+		} as never)
+		.mockReturnValueOnce(pendingLookup as never)
+	render(<GraphExplorer />)
+	fireEvent.click(screen.getByRole('tab', { name: 'Ingredient relationships' }))
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(1),
+	)
+	fireEvent.change(
+		screen.getByRole('textbox', { name: 'Search ingredient relationships' }),
+		{ target: { value: 'Lemon' } },
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(2),
+	)
+	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
+	await act(async () => {
+		resolveLookup({
+			nodes: [{ id: 'Lemon', name: 'Lemon', category: 'ingredient' }] as never,
+			edges: [],
+		})
+	})
+	await waitFor(() =>
+		expect(getLegacyIngredientGraphData).toHaveBeenCalledTimes(2),
+	)
 })
 
 it.each([

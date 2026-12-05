@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { PATHS } from '@/constants'
 import { GraphCanvas, type GraphCanvasCopy } from './GraphCanvas'
 import { getLegacyIngredientGraphData } from '../services/graphExplorerService'
-import type { GraphData, GraphSignal } from '../types'
+import type { GraphData, GraphNode, GraphSignal } from '../types'
 import { useAuthStore } from '@/store/authStore'
 
 type RequestFailure = 'unauthenticated' | 'forbidden' | 'unavailable'
@@ -36,6 +36,8 @@ export function IngredientRelationshipsTab({
 	const [query, setQuery] = useState('')
 	const [submittedQuery, setSubmittedQuery] = useState('')
 	const [searchRevision, setSearchRevision] = useState(0)
+	const [selectedRootId, setSelectedRootId] = useState<string | undefined>()
+	const [lookupMatches, setLookupMatches] = useState<GraphNode[] | null>(null)
 	const [data, setData] = useState<GraphData | null>(null)
 	const [focusedNodeId, setFocusedNodeId] = useState<string | undefined>()
 	const [loading, setLoading] = useState(false)
@@ -52,20 +54,61 @@ export function IngredientRelationshipsTab({
 		setFailure(null)
 		setData(null)
 		setFocusedNodeId(undefined)
-		void getLegacyIngredientGraphData({
-			query: submittedQuery || undefined,
-			depth: 1,
-			limit: 80,
-		})
-			.then(result => {
-				if (current && authMatches()) setData(result)
+		setLookupMatches(null)
+		const canCommit = () => current && authMatches()
+		const loadRoot = async (rootId: string) => {
+			const result = await getLegacyIngredientGraphData({
+				rootId,
+				depth: 1,
+				limit: 80,
 			})
-			.catch(error => {
-				if (current && authMatches()) setFailure(classifyFailure(error))
-			})
-			.finally(() => {
+			if (canCommit()) {
+				setData(result)
+				setFocusedNodeId(rootId)
+			}
+		}
+		void (async () => {
+			try {
+				if (selectedRootId) {
+					await loadRoot(selectedRootId)
+					return
+				}
+				if (!submittedQuery) {
+					const overview = await getLegacyIngredientGraphData({
+						depth: 1,
+						limit: 80,
+					})
+					if (canCommit()) setData(overview)
+					return
+				}
+
+				const lookup = await getLegacyIngredientGraphData({
+					query: submittedQuery,
+					depth: 1,
+					limit: 80,
+				})
+				if (!canCommit()) return
+
+				const matches = Array.from(
+					new Map(lookup.nodes.map(node => [node.id, node])).values(),
+				)
+				setLookupMatches(matches)
+				const normalize = (value: string) =>
+					value.normalize('NFC').trim().toLowerCase()
+				const exactMatches = matches.filter(
+					node =>
+						normalize(node.id) === normalize(submittedQuery) ||
+						normalize(node.name) === normalize(submittedQuery),
+				)
+				if (exactMatches.length === 1 && !lookup.hasMore) {
+					await loadRoot(exactMatches[0].id)
+				}
+			} catch (error) {
+				if (canCommit()) setFailure(classifyFailure(error))
+			} finally {
 				if (current) setLoading(false)
-			})
+			}
+		})()
 		return () => {
 			current = false
 		}
@@ -73,6 +116,7 @@ export function IngredientRelationshipsTab({
 		authSessionRevision,
 		isActive,
 		isAuthenticated,
+		selectedRootId,
 		searchRevision,
 		submittedQuery,
 		userId,
@@ -134,6 +178,7 @@ export function IngredientRelationshipsTab({
 					onSubmit={event => {
 						event.preventDefault()
 						setSubmittedQuery(query.trim().slice(0, 120))
+						setSelectedRootId(undefined)
 						setSearchRevision(value => value + 1)
 					}}
 				>
@@ -186,6 +231,40 @@ export function IngredientRelationshipsTab({
 							t('unavailable')
 						)}
 					</p>
+				)}
+				{lookupMatches !== null && !loading && !failure && !data && (
+					<div
+						className='mt-3 space-y-2'
+						role='group'
+						aria-label={t('lookupResults')}
+						aria-live='polite'
+					>
+						{lookupMatches.length === 0 ? (
+							<p role='status' className='text-sm text-text-secondary'>
+								{t('lookupNoMatches')}
+							</p>
+						) : (
+							<>
+								<p className='text-sm text-text-secondary'>
+									{t('chooseMatch')}
+								</p>
+								<ul className='flex flex-wrap gap-2'>
+									{lookupMatches.map(node => (
+										<li key={node.id}>
+											<button
+												type='button'
+												className='min-h-10 rounded-lg border border-border-subtle px-3 py-2 text-sm text-text-primary hover:bg-bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'
+												aria-label={t('lookupCandidate', { name: node.name })}
+												onClick={() => setSelectedRootId(node.id)}
+											>
+												{node.name}
+											</button>
+										</li>
+									))}
+								</ul>
+							</>
+						)}
+					</div>
 				)}
 				{data && !loading && !failure && !hasSubstitutionLinks && (
 					<p role='status' className='mt-3 text-sm text-text-secondary'>
