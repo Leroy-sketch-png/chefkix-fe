@@ -151,6 +151,7 @@ interface SessionSubstitutionFeedbackDraft {
 	technique?: string
 	candidateReceipt?: string
 	suggestionId?: string
+	modelNote?: string
 	supersededByCookChoice?: boolean
 }
 
@@ -789,6 +790,7 @@ export const CookingPlayer = () => {
 			...activeStepSubstitutions.map(feedback => ({
 				originalIngredient: feedback.originalIngredient,
 				substituteIngredient: feedback.substituteIngredient!,
+				modelNote: feedback.modelNote,
 			})),
 			...activeStepCookChoiceNotes.map(note => ({
 				originalIngredient: note.originalIngredient,
@@ -2788,6 +2790,7 @@ export const CookingPlayer = () => {
 					substituteIngredient,
 					candidateReceipt,
 					suggestionId,
+					modelNote,
 					stepNumber,
 				) =>
 					handleSubstitutionChoice(
@@ -2797,6 +2800,7 @@ export const CookingPlayer = () => {
 							substituteIngredient,
 							candidateReceipt,
 							suggestionId,
+							modelNote,
 						},
 						stepNumber ?? currentStepNumber,
 					)

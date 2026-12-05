@@ -474,6 +474,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				'coconut oil',
 				'receipt-sig-789',
 				'sug-456',
+				'Works well for sauteing',
 			)
 		})
 	})
@@ -749,6 +750,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				'dầu ăn',
 				undefined,
 				undefined,
+				'May change dough texture.',
 			),
 		)
 		expect(onUserChoice).not.toHaveBeenCalled()

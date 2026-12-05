@@ -33,6 +33,7 @@ interface FullIngredientListDialogProps {
 		substituteIngredient?: string,
 		candidateReceipt?: string,
 		suggestionId?: string,
+		modelNote?: string,
 		stepNumber?: number,
 	) => Promise<boolean>
 	onUserChoice?: (
@@ -229,6 +230,7 @@ export function FullIngredientListDialog({
 													substitute,
 													candidateReceipt,
 													suggestionId,
+													modelNote,
 												) =>
 													onSubstitutionChoice(
 														ingredient.name,
@@ -236,6 +238,7 @@ export function FullIngredientListDialog({
 														substitute,
 														candidateReceipt,
 														suggestionId,
+														modelNote,
 														targetStep.stepNumber,
 													)
 												}

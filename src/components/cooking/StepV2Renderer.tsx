@@ -54,6 +54,7 @@ interface StepV2RendererProps {
 	cookChoiceActions?: Array<{
 		originalIngredient: string
 		substituteIngredient: string
+		modelNote?: string
 		adjustment?: CookChoiceAdjustment
 		cookOwned?: boolean
 		authoredVariation?: {
@@ -137,6 +138,16 @@ const StepInstruction = ({
 							),
 						})}
 					</p>
+					{choice.modelNote && (
+						<div className='rounded-lg border border-border-subtle bg-bg-elevated/60 p-3 text-left'>
+							<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
+								{t('cookChoiceModelNoteUnverifiedLabel')}
+							</p>
+							<p className='mt-1 whitespace-pre-line text-sm text-text-secondary'>
+								{choice.modelNote}
+							</p>
+						</div>
+					)}
 					{choice.adjustment && (
 						<CookChoiceAdjustmentSummary
 							adjustment={choice.adjustment}

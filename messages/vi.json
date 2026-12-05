@@ -766,6 +766,8 @@
 		"yourChoiceNotRecommendation": "Đây chỉ ghi lại lựa chọn của bạn, không phải gợi ý hay đánh giá an toàn. Không có định lượng nào được suy ra.",
 		"originalRecipeInstruction": "Hướng dẫn gốc của công thức (không thay đổi)",
 		"cookChoiceActionInstruction": "Ở bước này, dùng {substitute} thay cho {original}.",
+		"substitutionMethodFitUnverifiedInStep": "Các lựa chọn AI này chưa được xác minh độc lập về mức độ phù hợp với kỹ thuật của bước này. Nếu chọn, lựa chọn chỉ được ghi nhận cho bước này; hướng dẫn gốc và hẹn giờ vẫn giữ nguyên.",
+		"cookChoiceModelNoteUnverifiedLabel": "Ghi chú AI · chưa được xác minh cho bước này",
 		"spokenOwnCookChoiceAction": "Ở bước này, bạn chọn dùng {substitute} thay cho {original}. Hướng dẫn gốc theo sau vẫn được giữ nguyên. Đây là ghi chú của bạn, không phải gợi ý hay đánh giá an toàn.",
 		"ownCookChoiceRecorded": "Đã ghi lựa chọn của bạn cho bước này.",
 		"stepByStepLabel": "Hướng dẫn từng bước",

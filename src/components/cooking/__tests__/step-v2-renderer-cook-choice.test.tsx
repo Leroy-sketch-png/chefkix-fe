@@ -82,6 +82,33 @@ describe('StepV2Renderer cook choice guidance', () => {
 		).toHaveTextContent('Ở bước này, dùng Bơ ghee thay cho bơ.')
 	})
 
+	it('shows a carried model note as unverified without replacing the recipe instruction', () => {
+		mockLocale = 'vi'
+		render(
+			<StepV2Renderer
+				step={step}
+				mode='full'
+				totalSteps={2}
+				cookChoiceActions={[
+					{
+						originalIngredient: 'bơ',
+						substituteIngredient: 'dầu ăn',
+						modelNote: 'Có thể làm thay đổi kết cấu bột.',
+					},
+				]}
+			/>,
+		)
+
+		const instruction = screen.getByTestId('cook-choice-step-instruction')
+		expect(instruction).toHaveTextContent(
+			'Ghi chú AI · chưa được xác minh cho bước này',
+		)
+		expect(instruction).toHaveTextContent('Có thể làm thay đổi kết cấu bột.')
+		expect(instruction).toHaveTextContent(
+			'Hướng dẫn gốc của công thức (không thay đổi): Warm butter in a skillet over medium heat.',
+		)
+	})
+
 	it('keeps the ordinary instruction unchanged when there is no cook choice', () => {
 		render(<StepV2Renderer step={step} mode='quick' totalSteps={2} />)
 		expect(

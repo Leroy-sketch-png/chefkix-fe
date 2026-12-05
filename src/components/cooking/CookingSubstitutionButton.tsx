@@ -42,6 +42,7 @@ interface CookingSubstitutionButtonProps {
 		substituteIngredient?: string,
 		candidateReceipt?: string,
 		suggestionId?: string,
+		modelNote?: string,
 	) => Promise<boolean>
 	onUserChoice?: (substituteIngredient: string) => boolean
 }
@@ -255,6 +256,7 @@ export function CookingSubstitutionButton({
 		substituteIngredient?: string,
 		candidateReceipt?: string,
 		suggestionId?: string,
+		modelNote?: string,
 	) => {
 		const requestGeneration = requestGenerationRef.current
 		setSubmitting(true)
@@ -264,6 +266,7 @@ export function CookingSubstitutionButton({
 				substituteIngredient,
 				candidateReceipt,
 				suggestionId,
+				modelNote,
 			)
 			if (requestGeneration !== requestGenerationRef.current) return
 			if (recorded) setOpen(false)
@@ -686,6 +689,7 @@ export function CookingSubstitutionButton({
 													substitution.name,
 													substitution.candidateReceipt,
 													substitution.suggestionId,
+													substitution.notes || undefined,
 												)
 											}
 											className='mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
