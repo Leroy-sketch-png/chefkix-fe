@@ -5,6 +5,7 @@ import { BookOpen, ChevronDown, Loader2, ShoppingCart } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { IngredientCheck } from '@/components/cooking/IngredientCheck'
 import { SavedUseSourceText } from '@/components/cooking/SavedUseSourceText'
+import { SavedTechniqueEvidenceCard } from '@/components/cooking/SavedTechniqueEvidenceCard'
 import type { Ingredient } from '@/lib/types/recipe'
 import type { IngredientSubstitution } from '@/lib/types/search'
 import { getSubstitutions } from '@/services/search'
@@ -266,6 +267,11 @@ export function RecipeIngredientChecklistItem({
 											className='mt-1 text-sm text-text-secondary'
 										/>
 									)}
+									<SavedTechniqueEvidenceCard
+										sourceIngredientName={ingredient.name}
+										alternativeName={entry.alternative}
+										evidence={entry.techniqueEvidence}
+									/>
 									{onChooseSavedUse && (
 										<SavedUseChoiceActions
 											entry={entry}

@@ -224,6 +224,11 @@ export function FullIngredientListDialog({
 												recipeTitle={recipeTitle}
 												stepNumber={targetStep.stepNumber}
 												stepContext={targetStep.description}
+												activeStepNumber={stepNumber}
+												activeStepContext={
+													steps.find(step => step.stepNumber === stepNumber)
+														?.description
+												}
 												sessionId={sessionId}
 												onChoice={(
 													choice,

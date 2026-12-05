@@ -94,6 +94,22 @@ export interface IngredientSubstitution {
 	ratio: number
 	/** Exact authored tags; absent means the use is unclassified, not incompatible. */
 	culinaryUses?: Array<'BAKING' | 'SAUTEING' | 'ROASTING'> | null
+	/** Optional source example for this exact saved relation; not a model suggestion. */
+	techniqueEvidence?: SubstitutionTechniqueEvidence | null
+}
+
+export interface SubstitutionTechniqueEvidence {
+	sourceIngredientCanonicalName: string
+	alternativeCanonicalName: string
+	job: 'AROMATICS_BEFORE_TOMATO' | null
+	kind: 'SOURCE_EXAMPLE'
+	sourceTitle: string
+	sourceUrl: string
+	sourceLocation: string
+	sourceExample: string
+	sourceExampleVi?: string
+	limitations: string
+	limitationsVi?: string
 }
 
 export interface KnowledgeIngredient {

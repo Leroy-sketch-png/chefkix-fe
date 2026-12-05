@@ -3,8 +3,10 @@ import { RecipeIngredientChecklistItem } from '../RecipeIngredientChecklistItem'
 import { RecipeStepPreviewHeader } from '../RecipeStepPreviewHeader'
 import { getSubstitutions } from '@/services/search'
 
+let mockLocale = 'en'
+
 jest.mock('next-intl', () => ({
-	useLocale: () => 'en',
+	useLocale: () => mockLocale,
 	useTranslations: () => (key: string, values?: Record<string, string>) =>
 		values ? `${key}: ${Object.values(values).join(', ')}` : key,
 }))
@@ -18,7 +20,10 @@ jest.mock('@/services/search', () => ({
 }))
 
 describe('RecipeIngredientChecklistItem', () => {
-	beforeEach(() => jest.clearAllMocks())
+	beforeEach(() => {
+		jest.clearAllMocks()
+		mockLocale = 'en'
+	})
 
 	const ingredient = {
 		quantity: '1',
@@ -132,6 +137,161 @@ describe('RecipeIngredientChecklistItem', () => {
 		expect(getSubstitutions).toHaveBeenCalledTimes(1)
 		expect(getSubstitutions).toHaveBeenCalledWith('sesame oil')
 		expect(screen.queryByText('Record as my choice for this step')).toBeNull()
+	})
+
+	it('shows a cited narrow source example only on its exact pair and labels it unmatched to this step', async () => {
+		mockLocale = 'vi'
+		jest.mocked(getSubstitutions).mockResolvedValue({
+			success: true,
+			statusCode: 200,
+			data: [
+				{
+					alternative: 'ghee',
+					context: 'general, lactose-free alternative',
+					ratio: 1,
+					techniqueEvidence: {
+						sourceIngredientCanonicalName: 'butter',
+						alternativeCanonicalName: 'ghee',
+						job: 'AROMATICS_BEFORE_TOMATO',
+						kind: 'SOURCE_EXAMPLE',
+						sourceTitle: 'Indian Cooking at Home — Sur La Table',
+						sourceUrl:
+							'https://www.surlatable.com/on/demandware.static/-/Sites/default/dw88a917fc/images/slt_at_home/Indian_Cooking_at_Home_FEB_2021.pdf#page=6',
+						sourceLocation: 'Classic Butter Chicken, PDF page 6, step 2',
+						sourceExample: 'English source example',
+						sourceExampleVi: 'Ví dụ nguồn tiếng Việt',
+						limitations: 'English limits',
+						limitationsVi: 'Giới hạn nguồn',
+					},
+				},
+				{
+					alternative: 'coconut oil',
+					context: 'unclassified relation',
+					ratio: 1,
+					techniqueEvidence: {
+						sourceIngredientCanonicalName: 'butter',
+						alternativeCanonicalName: 'ghee',
+						job: 'AROMATICS_BEFORE_TOMATO',
+						kind: 'SOURCE_EXAMPLE',
+						sourceTitle: 'Indian Cooking at Home — Sur La Table',
+						sourceUrl: 'https://www.surlatable.com/source.pdf',
+						sourceLocation: 'Step 2',
+						sourceExample: 'Must not appear on a different alternative.',
+						limitations: 'Not applicable.',
+					},
+				},
+			],
+		})
+
+		render(
+			<RecipeIngredientChecklistItem
+				ingredient={{ ...ingredient, name: 'Butter' }}
+				isChecked={false}
+				onToggle={jest.fn()}
+				recipeTitle='Butter Chicken'
+				onBuy={jest.fn()}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient: Butter',
+			}),
+		)
+
+		const card = await screen.findByRole('region', {
+			name: 'techniqueEvidenceSourceExample',
+		})
+		expect(card).toHaveTextContent('techniqueEvidenceNotStepMatch')
+		expect(card).toHaveTextContent('techniqueEvidenceJobAromaticsBeforeTomato')
+		expect(card).toHaveTextContent('Ví dụ nguồn tiếng Việt')
+		expect(card).toHaveTextContent('Giới hạn nguồn')
+		expect(card).toHaveTextContent('Indian Cooking at Home — Sur La Table')
+		expect(card).toHaveTextContent('Classic Butter Chicken, PDF page 6, step 2')
+		expect(
+			screen.queryByText('Must not appear on a different alternative.'),
+		).toBeNull()
+		const sourceLink = screen.getByRole('link', {
+			name: 'techniqueEvidenceOpenSource',
+		})
+		expect(sourceLink.getAttribute('href')).toContain('surlatable.com')
+		expect(sourceLink.getAttribute('rel')).toBe('noopener noreferrer')
+	})
+
+	it('does not invent a source card for legacy notes without technique evidence', async () => {
+		jest.mocked(getSubstitutions).mockResolvedValue({
+			success: true,
+			statusCode: 200,
+			data: [{ alternative: 'ghee', context: 'For higher heat', ratio: 1 }],
+		})
+
+		render(
+			<RecipeIngredientChecklistItem
+				ingredient={{ ...ingredient, name: 'Butter' }}
+				isChecked={false}
+				onToggle={jest.fn()}
+				recipeTitle='Butter Chicken'
+				onBuy={jest.fn()}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient: Butter',
+			}),
+		)
+
+		expect(
+			await screen.findByText('savedUseSourceContext: For higher heat'),
+		).toBeTruthy()
+		expect(
+			screen.queryByRole('region', { name: 'techniqueEvidenceSourceExample' }),
+		).toBeNull()
+	})
+
+	it('withholds the example when the relation has no authored narrow job', async () => {
+		jest.mocked(getSubstitutions).mockResolvedValue({
+			success: true,
+			statusCode: 200,
+			data: [
+				{
+					alternative: 'ghee',
+					context: 'general, lactose-free alternative',
+					ratio: 1,
+					techniqueEvidence: {
+						sourceIngredientCanonicalName: 'butter',
+						alternativeCanonicalName: 'ghee',
+						job: null,
+						kind: 'SOURCE_EXAMPLE',
+						sourceTitle: 'Indian Cooking at Home — Sur La Table',
+						sourceUrl: 'https://www.surlatable.com/source.pdf',
+						sourceLocation: 'Step 2',
+						sourceExample: 'Aromatics example only.',
+						limitations: 'Does not cover sauce finishing.',
+					},
+				},
+			],
+		})
+
+		render(
+			<RecipeIngredientChecklistItem
+				ingredient={{ ...ingredient, name: 'Butter' }}
+				isChecked={false}
+				onToggle={jest.fn()}
+				recipeTitle='Butter Chicken'
+				onBuy={jest.fn()}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient: Butter',
+			}),
+		)
+
+		expect(
+			await screen.findByText('savedUseEntryAlternative: ghee'),
+		).toBeTruthy()
+		expect(
+			screen.queryByRole('region', { name: 'techniqueEvidenceSourceExample' }),
+		).toBeNull()
 	})
 
 	it('hands a saved note to the cook only by explicit selection and blocks profile conflicts', async () => {

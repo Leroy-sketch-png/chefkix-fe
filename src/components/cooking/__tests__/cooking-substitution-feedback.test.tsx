@@ -13,10 +13,12 @@ jest.mock('next-intl', () => ({
 			key: string,
 			values?: {
 				ingredient?: string
+				stepNumber?: number
 				count?: number
 				max?: number
 				recipe?: string
 				context?: string
+				job?: string
 			},
 		) => {
 			const contextMessages =
@@ -33,6 +35,26 @@ jest.mock('next-intl', () => ({
 							).cooking.substitutionWithheld,
 							substitutionMethodFitUnverifiedInStep:
 								'Các lựa chọn AI này chưa được xác minh phù hợp với kỹ thuật của bước nấu. Chọn một lựa chọn sẽ ghi nhận cho bước này; hướng dẫn gốc và hẹn giờ vẫn giữ nguyên.',
+							techniqueEvidenceStepJobSelector: 'Chọn việc nấu cho bước này',
+							techniqueEvidenceChooseStepJob: `Ở bước ${values?.stepNumber}, bạn đang làm gì với ${values?.ingredient}?`,
+							techniqueEvidenceAiThinksStep: `AI cho rằng bước này có thể là: ${values?.job}.`,
+							techniqueEvidenceProvisionalHypothesis:
+								'Đây là giả thuyết tạm thời của mô hình, không phải bằng chứng về công thức này.',
+							techniqueEvidenceConfirmAiStepJob:
+								'Xác nhận thao tác của bước để xem ví dụ có nguồn',
+							techniqueEvidenceJobPlaceholder:
+								'Hãy chọn rõ ràng; hệ thống không tự suy đoán',
+							techniqueEvidenceJobAromaticsBeforeTomato:
+								'Làm nóng nhóm thơm trước khi cho cà chua',
+							techniqueEvidenceJobSauceFinishing: 'Hoàn thiện sốt',
+							techniqueEvidenceJobOther: 'Việc khác / chưa chắc',
+							techniqueEvidenceNoActiveStep:
+								'Chưa chọn bước nấu nên ví dụ này không được hiển thị như hướng dẫn cho một bước.',
+							techniqueEvidenceNoJobSelected:
+								'Không suy ra thao tác từ nội dung công thức. Hãy chọn thao tác của bước này để kiểm tra có ví dụ được dẫn nguồn hay không.',
+							techniqueEvidenceNoJobMatch:
+								'Không có ví dụ được dẫn nguồn khớp với thao tác bạn chọn. Điều này không có nghĩa là cách thay thế không phù hợp.',
+							techniqueEvidenceScopedLimit: `Bạn đã chọn thao tác này cho bước ${values?.stepNumber}. Nguồn từ công thức khác không xác nhận công thức này, cách thay thế, tỉ lệ hay độ an toàn.`,
 							substitutionContextEditorLabel: 'Ngữ cảnh công thức và bước nấu',
 							substitutionContextCharacterCount: `${values?.count}/${values?.max} ký tự`,
 							retryWithEditedContext: 'Thử với ngữ cảnh này',
@@ -47,6 +69,27 @@ jest.mock('next-intl', () => ({
 								'No alternative suggestions were returned for this request.',
 							substitutionMethodFitUnverifiedInStep:
 								"These AI options are not independently verified for this step's technique. Choosing one records your choice for this step; the original instruction and timer stay unchanged.",
+							techniqueEvidenceStepJobSelector:
+								'Choose a cooking task for this step',
+							techniqueEvidenceChooseStepJob: `For step ${values?.stepNumber}, what are you doing with ${values?.ingredient}?`,
+							techniqueEvidenceAiThinksStep: `AI thinks this step may be: ${values?.job}.`,
+							techniqueEvidenceProvisionalHypothesis:
+								'This is a provisional model hypothesis, not evidence about this recipe.',
+							techniqueEvidenceConfirmAiStepJob:
+								'Confirm this step task to view the cited example',
+							techniqueEvidenceJobPlaceholder:
+								'Choose explicitly; nothing is inferred',
+							techniqueEvidenceJobAromaticsBeforeTomato:
+								'Heating aromatics before tomato',
+							techniqueEvidenceJobSauceFinishing: 'Finishing the sauce',
+							techniqueEvidenceJobOther: 'Other / not sure',
+							techniqueEvidenceNoActiveStep:
+								'No cooking step is selected, so this source example is not shown as step guidance.',
+							techniqueEvidenceNoJobSelected:
+								'No task is inferred from the recipe text. Choose the task for this step to check for a cited example.',
+							techniqueEvidenceNoJobMatch:
+								'No cited source example matches the task you chose. This does not mean the substitution is unsuitable.',
+							techniqueEvidenceScopedLimit: `You selected this task for step ${values?.stepNumber}. The separate recipe source does not validate this recipe, substitution, ratio, or safety.`,
 							substitutionContextEditorLabel: 'Recipe and step context',
 							substitutionContextCharacterCount: `${values?.count}/${values?.max} characters`,
 							retryWithEditedContext: 'Try with this context',
@@ -135,7 +178,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		})
 	})
 
-	it('sends an exactly 500-character recipe and step context', async () => {
+	it('preflights 500 characters while sending recipe title and current step separately', async () => {
 		const prefix = 'Recipe: Cake\nCurrent step: '
 		const context = `${prefix}${'x'.repeat(500 - prefix.length)}`
 		render(
@@ -155,7 +198,8 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		await screen.findByText('coconut oil')
 
 		expect(context).toHaveLength(500)
-		expect(mockedSuggest.mock.calls[0][2]).toBe(context)
+		expect(mockedSuggest.mock.calls[0][2]).toBe('Recipe: Cake')
+		expect(mockedSuggest.mock.calls[0][6]).toBe('x'.repeat(500 - prefix.length))
 		expect(screen.queryByRole('textbox')).toBeNull()
 	})
 
@@ -204,6 +248,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 
 		await screen.findByText('coconut oil')
 		expect(mockedSuggest.mock.calls[0][2]).toBe(editedContext)
+		expect(mockedSuggest.mock.calls[0][6]).toBeUndefined()
 		expect(editedContext).toContain(step)
 	})
 
@@ -458,10 +503,11 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			expect(mockedSuggest).toHaveBeenCalledWith(
 				'butter',
 				'unavailable',
-				'Recipe: Weeknight Curry\nCurrent step: Melt the butter in a pan',
+				'Recipe: Weeknight Curry',
 				undefined,
 				[],
 				'sess-xyz',
+				'Melt the butter in a pan',
 			)
 		})
 
@@ -764,5 +810,567 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			),
 		)
 		expect(onUserChoice).not.toHaveBeenCalled()
+	})
+
+	it('shows a provisional AI step label only for the exact surviving saved pair and waits for confirmation', async () => {
+		mockCookingLocale = 'vi'
+		const step = 'Heat oil, fry garlic and ginger, then add tomatoes.'
+		const sourceExample =
+			'Một công thức khác dùng ghee để nấu nhóm thơm trước khi cho cà chua.'
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				substitutions: [
+					{
+						name: 'ghee',
+						ratio: null,
+						notes: 'A model-proposed option.',
+						confidenceScore: null,
+						source: 'llm',
+					},
+				],
+				techniqueJobHypothesis: {
+					job: 'AROMATICS_BEFORE_TOMATO',
+					supportingStepSpan: step,
+					basis: 'MODEL_HYPOTHESIS',
+					status: 'provisional',
+				},
+			},
+		})
+		mockedGetSubstitutions.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: [
+				{
+					alternative: 'ghee',
+					context: 'general note',
+					ratio: 1,
+					culinaryUses: null,
+					techniqueEvidence: {
+						sourceIngredientCanonicalName: 'butter',
+						alternativeCanonicalName: 'ghee',
+						job: 'AROMATICS_BEFORE_TOMATO',
+						kind: 'SOURCE_EXAMPLE',
+						sourceTitle: 'Indian Cooking at Home — Sur La Table',
+						sourceUrl: 'https://www.surlatable.com/example.pdf#page=6',
+						sourceLocation: 'Page 6, step 2',
+						sourceExample,
+						sourceExampleVi: sourceExample,
+						limitations:
+							'This separate source does not validate this recipe or substitution.',
+						limitationsVi:
+							'Nguồn khác không xác nhận công thức hoặc cách thay thế này.',
+					},
+				},
+			],
+		})
+		const onChoice = jest.fn().mockResolvedValue(true)
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Butter Chicken'
+				stepNumber={3}
+				stepContext={step}
+				onChoice={onChoice}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+
+		expect(
+			await screen.findByText(
+				'AI cho rằng bước này có thể là: Làm nóng nhóm thơm trước khi cho cà chua.',
+			),
+		).toBeInTheDocument()
+		expect(
+			screen.getByText(
+				'Đây là giả thuyết tạm thời của mô hình, không phải bằng chứng về công thức này.',
+			),
+		).toBeInTheDocument()
+		expect(screen.queryByText(sourceExample)).toBeNull()
+		expect(mockedSuggest).toHaveBeenCalledWith(
+			'butter',
+			'unavailable',
+			'Recipe: Butter Chicken',
+			undefined,
+			[],
+			undefined,
+			step,
+		)
+		expect(mockedGetSubstitutions).toHaveBeenCalledWith('butter')
+		expect(onChoice).not.toHaveBeenCalled()
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'Xác nhận thao tác của bước để xem ví dụ có nguồn',
+			}),
+		)
+		expect(await screen.findByText(sourceExample)).toBeInTheDocument()
+		expect(
+			screen.getByText(
+				'Bạn đã chọn thao tác này cho bước 3. Nguồn từ công thức khác không xác nhận công thức này, cách thay thế, tỉ lệ hay độ an toàn.',
+			),
+		).toBeInTheDocument()
+		expect(onChoice).not.toHaveBeenCalled()
+	})
+
+	it('does not show a hypothesis when the saved evidence pair does not match the surviving candidate', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				substitutions: [
+					{
+						name: 'ghee',
+						ratio: null,
+						notes: 'A model-proposed option.',
+						confidenceScore: null,
+					},
+				],
+				techniqueJobHypothesis: {
+					job: 'AROMATICS_BEFORE_TOMATO',
+					supportingStepSpan: 'Heat oil, fry garlic, then add tomatoes.',
+					basis: 'MODEL_HYPOTHESIS',
+					status: 'provisional',
+				},
+			},
+		})
+		mockedGetSubstitutions.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: [
+				{
+					alternative: 'olive oil',
+					context: 'not the model candidate',
+					ratio: 1,
+					techniqueEvidence: {
+						sourceIngredientCanonicalName: 'butter',
+						alternativeCanonicalName: 'olive oil',
+						job: 'AROMATICS_BEFORE_TOMATO',
+						kind: 'SOURCE_EXAMPLE',
+						sourceTitle: 'Source',
+						sourceUrl: 'https://example.org/source.pdf',
+						sourceLocation: 'Step 1',
+						sourceExample: 'Unrelated pair source example.',
+						limitations: 'Does not validate this substitution.',
+					},
+				},
+			],
+		})
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Butter Chicken'
+				stepNumber={3}
+				stepContext='Heat oil, fry garlic, then add tomatoes.'
+				onChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+
+		await screen.findByText('ghee')
+		await waitFor(() => expect(mockedGetSubstitutions).toHaveBeenCalled())
+		expect(
+			screen.queryByText(
+				'AI thinks this step may be: Heating aromatics before tomato.',
+			),
+		).toBeNull()
+		expect(screen.queryByText('Unrelated pair source example.')).toBeNull()
+	})
+
+	it('ignores malformed or non-literal model hypotheses', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				substitutions: [
+					{
+						name: 'ghee',
+						ratio: null,
+						notes: 'A model-proposed option.',
+						confidenceScore: null,
+					},
+				],
+				techniqueJobHypothesis: {
+					job: 'AROMATICS_BEFORE_TOMATO',
+					supportingStepSpan: 'An invented span.',
+					basis: 'unverified',
+					status: 'provisional',
+				},
+			},
+		})
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Butter Chicken'
+				stepNumber={3}
+				stepContext='Heat oil, fry garlic and ginger, then add tomatoes.'
+				onChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+
+		await screen.findByText('ghee')
+		expect(
+			screen.queryByText(
+				'AI thinks this step may be: Heating aromatics before tomato.',
+			),
+		).toBeNull()
+		expect(mockedGetSubstitutions).not.toHaveBeenCalled()
+	})
+
+	it('ignores a stale hypothesis when the active step changes before the response', async () => {
+		const step = 'Heat oil, fry garlic and ginger, then add tomatoes.'
+		const pending = deferred<Awaited<ReturnType<typeof suggestSubstitutions>>>()
+		mockedSuggest.mockReturnValueOnce(pending.promise)
+		const view = render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Butter Chicken'
+				stepNumber={1}
+				stepContext={step}
+				activeStepNumber={1}
+				activeStepContext={step}
+				onChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+		view.rerender(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Butter Chicken'
+				stepNumber={1}
+				stepContext={step}
+				activeStepNumber={5}
+				activeStepContext='Finish the sauce with butter and cream.'
+				onChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+		await act(async () => {
+			pending.resolve({
+				success: true,
+				message: 'ok',
+				statusCode: 200,
+				data: {
+					originalIngredient: 'butter',
+					reason: 'unavailable',
+					substitutions: [
+						{
+							name: 'ghee',
+							ratio: null,
+							notes: 'A model-proposed option.',
+							confidenceScore: null,
+						},
+					],
+					techniqueJobHypothesis: {
+						job: 'AROMATICS_BEFORE_TOMATO',
+						supportingStepSpan: step,
+						basis: 'MODEL_HYPOTHESIS',
+						status: 'provisional',
+					},
+				},
+			})
+		})
+
+		await waitFor(() =>
+			expect(
+				screen.queryByRole('dialog', {
+					name: 'substitutionChoiceTitle:butter',
+				}),
+			).toBeNull(),
+		)
+		expect(
+			screen.queryByText(
+				'AI thinks this step may be: Heating aromatics before tomato.',
+			),
+		).toBeNull()
+		expect(mockedGetSubstitutions).not.toHaveBeenCalled()
+	})
+
+	it('shows a cited source only for the cook-selected matching step job and clears it on step or pair change', async () => {
+		const sourceExample =
+			'A separate recipe uses ghee to cook aromatics before tomato paste.'
+		const evidence = {
+			sourceIngredientCanonicalName: 'butter',
+			alternativeCanonicalName: 'ghee',
+			job: 'AROMATICS_BEFORE_TOMATO' as const,
+			kind: 'SOURCE_EXAMPLE' as const,
+			sourceTitle: 'Indian Cooking at Home — Sur La Table',
+			sourceUrl: 'https://www.surlatable.com/example.pdf#page=6',
+			sourceLocation: 'Classic Butter Chicken, page 6, step 2',
+			sourceExample,
+			sourceExampleVi: sourceExample,
+			limitations:
+				'This does not validate this recipe, substitution, ratio, or safety.',
+			limitationsVi:
+				'Không xác nhận công thức, cách thay thế, tỉ lệ hay độ an toàn.',
+		}
+		mockedGetSubstitutions.mockResolvedValue({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: [
+				{
+					alternative: 'ghee',
+					context: 'general, lactose-free alternative',
+					ratio: 1,
+					culinaryUses: null,
+					techniqueEvidence: evidence,
+				},
+				{
+					alternative: 'olive oil',
+					context: 'in saute and roasting',
+					ratio: 0.75,
+					culinaryUses: ['SAUTEING', 'ROASTING'],
+				},
+			],
+		})
+		const onUserChoice = jest.fn().mockReturnValue(true)
+		const view = render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Butter Chicken'
+				stepNumber={3}
+				stepContext='Cook aromatics before tomato.'
+				onChoice={jest.fn().mockResolvedValue(true)}
+				onUserChoice={onUserChoice}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient:butter',
+			}),
+		)
+		await screen.findByText('chooseCulinaryUsePrompt')
+		fireEvent.change(screen.getByLabelText('chooseCulinaryUse'), {
+			target: { value: 'OTHER' },
+		})
+
+		const taskPicker = await screen.findByRole('combobox', {
+			name: 'For step 3, what are you doing with butter?',
+		})
+		expect(
+			screen.getByText(
+				'No task is inferred from the recipe text. Choose the task for this step to check for a cited example.',
+			),
+		).toBeInTheDocument()
+		expect(screen.queryByText(sourceExample)).toBeNull()
+		fireEvent.change(taskPicker, { target: { value: 'OTHER' } })
+		expect(
+			await screen.findByText(
+				'No cited source example matches the task you chose. This does not mean the substitution is unsuitable.',
+			),
+		).toBeInTheDocument()
+		expect(screen.queryByText(sourceExample)).toBeNull()
+		fireEvent.change(taskPicker, {
+			target: { value: 'AROMATICS_BEFORE_TOMATO' },
+		})
+		expect(await screen.findByText(sourceExample)).toBeInTheDocument()
+		expect(
+			screen.getByText(
+				'You selected this task for step 3. The separate recipe source does not validate this recipe, substitution, ratio, or safety.',
+			),
+		).toBeInTheDocument()
+		expect(screen.getByText('olive oil')).toBeInTheDocument()
+		expect(onUserChoice).not.toHaveBeenCalled()
+
+		fireEvent.change(taskPicker, { target: { value: 'SAUCE_FINISHING' } })
+		expect(
+			await screen.findByText(
+				'No cited source example matches the task you chose. This does not mean the substitution is unsuitable.',
+			),
+		).toBeInTheDocument()
+		expect(screen.queryByText(sourceExample)).toBeNull()
+		fireEvent.change(taskPicker, {
+			target: { value: 'AROMATICS_BEFORE_TOMATO' },
+		})
+		expect(await screen.findByText(sourceExample)).toBeInTheDocument()
+
+		view.rerender(
+			<CookingSubstitutionButton
+				ingredientName='olive oil'
+				recipeTitle='Butter Chicken'
+				stepNumber={3}
+				stepContext='Cook aromatics before tomato.'
+				onChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+		await waitFor(() =>
+			expect(
+				screen.queryByRole('dialog', { name: 'savedUseTitle:olive oil' }),
+			).toBeNull(),
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient:olive oil',
+			}),
+		)
+		await screen.findByText('chooseCulinaryUsePrompt')
+		fireEvent.change(screen.getByLabelText('chooseCulinaryUse'), {
+			target: { value: 'OTHER' },
+		})
+		expect(
+			screen.queryByRole('combobox', {
+				name: 'For step 3, what are you doing with olive oil?',
+			}),
+		).toBeNull()
+		expect(screen.queryByText(sourceExample)).toBeNull()
+
+		view.rerender(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Butter Chicken'
+				stepNumber={3}
+				stepContext='Cook aromatics before tomato.'
+				onChoice={jest.fn().mockResolvedValue(true)}
+				onUserChoice={onUserChoice}
+			/>,
+		)
+		await waitFor(() =>
+			expect(
+				screen.queryByRole('dialog', { name: 'savedUseTitle:butter' }),
+			).toBeNull(),
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient:butter',
+			}),
+		)
+		await screen.findByText('chooseCulinaryUsePrompt')
+		fireEvent.change(screen.getByLabelText('chooseCulinaryUse'), {
+			target: { value: 'OTHER' },
+		})
+		const pairResetPicker = await screen.findByRole('combobox', {
+			name: 'For step 3, what are you doing with butter?',
+		})
+		expect(pairResetPicker).toHaveValue('')
+		expect(screen.queryByText(sourceExample)).toBeNull()
+		fireEvent.change(pairResetPicker, {
+			target: { value: 'AROMATICS_BEFORE_TOMATO' },
+		})
+		expect(await screen.findByText(sourceExample)).toBeInTheDocument()
+
+		view.rerender(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Butter Chicken'
+				stepNumber={5}
+				stepContext='Finish the sauce.'
+				onChoice={jest.fn().mockResolvedValue(true)}
+				onUserChoice={onUserChoice}
+			/>,
+		)
+		await waitFor(() =>
+			expect(
+				screen.queryByRole('dialog', { name: 'savedUseTitle:butter' }),
+			).toBeNull(),
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient:butter',
+			}),
+		)
+		await screen.findByText('chooseCulinaryUsePrompt')
+		fireEvent.change(screen.getByLabelText('chooseCulinaryUse'), {
+			target: { value: 'OTHER' },
+		})
+		const finishStepPicker = await screen.findByRole('combobox', {
+			name: 'For step 5, what are you doing with butter?',
+		})
+		expect(finishStepPicker).toHaveValue('')
+		expect(screen.queryByText(sourceExample)).toBeNull()
+	})
+
+	it('keeps the scoped job question and source limit in Vietnamese', async () => {
+		mockCookingLocale = 'vi'
+		const sourceExample =
+			'Một công thức khác dùng ghee để nấu nhóm thơm trước khi cho tương cà chua.'
+		mockedGetSubstitutions.mockResolvedValue({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: [
+				{
+					alternative: 'ghee',
+					context: 'general, lactose-free alternative',
+					ratio: 1,
+					culinaryUses: null,
+					techniqueEvidence: {
+						sourceIngredientCanonicalName: 'butter',
+						alternativeCanonicalName: 'ghee',
+						job: 'AROMATICS_BEFORE_TOMATO',
+						kind: 'SOURCE_EXAMPLE',
+						sourceTitle: 'Indian Cooking at Home — Sur La Table',
+						sourceUrl: 'https://www.surlatable.com/example.pdf#page=6',
+						sourceLocation: 'Classic Butter Chicken, page 6, step 2',
+						sourceExample: 'A separate source recipe uses ghee before tomato.',
+						sourceExampleVi: sourceExample,
+						limitations: 'Not a direct substitution test.',
+						limitationsVi:
+							'Không xác nhận công thức, cách thay thế, tỉ lệ hay độ an toàn.',
+					},
+				},
+			],
+		})
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Butter Chicken'
+				stepNumber={3}
+				stepContext='Cook aromatics before tomato.'
+				onChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'browseSavedUsesForIngredient:butter',
+			}),
+		)
+		await screen.findByText('chooseCulinaryUsePrompt')
+		fireEvent.change(screen.getByLabelText('chooseCulinaryUse'), {
+			target: { value: 'OTHER' },
+		})
+		const jobPicker = await screen.findByRole('combobox', {
+			name: 'Ở bước 3, bạn đang làm gì với butter?',
+		})
+		expect(
+			screen.getByText(
+				'Không suy ra thao tác từ nội dung công thức. Hãy chọn thao tác của bước này để kiểm tra có ví dụ được dẫn nguồn hay không.',
+			),
+		).toBeInTheDocument()
+		fireEvent.change(jobPicker, {
+			target: { value: 'AROMATICS_BEFORE_TOMATO' },
+		})
+		expect(await screen.findByText(sourceExample)).toBeInTheDocument()
+		expect(
+			screen.getByText(/Nguồn từ công thức khác không xác nhận công thức này/),
+		).toBeInTheDocument()
 	})
 })

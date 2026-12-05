@@ -1,6 +1,6 @@
 import { aiApi } from '@/lib/axios'
 import { API_ENDPOINTS } from '@/constants/api'
-import { fetchResearchSubstitutionEvidence } from '../ai'
+import { fetchResearchSubstitutionEvidence, suggestSubstitutions } from '../ai'
 
 jest.mock('@/lib/axios', () => ({
 	aiApi: { post: jest.fn() },
@@ -55,5 +55,50 @@ describe('fetchResearchSubstitutionEvidence response envelope', () => {
 		await expect(
 			fetchResearchSubstitutionEvidence('celery leaf'),
 		).rejects.toThrow('Research substitution response envelope is invalid')
+	})
+})
+
+describe('suggestSubstitutions structured current-step request', () => {
+	beforeEach(() => mockedPost.mockReset())
+
+	it('sends recipe title context and current step as separate fields', async () => {
+		mockedPost.mockResolvedValue({
+			data: {
+				success: true,
+				statusCode: 200,
+				data: {
+					originalIngredient: 'butter',
+					reason: 'unavailable',
+					substitutions: [],
+					techniqueJobHypothesis: {
+						job: 'UNKNOWN',
+						supportingStepSpan: null,
+						basis: 'MODEL_HYPOTHESIS',
+						status: 'provisional',
+					},
+				},
+			},
+		} as Awaited<ReturnType<typeof aiApi.post>>)
+
+		await suggestSubstitutions(
+			'butter',
+			'unavailable',
+			'Recipe: Butter Chicken',
+			undefined,
+			[],
+			undefined,
+			'Heat oil, fry garlic and ginger, then add tomatoes.',
+		)
+
+		expect(mockedPost).toHaveBeenCalledWith(
+			API_ENDPOINTS.AI.SUGGEST_SUBSTITUTIONS,
+			{
+				ingredient: 'butter',
+				reason: 'unavailable',
+				recipe_context: 'Recipe: Butter Chicken',
+				current_step: 'Heat oil, fry garlic and ginger, then add tomatoes.',
+			},
+			{ headers: undefined },
+		)
 	})
 })

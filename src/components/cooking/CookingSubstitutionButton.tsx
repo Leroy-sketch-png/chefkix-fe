@@ -23,6 +23,10 @@ import {
 } from '@/components/recipe/CompoundExplanation'
 import { AllergenSafetyIndicator } from '@/components/recipe/AllergenSafetyIndicator'
 import { SavedUseSourceText } from './SavedUseSourceText'
+import {
+	SavedTechniqueEvidenceCard,
+	type TechniqueEvidenceJobChoice,
+} from './SavedTechniqueEvidenceCard'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { getSubstitutions } from '@/services/search'
 import type { IngredientSubstitution } from '@/lib/types/search'
@@ -36,6 +40,9 @@ interface CookingSubstitutionButtonProps {
 	recipeTitle: string
 	stepNumber?: number
 	stepContext?: string
+	/** Current player step, distinct from a selected target step in the full list. */
+	activeStepNumber?: number
+	activeStepContext?: string
 	sessionId?: string
 	onChoice: (
 		choice: SubstitutionFeedbackChoice,
@@ -49,6 +56,98 @@ interface CookingSubstitutionButtonProps {
 
 const MAX_SUBSTITUTION_CONTEXT_LENGTH = 500
 
+interface ScopedTechniqueEvidenceChoice {
+	pairKey: string
+	stepNumber: number
+	stepContext: string
+	job: TechniqueEvidenceJobChoice | ''
+}
+
+interface CookingRequestIdentity {
+	ingredientName: string
+	recipeTitle: string
+	stepNumber?: number
+	stepContext?: string
+	activeStepNumber?: number
+	activeStepContext?: string
+	sessionId?: string
+	userId?: string
+	allergenFlagsKey: string
+}
+
+interface BoundTechniqueJobHypothesis {
+	job: 'AROMATICS_BEFORE_TOMATO'
+	supportingStepSpan: string
+	candidateName: string
+	requestIdentity: CookingRequestIdentity
+}
+
+function sameCookingRequestIdentity(
+	left: CookingRequestIdentity,
+	right: CookingRequestIdentity,
+) {
+	return (
+		left.ingredientName === right.ingredientName &&
+		left.recipeTitle === right.recipeTitle &&
+		left.stepNumber === right.stepNumber &&
+		left.stepContext === right.stepContext &&
+		left.activeStepNumber === right.activeStepNumber &&
+		left.activeStepContext === right.activeStepContext &&
+		left.sessionId === right.sessionId &&
+		left.userId === right.userId &&
+		left.allergenFlagsKey === right.allergenFlagsKey
+	)
+}
+
+function parseTechniqueJobHypothesis(
+	value: unknown,
+	currentStep: string,
+): Omit<
+	BoundTechniqueJobHypothesis,
+	'candidateName' | 'requestIdentity'
+> | null {
+	if (!value || typeof value !== 'object') return null
+	const hypothesis = value as Record<string, unknown>
+	if (
+		hypothesis.job !== 'AROMATICS_BEFORE_TOMATO' ||
+		hypothesis.basis !== 'MODEL_HYPOTHESIS' ||
+		hypothesis.status !== 'provisional' ||
+		typeof hypothesis.supportingStepSpan !== 'string' ||
+		!hypothesis.supportingStepSpan.trim() ||
+		hypothesis.supportingStepSpan.length > MAX_SUBSTITUTION_CONTEXT_LENGTH ||
+		!currentStep.includes(hypothesis.supportingStepSpan)
+	) {
+		return null
+	}
+	return {
+		job: 'AROMATICS_BEFORE_TOMATO',
+		supportingStepSpan: hypothesis.supportingStepSpan,
+	}
+}
+
+function hasExactSavedTechniqueEvidence(
+	entry: IngredientSubstitution,
+	sourceIngredient: string,
+	alternative: string,
+	job: TechniqueEvidenceJobChoice,
+) {
+	const evidence = entry.techniqueEvidence
+	return (
+		normalizeEvidencePairName(entry.alternative) ===
+			normalizeEvidencePairName(alternative) &&
+		evidence?.kind === 'SOURCE_EXAMPLE' &&
+		evidence.job === job &&
+		normalizeEvidencePairName(evidence.sourceIngredientCanonicalName) ===
+			normalizeEvidencePairName(sourceIngredient) &&
+		normalizeEvidencePairName(evidence.alternativeCanonicalName) ===
+			normalizeEvidencePairName(alternative)
+	)
+}
+
+function normalizeEvidencePairName(value: string) {
+	return value.trim().toLowerCase()
+}
+
 function confidenceClass(score: number) {
 	if (score >= 0.8) return 'bg-success/15 text-success'
 	if (score >= 0.5) return 'bg-warning/15 text-warning'
@@ -61,6 +160,8 @@ export function CookingSubstitutionButton({
 	recipeTitle,
 	stepNumber,
 	stepContext,
+	activeStepNumber,
+	activeStepContext,
 	sessionId,
 	onChoice,
 	onUserChoice,
@@ -74,6 +175,8 @@ export function CookingSubstitutionButton({
 	const [suggestionDisposition, setSuggestionDisposition] = useState<
 		'abstain' | 'withheld' | null
 	>(null)
+	const [techniqueJobHypothesis, setTechniqueJobHypothesis] =
+		useState<BoundTechniqueJobHypothesis | null>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [mode, setMode] = useState<'ai' | 'saved'>('ai')
 	const [savedLoading, setSavedLoading] = useState(false)
@@ -82,17 +185,21 @@ export function CookingSubstitutionButton({
 		IngredientSubstitution[]
 	>([])
 	const [selectedUse, setSelectedUse] = useState<CulinaryUse | 'OTHER' | ''>('')
+	const [scopedTechniqueChoice, setScopedTechniqueChoice] =
+		useState<ScopedTechniqueEvidenceChoice | null>(null)
 	const [customSubstitute, setCustomSubstitute] = useState('')
 	const [submitting, setSubmitting] = useState(false)
 	const [contextDraft, setContextDraft] = useState<string | null>(null)
 	const requestGenerationRef = useRef(0)
 	const savedTriggerRef = useRef<HTMLButtonElement>(null)
 	const contextEditorId = useId()
-	const requestContextRef = useRef({
+	const requestContextRef = useRef<CookingRequestIdentity>({
 		ingredientName,
 		recipeTitle,
 		stepNumber,
 		stepContext,
+		activeStepNumber,
+		activeStepContext,
 		sessionId,
 		userId: user?.userId,
 		allergenFlagsKey,
@@ -103,6 +210,8 @@ export function CookingSubstitutionButton({
 		setLoading(false)
 		setOpen(false)
 		setContextDraft(null)
+		setScopedTechniqueChoice(null)
+		setTechniqueJobHypothesis(null)
 	}, [])
 
 	useLayoutEffect(() => {
@@ -112,6 +221,8 @@ export function CookingSubstitutionButton({
 			recipeTitle,
 			stepNumber,
 			stepContext,
+			activeStepNumber,
+			activeStepContext,
 			sessionId,
 			userId: user?.userId,
 			allergenFlagsKey,
@@ -121,6 +232,8 @@ export function CookingSubstitutionButton({
 			previous.recipeTitle !== next.recipeTitle ||
 			previous.stepNumber !== next.stepNumber ||
 			previous.stepContext !== next.stepContext ||
+			previous.activeStepNumber !== next.activeStepNumber ||
+			previous.activeStepContext !== next.activeStepContext ||
 			previous.sessionId !== next.sessionId ||
 			previous.userId !== next.userId ||
 			previous.allergenFlagsKey !== next.allergenFlagsKey
@@ -134,14 +247,18 @@ export function CookingSubstitutionButton({
 		setSubmitting(false)
 		setSubstitutions([])
 		setSuggestionDisposition(null)
+		setTechniqueJobHypothesis(null)
 		setError(null)
 		setContextDraft(null)
 		setSavedSubstitutions([])
 		setSavedError(null)
 		setSavedLoading(false)
+		setScopedTechniqueChoice(null)
 		setCustomSubstitute('')
 	}, [
 		allergenFlagsKey,
+		activeStepContext,
+		activeStepNumber,
 		ingredientName,
 		recipeTitle,
 		stepNumber,
@@ -158,12 +275,21 @@ export function CookingSubstitutionButton({
 	)
 
 	const fetchSuggestions = async (contextOverride?: string | null) => {
+		const requestIdentity = { ...requestContextRef.current }
+		const usesStructuredStep = contextOverride === undefined
+		const currentStep =
+			usesStructuredStep && requestIdentity.stepContext?.trim()
+				? requestIdentity.stepContext
+				: undefined
+		const recipeContext =
+			contextOverride === undefined
+				? requestIdentity.recipeTitle
+					? `Recipe: ${requestIdentity.recipeTitle}`
+					: undefined
+				: (contextOverride ?? undefined)
 		const context =
 			contextOverride === undefined
-				? [
-						`Recipe: ${recipeTitle}`,
-						stepContext ? `Current step: ${stepContext}` : '',
-					]
+				? [recipeContext, currentStep ? `Current step: ${currentStep}` : '']
 						.filter(Boolean)
 						.join('\n')
 				: (contextOverride ?? '')
@@ -172,6 +298,7 @@ export function CookingSubstitutionButton({
 		setError(null)
 		setSubstitutions([])
 		setSuggestionDisposition(null)
+		setTechniqueJobHypothesis(null)
 		setContextDraft(null)
 		if (context.length > MAX_SUBSTITUTION_CONTEXT_LENGTH) {
 			setContextDraft(context)
@@ -183,13 +310,26 @@ export function CookingSubstitutionButton({
 			const response = await suggestSubstitutions(
 				ingredientName,
 				'unavailable',
-				context || undefined,
+				recipeContext,
 				undefined,
 				user?.allergenFlags,
-				sessionId,
+				requestIdentity.sessionId,
+				currentStep,
 			)
-			if (requestGeneration !== requestGenerationRef.current) return
+			if (
+				requestGeneration !== requestGenerationRef.current ||
+				!sameCookingRequestIdentity(requestIdentity, requestContextRef.current)
+			)
+				return
 			if (response.success && response.data) {
+				if (
+					normalizeEvidencePairName(response.data.originalIngredient) !==
+						normalizeEvidencePairName(requestIdentity.ingredientName) ||
+					response.data.reason !== 'unavailable'
+				) {
+					setError(t('substitutionSuggestionsUnavailable'))
+					return
+				}
 				const disposition = response.data.suggestionDisposition
 				if (disposition === 'abstain' || disposition === 'withheld') {
 					setSuggestionDisposition(disposition)
@@ -197,6 +337,55 @@ export function CookingSubstitutionButton({
 				} else {
 					setSuggestionDisposition(null)
 					setSubstitutions(response.data.substitutions)
+					const hypothesis =
+						currentStep && requestIdentity.stepNumber != null
+							? parseTechniqueJobHypothesis(
+									response.data.techniqueJobHypothesis,
+									currentStep,
+								)
+							: null
+					if (hypothesis && response.data.substitutions.length > 0) {
+						let savedEvidence = savedSubstitutions
+						if (savedEvidence.length === 0) {
+							try {
+								const savedResponse = await getSubstitutions(
+									requestIdentity.ingredientName,
+								)
+								if (
+									requestGeneration !== requestGenerationRef.current ||
+									!sameCookingRequestIdentity(
+										requestIdentity,
+										requestContextRef.current,
+									)
+								)
+									return
+								if (savedResponse.success && savedResponse.data) {
+									savedEvidence = savedResponse.data
+									setSavedSubstitutions(savedEvidence)
+								}
+							} catch {
+								// Saved-source lookup is optional and must not hide AI suggestions.
+							}
+						}
+						const matchedCandidate = response.data.substitutions.find(
+							candidate =>
+								savedEvidence.some(entry =>
+									hasExactSavedTechniqueEvidence(
+										entry,
+										requestIdentity.ingredientName,
+										candidate.name,
+										hypothesis.job,
+									),
+								),
+						)
+						if (matchedCandidate) {
+							setTechniqueJobHypothesis({
+								...hypothesis,
+								candidateName: matchedCandidate.name,
+								requestIdentity,
+							})
+						}
+					}
 				}
 			} else {
 				setError(response.message || t('substitutionSuggestionsUnavailable'))
@@ -217,6 +406,7 @@ export function CookingSubstitutionButton({
 		setCustomSubstitute('')
 		setSubstitutions([])
 		setSuggestionDisposition(null)
+		setTechniqueJobHypothesis(null)
 		setError(null)
 		setContextDraft(null)
 		void fetchSuggestions()
@@ -229,10 +419,12 @@ export function CookingSubstitutionButton({
 		setCustomSubstitute('')
 		setSubstitutions([])
 		setSuggestionDisposition(null)
+		setTechniqueJobHypothesis(null)
 		setError(null)
 		setSavedSubstitutions([])
 		setSavedError(null)
 		setSelectedUse('')
+		setScopedTechniqueChoice(null)
 		setSavedLoading(true)
 		try {
 			const response = await getSubstitutions(ingredientName)
@@ -299,6 +491,14 @@ export function CookingSubstitutionButton({
 		...savedPartition.unclassified,
 		...savedPartition.taggedForOtherUses,
 	]
+	const activeTechniqueHypothesis =
+		techniqueJobHypothesis &&
+		sameCookingRequestIdentity(
+			techniqueJobHypothesis.requestIdentity,
+			requestContextRef.current,
+		)
+			? techniqueJobHypothesis
+			: null
 
 	return (
 		<Dialog
@@ -496,6 +696,12 @@ export function CookingSubstitutionButton({
 									</div>
 									<ul className='space-y-3'>
 										{savedSourceNotes.map(entry => {
+											const pairKey = `${normalizeEvidencePairName(ingredientName)}\u0000${normalizeEvidencePairName(entry.alternative)}`
+											const choiceMatchesCurrentPairAndStep =
+												scopedTechniqueChoice?.pairKey === pairKey &&
+												scopedTechniqueChoice.stepNumber === stepNumber &&
+												scopedTechniqueChoice.stepContext ===
+													(stepContext ?? '')
 											const safety = resolveAllergenSafety(
 												{
 													name: entry.alternative,
@@ -546,6 +752,33 @@ export function CookingSubstitutionButton({
 															className='mt-2 text-sm text-text-secondary'
 														/>
 													)}
+													<SavedTechniqueEvidenceCard
+														sourceIngredientName={ingredientName}
+														alternativeName={entry.alternative}
+														evidence={entry.techniqueEvidence}
+														stepScoped
+														currentStepNumber={stepNumber}
+														selectedJob={
+															choiceMatchesCurrentPairAndStep
+																? scopedTechniqueChoice.job
+																: ''
+														}
+														onJobFocus={() => {
+															if (stepNumber == null) return
+															if (!choiceMatchesCurrentPairAndStep) {
+																setScopedTechniqueChoice(null)
+															}
+														}}
+														onJobChange={job => {
+															if (stepNumber == null) return
+															setScopedTechniqueChoice({
+																pairKey,
+																stepNumber,
+																stepContext: stepContext ?? '',
+																job,
+															})
+														}}
+													/>
 													<AllergenSafetyIndicator safety={safety} />
 													<button
 														type='button'
@@ -643,6 +876,31 @@ export function CookingSubstitutionButton({
 									user?.allergenFlags,
 								)
 								const blocked = safety.status === 'blocked'
+								const pairKey = `${normalizeEvidencePairName(ingredientName)}\u0000${normalizeEvidencePairName(substitution.name)}`
+								const choiceMatchesCurrentPairAndStep =
+									scopedTechniqueChoice?.pairKey === pairKey &&
+									scopedTechniqueChoice.stepNumber === stepNumber &&
+									scopedTechniqueChoice.stepContext === (stepContext ?? '')
+								const savedEvidence = savedSubstitutions.find(entry =>
+									hasExactSavedTechniqueEvidence(
+										entry,
+										ingredientName,
+										substitution.name,
+										'AROMATICS_BEFORE_TOMATO',
+									),
+								)
+								const modelSuggestedJob =
+									activeTechniqueHypothesis?.job ===
+										'AROMATICS_BEFORE_TOMATO' &&
+									activeTechniqueHypothesis.candidateName ===
+										substitution.name &&
+									savedEvidence &&
+									!choiceMatchesCurrentPairAndStep
+										? activeTechniqueHypothesis.job
+										: undefined
+								const selectedJob = choiceMatchesCurrentPairAndStep
+									? scopedTechniqueChoice.job
+									: ''
 								return (
 									<li
 										key={substitution.name}
@@ -676,6 +934,26 @@ export function CookingSubstitutionButton({
 											<p className='mt-2 text-xs text-text-secondary'>
 												{substitution.notes}
 											</p>
+										)}
+										{savedEvidence?.techniqueEvidence && (
+											<SavedTechniqueEvidenceCard
+												sourceIngredientName={ingredientName}
+												alternativeName={substitution.name}
+												evidence={savedEvidence.techniqueEvidence}
+												stepScoped
+												currentStepNumber={stepNumber}
+												selectedJob={selectedJob}
+												suggestedJob={modelSuggestedJob}
+												onConfirmSuggestedJob={job => {
+													if (stepNumber == null) return
+													setScopedTechniqueChoice({
+														pairKey,
+														stepNumber,
+														stepContext: stepContext ?? '',
+														job,
+													})
+												}}
+											/>
 										)}
 										<CompoundExplanation
 											originalIngredient={ingredientName}

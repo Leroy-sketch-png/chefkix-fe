@@ -231,6 +231,8 @@ export interface SubstitutionResponse {
 	originalIngredient: string
 	reason: string
 	substitutions: Substitution[]
+	/** Untrusted optional classifier output; callers must validate and bind to the active step. */
+	techniqueJobHypothesis?: unknown
 	/** Present when the product route deliberately withheld all candidates. */
 	suggestionDisposition?: 'abstain' | 'withheld'
 	/** Sanitized server explanation; UI copy is localized by disposition. */
@@ -515,6 +517,7 @@ export const suggestSubstitutions = async (
 	dietaryTags?: string[],
 	allergenFlagsOrSessionId?: string[] | string,
 	sessionId?: string,
+	currentStep?: string,
 ): Promise<ApiResponse<SubstitutionResponse>> => {
 	const allergenFlags = Array.isArray(allergenFlagsOrSessionId)
 		? allergenFlagsOrSessionId
@@ -536,6 +539,7 @@ export const suggestSubstitutions = async (
 				...(dietaryTags?.length && { dietary_tags: dietaryTags }),
 				...(allergenFlags?.length && { allergen_flags: allergenFlags }),
 				...(resolvedSessionId && { session_id: resolvedSessionId }),
+				...(currentStep && { current_step: currentStep }),
 			},
 			{
 				headers: allergenFlags?.length
