@@ -96,9 +96,15 @@ function useFoodSearch(query: string, authSessionRevision: number) {
 	return { search, error, searching }
 }
 
-function AccessMessage({ failure }: { failure: RequestFailure }) {
+function AccessMessage({
+	failure,
+	signInReturnTo,
+}: {
+	failure: RequestFailure
+	signInReturnTo: string
+}) {
 	const t = useTranslations('graphPresence')
-	const signInHref = `${PATHS.AUTH.SIGN_IN}?returnTo=${encodeURIComponent(PATHS.EXPLORE_GRAPH)}`
+	const signInHref = PATHS.AUTH.SIGN_IN + '?returnTo=' + encodeURIComponent(signInReturnTo)
 	return (
 		<p
 			className='mt-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm text-text-secondary'
@@ -130,6 +136,7 @@ function FoodPicker({
 	selectedFood,
 	otherFood,
 	isBusy,
+	signInReturnTo,
 	onQueryChange,
 	onSelect,
 }: {
@@ -139,6 +146,7 @@ function FoodPicker({
 	selectedFood: ProductFoodCandidate | null
 	otherFood: ProductFoodCandidate | null
 	isBusy: boolean
+	signInReturnTo: string
 	onQueryChange: (value: string) => void
 	onSelect: (food: ProductFoodCandidate) => void
 }) {
@@ -211,7 +219,7 @@ function FoodPicker({
 					{t('comparison.searching')}
 				</p>
 			)}
-			{error && <AccessMessage failure={error} />}
+			{error && <AccessMessage failure={error} signInReturnTo={signInReturnTo} />}
 			{search && !selectedFood && (
 				<div
 					className='mt-3 space-y-2'
@@ -554,7 +562,7 @@ function SingleFoodGraphTab({
 										{t('errors.unauthenticated')}{' '}
 										<Link
 											className='font-semibold text-primary underline'
-											href={`${PATHS.AUTH.SIGN_IN}?returnTo=${encodeURIComponent(PATHS.EXPLORE_GRAPH)}`}
+											href={PATHS.AUTH.SIGN_IN + '?returnTo=' + encodeURIComponent(signInReturnTo)}
 										>
 											{t('errors.signIn')}
 										</Link>
@@ -611,7 +619,7 @@ function SingleFoodGraphTab({
 							{t('errors.unauthenticated')}{' '}
 							<Link
 								className='font-semibold text-primary underline'
-								href={`${PATHS.AUTH.SIGN_IN}?returnTo=${encodeURIComponent(PATHS.EXPLORE_GRAPH)}`}
+								href={PATHS.AUTH.SIGN_IN + '?returnTo=' + encodeURIComponent(signInReturnTo)}
 							>
 								{t('errors.signIn')}
 							</Link>
@@ -700,7 +708,18 @@ function SingleFoodGraphTab({
 	)
 }
 
-export function ProductCompositionExplorer() {
+interface ProductCompositionExplorerProps {
+	initialOriginal?: string
+	initialCandidate?: string
+	signInReturnTo?: string
+}
+
+export function ProductCompositionExplorer({
+	initialOriginal = '',
+	initialCandidate = '',
+	signInReturnTo = PATHS.EXPLORE_GRAPH,
+}: ProductCompositionExplorerProps) {
+	const hasSuggestedPair = Boolean(initialOriginal && initialCandidate)
 	const t = useTranslations('graphPresence')
 	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
 	const isAuthHydrated = useAuthStore(state => state.isHydrated)
@@ -712,8 +731,8 @@ export function ProductCompositionExplorer() {
 	const [activeTab, setActiveTab] = useState<'graph' | 'compare'>('compare')
 	const graphTabRef = useRef<HTMLButtonElement>(null)
 	const compareTabRef = useRef<HTMLButtonElement>(null)
-	const [firstQuery, setFirstQuery] = useState('')
-	const [secondQuery, setSecondQuery] = useState('')
+	const [firstQuery, setFirstQuery] = useState(initialOriginal)
+	const [secondQuery, setSecondQuery] = useState(initialCandidate)
 	const [firstFood, setFirstFood] = useState<ProductFoodCandidate | null>(null)
 	const [secondFood, setSecondFood] = useState<ProductFoodCandidate | null>(
 		null,
@@ -747,8 +766,8 @@ export function ProductCompositionExplorer() {
 		}
 		if (authIdentityRef.current === identity) return
 		authIdentityRef.current = identity
-		setFirstQuery('')
-		setSecondQuery('')
+		setFirstQuery(initialOriginal)
+		setSecondQuery(initialCandidate)
 		setFirstFood(null)
 		setSecondFood(null)
 		setComparison(null)
@@ -760,8 +779,18 @@ export function ProductCompositionExplorer() {
 		} catch {
 			// Storage may be unavailable; account changes still clear in-memory state.
 		}
-	}, [isAuthHydrated, isAuthenticated, userId])
+	}, [
+		isAuthHydrated,
+		isAuthenticated,
+		userId,
+		initialOriginal,
+		initialCandidate,
+	])
 	useEffect(() => {
+		if (hasSuggestedPair) {
+			restoredComparisonRef.current = true
+			return
+		}
 		if (!isAuthHydrated || !isAuthenticated || restoredComparisonRef.current)
 			return
 		restoredComparisonRef.current = true
@@ -818,7 +847,12 @@ export function ProductCompositionExplorer() {
 			.finally(() => {
 				if (isCurrentSession()) setLoading(false)
 			})
-	}, [isAuthHydrated, isAuthenticated, userId])
+	}, [
+		isAuthHydrated,
+		isAuthenticated,
+		userId,
+		hasSuggestedPair,
+	])
 	const preserveComparisonForReturn = () => {
 		if (!firstFood || !secondFood) return
 		const state: ComparisonReturnState = {
@@ -1058,6 +1092,14 @@ export function ProductCompositionExplorer() {
 				</div>
 			</header>
 
+			{hasSuggestedPair && (
+				<p className='rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm leading-5 text-text-secondary' role='note'>
+					{t('identitySearchPair', { original: initialOriginal, candidate: initialCandidate })}
+					<br />
+					{t('identitySearchNotice')}
+				</p>
+			)}
+
 			{!isAuthHydrated ? (
 				<section
 					aria-label={t('checkingAccessLabel')}
@@ -1083,7 +1125,7 @@ export function ProductCompositionExplorer() {
 						</p>
 					</div>
 					<Link
-						href={`${PATHS.AUTH.SIGN_IN}?returnTo=${encodeURIComponent(PATHS.EXPLORE_GRAPH)}`}
+						href={PATHS.AUTH.SIGN_IN + '?returnTo=' + encodeURIComponent(signInReturnTo)}
 						className='inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-card transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
 					>
 						{t('signInAction')}
@@ -1150,6 +1192,7 @@ export function ProductCompositionExplorer() {
 									side='first'
 									query={firstQuery}
 									authSessionRevision={authSessionRevision}
+									signInReturnTo={signInReturnTo}
 									selectedFood={firstFood}
 									otherFood={secondFood}
 									isBusy={loading}
@@ -1167,6 +1210,7 @@ export function ProductCompositionExplorer() {
 									side='second'
 									query={secondQuery}
 									authSessionRevision={authSessionRevision}
+									signInReturnTo={signInReturnTo}
 									selectedFood={secondFood}
 									otherFood={firstFood}
 									isBusy={loading}
@@ -1194,7 +1238,7 @@ export function ProductCompositionExplorer() {
 								</button>
 							</div>
 
-							{failure && <AccessMessage failure={failure} />}
+							{failure && <AccessMessage failure={failure} signInReturnTo={signInReturnTo} />}
 
 							{comparison && (
 								<section

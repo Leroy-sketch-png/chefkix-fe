@@ -3,14 +3,42 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { PATHS } from '@/constants'
 
-export default function PublicGraphExplorerPage() {
+interface PublicGraphExplorerPageProps {
+	searchParams: Promise<{
+		original?: string | string[]
+		candidate?: string | string[]
+	}>
+}
+
+function firstSafeSearchTerm(value: string | string[] | undefined) {
+	const term = Array.isArray(value) ? value[0] : value
+	return typeof term === 'string' ? term.trim().slice(0, 120) : ''
+}
+
+export default async function PublicGraphExplorerPage({
+	searchParams,
+}: PublicGraphExplorerPageProps) {
+	const params = await searchParams
+	const initialOriginal = firstSafeSearchTerm(params.original)
+	const initialCandidate = firstSafeSearchTerm(params.candidate)
+	const returnParams = new URLSearchParams()
+	if (initialOriginal) returnParams.set('original', initialOriginal)
+	if (initialCandidate) returnParams.set('candidate', initialCandidate)
+	const returnQuery = returnParams.toString()
+	const signInReturnTo = returnQuery
+		? `${PATHS.EXPLORE_GRAPH}?${returnQuery}`
+		: PATHS.EXPLORE_GRAPH
 	const graphExplorerEnabled =
 		process.env.NEXT_PUBLIC_GRAPH_EXPLORER_ENABLED === 'true'
 
 	return (
 		<main className='mx-auto w-full max-w-[1440px] space-y-6 px-4 py-8 md:px-8'>
 			{graphExplorerEnabled ? (
-				<GraphExplorer />
+				<GraphExplorer
+					initialOriginal={initialOriginal}
+					initialCandidate={initialCandidate}
+					signInReturnTo={signInReturnTo}
+				/>
 			) : (
 				<>
 					<Link

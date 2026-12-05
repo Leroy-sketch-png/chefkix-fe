@@ -1,8 +1,10 @@
 'use client'
 
-import { Beaker, Check, Scale, Sparkles } from 'lucide-react'
+import { Beaker, Check, Scale, Search, Sparkles } from 'lucide-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { PATHS } from '@/constants'
 import type { Substitution } from '@/services/ai'
 import { AllergenSafetyIndicator } from './AllergenSafetyIndicator'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
@@ -180,6 +182,7 @@ export const CompoundExplanation = ({
 	originalIngredient,
 	substitution,
 }: CompoundExplanationProps) => {
+	const t = useTranslations('graphPresence')
 	const insight = getCompoundExplanation(originalIngredient, substitution)
 	return (
 		<div
@@ -266,6 +269,13 @@ export const CompoundExplanation = ({
 					suggestion.
 				</div>
 			)}
+			<Link
+				href={PATHS.EXPLORE_GRAPH + '?original=' + encodeURIComponent(originalIngredient) + '&candidate=' + encodeURIComponent(substitution.name)}
+				className='inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-semibold text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+			>
+				<Search aria-hidden='true' className='size-3.5' />
+				{t('findNamesInFooDB')}
+			</Link>
 		</div>
 	)
 }
