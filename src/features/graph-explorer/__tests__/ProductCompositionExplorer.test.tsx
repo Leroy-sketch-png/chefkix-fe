@@ -367,6 +367,60 @@ it('turns two food selections into an honest shared-record comparison', async ()
 	).toBeInTheDocument()
 })
 
+it('connects a prefilled Butter to Coconut oil fixture only after exact source records are selected', async () => {
+	jest.mocked(searchProductFoods).mockImplementation(async query => ({
+		provenance,
+		foods:
+			query.toLowerCase() === 'butter'
+				? [food('Butter, unsalted', '901'), food('Butter oil', '902')]
+				: [food('Coconut oil', '903')],
+	}))
+	jest.mocked(getProductFoodComposition).mockImplementation(async id =>
+		id === '901'
+			? composition('Butter, unsalted', id, [relation('Lauric acid', '90')])
+			: composition('Coconut oil', id, [relation('Lauric acid', '90')]),
+	)
+
+	render(<GraphExplorer initialOriginal='Butter' initialCandidate='Coconut oil' />)
+
+	expect(screen.getByRole('tab', { name: 'Compare' })).toHaveAttribute(
+		'aria-selected',
+		'true',
+	)
+	expect(screen.getByRole('textbox', { name: 'Search first food' })).toHaveValue(
+		'Butter',
+	)
+	expect(
+		screen.getByRole('textbox', { name: 'Search second food' }),
+	).toHaveValue('Coconut oil')
+	expect(screen.getByRole('note')).toHaveTextContent(
+		'Choose the exact FooDB record for each food. Similar names alone do not confirm identity or substitution suitability.',
+	)
+	expect(
+		screen.getByRole('button', { name: /Show what they share/ }),
+	).toBeDisabled()
+	expect(getProductFoodComposition).not.toHaveBeenCalled()
+
+	const butterOptions = await screen.findAllByRole('button', {
+		name: /Butter.*Choose/,
+	})
+	expect(butterOptions).toHaveLength(2)
+	fireEvent.click(
+		screen.getByRole('button', { name: /Butter, unsalted.*Choose/ }),
+	)
+	await chooseFood('second', 'Coconut oil')
+	fireEvent.click(screen.getByRole('button', { name: /Show what they share/ }))
+
+	expect(await screen.findByText('Lauric acid')).toBeInTheDocument()
+	expect(getProductFoodComposition).toHaveBeenNthCalledWith(1, '901')
+	expect(getProductFoodComposition).toHaveBeenNthCalledWith(2, '903')
+	expect(
+		screen.getByText(
+			/does not describe amounts, nutrition, flavor, safety, allergens, or whether one food can replace another/i,
+		),
+	).toBeInTheDocument()
+})
+
 it('restores the selected comparison after returning from recipe search', async () => {
 	window.sessionStorage.setItem(
 		'chefkix:product-comparison-return:v1',
