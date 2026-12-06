@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { CompoundExplanation, CompoundComparison } from '../CompoundExplanation'
 import { getProductFoodPairEvidence } from '@/features/graph-explorer/services/productGraphService'
 
@@ -26,14 +26,12 @@ const candidate = {
 }
 
 const mockedPairEvidence = jest.mocked(getProductFoodPairEvidence)
+type PairEvidence = Awaited<ReturnType<typeof getProductFoodPairEvidence>>
 
 beforeEach(() => {
-	mockedPairEvidence.mockResolvedValue({
-		status: 'unresolved',
-		originalFoodId: null,
-		candidateFoodId: null,
-		sharedCompounds: [],
-	})
+	// Most tests only inspect the surrounding explanation UI. Keep the async
+	// evidence request pending unless a test explicitly exercises its result.
+	mockedPairEvidence.mockReturnValue(new Promise<PairEvidence>(() => {}))
 })
 
 it('renders exact-ID FooDB evidence in the substitution explanation consumer', async () => {
@@ -67,22 +65,25 @@ it('renders exact-ID FooDB evidence in the substitution explanation consumer', a
 		],
 	})
 
-	render(
-		<CompoundExplanation
-			originalIngredient='Butter'
-			substitution={{
-				...candidate,
-				name: 'Coconut oil',
-				productGraphIdentity: {
-					status: 'resolved',
-					originalFoodId: '667',
-					candidateFoodId: '973',
-				},
-			}}
-		/>,
-	)
+	await act(async () => {
+		render(
+			<CompoundExplanation
+				originalIngredient='Butter'
+				substitution={{
+					...candidate,
+					name: 'Coconut oil',
+					productGraphIdentity: {
+						status: 'resolved',
+						originalFoodId: '667',
+						candidateFoodId: '973',
+					},
+				}}
+			/>,
+		)
+		await Promise.resolve()
+	})
 
-	const pairEvidence = await screen.findByTestId('product-graph-pair-evidence')
+	const pairEvidence = screen.getByTestId('product-graph-pair-evidence')
 	expect(pairEvidence).toHaveTextContent('foodb:1.0:food-id:667')
 	expect(pairEvidence).toHaveTextContent('foodb:1.0:food-id:973')
 	expect(pairEvidence).toHaveTextContent('alpha-Tocopherol')
@@ -96,15 +97,24 @@ it('renders exact-ID FooDB evidence in the substitution explanation consumer', a
 })
 
 it('states that an unresolved AI suggestion was not compared by guessed name', async () => {
-	render(
-		<CompoundExplanation
-			originalIngredient='Butter'
-			substitution={{ ...candidate, name: 'Coconut oil' }}
-		/>,
-	)
+	mockedPairEvidence.mockResolvedValueOnce({
+		status: 'unresolved',
+		originalFoodId: null,
+		candidateFoodId: null,
+		sharedCompounds: [],
+	})
+	await act(async () => {
+		render(
+			<CompoundExplanation
+				originalIngredient='Butter'
+				substitution={{ ...candidate, name: 'Coconut oil' }}
+			/>,
+		)
+		await Promise.resolve()
+	})
 
 	expect(
-		await screen.findByText('pairIdentityUnresolved'),
+		screen.getByText('pairIdentityUnresolved'),
 	).toBeInTheDocument()
 	expect(mockedPairEvidence).toHaveBeenCalledWith(
 		undefined,

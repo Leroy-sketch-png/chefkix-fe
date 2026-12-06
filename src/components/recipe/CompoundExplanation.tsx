@@ -144,7 +144,7 @@ const SourcePairEvidence = ({
 				<p>{t('pairIdentityAmbiguous')}</p>
 			) : evidence.status === 'unavailable' ? (
 				<p>{t('pairEvidenceUnavailable')}</p>
-			) : (
+			) : evidence.status === 'available' ? (
 				<>
 					<p>
 						{evidence.originalName} · foodb:1.0:food-id:{evidence.originalFoodId}
@@ -177,7 +177,7 @@ const SourcePairEvidence = ({
 					</details>
 					<p>{t('pairPresenceBoundary')}</p>
 				</>
-			)}
+			) : null}
 		</section>
 	)
 }
