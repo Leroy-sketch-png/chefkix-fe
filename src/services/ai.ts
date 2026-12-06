@@ -224,6 +224,12 @@ export interface SubstitutionEvidenceAssessment {
 	sourceSha256: string | null
 }
 
+export interface ProductGraphPairIdentity {
+	status: 'resolved' | 'unresolved' | 'ambiguous'
+	originalFoodId: string | null
+	candidateFoodId: string | null
+}
+
 export interface Substitution {
 	name: string
 	ratio: string | null
@@ -232,6 +238,8 @@ export interface Substitution {
 	/** Optional Lead compound-engine payload; kept additive for old responses. */
 	compoundExplanation?: unknown
 	evidenceAssessment?: SubstitutionEvidenceAssessment
+	/** Exact source IDs from a trusted resolver; the AI route defaults to unresolved. */
+	productGraphIdentity?: ProductGraphPairIdentity
 	allergenSafety?: unknown
 	source?: 'chemistry' | 'llm' | 'hybrid'
 	allergenSafe?: boolean | null

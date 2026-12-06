@@ -1,5 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { CompoundExplanation, CompoundComparison } from '../CompoundExplanation'
+import { getProductFoodPairEvidence } from '@/features/graph-explorer/services/productGraphService'
+
+jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
+	getProductFoodPairEvidence: jest.fn(),
+}))
 
 jest.mock('next-intl', () => ({
 	useTranslations: () => (key: string) =>
@@ -19,6 +24,95 @@ const candidate = {
 	confidenceScore: 0.7,
 	compoundExplanation: { explanation: 'Presence only', isGrounded: false },
 }
+
+const mockedPairEvidence = jest.mocked(getProductFoodPairEvidence)
+
+beforeEach(() => {
+	mockedPairEvidence.mockResolvedValue({
+		status: 'unresolved',
+		originalFoodId: null,
+		candidateFoodId: null,
+		sharedCompounds: [],
+	})
+})
+
+it('renders exact-ID FooDB evidence in the substitution explanation consumer', async () => {
+	mockedPairEvidence.mockResolvedValueOnce({
+		status: 'available',
+		originalFoodId: '667',
+		candidateFoodId: '973',
+		originalName: 'Butter',
+		candidateName: 'Coconut oil',
+		originalCompoundCount: 69,
+		candidateCompoundCount: 17,
+		provenance: {
+			manifestSha256:
+				'a187fe108dc2e716169344f3cb120c881a8e481b923351acfd49881cf5a6a01f',
+			nodesSha256:
+				'ca26f6001a50c0ebe668019541fe392e6aee87cecd78c89b2429c3090ddbac94',
+			edgesSha256:
+				'd611e9effb7a0b2b7fd2d5bd9e09d78bb8822681d2955bb1f024cec39a8f403f',
+			source: 'FooDB 1.0',
+			releaseDate: '2020-04-07',
+			license: 'CC BY-NC 4.0',
+			scope: 'Top-255 profile scope; export-eligible edges only',
+			interpretation:
+				'Missing relations are unknown; presence is not quantity or substitution evidence.',
+		},
+		sharedCompounds: [
+			{
+				id: 'foodb:1.0:compound-id:565',
+				name: 'alpha-Tocopherol',
+			},
+		],
+	})
+
+	render(
+		<CompoundExplanation
+			originalIngredient='Butter'
+			substitution={{
+				...candidate,
+				name: 'Coconut oil',
+				productGraphIdentity: {
+					status: 'resolved',
+					originalFoodId: '667',
+					candidateFoodId: '973',
+				},
+			}}
+		/>,
+	)
+
+	const pairEvidence = await screen.findByTestId('product-graph-pair-evidence')
+	expect(pairEvidence).toHaveTextContent('foodb:1.0:food-id:667')
+	expect(pairEvidence).toHaveTextContent('foodb:1.0:food-id:973')
+	expect(pairEvidence).toHaveTextContent('alpha-Tocopherol')
+	expect(pairEvidence).toHaveTextContent('foodb:1.0:compound-id:565')
+	expect(pairEvidence).toHaveTextContent('pairPresenceBoundary')
+	expect(mockedPairEvidence).toHaveBeenCalledWith(
+		{ status: 'resolved', originalFoodId: '667', candidateFoodId: '973' },
+		'Butter',
+		'Coconut oil',
+	)
+})
+
+it('states that an unresolved AI suggestion was not compared by guessed name', async () => {
+	render(
+		<CompoundExplanation
+			originalIngredient='Butter'
+			substitution={{ ...candidate, name: 'Coconut oil' }}
+		/>,
+	)
+
+	expect(
+		await screen.findByText('pairIdentityUnresolved'),
+	).toBeInTheDocument()
+	expect(mockedPairEvidence).toHaveBeenCalledWith(
+		undefined,
+		'Butter',
+		'Coconut oil',
+	)
+})
+
 it('shows unavailable metrics and no independent safety or grounded claim', () => {
 	render(
 		<>

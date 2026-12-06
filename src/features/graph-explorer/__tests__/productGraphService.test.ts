@@ -6,6 +6,7 @@ import {
 	PRODUCT_GRAPH_EDGES_SHA256,
 	PRODUCT_GRAPH_MANIFEST_SHA256,
 	PRODUCT_GRAPH_NODES_SHA256,
+	getProductFoodPairEvidence,
 	searchProductFoods,
 } from '../services/productGraphService'
 
@@ -26,7 +27,135 @@ const provenance = {
 		'Missing relations are unknown; presence is not quantity or substitution evidence.',
 }
 
+const foodComposition = (
+	foodId: string,
+	name: string,
+	compounds: Array<{ id: string; name: string }>,
+) => ({
+	data: {
+		success: true,
+		data: {
+			status: 'AVAILABLE',
+			provenance,
+			food: { id: `foodb:1.0:food-id:${foodId}`, name, type: 'Food' },
+			compounds: compounds.map(compound => ({
+				...compound,
+				predicate: 'has_compound',
+				presence: 'PRESENT',
+				contentRowSupport: 1,
+				exportEligibleSupport: 1,
+			})),
+			filteredKnownRelationCount: 0,
+		},
+	},
+})
+
 beforeEach(() => jest.clearAllMocks())
+
+it('loads a fixed-ID Butter/Coconut oil fixture and intersects by source compound ID', async () => {
+	jest.mocked(api.get)
+		.mockResolvedValueOnce(
+			foodComposition('667', 'Butter', [
+				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
+				{ id: 'foodb:1.0:compound-id:1', name: 'Shared name, different ID' },
+			]),
+		)
+		.mockResolvedValueOnce(
+			foodComposition('973', 'Coconut oil', [
+				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
+				{ id: 'foodb:1.0:compound-id:2', name: 'Shared name, different ID' },
+			]),
+		)
+
+	const result = await getProductFoodPairEvidence(
+		{
+			status: 'resolved',
+			originalFoodId: '667',
+			candidateFoodId: '973',
+		},
+		'Butter',
+		'Coconut oil',
+	)
+
+	expect(result).toMatchObject({
+		status: 'available',
+		originalFoodId: '667',
+		candidateFoodId: '973',
+		sharedCompounds: [
+			{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
+		],
+	})
+	expect(api.get).toHaveBeenNthCalledWith(
+		1,
+		`${API_PREFIX}/knowledge/product/foods/667/compounds`,
+	)
+	expect(api.get).toHaveBeenNthCalledWith(
+		2,
+		`${API_PREFIX}/knowledge/product/foods/973/compounds`,
+	)
+})
+
+it.each([
+	['unresolved', { status: 'unresolved', originalFoodId: null, candidateFoodId: null }],
+	['ambiguous', { status: 'ambiguous', originalFoodId: null, candidateFoodId: null }],
+] as const)('does not query FooDB for an %s pair identity', async (_label, identity) => {
+	await expect(
+		getProductFoodPairEvidence(identity, 'Butter', 'Coconut oil'),
+	).resolves.toMatchObject({ status: identity.status, sharedCompounds: [] })
+	expect(api.get).not.toHaveBeenCalled()
+})
+
+it('withholds evidence when a fixed ID returns a different Food name or identity', async () => {
+	jest.mocked(api.get)
+		.mockResolvedValueOnce(
+			foodComposition('667', 'Butter substitute', [
+				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
+			]),
+		)
+		.mockResolvedValueOnce(
+			foodComposition('973', 'Coconut oil', [
+				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
+			]),
+		)
+
+	await expect(
+		getProductFoodPairEvidence(
+			{
+				status: 'resolved',
+				originalFoodId: '667',
+				candidateFoodId: '973',
+			},
+			'Butter',
+			'Coconut oil',
+		),
+	).resolves.toMatchObject({ status: 'unavailable', sharedCompounds: [] })
+})
+
+it('withholds evidence when the source API returns a different Food ID than requested', async () => {
+	jest.mocked(api.get)
+		.mockResolvedValueOnce(
+			foodComposition('999', 'Butter', [
+				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
+			]),
+		)
+		.mockResolvedValueOnce(
+			foodComposition('973', 'Coconut oil', [
+				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
+			]),
+		)
+
+	await expect(
+		getProductFoodPairEvidence(
+			{
+				status: 'resolved',
+				originalFoodId: '667',
+				candidateFoodId: '973',
+			},
+			'Butter',
+			'Coconut oil',
+		),
+	).resolves.toMatchObject({ status: 'unavailable', sharedCompounds: [] })
+})
 
 it('uses the product-only endpoint and verifies pinned search provenance', async () => {
 	jest.mocked(api.get).mockResolvedValue({

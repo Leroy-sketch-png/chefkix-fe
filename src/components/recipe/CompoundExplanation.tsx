@@ -1,11 +1,16 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { Beaker, Check, Scale, Search, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { PATHS } from '@/constants'
 import type { Substitution } from '@/services/ai'
+import {
+	getProductFoodPairEvidence,
+	type ProductFoodPairEvidence,
+} from '@/features/graph-explorer/services/productGraphService'
 import { AllergenSafetyIndicator } from './AllergenSafetyIndicator'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import {
@@ -94,6 +99,86 @@ const SourceBadge = ({ source, isMock, isGrounded }: SourceBadgeProps) => {
 					: 'Source unverified'}
 			{isMock && <span className='font-normal opacity-75'>· demo</span>}
 		</span>
+	)
+}
+
+const SourcePairEvidence = ({
+	originalIngredient,
+	substitution,
+}: CompoundExplanationProps) => {
+	const t = useTranslations('graphPresence')
+	const identity = substitution.productGraphIdentity
+	const [evidence, setEvidence] = useState<ProductFoodPairEvidence | null>(null)
+	useEffect(() => {
+		let current = true
+		setEvidence(null)
+		void getProductFoodPairEvidence(
+			identity,
+			originalIngredient,
+			substitution.name,
+		).then(result => {
+			if (current) setEvidence(result)
+		})
+		return () => {
+			current = false
+		}
+	}, [
+		identity?.status,
+		identity?.originalFoodId,
+		identity?.candidateFoodId,
+		originalIngredient,
+		substitution.name,
+	])
+
+	return (
+		<section
+			className='space-y-1 rounded-lg border border-border-subtle bg-bg-elevated/50 p-2.5 text-2xs text-text-secondary'
+			data-testid='product-graph-pair-evidence'
+		>
+			<p className='font-semibold text-text-primary'>{t('pairCheckTitle')}</p>
+			{!evidence ? (
+				<p>{t('pairCheckLoading')}</p>
+			) : evidence.status === 'unresolved' ? (
+				<p>{t('pairIdentityUnresolved')}</p>
+			) : evidence.status === 'ambiguous' ? (
+				<p>{t('pairIdentityAmbiguous')}</p>
+			) : evidence.status === 'unavailable' ? (
+				<p>{t('pairEvidenceUnavailable')}</p>
+			) : (
+				<>
+					<p>
+						{evidence.originalName} · foodb:1.0:food-id:{evidence.originalFoodId}
+						{' → '}
+						{evidence.candidateName} · foodb:1.0:food-id:{evidence.candidateFoodId}
+					</p>
+					<p>
+						{evidence.sharedCompounds.length > 0
+							? t('pairSharedCount', {
+									count: evidence.sharedCompounds.length,
+								})
+							: t('pairNoShared')}
+					</p>
+					{evidence.sharedCompounds.length > 0 && (
+						<details>
+							<summary>{t('pairSharedDetails')}</summary>
+							<ul className='mt-1 list-inside list-disc'>
+								{evidence.sharedCompounds.map(compound => (
+									<li key={compound.id}>
+										{compound.name} · {compound.id}
+									</li>
+								))}
+							</ul>
+						</details>
+					)}
+					<details className='break-all'>
+						<summary>{t('pairProvenance')}</summary>
+						{evidence.provenance.source} · {evidence.provenance.scope} ·{' '}
+						{evidence.provenance.manifestSha256}
+					</details>
+					<p>{t('pairPresenceBoundary')}</p>
+				</>
+			)}
+		</section>
 	)
 }
 
@@ -259,6 +344,10 @@ export const CompoundExplanation = ({
 					)}
 				</div>
 			)}
+			<SourcePairEvidence
+				originalIngredient={originalIngredient}
+				substitution={substitution}
+			/>
 
 			{substitution.confidenceScore != null && (
 				<ConfidenceBar score={substitution.confidenceScore} />

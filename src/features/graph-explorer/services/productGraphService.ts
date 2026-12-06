@@ -7,6 +7,7 @@ import type {
 	ProductCompoundFoodsResponse,
 	ProductGraphProvenance,
 } from '../types/productGraph'
+import type { ProductGraphPairIdentity } from '@/services/ai'
 
 export const PRODUCT_GRAPH_MANIFEST_SHA256 =
 	'a187fe108dc2e716169344f3cb120c881a8e481b923351acfd49881cf5a6a01f'
@@ -161,6 +162,131 @@ export async function getProductFoodComposition(foodId: string) {
 		compounds,
 		filteredKnownRelationCount: payload.filteredKnownRelationCount,
 	} satisfies ProductFoodCompositionResponse
+}
+
+export type ProductFoodPairEvidence =
+	| {
+			status: 'unresolved' | 'ambiguous' | 'unavailable'
+			originalFoodId: string | null
+			candidateFoodId: string | null
+			sharedCompounds: []
+	  }
+	| {
+			status: 'available'
+			originalFoodId: string
+			candidateFoodId: string
+			originalName: string
+			candidateName: string
+			originalCompoundCount: number
+			candidateCompoundCount: number
+			provenance: ProductGraphProvenance
+			sharedCompounds: Array<{ id: string; name: string }>
+	  }
+
+const unavailablePair = (
+	status: 'unresolved' | 'ambiguous' | 'unavailable',
+	originalFoodId: string | null,
+	candidateFoodId: string | null,
+): ProductFoodPairEvidence => ({
+	status,
+	originalFoodId,
+	candidateFoodId,
+	sharedCompounds: [],
+})
+
+/**
+ * Compare only an exact pair supplied by a trusted identity resolver. This
+ * function never searches or maps ingredient display names to FooDB IDs.
+ */
+export async function getProductFoodPairEvidence(
+	identity: ProductGraphPairIdentity | undefined,
+	expectedOriginalName: string,
+	expectedCandidateName: string,
+): Promise<ProductFoodPairEvidence> {
+	if (!identity || identity.status === 'unresolved') {
+		return unavailablePair('unresolved', null, null)
+	}
+	if (identity.status === 'ambiguous') {
+		return unavailablePair('ambiguous', null, null)
+	}
+	if (identity.status !== 'resolved') {
+		return unavailablePair('unavailable', null, null)
+	}
+	const originalFoodId = identity.originalFoodId
+	const candidateFoodId = identity.candidateFoodId
+	if (
+		typeof originalFoodId !== 'string' ||
+		typeof candidateFoodId !== 'string' ||
+		!FOOD_ID.test(originalFoodId) ||
+		!FOOD_ID.test(candidateFoodId) ||
+		originalFoodId === candidateFoodId
+	) {
+		return unavailablePair('unavailable', originalFoodId, candidateFoodId)
+	}
+
+	try {
+		const [original, candidate] = await Promise.all([
+			getProductFoodComposition(originalFoodId),
+			getProductFoodComposition(candidateFoodId),
+		])
+		if (
+			original.status !== 'AVAILABLE' ||
+			candidate.status !== 'AVAILABLE' ||
+			!original.food ||
+			!candidate.food ||
+			!matchesExactSourceName(original.food.name, expectedOriginalName) ||
+			!matchesExactSourceName(candidate.food.name, expectedCandidateName) ||
+			original.provenance.manifestSha256 !==
+				candidate.provenance.manifestSha256
+		) {
+			return unavailablePair('unavailable', originalFoodId, candidateFoodId)
+		}
+
+		const originalById = new Map<string, string>()
+		for (const compound of original.compounds) {
+			if (originalById.has(compound.id)) {
+				return unavailablePair('unavailable', originalFoodId, candidateFoodId)
+			}
+			originalById.set(compound.id, compound.name)
+		}
+		const candidateById = new Map<string, string>()
+		for (const compound of candidate.compounds) {
+			if (candidateById.has(compound.id)) {
+				return unavailablePair('unavailable', originalFoodId, candidateFoodId)
+			}
+			candidateById.set(compound.id, compound.name)
+		}
+
+		const sharedCompounds: Array<{ id: string; name: string }> = []
+		for (const [id, name] of originalById) {
+			const candidateName = candidateById.get(id)
+			if (candidateName === undefined) continue
+			if (candidateName !== name) {
+				return unavailablePair('unavailable', originalFoodId, candidateFoodId)
+			}
+			sharedCompounds.push({ id, name })
+		}
+		sharedCompounds.sort((left, right) => left.id.localeCompare(right.id))
+
+		return {
+			status: 'available',
+			originalFoodId,
+			candidateFoodId,
+			originalName: original.food.name,
+			candidateName: candidate.food.name,
+			originalCompoundCount: original.compounds.length,
+			candidateCompoundCount: candidate.compounds.length,
+			provenance: original.provenance,
+			sharedCompounds,
+		}
+	} catch {
+		return unavailablePair('unavailable', originalFoodId, candidateFoodId)
+	}
+}
+
+function matchesExactSourceName(sourceName: string, expectedName: string) {
+	const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase()
+	return normalize(sourceName) === normalize(expectedName)
 }
 
 export async function getProductCompoundFoods(
