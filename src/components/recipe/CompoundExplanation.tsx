@@ -32,6 +32,26 @@ const formatNutrition = (value: number | null | undefined) =>
 			? String(value)
 			: value.toFixed(1)
 
+const normalizeEvidenceName = (value: string) =>
+	value.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
+
+const matchesEvidencePair = (
+	originalIngredient: string,
+	substitution: Substitution,
+) => {
+	const assessment = substitution.evidenceAssessment
+	return (
+		assessment?.recommendationStatus === 'unverified' &&
+		assessment.recipeFit === 'not_evaluated' &&
+		(assessment.evidenceStatus === 'unavailable' ||
+			assessment.evidenceStatus === 'compound_presence_only') &&
+		normalizeEvidenceName(assessment.originalIngredient) ===
+			normalizeEvidenceName(originalIngredient) &&
+		normalizeEvidenceName(assessment.candidateIngredient) ===
+			normalizeEvidenceName(substitution.name)
+	)
+}
+
 const confidenceTone = (score: number) =>
 	score >= 0.8
 		? {
@@ -184,6 +204,9 @@ export const CompoundExplanation = ({
 }: CompoundExplanationProps) => {
 	const t = useTranslations('graphPresence')
 	const insight = getCompoundExplanation(originalIngredient, substitution)
+	const assessment = matchesEvidencePair(originalIngredient, substitution)
+		? substitution.evidenceAssessment
+		: undefined
 	return (
 		<div
 			className='mt-3 space-y-3 rounded-xl border border-brand/15 bg-brand/[0.035] p-3'
@@ -209,6 +232,33 @@ export const CompoundExplanation = ({
 					isGrounded={insight?.isGrounded ?? false}
 				/>
 			</div>
+
+			{assessment && (
+				<div
+					className='space-y-1 rounded-lg border border-border-subtle bg-bg-elevated/50 p-2.5 text-2xs text-text-secondary'
+					data-testid='recommendation-evidence-assessment'
+				>
+					<p className='font-semibold text-text-primary'>
+						Pair: {originalIngredient} → {substitution.name}
+					</p>
+					<p>Recommendation: not independently verified.</p>
+					<p>
+						Compound evidence:{' '}
+						{assessment.evidenceStatus === 'compound_presence_only'
+							? 'presence only; it does not prove this is a suitable replacement.'
+							: 'unavailable for this exact pair.'}
+					</p>
+					<p>
+						Recipe or step fit:{' '}
+						{assessment.contextProvided
+							? 'not evaluated, even though context was provided.'
+							: 'not evaluated; no recipe context was provided.'}
+					</p>
+					{assessment.sourceAuthority && (
+						<p>Compound data source: {assessment.sourceAuthority}</p>
+					)}
+				</div>
+			)}
 
 			{substitution.confidenceScore != null && (
 				<ConfidenceBar score={substitution.confidenceScore} />

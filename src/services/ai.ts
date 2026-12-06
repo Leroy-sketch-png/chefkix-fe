@@ -213,6 +213,17 @@ export interface SubstitutionRequest {
 	recipeContext?: string
 }
 
+export interface SubstitutionEvidenceAssessment {
+	originalIngredient: string
+	candidateIngredient: string
+	recommendationStatus: 'unverified'
+	evidenceStatus: 'compound_presence_only' | 'unavailable'
+	recipeFit: 'not_evaluated'
+	contextProvided: boolean
+	sourceAuthority: string | null
+	sourceSha256: string | null
+}
+
 export interface Substitution {
 	name: string
 	ratio: string | null
@@ -220,6 +231,7 @@ export interface Substitution {
 	confidenceScore: number | null
 	/** Optional Lead compound-engine payload; kept additive for old responses. */
 	compoundExplanation?: unknown
+	evidenceAssessment?: SubstitutionEvidenceAssessment
 	allergenSafety?: unknown
 	source?: 'chemistry' | 'llm' | 'hybrid'
 	allergenSafe?: boolean | null
