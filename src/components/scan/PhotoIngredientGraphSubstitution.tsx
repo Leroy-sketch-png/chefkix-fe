@@ -7,6 +7,10 @@ import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
 import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
 
+type NonRecommendationResult = Omit<PhotoSubstitutionResult, 'status'> & {
+	status: Exclude<PhotoSubstitutionResult['status'], 'recommendations'>
+}
+
 export function PhotoIngredientGraphSubstitution({
 	ingredientName,
 	ingredients,
@@ -17,18 +21,44 @@ export function PhotoIngredientGraphSubstitution({
 	allergenConstraints?: string[]
 }) {
 	const t = useTranslations('cooking')
-	const controllerRef = useRef<AbortController | null>(null)
-	const [open, setOpen] = useState(false)
-	const [loading, setLoading] = useState(false)
-	const [error, setError] = useState<string | null>(null)
-	const [result, setResult] = useState<PhotoSubstitutionResult | null>(null)
+	const controllerRef = useRef<{
+		controller: AbortController
+		contextKey: string
+	} | null>(null)
+	const contextKey = JSON.stringify([
+		ingredientName,
+		ingredients,
+		allergenConstraints,
+	])
+	const [queryState, setQueryState] = useState<{
+		contextKey: string
+		open: boolean
+		loading: boolean
+		error: string | null
+		result: PhotoSubstitutionResult | null
+	}>({ contextKey, open: false, loading: false, error: null, result: null })
+	const currentQueryState =
+		queryState.contextKey === contextKey
+			? queryState
+			: { contextKey, open: false, loading: false, error: null, result: null }
+	const { open, loading, error, result } = currentQueryState
 
-	useEffect(
-		() => () => controllerRef.current?.abort(),
-		[],
-	)
+	useEffect(() => () => controllerRef.current?.controller.abort(), [])
 
-	const statusMessage = (response: PhotoSubstitutionResult) => {
+	useEffect(() => {
+		const activeRequest = controllerRef.current
+		if (activeRequest && activeRequest.contextKey !== contextKey) {
+			activeRequest.controller.abort()
+			controllerRef.current = null
+		}
+		setQueryState(current =>
+			current.contextKey === contextKey
+				? current
+				: { contextKey, open: false, loading: false, error: null, result: null },
+		)
+	}, [contextKey])
+
+	const statusMessage = (response: NonRecommendationResult) => {
 		switch (response.status) {
 			case 'ingredient_not_in_dish':
 				return t('scanSubstitutionIngredientNotInDish', {
@@ -47,26 +77,32 @@ export function PhotoIngredientGraphSubstitution({
 				})
 			case 'no_candidates_after_filter':
 				return t('scanSubstitutionNoCandidatesAfterFilter')
-			case 'recommendations':
-				return null
 		}
 	}
 
 	const toggleAndSearch = async () => {
 		if (open) {
-			controllerRef.current?.abort()
+			controllerRef.current?.controller.abort()
 			controllerRef.current = null
-			setOpen(false)
-			setLoading(false)
+			setQueryState({
+				contextKey,
+				open: false,
+				loading: false,
+				error: null,
+				result: null,
+			})
 			return
 		}
-		setOpen(true)
-		setLoading(true)
-		setError(null)
-		setResult(null)
-		controllerRef.current?.abort()
+		setQueryState({
+			contextKey,
+			open: true,
+			loading: true,
+			error: null,
+			result: null,
+		})
+		controllerRef.current?.controller.abort()
 		const controller = new AbortController()
-		controllerRef.current = controller
+		controllerRef.current = { controller, contextKey }
 		try {
 			const response = await findIngredientGraphSubstitutions(
 				ingredientName,
@@ -74,19 +110,37 @@ export function PhotoIngredientGraphSubstitution({
 				{ allergenConstraints },
 				controller.signal,
 			)
-			if (!controller.signal.aborted) setResult(response)
+			if (
+				!controller.signal.aborted &&
+				controllerRef.current?.controller === controller
+			) {
+				setQueryState({
+					contextKey,
+					open: true,
+					loading: false,
+					error: null,
+					result: response,
+				})
+			}
 		} catch (requestError) {
-			if (!controller.signal.aborted) {
-				setError(
-					requestError instanceof Error
-						? requestError.message
-						: t('scanSubstitutionUnavailable'),
-				)
+			if (
+				!controller.signal.aborted &&
+				controllerRef.current?.controller === controller
+			) {
+				setQueryState({
+					contextKey,
+					open: true,
+					loading: false,
+					error:
+						requestError instanceof Error
+							? requestError.message
+							: t('scanSubstitutionUnavailable'),
+					result: null,
+				})
 			}
 		} finally {
-			if (controllerRef.current === controller) {
+			if (controllerRef.current?.controller === controller) {
 				controllerRef.current = null
-				if (!controller.signal.aborted) setLoading(false)
 			}
 		}
 	}
@@ -127,25 +181,25 @@ export function PhotoIngredientGraphSubstitution({
 						<div className='space-y-2'>
 							{result.status !== 'recommendations' ? (
 								<p className='text-xs text-text-secondary' role='status'>
-									{statusMessage(result)}
+									{statusMessage(result as NonRecommendationResult)}
 								</p>
 							) : (
-							<>
-								<p className='text-xs font-semibold text-text-primary'>
-									{t('scanSubstitutionGraphMatches', {
-										ingredient: result.sourceIngredient,
-									})}
-								</p>
-								<ul className='space-y-2'>
-									{result.candidates.map((candidate, index) => (
-										<PhotoGraphSubstitutionCard
-											key={`${candidate.alternative}-${index}`}
-											sourceIngredient={result.sourceIngredient}
-											candidate={candidate}
-										/>
-									))}
-								</ul>
-							</>
+								<>
+									<p className='text-xs font-semibold text-text-primary'>
+										{t('scanSubstitutionGraphMatches', {
+											ingredient: result.sourceIngredient,
+										})}
+									</p>
+									<ul className='space-y-2'>
+										{result.candidates.map((candidate, index) => (
+											<PhotoGraphSubstitutionCard
+												key={`${candidate.alternative}-${index}`}
+												sourceIngredient={result.sourceIngredient}
+												candidate={candidate}
+											/>
+										))}
+									</ul>
+								</>
 							)}
 							<p className='text-[11px] leading-5 text-text-muted'>
 								{t('scanSubstitutionGraphCaveat')}
