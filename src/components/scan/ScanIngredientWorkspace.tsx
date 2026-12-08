@@ -204,6 +204,7 @@ export function ScanIngredientWorkspace() {
 			)}
 			<PhotoIntelligencePanel
 				ingredients={ingredients}
+				confirmedScanIngredients={scannedIngredients}
 				inputSource={inputSource}
 			/>
 		</>

@@ -1,6 +1,11 @@
 import type { Substitution } from '@/services/ai'
 
-export type CompoundSource = 'chemistry' | 'llm' | 'hybrid' | 'unknown'
+export type CompoundSource =
+	| 'chemistry'
+	| 'llm'
+	| 'hybrid'
+	| 'knowledge_graph'
+	| 'unknown'
 export interface NutritionProfile {
 	calories: number | null
 	fat: number | null

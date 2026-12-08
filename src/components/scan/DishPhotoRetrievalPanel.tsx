@@ -14,6 +14,8 @@ import type {
 	PhotoSubstitutionResult,
 } from '@/lib/types/photo-intelligence'
 
+import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
+
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 /** Upload a finished dish photo and show its likely dish and ingredient guesses. */
@@ -100,7 +102,11 @@ export function DishPhotoRetrievalPanel() {
 			setSubstitutionIntent(intent)
 			if (intent.needsClarification || !intent.ingredientToReplace) return
 
-			const result = await findPhotoDishSubstitutions(analysis, intent)
+			const result = await findPhotoDishSubstitutions(
+				analysis,
+				intent,
+				controller.signal,
+			)
 			if (!controller.signal.aborted) setSubstitutionResult(result)
 		} catch (requestError) {
 			if (!controller.signal.aborted) {
@@ -345,33 +351,13 @@ export function DishPhotoRetrievalPanel() {
 											})}
 										</p>
 										<ul className='space-y-2'>
-											{substitutionResult.candidates.map((candidate, index) => (
-												<li
-													key={`${candidate.alternative}-${index}`}
-													className='rounded-xl border border-border-subtle bg-bg-card p-3'
-												>
-													<p className='font-medium text-text-primary'>
-														{candidate.alternative}
-													</p>
-													{candidate.context && (
-														<p className='mt-1 text-sm text-text-secondary'>
-															{candidate.context}
-														</p>
-													)}
-													{candidate.ratio !== null && (
-														<p className='mt-1 text-xs text-text-muted'>
-															{t('scanSubstitutionGraphRatio', {
-																ratio: candidate.ratio,
-															})}
-														</p>
-													)}
-													{!candidate.targetResolved && (
-														<p className='mt-1 text-xs text-warning-vivid'>
-															{t('scanSubstitutionTargetUnresolved')}
-														</p>
-													)}
-												</li>
-											))}
+							{substitutionResult.candidates.map((candidate, index) => (
+								<PhotoGraphSubstitutionCard
+									key={`${candidate.alternative}-${index}`}
+									sourceIngredient={substitutionResult.sourceIngredient}
+									candidate={candidate}
+								/>
+							))}
 										</ul>
 									</>
 								)}

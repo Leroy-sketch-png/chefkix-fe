@@ -15,22 +15,49 @@ const PHOTO_SUBSTITUTIONS_ENDPOINT =
 export async function findPhotoDishSubstitutions(
 	analysis: FoodImageAnalysis,
 	intent: ParsedSubstitutionIntent,
+	signal?: AbortSignal,
 ): Promise<PhotoSubstitutionResult> {
 	if (!intent.ingredientToReplace) {
 		throw new Error('Name one ingredient to replace.')
 	}
+	return findIngredientGraphSubstitutions(
+		intent.ingredientToReplace,
+		analysis.ingredients.map(ingredient => ingredient.name),
+		{
+			dishName: analysis.dishName ?? '',
+			allergenConstraints: intent.allergenConstraints,
+			dietaryConstraints: intent.dietaryConstraints,
+		},
+		signal,
+	)
+}
 
+/** Query the same graph endpoint with a user-confirmed scan ingredient list. */
+export async function findIngredientGraphSubstitutions(
+	ingredientToReplace: string,
+	dishIngredients: string[],
+	options: {
+		dishName?: string
+		allergenConstraints?: string[]
+		dietaryConstraints?: string[]
+	} = {},
+	signal?: AbortSignal,
+): Promise<PhotoSubstitutionResult> {
+	if (!ingredientToReplace.trim() || dishIngredients.length === 0) {
+		throw new Error('Choose an ingredient from the confirmed scan list.')
+	}
 	const request: PhotoSubstitutionRequest = {
-		ingredientToReplace: intent.ingredientToReplace,
-		dishName: analysis.dishName ?? '',
-		dishIngredients: analysis.ingredients.map(ingredient => ingredient.name),
-		allergenConstraints: intent.allergenConstraints,
-		dietaryConstraints: intent.dietaryConstraints,
+		ingredientToReplace,
+		dishName: options.dishName ?? '',
+		dishIngredients,
+		allergenConstraints: options.allergenConstraints ?? [],
+		dietaryConstraints: options.dietaryConstraints ?? [],
 	}
 	try {
 		const response = await aiApi.post<ApiResponse<PhotoSubstitutionResult>>(
 			PHOTO_SUBSTITUTIONS_ENDPOINT,
 			request,
+			{ signal },
 		)
 		if (!response.data.success || !response.data.data) {
 			throw new Error(response.data.message || 'Knowledge graph lookup failed.')

@@ -6,16 +6,22 @@ import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import { parseError, type ApiError } from '@/lib/error-utils'
 import type { PhotoRecipeMatch } from '@/lib/types/photo-intelligence'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
+import { useAuthStore } from '@/store/authStore'
+import { PhotoIngredientGraphSubstitution } from './PhotoIngredientGraphSubstitution'
 import { PhotoRecipeMatches } from './PhotoRecipeMatches'
+
+const EMPTY_ALLERGENS: string[] = []
 
 interface PhotoIntelligencePanelProps {
 	ingredients: string[]
+	confirmedScanIngredients?: string[]
 	inputSource: 'scan' | 'manual' | 'mixed'
 }
 
 /** Sends only the ingredient list the user confirmed or entered to HGAT matching. */
 export function PhotoIntelligencePanel({
 	ingredients,
+	confirmedScanIngredients = [],
 	inputSource,
 }: PhotoIntelligencePanelProps) {
 	const t = useTranslations('cooking')
@@ -29,6 +35,9 @@ export function PhotoIntelligencePanel({
 	const [error, setError] = useState<ApiError | null>(null)
 	const [retryKey, setRetryKey] = useState(0)
 	const loadingRef = useRef(false)
+	const allergenConstraints = useAuthStore(
+		state => state.user?.allergenFlags ?? EMPTY_ALLERGENS,
+	)
 
 	useEffect(() => {
 		if (ingredients.length === 0) {
@@ -86,6 +95,9 @@ export function PhotoIntelligencePanel({
 		setLoading(true)
 		setRetryKey(key => key + 1)
 	}
+	const photoIngredientKeys = new Set(
+		confirmedScanIngredients.map(ingredientIdentityKey),
+	)
 
 	if (ingredients.length === 0) return null
 	return (
@@ -115,6 +127,40 @@ export function PhotoIntelligencePanel({
 							</li>
 						))}
 					</ul>
+					{ingredients.length > 0 && (
+						<section className='mt-4 rounded-xl border border-border-subtle bg-bg-elevated p-3'>
+							<h3 className='text-sm font-semibold text-text-primary'>
+								{t('scanSelectedIngredientSubstitutionsTitle')}
+							</h3>
+							<p className='mt-1 text-xs text-text-secondary'>
+								{t('scanSelectedIngredientSubstitutionsDescription')}
+							</p>
+							<ul className='mt-2 space-y-1'>
+								{ingredients.map(ingredient => (
+									<li
+										key={ingredientIdentityKey(ingredient)}
+										className='flex items-center justify-between gap-2 rounded-lg bg-bg-card px-3 py-2 text-sm text-text-primary'
+									>
+										<span className='flex min-w-0 flex-col'>
+											<span>{ingredient}</span>
+											<span className='text-[11px] text-text-muted'>
+												{photoIngredientKeys.has(
+													ingredientIdentityKey(ingredient),
+												)
+													? t('scanSubstitutionSourcePhoto')
+													: t('scanSubstitutionSourceManual')}
+											</span>
+										</span>
+						<PhotoIngredientGraphSubstitution
+							ingredientName={ingredient}
+							ingredients={ingredients}
+							allergenConstraints={allergenConstraints}
+										/>
+									</li>
+								))}
+							</ul>
+						</section>
+					)}
 					{!loading && !error && (
 						<p className='mt-1 text-sm font-medium text-brand'>
 							{matchSource === 'stored-overlap'

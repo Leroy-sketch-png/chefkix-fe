@@ -12,6 +12,22 @@ jest.mock('@/services/photo-intelligence', () => ({
 	findRecipesFromIngredients: jest.fn(),
 }))
 
+jest.mock('@/components/scan/PhotoIngredientGraphSubstitution', () => ({
+	PhotoIngredientGraphSubstitution: ({
+		ingredientName,
+		ingredients,
+	}: {
+		ingredientName: string
+		ingredients: string[]
+	}) => (
+		<button
+			type='button'
+			aria-label={`findGraphSubstitutions:${ingredientName}`}
+			data-ingredients={ingredients.join(',')}
+		/>
+	),
+}))
+
 jest.mock('@/components/scan/PhotoRecipeMatches', () => ({
 	PhotoRecipeMatches: ({
 		matches,
@@ -99,6 +115,39 @@ describe('PhotoIntelligencePanel', () => {
 			document.getElementById('ingredient-match-results'),
 		).toBeInTheDocument()
 		expect(await screen.findByText('Tofu and greens')).toBeInTheDocument()
+	})
+
+	it('offers substitutions for selected photo and manual ingredients and labels each source', async () => {
+		jest.mocked(findRecipesFromIngredients).mockResolvedValue({
+			matches: [],
+			queryIngredients: ['Garlic', 'Salt'],
+			source: 'backend',
+		})
+
+		render(
+			<PhotoIntelligencePanel
+				ingredients={['Garlic', 'Salt']}
+				confirmedScanIngredients={['Garlic']}
+				inputSource='mixed'
+			/>,
+		)
+
+		expect(
+			await screen.findByRole('heading', {
+				name: 'scanSelectedIngredientSubstitutionsTitle',
+			}),
+		).toBeInTheDocument()
+		expect(
+			screen.getByRole('button', { name: 'findGraphSubstitutions:Garlic' }),
+		).toBeInTheDocument()
+		expect(
+			screen.getByRole('button', { name: 'findGraphSubstitutions:Garlic' }),
+		).toHaveAttribute('data-ingredients', 'Garlic,Salt')
+		expect(screen.getByText('scanSubstitutionSourcePhoto')).toBeInTheDocument()
+		expect(screen.getByText('scanSubstitutionSourceManual')).toBeInTheDocument()
+		expect(
+			screen.getByRole('button', { name: 'findGraphSubstitutions:Salt' }),
+		).toBeInTheDocument()
 	})
 
 	it('discloses the bounded method and withheld metadata count', async () => {

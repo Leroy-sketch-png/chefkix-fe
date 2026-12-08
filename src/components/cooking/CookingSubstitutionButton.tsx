@@ -11,7 +11,11 @@ import {
 	DialogTrigger,
 } from '@/components/ui/dialog'
 import { useAuth } from '@/hooks/useAuth'
-import { suggestSubstitutions, type Substitution } from '@/services/ai'
+import {
+	suggestSubstitutions,
+	type ProductGraphPairIdentity,
+	type Substitution,
+} from '@/services/ai'
 import {
 	type SubstitutionFeedbackChoice,
 	SubstitutionFeedbackRequest,
@@ -29,6 +33,7 @@ import {
 } from './SavedTechniqueEvidenceCard'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { getSubstitutions } from '@/services/search'
+import { resolveProductGraphPairIdentities } from '@/features/graph-explorer/services/productGraphService'
 import type { IngredientSubstitution } from '@/lib/types/search'
 import {
 	partitionSavedSubstitutions,
@@ -336,7 +341,38 @@ export function CookingSubstitutionButton({
 					setSubstitutions([])
 				} else {
 					setSuggestionDisposition(null)
-					setSubstitutions(response.data.substitutions)
+					let pairIdentities: ProductGraphPairIdentity[]
+					try {
+						pairIdentities = await resolveProductGraphPairIdentities(
+							requestIdentity.ingredientName,
+							response.data.substitutions.map(item => item.name),
+						)
+					} catch {
+						pairIdentities = response.data.substitutions.map(() => ({
+							status: 'unavailable',
+							originalFoodId: null,
+							candidateFoodId: null,
+						}))
+					}
+					if (
+						requestGeneration !== requestGenerationRef.current ||
+						!sameCookingRequestIdentity(
+							requestIdentity,
+							requestContextRef.current,
+						)
+					)
+						return
+					const proposedSubstitutions = response.data.substitutions.map(
+						(item, index) => ({
+							...item,
+							productGraphIdentity: pairIdentities[index] ?? {
+								status: 'unavailable' as const,
+								originalFoodId: null,
+								candidateFoodId: null,
+							},
+						}),
+					)
+					setSubstitutions(proposedSubstitutions)
 					const hypothesis =
 						currentStep && requestIdentity.stepNumber != null
 							? parseTechniqueJobHypothesis(

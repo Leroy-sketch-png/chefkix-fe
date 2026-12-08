@@ -78,25 +78,30 @@ const confidenceTone = (score: number) =>
 
 const SourceBadge = ({ source, isMock, isGrounded }: SourceBadgeProps) => {
 	const isChemistry = source === 'chemistry' || source === 'hybrid'
+	const isKnowledgeGraph = source === 'knowledge_graph'
 	return (
 		<span
 			className={cn(
 				'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-semibold',
-				isChemistry
+				isChemistry || isKnowledgeGraph
 					? 'border-brand/20 bg-brand/10 text-brand'
 					: 'border-violet-400/20 bg-violet-400/10 text-violet-300',
 			)}
 		>
 			{isChemistry ? (
 				<Beaker className='size-3' />
+			) : isKnowledgeGraph ? (
+				<Search className='size-3' />
 			) : (
 				<Sparkles className='size-3' />
 			)}
 			{isGrounded
 				? 'Compound presence evidence'
-				: source === 'llm'
-					? 'LLM-suggested'
-					: 'Source unverified'}
+				: isKnowledgeGraph
+					? 'Knowledge graph'
+					: source === 'llm'
+						? 'LLM-suggested'
+						: 'Source unverified'}
 			{isMock && <span className='font-normal opacity-75'>· demo</span>}
 		</span>
 	)
@@ -147,9 +152,17 @@ const SourcePairEvidence = ({
 			) : evidence.status === 'available' ? (
 				<>
 					<p>
-						{evidence.originalName} · foodb:1.0:food-id:{evidence.originalFoodId}
+						{evidence.originalName} · foodb:1.0:food-id:
+						{evidence.originalFoodId}
+						{substitution.productGraphIdentity?.originalFoodPublicId
+							? ` (${substitution.productGraphIdentity.originalFoodPublicId})`
+							: ''}
 						{' → '}
-						{evidence.candidateName} · foodb:1.0:food-id:{evidence.candidateFoodId}
+						{evidence.candidateName} · foodb:1.0:food-id:
+						{evidence.candidateFoodId}
+						{substitution.productGraphIdentity?.candidateFoodPublicId
+							? ` (${substitution.productGraphIdentity.candidateFoodPublicId})`
+							: ''}
 					</p>
 					<p>
 						{evidence.sharedCompounds.length > 0
@@ -172,6 +185,14 @@ const SourcePairEvidence = ({
 					)}
 					<details className='break-all'>
 						<summary>{t('pairProvenance')}</summary>
+						<p>
+							Identity crosswalk:{' '}
+							{substitution.productGraphIdentity?.sourceRelease ??
+								'unavailable'}{' '}
+							· SHA-256{' '}
+							{substitution.productGraphIdentity?.sourceFoodJsonSha256 ??
+								'unavailable'}
+						</p>
 						{evidence.provenance.source} · {evidence.provenance.scope} ·{' '}
 						{evidence.provenance.manifestSha256}
 					</details>
@@ -403,13 +424,19 @@ export const CompoundExplanation = ({
 				</>
 			) : (
 				<div className='rounded-lg border border-dashed border-border-subtle bg-bg-elevated/40 p-2.5 text-2xs leading-relaxed text-text-muted'>
-					Compound overlap and nutrition evidence will appear when the chemistry
-					service publishes data. The substitution remains available as an LLM
-					suggestion.
+					{(insight?.source ?? substitution.source) === 'knowledge_graph'
+						? 'This option is an ingredient-level knowledge-graph edge. FooDB compound evidence appears above only when both exact food IDs are mapped and present in the pinned export. Neither source establishes recipe fit or safety.'
+						: 'Compound overlap and nutrition evidence will appear when the chemistry service publishes data. The substitution remains available as an LLM suggestion.'}
 				</div>
 			)}
 			<Link
-				href={PATHS.EXPLORE_GRAPH + '?original=' + encodeURIComponent(originalIngredient) + '&candidate=' + encodeURIComponent(substitution.name)}
+				href={
+					PATHS.EXPLORE_GRAPH +
+					'?original=' +
+					encodeURIComponent(originalIngredient) +
+					'&candidate=' +
+					encodeURIComponent(substitution.name)
+				}
 				className='inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-semibold text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
 			>
 				<Search aria-hidden='true' className='size-3.5' />

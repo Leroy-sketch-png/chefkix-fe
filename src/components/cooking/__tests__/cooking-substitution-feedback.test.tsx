@@ -2,6 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CookingSubstitutionButton } from '../CookingSubstitutionButton'
 import { suggestSubstitutions } from '@/services/ai'
 import { getSubstitutions } from '@/services/search'
+import {
+	getProductFoodPairEvidence,
+	resolveProductGraphPairIdentities,
+} from '@/features/graph-explorer/services/productGraphService'
 
 let mockCookingLocale = 'en'
 
@@ -115,8 +119,17 @@ jest.mock('@/services/search', () => ({
 	getSubstitutions: jest.fn(),
 }))
 
+jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
+	getProductFoodPairEvidence: jest.fn(),
+	resolveProductGraphPairIdentities: jest.fn(),
+}))
+
 const mockedSuggest = jest.mocked(suggestSubstitutions)
 const mockedGetSubstitutions = jest.mocked(getSubstitutions)
+const mockedResolvePairIdentities = jest.mocked(
+	resolveProductGraphPairIdentities,
+)
+const mockedPairEvidence = jest.mocked(getProductFoodPairEvidence)
 
 function deferred<T>() {
 	let resolve!: (value: T) => void
@@ -176,6 +189,86 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				],
 			},
 		})
+		mockedResolvePairIdentities.mockResolvedValue([])
+		mockedPairEvidence.mockResolvedValue({
+			status: 'unresolved',
+			originalFoodId: null,
+			candidateFoodId: null,
+			sharedCompounds: [],
+		})
+	})
+
+	it('carries an AI proposed pair through the exact FooDB crosswalk into visible evidence', async () => {
+		const identity = {
+			status: 'resolved' as const,
+			originalFoodId: '667',
+			originalFoodName: 'Butter',
+			originalFoodPublicId: 'FOOD00648',
+			candidateFoodId: '973',
+			candidateFoodName: 'Coconut oil',
+			candidateFoodPublicId: 'FOOD00941',
+			sourceRelease: 'FooDB 1.0 JSON 2020-04-07',
+			sourceFoodJsonSha256:
+				'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
+		}
+		mockedResolvePairIdentities.mockResolvedValueOnce([identity])
+		mockedPairEvidence.mockResolvedValueOnce({
+			status: 'available',
+			originalFoodId: '667',
+			candidateFoodId: '973',
+			originalName: 'Butter',
+			candidateName: 'Coconut oil',
+			originalCompoundCount: 69,
+			candidateCompoundCount: 17,
+			provenance: {
+				manifestSha256:
+					'a187fe108dc2e716169344f3cb120c881a8e481b923351acfd49881cf5a6a01f',
+				nodesSha256:
+					'ca26f6001a50c0ebe668019541fe392e6aee87cecd78c89b2429c3090ddbac94',
+				edgesSha256:
+					'd611e9effb7a0b2b7fd2d5bd9e09d78bb8822681d2955bb1f024cec39a8f403f',
+				source: 'FooDB 1.0',
+				releaseDate: '2020-04-07',
+				license: 'CC BY-NC 4.0',
+				scope: 'Top-255 profile scope; export-eligible edges only',
+				interpretation:
+					'Missing relations are unknown; presence is not quantity or substitution evidence.',
+			},
+			sharedCompounds: [
+				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
+			],
+		})
+
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Cake'
+				onChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+
+		const pairEvidence = await screen.findByTestId(
+			'product-graph-pair-evidence',
+		)
+		await waitFor(() =>
+			expect(pairEvidence).toHaveTextContent('foodb:1.0:food-id:973'),
+		)
+		expect(pairEvidence).toHaveTextContent('FOOD00648')
+		expect(pairEvidence).toHaveTextContent('FOOD00941')
+		expect(pairEvidence).toHaveTextContent('alpha-Tocopherol')
+		expect(mockedResolvePairIdentities).toHaveBeenCalledWith('butter', [
+			'coconut oil',
+		])
+		expect(mockedPairEvidence).toHaveBeenCalledWith(
+			identity,
+			'butter',
+			'coconut oil',
+		)
 	})
 
 	it('preflights 500 characters while sending recipe title and current step separately', async () => {

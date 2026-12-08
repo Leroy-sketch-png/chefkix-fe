@@ -22,6 +22,9 @@ const COMPOUND_NODE_ID = /^foodb:1\.0:compound-id:([1-9]\d{0,18})$/
 const EXPECTED_SCOPE = 'Top-255 profile scope; export-eligible edges only'
 const EXPECTED_INTERPRETATION =
 	'Missing relations are unknown; presence is not quantity or substitution evidence.'
+const EXPECTED_FOOD_CROSSWALK_RELEASE = 'FooDB 1.0 JSON 2020-04-07'
+const EXPECTED_FOOD_CROSSWALK_SHA256 =
+	'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -80,6 +83,74 @@ export async function searchProductFoods(query: string, limit = 10) {
 		provenance: provenance(payload.provenance),
 		foods: payload.foods.map(candidate),
 	} satisfies ProductFoodSearchResponse
+}
+
+/** Attach exact IDs to the proposed pair through the backend's pinned crosswalk. */
+export async function resolveProductGraphPairIdentities(
+	originalIngredient: string,
+	candidateIngredients: string[],
+): Promise<ProductGraphPairIdentity[]> {
+	const original = originalIngredient.trim()
+	if (
+		!original ||
+		original.length > 120 ||
+		candidateIngredients.length < 1 ||
+		candidateIngredients.length > 20 ||
+		candidateIngredients.some(name => !name.trim() || name.length > 120)
+	) {
+		throw new Error('The proposed ingredient pair is invalid.')
+	}
+	const response = await api.post(
+		`${API_PREFIX}/knowledge/product/pair-identities`,
+		{ originalIngredient: original, candidateIngredients },
+	)
+	const payload = unwrap(response.data)
+	if (
+		!isRecord(payload) ||
+		payload.originalIngredient !== original ||
+		!Array.isArray(payload.candidates) ||
+		payload.candidates.length !== candidateIngredients.length
+	) {
+		throw new Error('The product graph pair identity response is invalid.')
+	}
+	return payload.candidates.map((entry, index) => {
+		if (
+			!isRecord(entry) ||
+			entry.candidateIngredient !== candidateIngredients[index]
+		) {
+			throw new Error('The product graph pair order or candidate name changed.')
+		}
+		const value = entry.productGraphIdentity
+		if (
+			!isRecord(value) ||
+			(value.status !== 'resolved' && value.status !== 'unresolved') ||
+			(value.originalFoodId !== null &&
+				(typeof value.originalFoodId !== 'string' ||
+					!FOOD_ID.test(value.originalFoodId))) ||
+			(value.candidateFoodId !== null &&
+				(typeof value.candidateFoodId !== 'string' ||
+					!FOOD_ID.test(value.candidateFoodId))) ||
+			typeof value.sourceRelease !== 'string' ||
+			value.sourceRelease !== EXPECTED_FOOD_CROSSWALK_RELEASE ||
+			value.sourceFoodJsonSha256 !== EXPECTED_FOOD_CROSSWALK_SHA256
+		) {
+			throw new Error(
+				'The product graph pair identity is not from the pinned crosswalk.',
+			)
+		}
+		if (
+			(value.status === 'resolved' &&
+				(!value.originalFoodId || !value.candidateFoodId)) ||
+			(value.status === 'unresolved' &&
+				value.originalFoodId != null &&
+				value.candidateFoodId != null)
+		) {
+			throw new Error(
+				'The product graph pair identity status contradicts its IDs.',
+			)
+		}
+		return value as unknown as ProductGraphPairIdentity
+	})
 }
 
 export async function getProductFoodComposition(foodId: string) {
@@ -204,7 +275,11 @@ export async function getProductFoodPairEvidence(
 	expectedCandidateName: string,
 ): Promise<ProductFoodPairEvidence> {
 	if (!identity || identity.status === 'unresolved') {
-		return unavailablePair('unresolved', null, null)
+		return unavailablePair(
+			'unresolved',
+			identity?.originalFoodId ?? null,
+			identity?.candidateFoodId ?? null,
+		)
 	}
 	if (identity.status === 'ambiguous') {
 		return unavailablePair('ambiguous', null, null)
@@ -234,10 +309,15 @@ export async function getProductFoodPairEvidence(
 			candidate.status !== 'AVAILABLE' ||
 			!original.food ||
 			!candidate.food ||
-			!matchesExactSourceName(original.food.name, expectedOriginalName) ||
-			!matchesExactSourceName(candidate.food.name, expectedCandidateName) ||
-			original.provenance.manifestSha256 !==
-				candidate.provenance.manifestSha256
+			!matchesExactSourceName(
+				original.food.name,
+				identity.originalFoodName ?? expectedOriginalName,
+			) ||
+			!matchesExactSourceName(
+				candidate.food.name,
+				identity.candidateFoodName ?? expectedCandidateName,
+			) ||
+			original.provenance.manifestSha256 !== candidate.provenance.manifestSha256
 		) {
 			return unavailablePair('unavailable', originalFoodId, candidateFoodId)
 		}
@@ -285,7 +365,8 @@ export async function getProductFoodPairEvidence(
 }
 
 function matchesExactSourceName(sourceName: string, expectedName: string) {
-	const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase()
+	const normalize = (value: string) =>
+		value.trim().replace(/\s+/g, ' ').toLowerCase()
 	return normalize(sourceName) === normalize(expectedName)
 }
 

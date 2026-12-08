@@ -225,9 +225,16 @@ export interface SubstitutionEvidenceAssessment {
 }
 
 export interface ProductGraphPairIdentity {
-	status: 'resolved' | 'unresolved' | 'ambiguous'
+	status: 'resolved' | 'unresolved' | 'ambiguous' | 'unavailable'
 	originalFoodId: string | null
 	candidateFoodId: string | null
+	/** Exact source labels supplied by the trusted FooDB crosswalk. */
+	originalFoodName?: string | null
+	candidateFoodName?: string | null
+	originalFoodPublicId?: string | null
+	candidateFoodPublicId?: string | null
+	sourceRelease?: string
+	sourceFoodJsonSha256?: string
 }
 
 export interface Substitution {
@@ -241,7 +248,7 @@ export interface Substitution {
 	/** Exact source IDs from a trusted resolver; the AI route defaults to unresolved. */
 	productGraphIdentity?: ProductGraphPairIdentity
 	allergenSafety?: unknown
-	source?: 'chemistry' | 'llm' | 'hybrid'
+	source?: 'chemistry' | 'llm' | 'hybrid' | 'knowledge_graph'
 	allergenSafe?: boolean | null
 	suggestionId?: string
 	candidateReceipt?: string

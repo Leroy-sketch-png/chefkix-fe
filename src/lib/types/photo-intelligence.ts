@@ -1,4 +1,7 @@
-import type { Substitution } from '@/services/ai'
+import type {
+	ProductGraphPairIdentity,
+	Substitution,
+} from '@/services/ai'
 
 /** A recipe candidate returned by the ingredient graph or cross-modal index. */
 export interface PhotoRecipeMatch {
@@ -64,6 +67,7 @@ export interface PhotoGraphSubstitution {
 	context: string
 	ratio: number | null
 	targetResolved: boolean
+	productGraphIdentity?: ProductGraphPairIdentity
 }
 
 export interface PhotoSubstitutionRequest {

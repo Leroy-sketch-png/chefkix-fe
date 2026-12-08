@@ -7,11 +7,12 @@ import {
 	PRODUCT_GRAPH_MANIFEST_SHA256,
 	PRODUCT_GRAPH_NODES_SHA256,
 	getProductFoodPairEvidence,
+	resolveProductGraphPairIdentities,
 	searchProductFoods,
 } from '../services/productGraphService'
 
 jest.mock('@/lib/axios', () => ({
-	api: { get: jest.fn() },
+	api: { get: jest.fn(), post: jest.fn() },
 	aiApi: { get: jest.fn(), post: jest.fn() },
 }))
 
@@ -52,8 +53,88 @@ const foodComposition = (
 
 beforeEach(() => jest.clearAllMocks())
 
+it('resolves cooking proposals only through the exact pinned pair crosswalk', async () => {
+	const resolved = {
+		status: 'resolved',
+		originalFoodId: '667',
+		originalFoodName: 'Butter',
+		originalFoodPublicId: 'FOOD00648',
+		candidateFoodId: '973',
+		candidateFoodName: 'Coconut oil',
+		candidateFoodPublicId: 'FOOD00941',
+		sourceRelease: 'FooDB 1.0 JSON 2020-04-07',
+		sourceFoodJsonSha256:
+			'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
+	}
+	const unresolved = {
+		...resolved,
+		status: 'unresolved',
+		candidateFoodId: null,
+		candidateFoodName: null,
+		candidateFoodPublicId: null,
+	}
+	jest.mocked(api.post).mockResolvedValue({
+		data: {
+			success: true,
+			data: {
+				originalIngredient: 'butter',
+				candidates: [
+					{
+						candidateIngredient: 'coconut oil',
+						productGraphIdentity: resolved,
+					},
+					{ candidateIngredient: 'ghee', productGraphIdentity: unresolved },
+				],
+			},
+		},
+	})
+
+	await expect(
+		resolveProductGraphPairIdentities('butter', ['coconut oil', 'ghee']),
+	).resolves.toMatchObject([
+		{ status: 'resolved', originalFoodId: '667', candidateFoodId: '973' },
+		{ status: 'unresolved', originalFoodId: '667', candidateFoodId: null },
+	])
+	expect(api.post).toHaveBeenCalledWith(
+		`${API_PREFIX}/knowledge/product/pair-identities`,
+		{
+			originalIngredient: 'butter',
+			candidateIngredients: ['coconut oil', 'ghee'],
+		},
+	)
+})
+
+it('rejects a pair response that changes the proposed candidate label', async () => {
+	jest.mocked(api.post).mockResolvedValue({
+		data: {
+			success: true,
+			data: {
+				originalIngredient: 'lemon',
+				candidates: [
+					{
+						candidateIngredient: 'lime',
+						productGraphIdentity: {
+							status: 'resolved',
+							originalFoodId: '54',
+							candidateFoodId: '53',
+							sourceRelease: 'FooDB 1.0 JSON 2020-04-07',
+							sourceFoodJsonSha256:
+								'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
+						},
+					},
+				],
+			},
+		},
+	})
+
+	await expect(
+		resolveProductGraphPairIdentities('lemon', ['lime juice']),
+	).rejects.toThrow('order or candidate name changed')
+})
+
 it('loads a fixed-ID Butter/Coconut oil fixture and intersects by source compound ID', async () => {
-	jest.mocked(api.get)
+	jest
+		.mocked(api.get)
 		.mockResolvedValueOnce(
 			foodComposition('667', 'Butter', [
 				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
@@ -95,18 +176,62 @@ it('loads a fixed-ID Butter/Coconut oil fixture and intersects by source compoun
 	)
 })
 
-it.each([
-	['unresolved', { status: 'unresolved', originalFoodId: null, candidateFoodId: null }],
-	['ambiguous', { status: 'ambiguous', originalFoodId: null, candidateFoodId: null }],
-] as const)('does not query FooDB for an %s pair identity', async (_label, identity) => {
+it('uses crosswalk official FooDB names when scan labels are graph aliases', async () => {
+	jest
+		.mocked(api.get)
+		.mockResolvedValueOnce(
+			foodComposition('54', 'Lemon', [
+				{ id: 'foodb:1.0:compound-id:10', name: 'Citric acid' },
+			]),
+		)
+		.mockResolvedValueOnce(
+			foodComposition('53', 'Lime', [
+				{ id: 'foodb:1.0:compound-id:10', name: 'Citric acid' },
+			]),
+		)
+
 	await expect(
-		getProductFoodPairEvidence(identity, 'Butter', 'Coconut oil'),
-	).resolves.toMatchObject({ status: identity.status, sharedCompounds: [] })
-	expect(api.get).not.toHaveBeenCalled()
+		getProductFoodPairEvidence(
+			{
+				status: 'resolved',
+				originalFoodId: '54',
+				originalFoodName: 'Lemon',
+				candidateFoodId: '53',
+				candidateFoodName: 'Lime',
+			},
+			'lemon juice',
+			'fresh lime',
+		),
+	).resolves.toMatchObject({
+		status: 'available',
+		originalName: 'Lemon',
+		candidateName: 'Lime',
+		sharedCompounds: [{ id: 'foodb:1.0:compound-id:10', name: 'Citric acid' }],
+	})
 })
 
+it.each([
+	[
+		'unresolved',
+		{ status: 'unresolved', originalFoodId: null, candidateFoodId: null },
+	],
+	[
+		'ambiguous',
+		{ status: 'ambiguous', originalFoodId: null, candidateFoodId: null },
+	],
+] as const)(
+	'does not query FooDB for an %s pair identity',
+	async (_label, identity) => {
+		await expect(
+			getProductFoodPairEvidence(identity, 'Butter', 'Coconut oil'),
+		).resolves.toMatchObject({ status: identity.status, sharedCompounds: [] })
+		expect(api.get).not.toHaveBeenCalled()
+	},
+)
+
 it('withholds evidence when a fixed ID returns a different Food name or identity', async () => {
-	jest.mocked(api.get)
+	jest
+		.mocked(api.get)
 		.mockResolvedValueOnce(
 			foodComposition('667', 'Butter substitute', [
 				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
@@ -132,7 +257,8 @@ it('withholds evidence when a fixed ID returns a different Food name or identity
 })
 
 it('withholds evidence when the source API returns a different Food ID than requested', async () => {
-	jest.mocked(api.get)
+	jest
+		.mocked(api.get)
 		.mockResolvedValueOnce(
 			foodComposition('999', 'Butter', [
 				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },

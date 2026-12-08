@@ -23,6 +23,16 @@ jest.mock('@/services/photo-intelligence', () => ({
 	}),
 }))
 
+jest.mock('@/components/scan/PhotoIngredientGraphSubstitution', () => ({
+	PhotoIngredientGraphSubstitution: ({
+		ingredientName,
+	}: {
+		ingredientName: string
+	}) => (
+		<button type='button' aria-label={`findGraphSubstitutions:${ingredientName}`} />
+	),
+}))
+
 jest.mock('@/components/scan/IngredientScanner', () => {
 	const React = require('react')
 	return {
@@ -90,6 +100,12 @@ describe('ScanIngredientWorkspace', () => {
 		})
 		expect(within(confirmedScanList).getByText('Tofu')).toBeInTheDocument()
 		expect(within(confirmedScanList).getByText('Carrot')).toBeInTheDocument()
+		expect(
+			screen.getByRole('button', { name: 'findGraphSubstitutions:Tofu' }),
+		).toBeInTheDocument()
+		expect(
+			screen.getByRole('button', { name: 'findGraphSubstitutions:Carrot' }),
+		).toBeInTheDocument()
 
 		fireEvent.click(
 			within(
