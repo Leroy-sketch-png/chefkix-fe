@@ -142,6 +142,53 @@ function deferred<T>() {
 }
 
 describe('CookingSubstitutionButton engineering contract', () => {
+	it('checks the bowl stage before offering any butter swap for banana bread', () => {
+		const onChoice = jest.fn()
+		const onUserChoice = jest.fn()
+		const props = {
+			ingredientName: 'Bơ đun chảy',
+			recipeTitle: 'Bánh chuối nướng',
+			stepNumber: 2,
+			onChoice,
+			onUserChoice,
+		}
+		const { rerender } = render(<CookingSubstitutionButton {...props} />)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:Bơ đun chảy',
+			}),
+		)
+		expect(screen.queryByRole('status')).not.toBeInTheDocument()
+		for (const stage of ['Wet', 'Flour', 'Fat', 'Unsure']) {
+			const option = screen.getByRole('button', {
+				name: `bananaBatterStage${stage}`,
+			})
+			fireEvent.click(option)
+			expect(option).toHaveAttribute('aria-pressed', 'true')
+			expect(screen.getByRole('status')).toHaveTextContent(
+				`bananaBatterAdvice${stage}`,
+			)
+			expect(screen.getByRole('status')).toHaveTextContent('bananaBatterLimit')
+		}
+		expect(screen.queryByText('1:1')).not.toBeInTheDocument()
+		expect(
+			screen.queryByRole('button', { name: /browseSavedUsesForIngredient/ }),
+		).not.toBeInTheDocument()
+		expect(mockedSuggest).not.toHaveBeenCalled()
+		expect(mockedGetSubstitutions).not.toHaveBeenCalled()
+		expect(onChoice).not.toHaveBeenCalled()
+		expect(onUserChoice).not.toHaveBeenCalled()
+		fireEvent.click(screen.getByRole('button', { name: 'bananaBatterBack' }))
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:Bơ đun chảy',
+			}),
+		)
+		expect(screen.queryByRole('status')).not.toBeInTheDocument()
+		rerender(<CookingSubstitutionButton {...props} stepNumber={3} />)
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+	})
+
 	beforeEach(() => {
 		mockCookingLocale = 'en'
 		jest.clearAllMocks()

@@ -39,6 +39,7 @@ import {
 	partitionSavedSubstitutions,
 	type CulinaryUse,
 } from '@/lib/cooking/saved-substitution-context'
+import { BananaBatterRescue, isBananaBatterRescue } from './BananaBatterRescue'
 
 interface CookingSubstitutionButtonProps {
 	ingredientName: string
@@ -164,7 +165,27 @@ function confidenceClass(score: number) {
 }
 
 /** Fetches real substitution suggestions and records the cook's explicit choice. */
-export function CookingSubstitutionButton({
+export function CookingSubstitutionButton(
+	props: CookingSubstitutionButtonProps,
+) {
+	if (isBananaBatterRescue(props.recipeTitle, props.ingredientName)) {
+		return (
+			<BananaBatterRescue
+				key={JSON.stringify([
+					props.sessionId,
+					props.recipeTitle,
+					props.ingredientName,
+					props.stepNumber,
+					props.activeStepNumber,
+				])}
+				ingredientName={props.ingredientName}
+			/>
+		)
+	}
+	return <OrdinaryCookingSubstitutionButton {...props} />
+}
+
+function OrdinaryCookingSubstitutionButton({
 	ingredientName,
 	recipeTitle,
 	recipeIngredients = [],

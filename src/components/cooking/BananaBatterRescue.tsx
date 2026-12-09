@@ -1,0 +1,102 @@
+'use client'
+
+import { useState } from 'react'
+import { ArrowLeftRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	DialogTitle,
+	DialogTrigger,
+} from '@/components/ui/dialog'
+
+const recipes = new Set(['banana bread', 'bánh chuối nướng', 'bánh mì chuối'])
+const butter = new Set([
+	'butter',
+	'unsalted butter',
+	'salted butter',
+	'melted butter',
+	'melted unsalted butter',
+	'bơ',
+	'bơ lạt',
+	'bơ nhạt',
+	'bơ đun chảy',
+])
+const normalize = (value: string) =>
+	value.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ')
+
+export function isBananaBatterRescue(recipe: string, ingredient: string) {
+	return recipes.has(normalize(recipe)) && butter.has(normalize(ingredient))
+}
+
+const stages = ['Wet', 'Flour', 'Fat', 'Unsure'] as const
+type Stage = (typeof stages)[number]
+
+export function BananaBatterRescue({
+	ingredientName,
+}: {
+	ingredientName: string
+}) {
+	const t = useTranslations('cooking')
+	const [stage, setStage] = useState<Stage>()
+	return (
+		<Dialog
+			onOpenChange={open => {
+				if (!open) setStage(undefined)
+			}}
+		>
+			<DialogTrigger asChild>
+				<button
+					type='button'
+					className='inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand/10 focus-visible:ring-2 focus-visible:ring-brand/50'
+					aria-label={t('findSubstituteForIngredient', {
+						ingredient: ingredientName,
+					})}
+				>
+					<ArrowLeftRight className='size-3.5' aria-hidden='true' />
+					{t('findSubstitute')}
+				</button>
+			</DialogTrigger>
+			<DialogContent className='max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto border-border-subtle bg-bg-card p-5'>
+				<DialogTitle className='pr-6 text-lg font-bold text-text-primary'>
+					{t('bananaBatterTitle')}
+				</DialogTitle>
+				<DialogDescription className='text-sm text-text-secondary'>
+					{t('bananaBatterQuestion')}
+				</DialogDescription>
+				<div className='grid gap-2'>
+					{stages.map(option => (
+						<button
+							key={option}
+							type='button'
+							aria-pressed={stage === option}
+							onClick={() => setStage(option)}
+							className='min-h-12 rounded-lg border border-border-subtle px-3 py-2 text-left text-sm text-text-primary hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-brand/50 aria-pressed:border-brand aria-pressed:bg-brand/10'
+						>
+							{t(`bananaBatterStage${option}`)}
+						</button>
+					))}
+				</div>
+				{stage && (
+					<div
+						role='status'
+						className='space-y-2 rounded-lg border border-border-subtle bg-bg-elevated p-3 text-sm text-text-primary'
+					>
+						<p>{t(`bananaBatterAdvice${stage}`)}</p>
+						<p className='text-text-secondary'>{t('bananaBatterLimit')}</p>
+					</div>
+				)}
+				<DialogClose asChild>
+					<button
+						type='button'
+						className='min-h-12 rounded-lg border border-border-subtle px-3 py-2 text-sm font-semibold text-text-primary hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-brand/50'
+					>
+						{t('bananaBatterBack')}
+					</button>
+				</DialogClose>
+			</DialogContent>
+		</Dialog>
+	)
+}
