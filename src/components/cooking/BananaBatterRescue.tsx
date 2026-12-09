@@ -64,22 +64,49 @@ export function BananaBatterRescue({
 					{t('bananaBatterTitle')}
 				</DialogTitle>
 				<DialogDescription className='text-sm text-text-secondary'>
-					{t('bananaBatterQuestion')}
+					{t(
+						stage === 'Flour'
+							? 'bananaBatterAdviceFlour'
+							: 'bananaBatterQuestion',
+					)}
 				</DialogDescription>
-				<div className='grid gap-2'>
-					{stages.map(option => (
+				{stage === 'Flour' ? (
+					<div role='status' className='space-y-3 text-sm text-text-primary'>
+						<section className='space-y-1'>
+							<h3 className='font-bold'>{t('bananaBatterButterAvailable')}</h3>
+							<p>{t('bananaBatterFoldButter')}</p>
+							<p>{t('bananaBatterMethodLimit')}</p>
+						</section>
+						<section className='space-y-1'>
+							<h3 className='font-bold'>
+								{t('bananaBatterButterUnavailable')}
+							</h3>
+							<p>{t('bananaBatterBakeAsIs')}</p>
+						</section>
 						<button
-							key={option}
 							type='button'
-							aria-pressed={stage === option}
-							onClick={() => setStage(option)}
-							className='min-h-12 rounded-lg border border-border-subtle px-3 py-2 text-left text-sm text-text-primary hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-brand/50 aria-pressed:border-brand aria-pressed:bg-brand/10'
+							className='min-h-12 text-left font-semibold text-brand underline'
+							onClick={() => setStage(undefined)}
 						>
-							{t(`bananaBatterStage${option}`)}
+							{t('bananaBatterChangeStage')}
 						</button>
-					))}
-				</div>
-				{stage && (
+					</div>
+				) : (
+					<div className='grid gap-2'>
+						{stages.map(option => (
+							<button
+								key={option}
+								type='button'
+								aria-pressed={stage === option}
+								onClick={() => setStage(option)}
+								className='min-h-12 rounded-lg border border-border-subtle px-3 py-2 text-left text-sm text-text-primary hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-brand/50 aria-pressed:border-brand aria-pressed:bg-brand/10'
+							>
+								{t(`bananaBatterStage${option}`)}
+							</button>
+						))}
+					</div>
+				)}
+				{stage && stage !== 'Flour' && (
 					<div
 						role='status'
 						className='space-y-2 rounded-lg border border-border-subtle bg-bg-elevated p-3 text-sm text-text-primary'

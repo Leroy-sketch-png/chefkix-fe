@@ -164,6 +164,18 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				name: `bananaBatterStage${stage}`,
 			})
 			fireEvent.click(option)
+			if (stage === 'Flour') {
+				for (const key of ['FoldButter', 'MethodLimit', 'BakeAsIs']) {
+					expect(screen.getByRole('status')).toHaveTextContent(
+						`bananaBatter${key}`,
+					)
+				}
+				fireEvent.click(
+					screen.getByRole('button', { name: 'bananaBatterChangeStage' }),
+				)
+				expect(screen.queryByRole('status')).not.toBeInTheDocument()
+				continue
+			}
 			expect(option).toHaveAttribute('aria-pressed', 'true')
 			expect(screen.getByRole('status')).toHaveTextContent(
 				`bananaBatterAdvice${stage}`,

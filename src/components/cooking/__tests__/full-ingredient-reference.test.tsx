@@ -49,6 +49,28 @@ const playerSource = fs.readFileSync(
 )
 
 describe('full cooking ingredient reference', () => {
+	it('opens the read-only butter rescue without a mapped step', () => {
+		const onChoice = jest.fn()
+		render(
+			<FullIngredientListDialog
+				open
+				onOpenChange={jest.fn()}
+				recipeTitle='Banana Bread'
+				ingredients={[{ name: 'butter', quantity: '', unit: '' }]}
+				onSubstitutionChoice={onChoice}
+			/>,
+		)
+		expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteForIngredient' }),
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'bananaBatterStageFlour' }),
+		)
+		expect(screen.getByRole('status')).toHaveTextContent('bananaBatterBakeAsIs')
+		expect(onChoice).not.toHaveBeenCalled()
+	})
+
 	it('renders every ingredient with normalized amount text', () => {
 		render(
 			<FullIngredientListDialog

@@ -15,6 +15,7 @@ import type { CookChoiceNote } from '@/store/cookingStore'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import type { SubstitutionFeedbackChoice } from '@/services/cookingSession'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
+import { BananaBatterRescue, isBananaBatterRescue } from './BananaBatterRescue'
 import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 
@@ -156,6 +157,9 @@ export function FullIngredientListDialog({
 								),
 							)
 							const requiresExplicitTarget = matchingSteps.length !== 1
+							const standaloneRescue =
+								requiresExplicitTarget &&
+								isBananaBatterRescue(recipeTitle, ingredient.name)
 							const targetStepNumber = requiresExplicitTarget
 								? explicitStepTargets[ingredientKey]
 								: matchingSteps[0].stepNumber
@@ -176,39 +180,51 @@ export function FullIngredientListDialog({
 										<span className='min-w-0 font-medium text-text-primary'>
 											{ingredient.name}
 										</span>
-										{onSubstitutionChoice && requiresExplicitTarget && (
-											<label className='flex min-w-0 flex-col gap-1 text-xs text-text-secondary'>
-												<span>{t('chooseIngredientChoiceStep')}</span>
-												<select
-													aria-label={t('chooseIngredientChoiceStepFor', {
-														ingredient: ingredient.name,
-													})}
-													className='min-h-10 rounded-lg border border-border bg-bg-card px-3 text-sm text-text-primary'
-													value={targetStepNumber ?? ''}
-													onChange={event =>
-														setExplicitStepTargets(current => ({
-															...current,
-															[ingredientKey]: Number(event.target.value),
-														}))
-													}
-												>
-													<option value=''>
-														{t('chooseIngredientChoiceStepPlaceholder')}
-													</option>
-													{steps.map(candidate => (
-														<option
-															key={candidate.stepNumber}
-															value={candidate.stepNumber}
-														>
-															{t('stepLabel', {
-																stepNumber: candidate.stepNumber,
-															})}
-															: {candidate.title}
-														</option>
-													))}
-												</select>
-											</label>
+										{standaloneRescue && (
+											<BananaBatterRescue
+												key={JSON.stringify([
+													sessionId,
+													stepNumber,
+													recipeTitle,
+												])}
+												ingredientName={ingredient.name}
+											/>
 										)}
+										{onSubstitutionChoice &&
+											requiresExplicitTarget &&
+											!standaloneRescue && (
+												<label className='flex min-w-0 flex-col gap-1 text-xs text-text-secondary'>
+													<span>{t('chooseIngredientChoiceStep')}</span>
+													<select
+														aria-label={t('chooseIngredientChoiceStepFor', {
+															ingredient: ingredient.name,
+														})}
+														className='min-h-10 rounded-lg border border-border bg-bg-card px-3 text-sm text-text-primary'
+														value={targetStepNumber ?? ''}
+														onChange={event =>
+															setExplicitStepTargets(current => ({
+																...current,
+																[ingredientKey]: Number(event.target.value),
+															}))
+														}
+													>
+														<option value=''>
+															{t('chooseIngredientChoiceStepPlaceholder')}
+														</option>
+														{steps.map(candidate => (
+															<option
+																key={candidate.stepNumber}
+																value={candidate.stepNumber}
+															>
+																{t('stepLabel', {
+																	stepNumber: candidate.stepNumber,
+																})}
+																: {candidate.title}
+															</option>
+														))}
+													</select>
+												</label>
+											)}
 										{onSubstitutionChoice &&
 											targetStep &&
 											!requiresExplicitTarget && (
