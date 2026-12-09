@@ -882,6 +882,7 @@
 		"scanSubstitutionPairEvidenceList": "Xem {count, plural, one {# hợp chất chung} other {# hợp chất chung}}",
 		"scanSubstitutionPairEvidenceNoSharedCompounds": "Không tìm thấy quan hệ hợp chất đủ điều kiện nào chung trong bản xuất này. Các quan hệ bị lược bỏ vẫn chưa rõ.",
 		"scanSubstitutionPairEvidenceProvenance": "Nguồn gốc đồ thị nguồn",
+		"scanSubstitutionPairEvidenceDerivedFrom": "Dữ liệu đối chiếu được suy ra từ {source}",
 		"scanSubstitutionPairEvidenceCaveat": "Sự hiện diện chung không chứng minh hàm lượng, mức độ phù hợp khi nấu, hay độ an toàn với dị ứng.",
 		"scanSubstitutionThisDish": "món này",
 		"scanSubstitutionTitle": "Hỏi về nguyên liệu thay thế",

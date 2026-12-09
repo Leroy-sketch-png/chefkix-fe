@@ -1947,6 +1947,7 @@
 		"scanSubstitutionPairEvidenceList": "View {count, plural, one {# shared compound} other {# shared compounds}}",
 		"scanSubstitutionPairEvidenceNoSharedCompounds": "No shared eligible compound relations were found in this export. Omitted relations remain unknown.",
 		"scanSubstitutionPairEvidenceProvenance": "Source graph provenance",
+		"scanSubstitutionPairEvidenceDerivedFrom": "Derived from {source}",
 		"scanSubstitutionPairEvidenceCaveat": "Presence overlap does not establish quantity, cooking suitability, or allergen safety.",
 		"scanSubstitutionGraphCaveat": "These are ingredient-level graph links; the current graph does not model this exact recipe. Allergy data may be incomplete, and this is not a safety guarantee. Check product labels and cross-contact information.",
 		"allIngredientsFor": "{count, plural, one {# ingredient} other {# ingredients}} for {recipe}",

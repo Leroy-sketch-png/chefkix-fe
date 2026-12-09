@@ -176,9 +176,20 @@ export function PhotoGraphPairEvidence({
 								<summary className='cursor-pointer'>
 									{t('scanSubstitutionPairEvidenceProvenance')}
 								</summary>
-								{evidence.provenance.source} · {evidence.provenance.releaseDate}{' '}
-								· SHA-256 {evidence.provenance.manifestSha256} ·{' '}
-								{evidence.provenance.scope}
+								{t('scanSubstitutionPairEvidenceDerivedFrom', {
+									source: evidence.provenance.source,
+								})}{' '}
+								· {evidence.provenance.releaseDate} · SHA-256{' '}
+								{evidence.provenance.manifestSha256} ·{' '}
+								{evidence.provenance.scope} ·{' '}
+								<a
+									href='https://creativecommons.org/licenses/by-nc/4.0/'
+									target='_blank'
+									rel='noreferrer'
+									className='underline underline-offset-2'
+								>
+									{evidence.provenance.license}
+								</a>
 							</details>
 							<p className='text-[11px] leading-5 text-text-muted'>
 								{t('scanSubstitutionPairEvidenceCaveat')}

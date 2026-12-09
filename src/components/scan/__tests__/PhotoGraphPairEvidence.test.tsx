@@ -95,6 +95,14 @@ it('loads exact pair evidence only on request and shows the shared source relati
 	expect(
 		screen.getByText('Citric acid · foodb:1.0:compound-id:10'),
 	).toBeInTheDocument()
+	fireEvent.click(screen.getByText('scanSubstitutionPairEvidenceProvenance'))
+	expect(
+		screen.getByTestId('photo-substitution-pair-evidence'),
+	).toHaveTextContent('scanSubstitutionPairEvidenceDerivedFrom:FooDB 1.0')
+	expect(screen.getByRole('link', { name: 'CC BY-NC 4.0' })).toHaveAttribute(
+		'href',
+		'https://creativecommons.org/licenses/by-nc/4.0/',
+	)
 	expect(getPairEvidence).toHaveBeenCalledWith(
 		identity,
 		'lemon juice',
