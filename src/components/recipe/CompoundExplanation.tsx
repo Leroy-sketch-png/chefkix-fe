@@ -113,12 +113,27 @@ const SourcePairEvidence = ({
 }: CompoundExplanationProps) => {
 	const t = useTranslations('graphPresence')
 	const identity = substitution.productGraphIdentity
+	const identityStatus = identity?.status
+	const identityOriginalFoodId = identity?.originalFoodId
+	const identityCandidateFoodId = identity?.candidateFoodId
+	const identityOriginalFoodName = identity?.originalFoodName
+	const identityCandidateFoodName = identity?.candidateFoodName
 	const [evidence, setEvidence] = useState<ProductFoodPairEvidence | null>(null)
 	useEffect(() => {
 		let current = true
 		setEvidence(null)
+		const lookupIdentity =
+			identityStatus === undefined
+				? undefined
+				: {
+						status: identityStatus,
+						originalFoodId: identityOriginalFoodId ?? null,
+						candidateFoodId: identityCandidateFoodId ?? null,
+						originalFoodName: identityOriginalFoodName,
+						candidateFoodName: identityCandidateFoodName,
+					}
 		void getProductFoodPairEvidence(
-			identity,
+			lookupIdentity,
 			originalIngredient,
 			substitution.name,
 		).then(result => {
@@ -128,9 +143,11 @@ const SourcePairEvidence = ({
 			current = false
 		}
 	}, [
-		identity?.status,
-		identity?.originalFoodId,
-		identity?.candidateFoodId,
+		identityStatus,
+		identityOriginalFoodId,
+		identityCandidateFoodId,
+		identityOriginalFoodName,
+		identityCandidateFoodName,
 		originalIngredient,
 		substitution.name,
 	])
