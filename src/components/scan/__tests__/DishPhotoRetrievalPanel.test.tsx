@@ -19,20 +19,6 @@ jest.mock('@/services/photo-substitution', () => ({
 	findPhotoDishSubstitutions: jest.fn(),
 }))
 
-jest.mock('@/components/recipe/CompoundExplanation', () => ({
-	CompoundExplanation: ({
-		substitution,
-	}: {
-		substitution: {
-			productGraphIdentity?: { status: string }
-		}
-	}) => (
-		<div data-testid='compound-explanation'>
-			{`FooDB pair ${substitution.productGraphIdentity?.status ?? 'missing'}`}
-		</div>
-	),
-}))
-
 const analysis = {
 	status: 'identified' as const,
 	dishName: 'Lemon dressing',
@@ -74,7 +60,8 @@ it('shows exact FooDB IDs for mapped graph candidates and leaves related names u
 					candidateFoodId: '53',
 					candidateFoodName: 'Lime',
 					sourceRelease: 'FooDB 1.0 JSON 2020-04-07',
-					sourceFoodJsonSha256: 'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
+					sourceFoodJsonSha256:
+						'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
 				},
 			},
 			{
@@ -89,7 +76,8 @@ it('shows exact FooDB IDs for mapped graph candidates and leaves related names u
 					candidateFoodId: null,
 					candidateFoodName: null,
 					sourceRelease: 'FooDB 1.0 JSON 2020-04-07',
-					sourceFoodJsonSha256: 'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
+					sourceFoodJsonSha256:
+						'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
 				},
 			},
 		],
@@ -115,8 +103,17 @@ it('shows exact FooDB IDs for mapped graph candidates and leaves related names u
 	expect(crosswalks[0].textContent).toContain(
 		'Lemon · foodb:1.0:food-id:54 → Lime · foodb:1.0:food-id:53',
 	)
-	expect(crosswalks[1].textContent).toContain('white vinegar · scanSubstitutionFooDbUnmapped')
-	expect(screen.getAllByTestId('compound-explanation')).toHaveLength(2)
+	expect(crosswalks[1].textContent).toContain(
+		'white vinegar · scanSubstitutionFooDbUnmapped',
+	)
+	expect(
+		screen.getAllByRole('button', {
+			name: 'scanSubstitutionPairEvidenceOpen',
+		}),
+	).toHaveLength(1)
+	expect(
+		screen.getByText('scanSubstitutionPairEvidenceUnresolved'),
+	).toBeInTheDocument()
 	await waitFor(() =>
 		expect(findPhotoDishSubstitutions).toHaveBeenCalledWith(
 			analysis,
