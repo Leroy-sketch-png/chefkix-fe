@@ -159,6 +159,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			}),
 		)
 		expect(mockedSuggest).not.toHaveBeenCalled()
+		fireEvent.click(screen.getByRole('radio', { name: 'cookActionUnfinished' }))
 		const available = screen.getByLabelText('cookAvailableLabel')
 		fireEvent.change(available, { target: { value: 'coconut oil' } })
 		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
@@ -190,6 +191,75 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		expect(mockedSuggest).toHaveBeenCalledTimes(2)
 		expect(mockedSuggest.mock.calls[1][7]).toEqual(['olive oil'])
 		expect(mockedResolvePairIdentities).toHaveBeenCalledTimes(1)
+	})
+
+	it('refuses requests and recording for finished steps, including a reply already in flight', async () => {
+		const onChoice = jest.fn()
+		const pending = deferred<Awaited<ReturnType<typeof suggestSubstitutions>>>()
+		mockedSuggest.mockReturnValueOnce(pending.promise)
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Garlic sauce'
+				stepNumber={2}
+				activeStepContext='Soften garlic in butter.'
+				onChoice={onChoice}
+				confirmCookInputs
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+		const finished = screen.getByRole('radio', { name: 'cookActionFinished' })
+		fireEvent.click(finished)
+		expect(screen.getByRole('status')).toHaveTextContent(
+			'cookActionFinishedHelp',
+		)
+		expect(
+			screen.queryByRole('button', { name: 'cookFindUsingInputs' }),
+		).not.toBeInTheDocument()
+		expect(
+			screen.queryByRole('button', { name: 'cookedWithoutSubstitute' }),
+		).not.toBeInTheDocument()
+		expect(mockedSuggest).not.toHaveBeenCalled()
+		fireEvent.click(screen.getByRole('radio', { name: 'cookActionUnfinished' }))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+			target: { value: 'coconut oil' },
+		})
+		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+			target: { value: 'Garlic is chopped' },
+		})
+		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		expect(mockedSuggest).toHaveBeenCalledTimes(1)
+		fireEvent.click(finished)
+		await act(async () =>
+			pending.resolve({
+				success: true,
+				message: 'ok',
+				statusCode: 200,
+				data: {
+					originalIngredient: 'butter',
+					reason: 'unavailable',
+					currentStepGrounded: true,
+					substitutions: [
+						{
+							name: 'coconut oil',
+							ratio: null,
+							notes: '',
+							confidenceScore: null,
+						},
+					],
+				},
+			}),
+		)
+		expect(screen.queryByText('coconut oil')).not.toBeInTheDocument()
+		expect(
+			screen.queryByRole('button', { name: 'useSubstitute' }),
+		).not.toBeInTheDocument()
+		expect(mockedResolvePairIdentities).not.toHaveBeenCalled()
+		expect(onChoice).not.toHaveBeenCalled()
 	})
 
 	beforeEach(() => {

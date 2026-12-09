@@ -205,6 +205,10 @@ export function CookingSubstitutionButton({
 	const [contextDraft, setContextDraft] = useState<string | null>(null)
 	const [availableDraft, setAvailableDraft] = useState('')
 	const [bowlDraft, setBowlDraft] = useState('')
+	const [cookActionState, setCookActionState] = useState<
+		'unfinished' | 'finished' | null
+	>(null)
+	const cookActionFieldName = useId()
 	const [cookInputSubmitted, setCookInputSubmitted] = useState(false)
 	const [noAvailableMatch, setNoAvailableMatch] = useState(false)
 	const requestGenerationRef = useRef(0)
@@ -535,6 +539,7 @@ export function CookingSubstitutionButton({
 		setContextDraft(null)
 		setAvailableDraft('')
 		setBowlDraft('')
+		setCookActionState(null)
 		setCookInputSubmitted(false)
 		setNoAvailableMatch(false)
 		if (!confirmCookInputs) void fetchSuggestions()
@@ -579,6 +584,7 @@ export function CookingSubstitutionButton({
 		suggestionId?: string,
 		modelNote?: string,
 	) => {
+		if (confirmCookInputs && cookActionState !== 'unfinished') return
 		const requestGeneration = requestGenerationRef.current
 		setSubmitting(true)
 		try {
@@ -600,7 +606,7 @@ export function CookingSubstitutionButton({
 
 	const recordCookChoice = (choice = customSubstitute) => {
 		const substitute = choice.trim()
-		if (!substitute || !onUserChoice) return
+		if (confirmCookInputs || !substitute || !onUserChoice) return
 		setSubmitting(true)
 		const recorded = onUserChoice(substitute)
 		setSubmitting(false)
@@ -733,60 +739,101 @@ export function CookingSubstitutionButton({
 						{cookStepContext && (
 							<p className='text-text-secondary'>{cookStepContext}</p>
 						)}
-						<label className='block text-text-primary'>
-							{t('cookAvailableLabel')}
-							<input
-								value={availableDraft}
-								maxLength={120}
-								placeholder={t('cookAvailablePlaceholder')}
-								onChange={event => {
-									editCookInputs()
-									setAvailableDraft(event.target.value)
-								}}
-								className='mt-1 min-h-12 w-full rounded-md border border-border-subtle bg-bg-card px-3'
-							/>
-						</label>
-						<label className='block text-text-primary'>
-							{t('cookBowlLabel')}
-							<textarea
-								value={bowlDraft}
-								maxLength={140}
-								rows={2}
-								placeholder={t('cookBowlPlaceholder')}
-								onChange={event => {
-									editCookInputs()
-									setBowlDraft(event.target.value)
-								}}
-								className='mt-1 w-full rounded-md border border-border-subtle bg-bg-card px-3 py-2'
-							/>
-						</label>
-						<button
-							type='button'
-							disabled={
-								loading || submitting || !available.length || !bowlDraft.trim()
-							}
-							onClick={() => {
-								setCookInputSubmitted(true)
-								void fetchSuggestions(undefined, {
-									available,
-									bowl: bowlDraft.trim(),
-								})
-							}}
-							className='min-h-12 w-full rounded-lg border border-brand px-3 font-semibold text-brand disabled:opacity-50'
-						>
-							{t('cookFindUsingInputs')}
-						</button>
-						{noAvailableMatch && (
+						<fieldset disabled={submitting} className='space-y-1'>
+							<legend className='font-medium text-text-primary'>
+								{t('cookActionStateLabel')}
+							</legend>
+							{(['unfinished', 'finished'] as const).map(state => (
+								<label
+									key={state}
+									className='flex min-h-12 items-center gap-2 text-text-primary'
+								>
+									<input
+										type='radio'
+										name={cookActionFieldName}
+										checked={cookActionState === state}
+										onChange={() => {
+											editCookInputs()
+											setCookActionState(state)
+										}}
+									/>
+									{t(
+										state === 'unfinished'
+											? 'cookActionUnfinished'
+											: 'cookActionFinished',
+									)}
+								</label>
+							))}
+						</fieldset>
+						{cookActionState === 'finished' && (
 							<p role='status' className='text-text-secondary'>
-								{t('cookNoAvailableMatch')}
+								{t('cookActionFinishedHelp')}
 							</p>
+						)}
+						{cookActionState === 'unfinished' && (
+							<fieldset disabled={submitting} className='space-y-3'>
+								<label className='block text-text-primary'>
+									{t('cookAvailableLabel')}
+									<input
+										value={availableDraft}
+										maxLength={120}
+										placeholder={t('cookAvailablePlaceholder')}
+										onChange={event => {
+											editCookInputs()
+											setAvailableDraft(event.target.value)
+										}}
+										className='mt-1 min-h-12 w-full rounded-md border border-border-subtle bg-bg-card px-3'
+									/>
+								</label>
+								<label className='block text-text-primary'>
+									{t('cookBowlLabel')}
+									<textarea
+										value={bowlDraft}
+										maxLength={140}
+										rows={2}
+										placeholder={t('cookBowlPlaceholder')}
+										onChange={event => {
+											editCookInputs()
+											setBowlDraft(event.target.value)
+										}}
+										className='mt-1 w-full rounded-md border border-border-subtle bg-bg-card px-3 py-2'
+									/>
+								</label>
+								<button
+									type='button'
+									disabled={
+										loading ||
+										submitting ||
+										!available.length ||
+										!bowlDraft.trim()
+									}
+									onClick={() => {
+										if (cookActionState !== 'unfinished') return
+										setCookInputSubmitted(true)
+										void fetchSuggestions(undefined, {
+											available,
+											bowl: bowlDraft.trim(),
+										})
+									}}
+									className='min-h-12 w-full rounded-lg border border-brand px-3 font-semibold text-brand disabled:opacity-50'
+								>
+									{t('cookFindUsingInputs')}
+								</button>
+								{noAvailableMatch && (
+									<p role='status' className='text-text-secondary'>
+										{t('cookNoAvailableMatch')}
+									</p>
+								)}
+							</fieldset>
 						)}
 					</div>
 				)}
 
 				{mode === 'ai' &&
 				confirmCookInputs &&
-				(!cookInputSubmitted || noAvailableMatch) ? null : mode === 'saved' ? (
+				(cookActionState !== 'unfinished' ||
+					!cookInputSubmitted ||
+					noAvailableMatch) ? null : mode === 'saved' ? (
 					savedLoading ? (
 						<div className='flex flex-col items-center gap-3 py-12 text-sm text-text-muted'>
 							<Loader2 className='size-7 animate-spin text-brand' />
@@ -867,7 +914,8 @@ export function CookingSubstitutionButton({
 													disabled={
 														safety.status === 'blocked' ||
 														submitting ||
-														!onUserChoice
+														!onUserChoice ||
+														confirmCookInputs
 													}
 													onClick={() => recordCookChoice(entry.alternative)}
 													className='mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-border-medium px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
@@ -992,7 +1040,8 @@ export function CookingSubstitutionButton({
 														disabled={
 															safety.status === 'blocked' ||
 															submitting ||
-															!onUserChoice
+															!onUserChoice ||
+															confirmCookInputs
 														}
 														onClick={() => recordCookChoice(entry.alternative)}
 														className='mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-border-medium px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
@@ -1234,18 +1283,19 @@ export function CookingSubstitutionButton({
 						</button>
 					</div>
 				)}
-				{mode === 'ai' && (
-					<div className='mt-5 space-y-3 border-t border-border-subtle pt-4'>
-						<button
-							type='button'
-							disabled={submitting}
-							onClick={() => void recordChoice('skip')}
-							className='min-h-10 w-full rounded-xl px-4 py-2 text-sm font-medium text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
-						>
-							{t('cookedWithoutSubstitute')}
-						</button>
-					</div>
-				)}
+				{mode === 'ai' &&
+					(!confirmCookInputs || cookActionState === 'unfinished') && (
+						<div className='mt-5 space-y-3 border-t border-border-subtle pt-4'>
+							<button
+								type='button'
+								disabled={submitting}
+								onClick={() => void recordChoice('skip')}
+								className='min-h-10 w-full rounded-xl px-4 py-2 text-sm font-medium text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
+							>
+								{t('cookedWithoutSubstitute')}
+							</button>
+						</div>
+					)}
 			</DialogContent>
 		</Dialog>
 	)
