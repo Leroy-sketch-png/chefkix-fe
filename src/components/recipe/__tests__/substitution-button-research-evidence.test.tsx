@@ -989,4 +989,24 @@ describe('research substitution dialog positioning', () => {
 			),
 		).toEqual({ top: 8, left: 8 })
 	})
+
+	it('keeps a mobile panel above the fixed cooking and navigation bars', () => {
+		expect(
+			calculateSubstitutionDialogPosition(
+				rect(330, 350, 24, 340, 400),
+				rect(0, 0, 0, 340, 500),
+				{ width: 390, height: 584, topInset: 80, bottomInset: 128 },
+			),
+		).toEqual({ top: 88, left: 24 })
+	})
+
+	it('keeps a desktop panel above the persistent cooking bar', () => {
+		expect(
+			calculateSubstitutionDialogPosition(
+				rect(380, 400, 24, 340, 700),
+				rect(0, 0, 0, 340, 700),
+				{ width: 1280, height: 720, topInset: 80, bottomInset: 80 },
+			),
+		).toEqual({ top: 88, left: 24 })
+	})
 })

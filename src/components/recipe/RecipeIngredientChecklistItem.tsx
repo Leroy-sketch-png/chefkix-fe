@@ -154,22 +154,31 @@ export function RecipeIngredientChecklistItem({
 
 	return (
 		<li className='group rounded-xl transition-colors hover:bg-bg-elevated'>
-			<div className='flex items-start gap-1'>
+			<div
+				data-testid='ingredient-row-layout'
+				className='flex items-start gap-1 lg:flex-col'
+			>
 				<IngredientCheck
 					ingredient={ingredient}
 					isChecked={isChecked}
 					onToggle={onToggle}
-					className='min-w-0 flex-1 items-start bg-transparent hover:bg-transparent'
+					className='min-w-0 flex-1 items-start bg-transparent hover:bg-transparent lg:w-full lg:flex-none'
 				>
-					<span className='text-text-secondary'>
-						<span className='font-semibold text-text-primary'>
+					<span className='min-w-0 break-words text-text-secondary'>
+						<span
+							data-testid='ingredient-amount'
+							className='inline-block whitespace-nowrap font-semibold text-text-primary'
+						>
 							{ingredient.quantity} {ingredient.unit}
 						</span>{' '}
 						{ingredient.name}
 					</span>
 				</IngredientCheck>
 
-				<div className='flex flex-shrink-0 items-center gap-1 pr-2 pt-1'>
+				<div
+					data-testid='ingredient-actions'
+					className='flex flex-shrink-0 items-center gap-1 pr-2 pt-1 lg:self-end'
+				>
 					{buyLink && (
 						<a
 							href={buyLink}

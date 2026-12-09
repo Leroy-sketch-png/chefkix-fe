@@ -15,6 +15,7 @@ interface AppShellProps {
 	header?: ReactNode
 	sidebar?: ReactNode
 	rightPanel?: ReactNode
+	bottomNavigation?: ReactNode
 	overlays?: ReactNode
 	className?: string
 	mainClassName?: string
@@ -25,6 +26,7 @@ export function AppShell({
 	header,
 	sidebar,
 	rightPanel,
+	bottomNavigation,
 	overlays,
 	className,
 	mainClassName,
@@ -96,13 +98,13 @@ export function AppShell({
 		>
 			{header}
 
-			<div className='flex flex-1 overflow-hidden'>
+			<div className='flex min-h-0 flex-1 overflow-hidden'>
 				{sidebar}
 
 				<main
 					id='main-content'
 					className={cn(
-						'flex flex-1 flex-col gap-4 overflow-y-auto scroll-smooth p-4 pb-[calc(var(--h-mobile-nav)+var(--space-4)+env(safe-area-inset-bottom))] md:pb-4 lg:gap-6 lg:p-6 lg:pb-6',
+						'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto scroll-smooth p-4 pb-[calc(var(--h-mobile-nav)+var(--space-4)+env(safe-area-inset-bottom))] md:pb-4 lg:gap-6 lg:p-6 lg:pb-6',
 						mainClassName,
 					)}
 				>
@@ -111,6 +113,8 @@ export function AppShell({
 
 				{rightPanel}
 			</div>
+
+			{bottomNavigation}
 
 			{overlays}
 		</div>

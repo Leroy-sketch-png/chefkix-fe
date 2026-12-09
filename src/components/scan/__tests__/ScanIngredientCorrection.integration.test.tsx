@@ -3,6 +3,7 @@ import { ScanIngredientWorkspace } from '@/components/scan/ScanIngredientWorkspa
 import { detectIngredients } from '@/services/ingredient-detection'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
 import { useScanIngredientDraftStore } from '@/store/scanIngredientDraftStore'
+import { useAuthStore } from '@/store/authStore'
 
 jest.mock('next-intl', () => {
 	const dictionaries = {
@@ -46,6 +47,11 @@ jest.mock('@/services/photo-intelligence', () => ({
 
 describe('scan correction through the ingredient workspace', () => {
 	beforeEach(() => {
+		useAuthStore.setState({
+			isAuthenticated: true,
+			isHydrated: true,
+			isLoading: false,
+		})
 		Reflect.set(globalThis, '__scanTestLocale', 'en')
 		jest.clearAllMocks()
 		URL.createObjectURL = jest.fn(() => 'blob:scanner-correction')

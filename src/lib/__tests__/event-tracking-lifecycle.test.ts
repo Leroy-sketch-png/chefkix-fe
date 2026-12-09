@@ -94,4 +94,34 @@ describe('Event Tracking Lifecycle — SEARCH_REFINED and RECIPE_SKIPPED', () =>
 			},
 		})
 	})
+
+	it('drops a permanent 404 batch instead of retrying it every flush interval', async () => {
+		;(api.post as jest.Mock).mockRejectedValueOnce({
+			response: { status: 404 },
+		})
+		trackRecipeSkipped('recipe-missing-endpoint')
+
+		jest.advanceTimersByTime(10_000)
+		await Promise.resolve()
+		await Promise.resolve()
+		jest.advanceTimersByTime(30_000)
+		await Promise.resolve()
+
+		expect(api.post).toHaveBeenCalledTimes(1)
+	})
+
+	it('keeps retrying transient server failures', async () => {
+		;(api.post as jest.Mock).mockRejectedValueOnce({
+			response: { status: 503 },
+		})
+		trackRecipeSkipped('recipe-temporary-failure')
+
+		jest.advanceTimersByTime(10_000)
+		await Promise.resolve()
+		await Promise.resolve()
+		jest.advanceTimersByTime(10_000)
+		await Promise.resolve()
+
+		expect(api.post).toHaveBeenCalledTimes(2)
+	})
 })

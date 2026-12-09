@@ -207,7 +207,7 @@ export default function ChallengeHistoryPageRoute() {
 					/>
 				</PremiumSurface>
 
-				<div className='pb-[calc(var(--h-mobile-nav)+var(--space-16))] md:pb-8' />
+				<div className='pb-4 md:pb-8' />
 			</PageContainer>
 		</PageTransition>
 	)

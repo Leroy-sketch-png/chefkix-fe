@@ -825,6 +825,8 @@
 		"scanMatchingAccessDenied": "Tài khoản này không thể dùng chức năng tìm công thức theo nguyên liệu.",
 		"scanMatchingCouldNotComplete": "Không tìm được công thức. Hãy kiểm tra danh sách nguyên liệu và thay đổi rồi thử lại.",
 		"scanMatchingRequiresSignIn": "Đăng nhập để tìm công thức từ các nguyên liệu này.",
+		"scanIngredientRequiresSignIn": "Hãy đăng nhập trước khi quét ảnh nguyên liệu.",
+		"scanSignInToScan": "Đăng nhập để quét nguyên liệu",
 		"scanMissingIngredientsUnavailable": "Không có dữ liệu về nguyên liệu còn thiếu",
 		"scanNoMatchedIngredients": "Không có thông tin về nguyên liệu nào đã khớp",
 		"scanNoRecipeMatches": "Chưa có công thức phù hợp nào được trả về.",

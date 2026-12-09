@@ -1881,6 +1881,8 @@
 		"scanRecipeMatchingUnavailable": "Recipe matching is waiting for the HGAT service.",
 		"scanRetryIngredientMatching": "Try matching these ingredients again",
 		"scanMatchingRequiresSignIn": "Sign in to match recipes with these ingredients.",
+		"scanIngredientRequiresSignIn": "Sign in before scanning ingredient photos.",
+		"scanSignInToScan": "Sign in to scan ingredients",
 		"scanMatchingAccessDenied": "Recipe matching is not available for this account.",
 		"scanSignInToMatch": "Sign in to match",
 		"scanMatchingCouldNotComplete": "We couldn’t match these ingredients. Check them and make a change to try again.",

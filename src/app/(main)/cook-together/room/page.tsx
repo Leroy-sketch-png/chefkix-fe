@@ -685,7 +685,7 @@ export default function CookingRoomPage() {
 					</PremiumSurface>
 				</div>
 
-				<div className='pb-[calc(var(--h-mobile-nav)+var(--space-16))] md:pb-8' />
+				<div className='pb-4 md:pb-8' />
 			</PageContainer>
 		</PageTransition>
 	)

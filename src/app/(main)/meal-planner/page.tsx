@@ -773,7 +773,7 @@ export default function MealPlannerPage() {
 						</>
 					) : null}
 
-					<div className='pb-[calc(var(--h-mobile-nav)+var(--space-8))] md:pb-4' />
+					<div className='pb-4 md:pb-4' />
 				</div>
 			</PageContainer>
 		</PageTransition>

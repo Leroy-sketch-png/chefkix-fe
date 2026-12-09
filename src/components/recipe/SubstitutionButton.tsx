@@ -21,6 +21,7 @@ import {
 	type ResearchSubstitutionResponse,
 } from '@/services/ai'
 import { submitSubstitutionFeedback } from '@/services/cookingSession'
+import { resolveProductGraphPairIdentities } from '@/features/graph-explorer/services/productGraphService'
 import { SubstitutionEvidencePanel } from './SubstitutionEvidencePanel'
 import { parseResearchSubstitutionResponse } from './research-substitution-contract'
 import { calculateSubstitutionDialogPosition } from './substitution-dialog-position'
@@ -203,9 +204,15 @@ export function SubstitutionButton({
 			const panel = dialogRef.current?.getBoundingClientRect()
 			if (!trigger || !panel) return
 
+			// The sticky header and persistent cooking/navigation bars cover the
+			// viewport edges. Keep the panel inside their visible safe area.
+			const topInset = 80
+			const bottomInset = window.innerWidth < 768 ? 128 : 80
 			const position = calculateSubstitutionDialogPosition(trigger, panel, {
 				width: window.innerWidth,
 				height: window.innerHeight,
+				topInset,
+				bottomInset,
 			})
 			setPos(current =>
 				current.top === position.top && current.left === position.left
@@ -325,7 +332,7 @@ export function SubstitutionButton({
 			if (requestGeneration !== requestGenerationRef.current) return
 			if (res.success && res.data) {
 				const disposition = res.data.suggestionDisposition
-				const nextSubstitutions =
+			let nextSubstitutions =
 					disposition === 'abstain' || disposition === 'withheld'
 						? []
 						: res.data.substitutions
@@ -334,6 +341,34 @@ export function SubstitutionButton({
 					setSubstitutions(nextSubstitutions)
 				} else {
 					setSuggestionDisposition(null)
+					if (nextSubstitutions.length > 0) {
+						try {
+							const identities = await resolveProductGraphPairIdentities(
+								ingredientName,
+								nextSubstitutions.map(candidate => candidate.name),
+							)
+							if (requestGeneration !== requestGenerationRef.current) return
+							nextSubstitutions = nextSubstitutions.map((candidate, index) => ({
+								...candidate,
+								// Only the authenticated exact crosswalk may attach FooDB IDs.
+								productGraphIdentity: identities[index] ?? {
+									status: 'unavailable',
+									originalFoodId: null,
+									candidateFoodId: null,
+								},
+							}))
+						} catch {
+							if (requestGeneration !== requestGenerationRef.current) return
+							nextSubstitutions = nextSubstitutions.map(candidate => ({
+								...candidate,
+								productGraphIdentity: {
+									status: 'unavailable',
+									originalFoodId: null,
+									candidateFoodId: null,
+								},
+							}))
+						}
+					}
 					setSubstitutions(nextSubstitutions)
 				}
 				const containsSessionReceipt = nextSubstitutions.some(
@@ -345,6 +380,10 @@ export function SubstitutionButton({
 					r === 'unavailable' &&
 					allergenFlagsKey.length === 0 &&
 					!containsSessionReceipt &&
+					nextSubstitutions.every(
+						candidate =>
+							candidate.productGraphIdentity?.status !== 'unavailable',
+					) &&
 					(nextSubstitutions.length > 0 ||
 						disposition === 'abstain' ||
 						disposition === 'withheld')
@@ -486,7 +525,7 @@ export function SubstitutionButton({
 								animate={{ opacity: 1, y: 0, scale: 1 }}
 								exit={{ opacity: 0, y: -4, scale: 0.96 }}
 								transition={{ duration: DURATION_S.fast }}
-								className='fixed max-h-[min(42rem,calc(100dvh-1rem))] w-[min(32rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-border-subtle bg-bg-card p-4 shadow-warm'
+								className='fixed max-h-[min(42rem,calc(100dvh-14rem))] w-[min(32rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-border-subtle bg-bg-card p-4 shadow-warm md:max-h-[min(42rem,calc(100dvh-11rem))]'
 								style={{ top: pos.top, left: pos.left }}
 								role='dialog'
 								aria-modal='true'

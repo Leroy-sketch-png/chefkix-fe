@@ -48,6 +48,14 @@ describe('RecipeIngredientChecklistItem', () => {
 			name: '1 tbsp sesame oil',
 		})
 		expect((checkbox as HTMLInputElement).checked).toBe(false)
+		expect(screen.getByTestId('ingredient-amount')).toHaveClass(
+			'whitespace-nowrap',
+		)
+		expect(screen.getByTestId('ingredient-amount')).toHaveTextContent('1 tbsp')
+		expect(screen.getByTestId('ingredient-row-layout')).toHaveClass(
+			'lg:flex-col',
+		)
+		expect(screen.getByTestId('ingredient-actions')).toHaveClass('lg:self-end')
 
 		fireEvent.click(screen.getByText('sesame oil'))
 		expect(onToggle).toHaveBeenCalledTimes(1)

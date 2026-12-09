@@ -42,6 +42,7 @@ export default function MainAppLayout({
 						<CookingSidebarSwitch />
 					</ErrorBoundary>
 				}
+				bottomNavigation={<MobileBottomNav />}
 			>
 				<ErrorBoundary>{children}</ErrorBoundary>
 			</AppShell>
@@ -61,8 +62,6 @@ export default function MainAppLayout({
 			<ErrorBoundary>
 				<MiniCookingBar />
 			</ErrorBoundary>
-			{/* Mobile bottom navigation - hidden on desktop, shown below md breakpoint */}
-			<MobileBottomNav />
 			{/* Centralized timer ticking + completion notifications */}
 			<CookingTimerProvider />
 			<EventTrackerProvider>{null}</EventTrackerProvider>

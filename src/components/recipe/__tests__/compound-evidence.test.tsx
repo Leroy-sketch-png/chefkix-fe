@@ -7,8 +7,10 @@ jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
 }))
 
 jest.mock('next-intl', () => ({
-	useTranslations: () => (key: string) =>
-		({
+	useTranslations: () => (key: string, values?: { count?: number }) =>
+		key === 'pairSharedCount'
+			? `${values?.count ?? ''} shared listed compounds matched by exact source compound ID.`
+			: ({
 			allergenStatusSafe: 'Safe',
 			allergenStatusCheck: 'Check',
 			allergenStatusBlocked: 'Blocked',
@@ -93,6 +95,7 @@ it('renders exact-ID FooDB evidence in the substitution explanation consumer', a
 		{ status: 'resolved', originalFoodId: '667', candidateFoodId: '973' },
 		'Butter',
 		'Coconut oil',
+		expect.anything(),
 	)
 })
 
@@ -168,11 +171,146 @@ it('refreshes pair evidence when exact source names change without changing IDs'
 		{ ...identity, candidateFoodName: 'Coconut oil variant' },
 		'Butter',
 		'Coconut oil',
+		expect.anything(),
 	)
 	expect(
 		screen.getByTestId('product-graph-pair-evidence'),
 	).not.toHaveTextContent('alpha-Tocopherol')
 	expect(screen.getByText('pairCheckLoading')).toBeInTheDocument()
+})
+
+it('uses exact FooDB evidence instead of conflicting degraded AI compound text', async () => {
+	mockedPairEvidence.mockResolvedValueOnce({
+		status: 'available',
+		originalFoodId: '667',
+		candidateFoodId: '973',
+		originalName: 'Butter',
+		candidateName: 'Coconut oil',
+		originalCompoundCount: 69,
+		candidateCompoundCount: 17,
+		provenance: {
+			manifestSha256:
+				'a187fe108dc2e716169344f3cb120c881a8e481b923351acfd49881cf5a6a01f',
+			nodesSha256:
+				'ca26f6001a50c0ebe668019541fe392e6aee87cecd78c89b2429c3090ddbac94',
+			edgesSha256:
+				'd611e9effb7a0b2b7fd2d5bd9e09d78bb8822681d2955bb1f024cec39a8f403f',
+			source: 'FooDB 1.0',
+			releaseDate: '2020-04-07',
+			license: 'CC BY-NC 4.0',
+			scope: 'Top-255 profile scope; export-eligible edges only',
+			interpretation:
+				'Missing relations are unknown; presence is not quantity or substitution evidence.',
+		},
+		sharedCompounds: [
+			{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
+			...Array.from({ length: 16 }, (_, index) => ({
+				id: `foodb:1.0:compound-id:${566 + index}`,
+				name: `Mock compound ${index + 1}`,
+			})),
+		],
+	})
+
+	await act(async () => {
+		render(
+			<CompoundExplanation
+				originalIngredient='Butter'
+				substitution={{
+					...candidate,
+					name: 'Coconut oil',
+					compoundExplanation: {
+						success: false,
+						degraded: true,
+						explanation: 'Compound evidence is temporarily unavailable.',
+					},
+					evidenceAssessment: {
+						originalIngredient: 'Butter',
+						candidateIngredient: 'Coconut oil',
+						recommendationStatus: 'unverified',
+						evidenceStatus: 'unavailable',
+						recipeFit: 'not_evaluated',
+						contextProvided: true,
+						sourceAuthority: null,
+						sourceSha256: null,
+					},
+					productGraphIdentity: {
+						status: 'resolved',
+						originalFoodId: '667',
+						candidateFoodId: '973',
+					},
+				}}
+			/>,
+		)
+		await Promise.resolve()
+	})
+
+	const explanation = screen.getByTestId('compound-explanation')
+	expect(explanation).toHaveTextContent('alpha-Tocopherol')
+	expect(explanation).toHaveTextContent('17 shared listed compounds')
+	expect(explanation).toHaveTextContent('Recommendation: not independently verified.')
+	expect(explanation).toHaveTextContent(
+		'Recipe or step fit: not evaluated, even though context was provided.',
+	)
+	expect(explanation).not.toHaveTextContent(
+		'Compound evidence is temporarily unavailable.',
+	)
+	expect(explanation).not.toHaveTextContent('Compound overlap unavailable')
+	expect(explanation).not.toHaveTextContent('unavailable for this exact pair')
+	expect(mockedPairEvidence.mock.calls[0][3]).toBeInstanceOf(AbortSignal)
+})
+
+it('aborts the old pair request and hides its pending result after context changes', async () => {
+	let resolveOldRequest: ((value: PairEvidence) => void) | undefined
+	mockedPairEvidence.mockReturnValueOnce(
+		new Promise<PairEvidence>(resolve => {
+			resolveOldRequest = resolve
+		}),
+	)
+	const { rerender } = render(
+		<CompoundExplanation
+			originalIngredient='Butter'
+			substitution={{
+				...candidate,
+				name: 'Coconut oil',
+				productGraphIdentity: {
+					status: 'resolved',
+					originalFoodId: '667',
+					candidateFoodId: '973',
+				},
+			}}
+		/>,
+	)
+	const oldSignal = mockedPairEvidence.mock.calls[
+		mockedPairEvidence.mock.calls.length - 1
+	]?.[3]
+	expect(oldSignal?.aborted).toBe(false)
+
+	rerender(
+		<CompoundExplanation
+			originalIngredient='Lemon'
+			substitution={{
+				...candidate,
+				name: 'Lime',
+				productGraphIdentity: {
+					status: 'resolved',
+					originalFoodId: '54',
+					candidateFoodId: '53',
+				},
+			}}
+		/>,
+	)
+
+	expect(oldSignal?.aborted).toBe(true)
+	await act(async () => {
+		resolveOldRequest?.({
+			status: 'unresolved',
+			originalFoodId: '667',
+			candidateFoodId: '973',
+			sharedCompounds: [],
+		})
+		await Promise.resolve()
+	})
+	expect(screen.queryByText(/foodb:1\.0:food-id:667/)).toBeNull()
 })
 
 it('states that an unresolved AI suggestion was not compared by guessed name', async () => {
@@ -197,6 +335,7 @@ it('states that an unresolved AI suggestion was not compared by guessed name', a
 		undefined,
 		'Butter',
 		'Coconut oil',
+		expect.anything(),
 	)
 })
 

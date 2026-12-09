@@ -1139,7 +1139,7 @@ export default function ShoppingListsPage() {
 				</AnimatePresence>
 
 				{/* Bottom breathing room for MobileBottomNav */}
-				<div className='pb-[calc(var(--h-mobile-nav)+var(--space-24))] md:pb-8' />
+				<div className='pb-4 md:pb-8' />
 			</PageContainer>
 		</PageTransition>
 	)

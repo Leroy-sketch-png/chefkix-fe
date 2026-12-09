@@ -6,15 +6,22 @@ export interface SubstitutionDialogPosition {
 export function calculateSubstitutionDialogPosition(
 	trigger: Pick<DOMRect, 'top' | 'bottom' | 'left'>,
 	panel: Pick<DOMRect, 'width' | 'height'>,
-	viewport: { width: number; height: number },
+	viewport: {
+		width: number
+		height: number
+		topInset?: number
+		bottomInset?: number
+	},
 ): SubstitutionDialogPosition {
 	const margin = 8
 	const gap = 8
-	const maxHeight = Math.max(0, viewport.height - margin * 2)
+	const safeTop = margin + (viewport.topInset ?? 0)
+	const usableBottom = Math.max(0, viewport.height - (viewport.bottomInset ?? 0))
+	const maxHeight = Math.max(0, usableBottom - safeTop - margin)
 	const panelHeight = Math.min(panel.height, maxHeight)
 	const belowTop = trigger.bottom + gap
-	const availableBelow = viewport.height - margin - belowTop
-	const availableAbove = trigger.top - gap - margin
+	const availableBelow = usableBottom - margin - belowTop
+	const availableAbove = trigger.top - gap - safeTop
 
 	let top: number
 	if (panelHeight <= availableBelow) {
@@ -23,8 +30,8 @@ export function calculateSubstitutionDialogPosition(
 		top = trigger.top - gap - panelHeight
 	} else {
 		top = Math.max(
-			margin,
-			Math.min(belowTop, viewport.height - margin - panelHeight),
+			safeTop,
+			Math.min(belowTop, usableBottom - margin - panelHeight),
 		)
 	}
 

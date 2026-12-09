@@ -509,7 +509,7 @@ function MessagesContent() {
 	).length
 
 	return (
-		<div className='grid h-[calc(100vh-4rem)] grid-cols-1 overflow-hidden pb-[var(--h-mobile-nav)] md:pb-0 xl:grid-cols-[22rem_minmax(0,1fr)]'>
+		<div className='grid min-h-0 flex-1 grid-cols-1 overflow-hidden xl:grid-cols-[22rem_minmax(0,1fr)]'>
 			{/* ========== LEFT PANEL: Conversations Sidebar ========== */}
 			{/* Full height, fixed width on desktop, full screen on mobile when no chat selected */}
 			<aside
@@ -547,7 +547,7 @@ function MessagesContent() {
 				</header>
 
 				{/* Conversations List - Scrollable */}
-				<nav className='flex-1 overflow-y-auto px-2 py-2 pb-[calc(var(--h-mobile-nav)+var(--space-24))] md:pb-2'>
+				<nav className='min-h-0 flex-1 overflow-y-auto px-2 py-2 pb-4'>
 					<div className='mb-2 px-2'>
 						<p className='text-2xs font-bold uppercase tracking-widest text-text-muted'>
 							{t('activeConversations')}
@@ -890,7 +890,7 @@ function MessagesContent() {
 
 function MessagesSkeleton() {
 	return (
-		<div className='flex h-[calc(100vh-4rem)]'>
+		<div className='flex min-h-0 flex-1'>
 			{/* Conversation list */}
 			<div className='w-80 space-y-2 border-r border-border-subtle p-4'>
 				<Skeleton className='mb-4 h-10 w-full rounded-xl' />
@@ -914,7 +914,7 @@ function MessagesSkeleton() {
 
 export default function MessagesPage() {
 	return (
-		<PageTransition>
+		<PageTransition className='flex min-h-0 flex-1 flex-col'>
 			<Suspense fallback={<MessagesSkeleton />}>
 				<MessagesContent />
 			</Suspense>

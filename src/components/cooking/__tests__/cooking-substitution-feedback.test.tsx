@@ -314,6 +314,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			identity,
 			'butter',
 			'coconut oil',
+			expect.anything(),
 		)
 	})
 

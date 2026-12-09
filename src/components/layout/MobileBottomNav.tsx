@@ -217,7 +217,7 @@ export const MobileBottomNav = () => {
 	return (
 		<>
 			<nav
-				className='fixed bottom-0 left-0 right-0 z-sticky flex min-h-[calc(var(--h-mobile-nav)+env(safe-area-inset-bottom))] items-start justify-around border-t border-border-subtle/70 bg-bg-card/80 px-2 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2 shadow-glow backdrop-blur-2xl supports-[backdrop-filter]:bg-bg-card/70 md:hidden'
+				className='relative z-sticky flex min-h-[calc(var(--h-mobile-nav)+env(safe-area-inset-bottom))] w-full shrink-0 items-start justify-around border-t border-border-subtle/70 bg-bg-card px-2 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2 shadow-glow md:hidden'
 				aria-label={t('ariaMobileNavigation')}
 			>
 				<div

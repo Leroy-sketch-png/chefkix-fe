@@ -12,6 +12,7 @@ const TRACKING_OPTOUT_KEY = 'chefkix_tracking_optout'
 const API_BASE_URL = app.API_BASE_URL
 
 export function isTrackingOptedOut(): boolean {
+	if (process.env.NEXT_PUBLIC_DISABLE_EVENT_TRACKING === 'true') return true
 	if (typeof window === 'undefined') return false
 	try {
 		return localStorage.getItem(TRACKING_OPTOUT_KEY) === 'true'
@@ -60,9 +61,19 @@ async function flush() {
 	try {
 		await api.post(API_ENDPOINTS.EVENTS.TRACK, { events: batch })
 	} catch (err: unknown) {
-		// Don't re-enqueue on auth errors — user isn't logged in, data would be rejected anyway
 		const status = (err as { response?: { status?: number } })?.response?.status
-		if (status === 401 || status === 403) return
+		// A known 4xx (except timeout/rate-limit) is permanent for this batch.
+		// Retrying a missing local-preview endpoint every 10 seconds creates a
+		// noisy request loop without any chance of delivering the events.
+		if (
+			status !== undefined &&
+			status >= 400 &&
+			status < 500 &&
+			status !== 408 &&
+			status !== 429
+		) {
+			return
+		}
 		// On transient failure, re-enqueue at front for next flush (capped to prevent unbounded growth)
 		eventQueue.unshift(...batch)
 		if (eventQueue.length > 500) {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { ScrollToTop } from '@/components/ui/scroll-to-top'
 import { TopLoadingBar } from '@/components/ui/top-loading-bar'
@@ -11,6 +11,7 @@ import { CookieConsent } from '@/components/ui/cookie-consent'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useUiStore } from '@/store/uiStore'
 import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts'
+import { useRouteNavigationProgress } from '@/hooks/useRouteNavigationProgress'
 
 /**
  * Global UI enhancements — scroll-to-top, route loading bar, offline banner.
@@ -19,8 +20,7 @@ import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts'
 export function GlobalUIEnhancements() {
 	const pathname = usePathname()
 	const { isOffline } = useOnlineStatus()
-	const [isNavigating, setIsNavigating] = useState(false)
-	const [prevPathname, setPrevPathname] = useState(pathname)
+	const isNavigating = useRouteNavigationProgress(pathname)
 	const authGateOpen = useUiStore(s => s.authGateOpen)
 	const authGateAction = useUiStore(s => s.authGateAction)
 	const closeAuthGate = useUiStore(s => s.closeAuthGate)
@@ -28,17 +28,6 @@ export function GlobalUIEnhancements() {
 	const premiumGateFeature = useUiStore(s => s.premiumGateFeature)
 	const closePremiumGate = useUiStore(s => s.closePremiumGate)
 	useGlobalShortcuts()
-
-	// Detect route changes for loading bar
-	useEffect(() => {
-		if (pathname !== prevPathname) {
-			setIsNavigating(true)
-			setPrevPathname(pathname)
-			// Route is already loaded when pathname changes in App Router
-			const timeout = setTimeout(() => setIsNavigating(false), 150)
-			return () => clearTimeout(timeout)
-		}
-	}, [pathname, prevPathname])
 
 	useEffect(() => {
 		if (process.env.NODE_ENV !== 'development') return

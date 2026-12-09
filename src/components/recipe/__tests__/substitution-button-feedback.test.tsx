@@ -2,6 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SubstitutionButton } from '../SubstitutionButton'
 import { suggestSubstitutions } from '@/services/ai'
 import { submitSubstitutionFeedback } from '@/services/cookingSession'
+import {
+	getProductFoodPairEvidence,
+	resolveProductGraphPairIdentities,
+} from '@/features/graph-explorer/services/productGraphService'
 
 const mockedRequireAuth = jest.fn(() => true)
 
@@ -18,12 +22,19 @@ jest.mock('@/services/cookingSession', () => ({
 	submitSubstitutionFeedback: jest.fn(),
 }))
 
+jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
+	getProductFoodPairEvidence: jest.fn(),
+	resolveProductGraphPairIdentities: jest.fn(),
+}))
+
 jest.mock('@/hooks/useAuthActionGuard', () => ({
 	useAuthActionGuard: () => ({ requireAuth: mockedRequireAuth }),
 }))
 
 const mockedSuggest = jest.mocked(suggestSubstitutions)
 const mockedSubmit = jest.mocked(submitSubstitutionFeedback)
+const mockedGetPairEvidence = jest.mocked(getProductFoodPairEvidence)
+const mockedResolvePairIdentities = jest.mocked(resolveProductGraphPairIdentities)
 const mockUseAuth = jest.fn()
 
 jest.mock('@/hooks/useAuth', () => ({
@@ -47,6 +58,22 @@ describe('SubstitutionButton feedback evidence', () => {
 			user: { userId: 'test-user', allergenFlags: [] },
 		})
 		mockedRequireAuth.mockReturnValue(true)
+		mockedResolvePairIdentities.mockResolvedValue([
+			{
+				status: 'unresolved',
+				originalFoodId: '667',
+				candidateFoodId: null,
+				sourceRelease: 'FooDB 1.0 JSON 2020-04-07',
+				sourceFoodJsonSha256:
+					'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
+			},
+		])
+		mockedGetPairEvidence.mockImplementation(async identity => ({
+			status: identity?.status === 'unresolved' ? 'unresolved' : 'unavailable',
+			originalFoodId: identity?.originalFoodId ?? null,
+			candidateFoodId: identity?.candidateFoodId ?? null,
+			sharedCompounds: [],
+		}))
 		mockedSuggest.mockResolvedValue({
 			success: true,
 			message: 'ok',
@@ -72,6 +99,121 @@ describe('SubstitutionButton feedback evidence', () => {
 			statusCode: 200,
 			data: 'event-1',
 		})
+	})
+
+	it('attaches exact FooDB IDs to the live proposal and leaves unmapped candidates unresolved', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'Butter',
+				reason: 'unavailable',
+				substitutions: [
+					{
+						name: 'Coconut Oil',
+						ratio: '1:1',
+						notes: 'Melt before mixing.',
+						confidenceScore: 0.8,
+					},
+					{
+						name: 'Vegetable Oil',
+						ratio: '1:1',
+						notes: 'Use a neutral oil.',
+						confidenceScore: 0.7,
+					},
+				],
+			},
+		})
+		mockedResolvePairIdentities.mockResolvedValueOnce([
+			{
+				status: 'resolved',
+				originalFoodId: '667',
+				candidateFoodId: '973',
+				originalFoodName: 'Butter',
+				candidateFoodName: 'Coconut oil',
+				sourceRelease: 'FooDB 1.0 JSON 2020-04-07',
+				sourceFoodJsonSha256:
+					'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
+			},
+			{
+				status: 'unresolved',
+				originalFoodId: '667',
+				candidateFoodId: null,
+				sourceRelease: 'FooDB 1.0 JSON 2020-04-07',
+				sourceFoodJsonSha256:
+					'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
+			},
+		])
+		mockedGetPairEvidence.mockImplementation(async identity =>
+			identity?.status === 'resolved'
+				? ({
+						status: 'available',
+						originalFoodId: '667',
+						candidateFoodId: '973',
+						originalName: 'Butter',
+						candidateName: 'Coconut oil',
+						originalCompoundCount: 18,
+						candidateCompoundCount: 24,
+						sharedCompounds: [{ id: 'compound:17', name: 'Example listed compound' }],
+						provenance: {
+							source: 'FooDB 1.0',
+							releaseDate: '2020-04-07',
+							license: 'CC BY-NC 4.0',
+							scope: 'Top-255 profile scope; export-eligible edges only',
+							interpretation:
+								'Missing relations are unknown; presence is not quantity or substitution evidence.',
+							manifestSha256:
+								'a187fe108dc2e716169344f3cb120c881a8e481b923351acfd49881cf5a6a01f',
+							nodesSha256:
+								'ca26f6001a50c0ebe668019541fe392e6aee87cecd78c89b2429c3090ddbac94',
+							edgesSha256:
+							'd611e9effb7a0b2b7fd2d5bd9e09d78bb8822681d2955bb1f024cec39a8f403f',
+						},
+					} as never)
+				: ({
+						status: 'unresolved',
+						originalFoodId: identity?.originalFoodId ?? null,
+						candidateFoodId: identity?.candidateFoodId ?? null,
+						sharedCompounds: [],
+					} as never),
+		)
+
+		render(<SubstitutionButton ingredientName='Butter' recipeTitle='Banana Bread' />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:Butter' }),
+		)
+
+		await waitFor(() =>
+			expect(mockedResolvePairIdentities).toHaveBeenCalledWith('Butter', [
+				'Coconut Oil',
+				'Vegetable Oil',
+			]),
+		)
+		expect(
+			await screen.findByText(/foodb:1\.0:food-id:667.*foodb:1\.0:food-id:973/),
+		).toBeInTheDocument()
+		expect(
+			await screen.findByText('pairIdentityUnresolved'),
+		).toBeInTheDocument()
+		expect(screen.queryByText(/food-id:null/)).toBeNull()
+	})
+
+	it('withholds exact-pair evidence when the identity resolver is unavailable', async () => {
+		mockedResolvePairIdentities.mockRejectedValueOnce(
+			new Error('identity service unavailable'),
+		)
+		render(<SubstitutionButton ingredientName='Butter' />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:Butter' }),
+		)
+
+		expect(
+			await screen.findByText('pairEvidenceUnavailable'),
+		).toBeInTheDocument()
+		expect(
+			screen.queryByText(/foodb:1\.0:food-id:667.*foodb:1\.0:food-id:973/),
+		).toBeNull()
 	})
 
 	it('opens the auth gate instead of calling the credentialed proxy for a guest', () => {

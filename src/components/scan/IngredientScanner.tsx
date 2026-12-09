@@ -33,6 +33,7 @@ import type {
 	IngredientDetection,
 } from '@/lib/types/ingredient-detection'
 import { IngredientDetectionOverlay } from './IngredientDetectionOverlay'
+import { useAuthStore } from '@/store/authStore'
 type CameraStatus = 'idle' | 'requesting' | 'ready' | 'denied' | 'unsupported'
 type CameraFacingMode = 'environment' | 'user'
 
@@ -70,6 +71,10 @@ export function IngredientScanner({
 	onConfirmedIngredientsChange,
 }: IngredientScannerProps) {
 	const t = useTranslations('cooking')
+	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
+	const isAuthHydrated = useAuthStore(state => state.isHydrated)
+	const isAuthLoading = useAuthStore(state => state.isLoading)
+	const canScan = isAuthHydrated && isAuthenticated && !isAuthLoading
 	const videoRef = useRef<HTMLVideoElement>(null)
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -102,6 +107,7 @@ export function IngredientScanner({
 	const [correctionDraft, setCorrectionDraft] = useState('')
 	const [correctionError, setCorrectionError] = useState<string | null>(null)
 	const previousConfirmedNamesRef = useRef<string[] | null>(null)
+	const wasAuthenticatedRef = useRef(isAuthenticated)
 	const correctionsByDetectionIdRef = useRef(correctionsByDetectionId)
 	correctionsByDetectionIdRef.current = correctionsByDetectionId
 
@@ -232,6 +238,7 @@ export function IngredientScanner({
 
 	const startCamera = useCallback(
 		async (requestedFacingMode: CameraFacingMode = cameraFacingMode) => {
+			if (!canScan) return
 			stopCamera()
 			const attempt = cameraAttemptRef.current
 			if (!navigator.mediaDevices?.getUserMedia) {
@@ -299,7 +306,7 @@ export function IngredientScanner({
 				setError(t(getCameraError(cameraError)))
 			}
 		},
-		[cameraFacingMode, stopCamera, t],
+		[cameraFacingMode, canScan, stopCamera, t],
 	)
 
 	const flipCamera = useCallback(() => {
@@ -328,6 +335,37 @@ export function IngredientScanner({
 	}, [stopCamera])
 
 	useEffect(() => {
+		if (!isAuthHydrated) return
+		if (isAuthenticated) {
+			wasAuthenticatedRef.current = true
+			return
+		}
+		if (!wasAuthenticatedRef.current) return
+		wasAuthenticatedRef.current = false
+		detectionAbortRef.current?.abort()
+		detectionAbortRef.current = null
+		stopCamera()
+		onConfirmedIngredientsChange?.([])
+		setCameraStatus('idle')
+		setImageUrl(null)
+		setLastImageBlob(null)
+		setDetections([])
+		setConfirmedDetectionIds([])
+		setCorrectionsByDetectionId({})
+		setEditingDetectionId(null)
+		setCorrectionDraft('')
+		setCorrectionError(null)
+		setTelemetry(null)
+		setIsScanning(false)
+		setError(null)
+	}, [
+		isAuthHydrated,
+		isAuthenticated,
+		onConfirmedIngredientsChange,
+		stopCamera,
+	])
+
+	useEffect(() => {
 		return () => {
 			if (imageUrl) URL.revokeObjectURL(imageUrl)
 		}
@@ -335,6 +373,7 @@ export function IngredientScanner({
 
 	const scanImage = useCallback(
 		async (image: Blob, threshold = confidenceThreshold) => {
+			if (!canScan) return
 			onConfirmedIngredientsChange?.([])
 			detectionAbortRef.current?.abort()
 			const controller = new AbortController()
@@ -388,7 +427,7 @@ export function IngredientScanner({
 				}
 			}
 		},
-		[confidenceThreshold, onConfirmedIngredientsChange, stopCamera, t],
+		[canScan, confidenceThreshold, onConfirmedIngredientsChange, stopCamera, t],
 	)
 
 	const handleThresholdChange = (newThreshold: number) => {
@@ -428,10 +467,10 @@ export function IngredientScanner({
 	const handleFileChange = useCallback(
 		(event: ChangeEvent<HTMLInputElement>) => {
 			const file = event.target.files?.[0]
-			if (file) void scanImage(file)
+			if (file && canScan) void scanImage(file)
 			event.target.value = ''
 		},
-		[scanImage],
+		[canScan, scanImage],
 	)
 
 	const resetScan = () => {
@@ -468,6 +507,7 @@ export function IngredientScanner({
 					autoPlay
 					onPlaying={handleVideoPlaying}
 					aria-label={t('scanCameraPreview')}
+					aria-hidden={!showCamera}
 					className={cn(
 						'absolute inset-0 size-full object-cover transition-opacity duration-500',
 						!showCamera && 'opacity-0',
@@ -569,7 +609,7 @@ export function IngredientScanner({
 					<button
 						type='button'
 						onClick={() => void startCamera()}
-						disabled={isConnecting || isScanning}
+						disabled={!canScan || isConnecting || isScanning}
 						className='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 font-semibold text-white shadow-warm transition-colors hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-brand/50'
 					>
 						{isConnecting ? (
@@ -583,7 +623,7 @@ export function IngredientScanner({
 				<button
 					type='button'
 					onClick={() => fileInputRef.current?.click()}
-					disabled={isScanning}
+					disabled={!canScan || isScanning}
 					className='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated px-5 py-2.5 font-semibold text-text-primary transition-colors hover:bg-bg-card disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-brand/50'
 				>
 					<ImagePlus className='size-4' />
@@ -600,6 +640,19 @@ export function IngredientScanner({
 					</button>
 				)}
 			</div>
+			{isAuthHydrated && !isAuthenticated && (
+				<div className='flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-bg-elevated p-4'>
+					<p className='text-sm leading-6 text-text-secondary'>
+						{t('scanIngredientRequiresSignIn')}
+					</p>
+					<Link
+						href='/auth/sign-in?returnTo=%2Fscan'
+						className='inline-flex min-h-10 items-center justify-center rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand/50'
+					>
+						{t('scanSignInToScan')}
+					</Link>
+				</div>
+			)}
 			<p className='text-xs leading-5 text-text-muted'>
 				{t('scanCameraPermissionHint')}
 			</p>

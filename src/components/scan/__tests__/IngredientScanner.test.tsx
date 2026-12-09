@@ -7,6 +7,7 @@ import {
 	waitFor,
 } from '@testing-library/react'
 import { IngredientScanner } from '@/components/scan/IngredientScanner'
+import { useAuthStore } from '@/store/authStore'
 import {
 	detectIngredients,
 	IngredientDetectionUnavailableError,
@@ -35,6 +36,9 @@ jest.mock('next-intl', () => ({
 					'Use a name up to {max} characters without control characters.',
 				scanCorrectionLimit:
 					'You selected the maximum number of ingredients. Remove one before adding this correction.',
+				scanIngredientRequiresSignIn:
+					'Sign in before scanning ingredient photos.',
+				scanSignInToScan: 'Sign in to scan ingredients',
 			}
 			const template = messages[key] ?? key
 			return values
@@ -72,6 +76,11 @@ describe('IngredientScanner camera controls', () => {
 	}
 
 	beforeEach(() => {
+		useAuthStore.setState({
+			isAuthenticated: true,
+			isHydrated: true,
+			isLoading: false,
+		})
 		getUserMedia
 			.mockReset()
 			.mockImplementation(async () => createStream().stream)
@@ -83,12 +92,106 @@ describe('IngredientScanner camera controls', () => {
 	})
 
 	afterEach(() => {
+		cleanup()
 		if (originalMediaDevices) {
 			Object.defineProperty(navigator, 'mediaDevices', originalMediaDevices)
 		} else {
 			Reflect.deleteProperty(navigator, 'mediaDevices')
 		}
 		jest.restoreAllMocks()
+	})
+
+	it('requires sign-in before ingredient scan, camera access, or upload', () => {
+		useAuthStore.setState({
+			isAuthenticated: false,
+			isHydrated: true,
+			isLoading: false,
+		})
+		jest.mocked(detectIngredients).mockReset()
+		const { container } = render(<IngredientScanner />)
+
+		expect(
+			screen.getByText('Sign in before scanning ingredient photos.'),
+		).toBeInTheDocument()
+		expect(
+			screen.getByRole('link', { name: 'Sign in to scan ingredients' }),
+		).toHaveAttribute('href', '/auth/sign-in?returnTo=%2Fscan')
+		expect(screen.getByRole('button', { name: 'scanUseCamera' })).toBeDisabled()
+		expect(
+			screen.getByRole('button', { name: 'scanUploadPhoto' }),
+		).toBeDisabled()
+		expect(container.querySelector('video')).toHaveAttribute(
+			'aria-hidden',
+			'true',
+		)
+		fireEvent.click(screen.getByRole('button', { name: 'scanUseCamera' }))
+
+		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+			target: {
+				files: [new File(['fixture'], 'fixture.jpg', { type: 'image/jpeg' })],
+			},
+		})
+		expect(detectIngredients).not.toHaveBeenCalled()
+		expect(getUserMedia).not.toHaveBeenCalled()
+	})
+
+	it('clears photo detections when the signed-in user logs out', async () => {
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:logout-scan')
+		URL.revokeObjectURL = jest.fn()
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			detections: [
+				{
+					id: 'private-scan-detection',
+					name: 'Butter',
+					confidence: 0.8,
+					boundingBox: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+				},
+			],
+		})
+		try {
+			render(<IngredientScanner />)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'butter.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByRole('checkbox', {
+				name: 'Use Butter in recipe search',
+			})
+
+			act(() =>
+				useAuthStore.setState({
+					isAuthenticated: false,
+					isHydrated: true,
+					isLoading: false,
+				}),
+			)
+			await waitFor(() =>
+				expect(
+					screen.queryByRole('checkbox', {
+						name: 'Use Butter in recipe search',
+					}),
+				).not.toBeInTheDocument(),
+			)
+			expect(
+				screen.getByText('Sign in before scanning ingredient photos.'),
+			).toBeInTheDocument()
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
+	it('removes the idle camera video from the accessibility tree', () => {
+		const { container } = render(<IngredientScanner />)
+		expect(container.querySelector('video')).toHaveAttribute(
+			'aria-hidden',
+			'true',
+		)
 	})
 
 	it('switches from the back camera to the front camera', async () => {

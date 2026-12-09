@@ -644,7 +644,7 @@ export default function NotificationsPage() {
 									)}
 								</div>
 							)}
-							<div className='pb-[calc(var(--h-mobile-nav)+var(--space-20))] md:pb-8' />
+							<div className='pb-4 md:pb-8' />
 						</div>
 
 						<NotificationsContextRail className='xl:w-72' />

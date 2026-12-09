@@ -144,7 +144,7 @@ const SourcePairEvidence = ({
 			? evidenceSnapshot.evidence
 			: null
 	useEffect(() => {
-		let current = true
+		const controller = new AbortController()
 		setEvidenceSnapshot(null)
 		const lookupIdentity =
 			identityStatus === undefined
@@ -176,14 +176,13 @@ const SourcePairEvidence = ({
 			lookupIdentity,
 			originalIngredient,
 			substitution.name,
+			controller.signal,
 		).then(result => {
-			if (current) {
+			if (!controller.signal.aborted) {
 				setEvidenceSnapshot({ identityKey: pairEvidenceKey, evidence: result })
 			}
 		})
-		return () => {
-			current = false
-		}
+		return () => controller.abort()
 	}, [
 		identityStatus,
 		identityOriginalFoodId,
@@ -377,6 +376,12 @@ export const CompoundExplanation = ({
 	const assessment = matchesEvidencePair(originalIngredient, substitution)
 		? substitution.evidenceAssessment
 		: undefined
+	const hasExactFoodPair =
+		substitution.productGraphIdentity?.status === 'resolved' &&
+		Boolean(
+			substitution.productGraphIdentity.originalFoodId &&
+				substitution.productGraphIdentity.candidateFoodId,
+		)
 	return (
 		<div
 			className='mt-3 space-y-3 rounded-xl border border-brand/15 bg-brand/[0.035] p-3'
@@ -413,10 +418,13 @@ export const CompoundExplanation = ({
 					</p>
 					<p>Recommendation: not independently verified.</p>
 					<p>
-						Compound evidence:{' '}
-						{assessment.evidenceStatus === 'compound_presence_only'
-							? 'presence only; it does not prove this is a suitable replacement.'
-							: 'unavailable for this exact pair.'}
+						{hasExactFoodPair
+							? 'Pinned FooDB composition status is shown in the exact-pair check below.'
+							: `Compound evidence: ${
+									assessment.evidenceStatus === 'compound_presence_only'
+										? 'presence only; it does not prove this is a suitable replacement.'
+										: 'unavailable for this exact pair.'
+								}`}
 					</p>
 					<p>
 						Recipe or step fit:{' '}
@@ -438,7 +446,13 @@ export const CompoundExplanation = ({
 				<ConfidenceBar score={substitution.confidenceScore} />
 			)}
 
-			{insight ? (
+			{hasExactFoodPair ? (
+				<p className='text-xs leading-relaxed text-text-secondary'>
+					Pinned FooDB data below is checked for this exact ID pair. It reports
+					listed compound presence only; it does not verify this AI suggestion
+					or its recipe fit.
+				</p>
+			) : insight ? (
 				<>
 					<p className='text-xs leading-relaxed text-text-secondary'>
 						{insight.explanation}
