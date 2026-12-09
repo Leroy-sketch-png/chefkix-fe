@@ -27,6 +27,7 @@ import {
 } from '@/components/recipe/CompoundExplanation'
 import { AllergenSafetyIndicator } from '@/components/recipe/AllergenSafetyIndicator'
 import { SavedUseSourceText } from './SavedUseSourceText'
+import { HistoricalPackageRecallCheck } from './HistoricalPackageRecallCheck'
 import {
 	SavedTechniqueEvidenceCard,
 	type TechniqueEvidenceJobChoice,
@@ -829,6 +830,7 @@ export function CookingSubstitutionButton({
 					</div>
 				)}
 
+				{mode === 'ai' && confirmCookInputs && <HistoricalPackageRecallCheck />}
 				{mode === 'ai' &&
 				confirmCookInputs &&
 				(cookActionState !== 'unfinished' ||

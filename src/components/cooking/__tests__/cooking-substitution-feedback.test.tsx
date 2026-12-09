@@ -160,6 +160,13 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			}),
 		)
 		expect(mockedSuggest).not.toHaveBeenCalled()
+		fireEvent.click(screen.getByText('packageRecallTitle'))
+		fireEvent.click(screen.getByRole('button', { name: 'packageRecallCheck' }))
+		expect(screen.getByRole('status')).toHaveTextContent(
+			'packageRecallInsufficient',
+		)
+		expect(mockedSuggest).not.toHaveBeenCalled()
+		fireEvent.click(screen.getByText('packageRecallTitle'))
 		fireEvent.click(screen.getByRole('radio', { name: 'cookActionUnfinished' }))
 		const available = screen.getByLabelText('cookAvailableLabel')
 		fireEvent.change(available, { target: { value: 'coconut oil' } })
