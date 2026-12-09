@@ -39,14 +39,12 @@ import {
 	partitionSavedSubstitutions,
 	type CulinaryUse,
 } from '@/lib/cooking/saved-substitution-context'
-import { BananaBatterRescue } from './BananaBatterRescue'
-import { matchesMeltedButterBatter } from '@/lib/cooking/batter-rescue'
 
 interface CookingSubstitutionButtonProps {
 	ingredientName: string
 	recipeTitle: string
 	recipeIngredients?: string[]
-	recipeSteps?: readonly { description: string }[]
+	confirmCookInputs?: boolean
 	stepNumber?: number
 	stepContext?: string
 	/** Current player step, distinct from a selected target step in the full list. */
@@ -167,32 +165,11 @@ function confidenceClass(score: number) {
 }
 
 /** Fetches real substitution suggestions and records the cook's explicit choice. */
-export function CookingSubstitutionButton(
-	props: CookingSubstitutionButtonProps,
-) {
-	if (
-		matchesMeltedButterBatter(props.ingredientName, props.recipeSteps ?? [])
-	) {
-		return (
-			<BananaBatterRescue
-				key={JSON.stringify([
-					props.sessionId,
-					props.recipeTitle,
-					props.ingredientName,
-					props.stepNumber,
-					props.activeStepNumber,
-				])}
-				ingredientName={props.ingredientName}
-			/>
-		)
-	}
-	return <OrdinaryCookingSubstitutionButton {...props} />
-}
-
-function OrdinaryCookingSubstitutionButton({
+export function CookingSubstitutionButton({
 	ingredientName,
 	recipeTitle,
 	recipeIngredients = [],
+	confirmCookInputs = false,
 	stepNumber,
 	stepContext,
 	activeStepNumber,
@@ -226,6 +203,10 @@ function OrdinaryCookingSubstitutionButton({
 	const [customSubstitute, setCustomSubstitute] = useState('')
 	const [submitting, setSubmitting] = useState(false)
 	const [contextDraft, setContextDraft] = useState<string | null>(null)
+	const [availableDraft, setAvailableDraft] = useState('')
+	const [bowlDraft, setBowlDraft] = useState('')
+	const [cookInputSubmitted, setCookInputSubmitted] = useState(false)
+	const [noAvailableMatch, setNoAvailableMatch] = useState(false)
 	const requestGenerationRef = useRef(0)
 	const savedTriggerRef = useRef<HTMLButtonElement>(null)
 	const contextEditorId = useId()
@@ -316,21 +297,58 @@ function OrdinaryCookingSubstitutionButton({
 		[],
 	)
 
-	const fetchSuggestions = async (contextOverride?: string | null) => {
+	// The displayed step, inference context, and recorded choice must describe
+	// the same step, even when the cook explicitly selects a different one.
+	const cookStepContext = stepContext || activeStepContext
+
+	const fetchSuggestions = async (
+		contextOverride?: string | null,
+		confirmed?: { available: string[]; bowl: string },
+	) => {
 		const requestIdentity = { ...requestContextRef.current }
+		const stepText = confirmed
+			? requestIdentity.stepContext || requestIdentity.activeStepContext
+			: requestIdentity.stepContext
 		const usesStructuredStep = contextOverride === undefined
 		const currentStep =
-			usesStructuredStep && requestIdentity.stepContext?.trim()
-				? requestIdentity.stepContext
-				: undefined
+			usesStructuredStep && stepText?.trim() ? stepText : undefined
 		const recipeIngredientNames = requestIdentity.recipeIngredients
 			.map(name => name.trim())
 			.filter(Boolean)
 		const recipeIngredientsContext = recipeIngredientNames.length
 			? `Recipe ingredients: ${recipeIngredientNames.join(', ')}`
 			: undefined
-		const recipeContext =
-			contextOverride === undefined
+		const confirmedContext = confirmed
+			? [
+					`Recipe: ${requestIdentity.recipeTitle}`,
+					`Confirmed available alternatives (only these may be suggested): ${confirmed.available.join(', ')}`,
+					`Cook-reported bowl or pan state: ${confirmed.bowl}`,
+				].join('\n')
+			: undefined
+		const remaining =
+			MAX_SUBSTITUTION_CONTEXT_LENGTH -
+			(currentStep?.length ?? 0) -
+			(confirmedContext?.length ?? 0) -
+			23
+		const boundedRecipeNames = confirmed
+			? recipeIngredientNames.reduce<string[]>(
+					(names, name) =>
+						[...names, name].join(', ').length <= remaining
+							? [...names, name]
+							: names,
+					[],
+				)
+			: []
+		const recipeContext = confirmedContext
+			? [
+					confirmedContext,
+					boundedRecipeNames.length
+						? `Recipe ingredients: ${boundedRecipeNames.join(', ')}`
+						: '',
+				]
+					.filter(Boolean)
+					.join('\n')
+			: contextOverride === undefined
 				? [
 						requestIdentity.recipeTitle
 							? `Recipe: ${requestIdentity.recipeTitle}`
@@ -353,8 +371,13 @@ function OrdinaryCookingSubstitutionButton({
 		setSuggestionDisposition(null)
 		setTechniqueJobHypothesis(null)
 		setContextDraft(null)
-		if (context.length > MAX_SUBSTITUTION_CONTEXT_LENGTH) {
-			setContextDraft(context)
+		setNoAvailableMatch(false)
+		if (
+			(confirmed
+				? (recipeContext?.length ?? 0) + (currentStep?.length ?? 0)
+				: context.length) > MAX_SUBSTITUTION_CONTEXT_LENGTH
+		) {
+			if (!confirmed) setContextDraft(context)
 			setError(t('substitutionContextTooLong'))
 			return
 		}
@@ -389,14 +412,30 @@ function OrdinaryCookingSubstitutionButton({
 					setSubstitutions([])
 				} else {
 					setSuggestionDisposition(null)
+					const available =
+						confirmed &&
+						new Set(confirmed.available.map(normalizeEvidencePairName))
+					const candidates = available
+						? response.data.substitutions.filter(item =>
+								available.has(normalizeEvidencePairName(item.name)),
+							)
+						: response.data.substitutions
+					if (
+						available &&
+						candidates.length === 0 &&
+						response.data.substitutions.length > 0
+					) {
+						setNoAvailableMatch(true)
+						return
+					}
 					let pairIdentities: ProductGraphPairIdentity[]
 					try {
 						pairIdentities = await resolveProductGraphPairIdentities(
 							requestIdentity.ingredientName,
-							response.data.substitutions.map(item => item.name),
+							candidates.map(item => item.name),
 						)
 					} catch {
-						pairIdentities = response.data.substitutions.map(() => ({
+						pairIdentities = candidates.map(() => ({
 							status: 'unavailable',
 							originalFoodId: null,
 							candidateFoodId: null,
@@ -410,16 +449,14 @@ function OrdinaryCookingSubstitutionButton({
 						)
 					)
 						return
-					const proposedSubstitutions = response.data.substitutions.map(
-						(item, index) => ({
-							...item,
-							productGraphIdentity: pairIdentities[index] ?? {
-								status: 'unavailable' as const,
-								originalFoodId: null,
-								candidateFoodId: null,
-							},
-						}),
-					)
+					const proposedSubstitutions = candidates.map((item, index) => ({
+						...item,
+						productGraphIdentity: pairIdentities[index] ?? {
+							status: 'unavailable' as const,
+							originalFoodId: null,
+							candidateFoodId: null,
+						},
+					}))
 					setSubstitutions(proposedSubstitutions)
 					const hypothesis =
 						currentStep && requestIdentity.stepNumber != null
@@ -428,7 +465,7 @@ function OrdinaryCookingSubstitutionButton({
 									currentStep,
 								)
 							: null
-					if (hypothesis && response.data.substitutions.length > 0) {
+					if (hypothesis && candidates.length > 0) {
 						let savedEvidence = savedSubstitutions
 						if (savedEvidence.length === 0) {
 							try {
@@ -451,16 +488,15 @@ function OrdinaryCookingSubstitutionButton({
 								// Saved-source lookup is optional and must not hide AI suggestions.
 							}
 						}
-						const matchedCandidate = response.data.substitutions.find(
-							candidate =>
-								savedEvidence.some(entry =>
-									hasExactSavedTechniqueEvidence(
-										entry,
-										requestIdentity.ingredientName,
-										candidate.name,
-										hypothesis.job,
-									),
+						const matchedCandidate = candidates.find(candidate =>
+							savedEvidence.some(entry =>
+								hasExactSavedTechniqueEvidence(
+									entry,
+									requestIdentity.ingredientName,
+									candidate.name,
+									hypothesis.job,
 								),
+							),
 						)
 						if (matchedCandidate) {
 							setTechniqueJobHypothesis({
@@ -493,7 +529,11 @@ function OrdinaryCookingSubstitutionButton({
 		setTechniqueJobHypothesis(null)
 		setError(null)
 		setContextDraft(null)
-		void fetchSuggestions()
+		setAvailableDraft('')
+		setBowlDraft('')
+		setCookInputSubmitted(false)
+		setNoAvailableMatch(false)
+		if (!confirmCookInputs) void fetchSuggestions()
 	}
 
 	const openSavedContext = async () => {
@@ -563,6 +603,7 @@ function OrdinaryCookingSubstitutionButton({
 		if (recorded) setOpen(false)
 	}
 	const canRecordOwnChoice =
+		!confirmCookInputs &&
 		!loading &&
 		mode === 'ai' &&
 		!!onUserChoice &&
@@ -583,6 +624,24 @@ function OrdinaryCookingSubstitutionButton({
 		)
 			? techniqueJobHypothesis
 			: null
+	const available = [
+		...new Set(
+			availableDraft
+				.split(/[,;\n]/u)
+				.map(value => value.trim())
+				.filter(Boolean),
+		),
+	]
+	const editCookInputs = () => {
+		requestGenerationRef.current += 1
+		setLoading(false)
+		setError(null)
+		setSuggestionDisposition(null)
+		setTechniqueJobHypothesis(null)
+		setSubstitutions([])
+		setNoAvailableMatch(false)
+		setCookInputSubmitted(false)
+	}
 
 	return (
 		<Dialog
@@ -662,8 +721,68 @@ function OrdinaryCookingSubstitutionButton({
 						<X className='size-5' />
 					</button>
 				</header>
+				{mode === 'ai' && confirmCookInputs && (
+					<div className='mb-4 space-y-3 rounded-xl border border-border-subtle p-3 text-sm'>
+						<p className='font-semibold text-text-primary'>
+							{t('cookInputsTitle')}
+						</p>
+						{cookStepContext && (
+							<p className='text-text-secondary'>{cookStepContext}</p>
+						)}
+						<label className='block text-text-primary'>
+							{t('cookAvailableLabel')}
+							<input
+								value={availableDraft}
+								maxLength={120}
+								placeholder={t('cookAvailablePlaceholder')}
+								onChange={event => {
+									editCookInputs()
+									setAvailableDraft(event.target.value)
+								}}
+								className='mt-1 min-h-12 w-full rounded-md border border-border-subtle bg-bg-card px-3'
+							/>
+						</label>
+						<label className='block text-text-primary'>
+							{t('cookBowlLabel')}
+							<textarea
+								value={bowlDraft}
+								maxLength={140}
+								rows={2}
+								placeholder={t('cookBowlPlaceholder')}
+								onChange={event => {
+									editCookInputs()
+									setBowlDraft(event.target.value)
+								}}
+								className='mt-1 w-full rounded-md border border-border-subtle bg-bg-card px-3 py-2'
+							/>
+						</label>
+						<button
+							type='button'
+							disabled={
+								loading || submitting || !available.length || !bowlDraft.trim()
+							}
+							onClick={() => {
+								setCookInputSubmitted(true)
+								void fetchSuggestions(undefined, {
+									available,
+									bowl: bowlDraft.trim(),
+								})
+							}}
+							className='min-h-12 w-full rounded-lg border border-brand px-3 font-semibold text-brand disabled:opacity-50'
+						>
+							{t('cookFindUsingInputs')}
+						</button>
+						{noAvailableMatch && (
+							<p role='status' className='text-text-secondary'>
+								{t('cookNoAvailableMatch')}
+							</p>
+						)}
+					</div>
+				)}
 
-				{mode === 'saved' ? (
+				{mode === 'ai' &&
+				confirmCookInputs &&
+				(!cookInputSubmitted || noAvailableMatch) ? null : mode === 'saved' ? (
 					savedLoading ? (
 						<div className='flex flex-col items-center gap-3 py-12 text-sm text-text-muted'>
 							<Loader2 className='size-7 animate-spin text-brand' />
@@ -995,7 +1114,7 @@ function OrdinaryCookingSubstitutionButton({
 												<p className='font-semibold text-text-primary'>
 													{substitution.name}
 												</p>
-												{substitution.ratio && (
+												{!confirmCookInputs && substitution.ratio && (
 													<p className='text-xs text-text-muted'>
 														{substitution.ratio}
 													</p>

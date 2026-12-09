@@ -49,43 +49,27 @@ const playerSource = fs.readFileSync(
 )
 
 describe('full cooking ingredient reference', () => {
-	it('opens the read-only butter rescue without a mapped step', () => {
-		const onChoice = jest.fn()
+	it('offers normal suggestions for the current step when ingredient membership is missing', () => {
 		render(
 			<FullIngredientListDialog
 				open
 				onOpenChange={jest.fn()}
-				recipeTitle='Banana Bread'
+				stepNumber={2}
+				recipeTitle='Garlic sauce'
 				ingredients={[{ name: 'butter', quantity: '', unit: '' }]}
 				steps={[
 					{
 						stepNumber: 2,
-						title: 'Wet',
-						description: 'Melted butter, sugar, eggs, mashed banana.',
-					},
-					{
-						stepNumber: 3,
-						title: 'Dry',
-						description: 'Gently fold flour, baking soda, salt.',
-					},
-					{
-						stepNumber: 4,
-						title: 'Bake',
-						description: 'Bake in a loaf pan until done.',
+						title: 'Soften',
+						description: 'Soften garlic in butter.',
 					},
 				]}
-				onSubstitutionChoice={onChoice}
+				onSubstitutionChoice={jest.fn()}
 			/>,
 		)
-		expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-		fireEvent.click(
-			screen.getByRole('button', { name: 'findSubstituteForIngredient' }),
-		)
-		fireEvent.click(
-			screen.getByRole('button', { name: 'bananaBatterStageFlour' }),
-		)
-		expect(screen.getByRole('status')).toHaveTextContent('bananaBatterBakeAsIs')
-		expect(onChoice).not.toHaveBeenCalled()
+		expect(
+			screen.getByRole('button', { name: 'Choose butter for step 2' }),
+		).toBeInTheDocument()
 	})
 
 	it('renders every ingredient with normalized amount text', () => {

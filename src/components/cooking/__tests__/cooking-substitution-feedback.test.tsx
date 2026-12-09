@@ -142,83 +142,50 @@ function deferred<T>() {
 }
 
 describe('CookingSubstitutionButton engineering contract', () => {
-	it('checks the method and bowl stage before discussing oil for a mixed batter', () => {
-		const onChoice = jest.fn()
-		const onUserChoice = jest.fn()
-		const props = {
-			ingredientName: 'Bơ đun chảy',
-			recipeTitle: 'A differently named loaf',
-			recipeSteps: [
-				{ description: 'Melted butter, sugar, eggs, mashed banana.' },
-				{ description: 'Gently fold flour, baking soda, salt.' },
-				{ description: 'Bake in a loaf pan until done.' },
-			],
-			stepNumber: 2,
-			onChoice,
-			onUserChoice,
-		}
-		const { rerender } = render(<CookingSubstitutionButton {...props} />)
+	it('sends the current step and confirmed kitchen facts, then filters the returned options', async () => {
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Garlic sauce'
+				stepNumber={2}
+				activeStepContext='Soften garlic in butter.'
+				onChoice={jest.fn()}
+				confirmCookInputs
+			/>,
+		)
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'findSubstituteForIngredient:Bơ đun chảy',
+				name: 'findSubstituteForIngredient:butter',
 			}),
 		)
-		expect(screen.queryByRole('status')).not.toBeInTheDocument()
-		for (const stage of ['Wet', 'Flour', 'Fat', 'Unsure']) {
-			const option = screen.getByRole('button', {
-				name: `bananaBatterStage${stage}`,
-			})
-			fireEvent.click(option)
-			if (stage === 'Flour') {
-				for (const kind of ['Neutral', 'Coconut', 'Unknown']) {
-					fireEvent.click(
-						screen.getByRole('button', { name: `batterOil${kind}` }),
-					)
-					expect(screen.getByRole('status')).toHaveTextContent(
-						`batterOilAdvice${kind}`,
-					)
-				}
-				const order = screen.getByRole('status').textContent ?? ''
-				expect(order.indexOf('batterOilTitle')).toBeLessThan(
-					order.indexOf('bananaBatterBakeAsIs'),
-				)
-				for (const key of ['FoldButter', 'MethodLimit', 'BakeAsIs']) {
-					expect(screen.getByRole('status')).toHaveTextContent(
-						`bananaBatter${key}`,
-					)
-				}
-				fireEvent.click(
-					screen.getByRole('button', { name: 'bananaBatterChangeStage' }),
-				)
-				expect(screen.queryByRole('status')).not.toBeInTheDocument()
-				continue
-			}
-			expect(option).toHaveAttribute('aria-pressed', 'true')
-			expect(screen.getByRole('status')).toHaveTextContent(
-				`bananaBatterAdvice${stage}`,
-			)
-			expect(screen.getByRole('status')).toHaveTextContent('bananaBatterLimit')
-			expect(
-				screen.queryByRole('button', { name: 'batterOilNeutral' }),
-			).not.toBeInTheDocument()
-		}
-		expect(screen.queryByText('1:1')).not.toBeInTheDocument()
-		expect(
-			screen.queryByRole('button', { name: /browseSavedUsesForIngredient/ }),
-		).not.toBeInTheDocument()
 		expect(mockedSuggest).not.toHaveBeenCalled()
-		expect(mockedGetSubstitutions).not.toHaveBeenCalled()
-		expect(onChoice).not.toHaveBeenCalled()
-		expect(onUserChoice).not.toHaveBeenCalled()
-		fireEvent.click(screen.getByRole('button', { name: 'bananaBatterBack' }))
-		fireEvent.click(
-			screen.getByRole('button', {
-				name: 'findSubstituteForIngredient:Bơ đun chảy',
-			}),
+		const available = screen.getByLabelText('cookAvailableLabel')
+		fireEvent.change(available, { target: { value: 'coconut oil' } })
+		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+			target: { value: 'Garlic is chopped; no fat added' },
+		})
+		const search = screen.getByRole('button', { name: 'cookFindUsingInputs' })
+		fireEvent.click(search)
+		expect(await screen.findByText('coconut oil')).toBeInTheDocument()
+		expect(mockedSuggest).toHaveBeenCalledWith(
+			'butter',
+			'unavailable',
+			expect.stringContaining(
+				'Recipe: Garlic sauce\nConfirmed available alternatives (only these may be suggested): coconut oil\nCook-reported bowl or pan state: Garlic is chopped; no fat added',
+			),
+			undefined,
+			[],
+			undefined,
+			'Soften garlic in butter.',
 		)
-		expect(screen.queryByRole('status')).not.toBeInTheDocument()
-		rerender(<CookingSubstitutionButton {...props} stepNumber={3} />)
-		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+		expect(screen.queryByText('1:1')).not.toBeInTheDocument()
+		fireEvent.change(available, { target: { value: 'olive oil' } })
+		expect(screen.queryByText('coconut oil')).not.toBeInTheDocument()
+		fireEvent.click(search)
+		expect(await screen.findByText('cookNoAvailableMatch')).toBeInTheDocument()
+		expect(mockedSuggest).toHaveBeenCalledTimes(2)
+		expect(mockedSuggest.mock.calls[1][2]).toContain('suggested): olive oil')
+		expect(mockedResolvePairIdentities).toHaveBeenCalledTimes(1)
 	})
 
 	beforeEach(() => {

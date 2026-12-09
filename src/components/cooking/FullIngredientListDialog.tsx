@@ -15,8 +15,6 @@ import type { CookChoiceNote } from '@/store/cookingStore'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import type { SubstitutionFeedbackChoice } from '@/services/cookingSession'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
-import { BananaBatterRescue } from './BananaBatterRescue'
-import { matchesMeltedButterBatter } from '@/lib/cooking/batter-rescue'
 import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 
@@ -158,11 +156,9 @@ export function FullIngredientListDialog({
 								),
 							)
 							const requiresExplicitTarget = matchingSteps.length !== 1
-							const standaloneRescue =
-								requiresExplicitTarget &&
-								matchesMeltedButterBatter(ingredient.name, steps)
 							const targetStepNumber = requiresExplicitTarget
-								? explicitStepTargets[ingredientKey]
+								? (explicitStepTargets[ingredientKey] ??
+									(matchingSteps.length === 0 ? stepNumber : undefined))
 								: matchingSteps[0].stepNumber
 							const targetStep = steps.find(
 								candidate => candidate.stepNumber === targetStepNumber,
@@ -181,51 +177,39 @@ export function FullIngredientListDialog({
 										<span className='min-w-0 font-medium text-text-primary'>
 											{ingredient.name}
 										</span>
-										{standaloneRescue && (
-											<BananaBatterRescue
-												key={JSON.stringify([
-													sessionId,
-													stepNumber,
-													recipeTitle,
-												])}
-												ingredientName={ingredient.name}
-											/>
-										)}
-										{onSubstitutionChoice &&
-											requiresExplicitTarget &&
-											!standaloneRescue && (
-												<label className='flex min-w-0 flex-col gap-1 text-xs text-text-secondary'>
-													<span>{t('chooseIngredientChoiceStep')}</span>
-													<select
-														aria-label={t('chooseIngredientChoiceStepFor', {
-															ingredient: ingredient.name,
-														})}
-														className='min-h-10 rounded-lg border border-border bg-bg-card px-3 text-sm text-text-primary'
-														value={targetStepNumber ?? ''}
-														onChange={event =>
-															setExplicitStepTargets(current => ({
-																...current,
-																[ingredientKey]: Number(event.target.value),
-															}))
-														}
-													>
-														<option value=''>
-															{t('chooseIngredientChoiceStepPlaceholder')}
+										{onSubstitutionChoice && requiresExplicitTarget && (
+											<label className='flex min-w-0 flex-col gap-1 text-xs text-text-secondary'>
+												<span>{t('chooseIngredientChoiceStep')}</span>
+												<select
+													aria-label={t('chooseIngredientChoiceStepFor', {
+														ingredient: ingredient.name,
+													})}
+													className='min-h-10 rounded-lg border border-border bg-bg-card px-3 text-sm text-text-primary'
+													value={targetStepNumber ?? ''}
+													onChange={event =>
+														setExplicitStepTargets(current => ({
+															...current,
+															[ingredientKey]: Number(event.target.value),
+														}))
+													}
+												>
+													<option value=''>
+														{t('chooseIngredientChoiceStepPlaceholder')}
+													</option>
+													{steps.map(candidate => (
+														<option
+															key={candidate.stepNumber}
+															value={candidate.stepNumber}
+														>
+															{t('stepLabel', {
+																stepNumber: candidate.stepNumber,
+															})}
+															: {candidate.title}
 														</option>
-														{steps.map(candidate => (
-															<option
-																key={candidate.stepNumber}
-																value={candidate.stepNumber}
-															>
-																{t('stepLabel', {
-																	stepNumber: candidate.stepNumber,
-																})}
-																: {candidate.title}
-															</option>
-														))}
-													</select>
-												</label>
-											)}
+													))}
+												</select>
+											</label>
+										)}
 										{onSubstitutionChoice &&
 											targetStep &&
 											!requiresExplicitTarget && (
@@ -241,7 +225,7 @@ export function FullIngredientListDialog({
 												ingredientName={ingredient.name}
 												recipeTitle={recipeTitle}
 												recipeIngredients={recipeIngredientNames}
-												recipeSteps={steps}
+												confirmCookInputs
 												stepNumber={targetStep.stepNumber}
 												stepContext={targetStep.description}
 												activeStepNumber={stepNumber}
