@@ -74,3 +74,18 @@ Next steps:
 - Include help text at the top of each script
 - Use color-coded output for clarity
 - Exit with non-zero code on errors
+## Cook Now profile-to-filter regression (L-02)
+
+This opt-in test runs the real Next.js proxy and FastAPI substitution route with fixed fixtures for the identity service’s `/auth/me` response and the provider HTTP response. It requires no staging account, API key, model call, or live services. The route uses the actual signed rate-limit subject and actual policy filter.
+
+From a clean frontend checkout, install its locked dependencies (`npm ci`). In a separate clean AI-service checkout at commit `079f6d659dc84ac28dabc2ea770361bf7a07a769`, use a Python environment with `python -m pip install -r requirements.txt` (AI CI uses Python 3.11). Keep that environment’s `python`, Git, and Node on PATH. In PowerShell, from the frontend root:
+
+```powershell
+$env:CHEFKIX_L02_AI_CHECKOUT = '../chefkix-ai-service'
+node node_modules/jest/bin/jest.js --runInBand --runTestsByPath 'src/app/api/v1/[...aiPath]/__tests__/route.test.ts' -t 'bridges Cook Now wire'
+Remove-Item Env:CHEFKIX_L02_AI_CHECKOUT
+```
+
+For POSIX shells, set `CHEFKIX_L02_AI_CHECKOUT=../chefkix-ai-service` immediately before the same `node` command, using the actual relative path if the checkouts are not siblings. Without that variable the cross-runtime test is skipped.
+
+Expected: the same candidate reaches the filter once per request. The saved milk profile yields `1 → 0` and `bounded_ingredient_policy`, not model abstention; an explicitly empty saved profile yields `1 → 1`. The browser’s conflicting flags win in neither case. This verifies the route contract, not live sign-in, model behavior, or culinary safety.

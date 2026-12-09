@@ -1,8 +1,11 @@
 /** @jest-environment node */
 
 import { NextRequest } from 'next/server'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { resolve } from 'node:path'
 import { GET, POST } from '../route'
 import { authenticateAiProxyCaller } from '@/lib/ai-proxy-auth'
+import * as rateLimitSubject from '@/lib/ai-rate-limit-subject'
 
 jest.mock('@/lib/ai-proxy-auth', () => ({
 	authenticateAiProxyCaller: jest.fn(),
@@ -40,13 +43,22 @@ describe('compound AI proxy routes', () => {
 		process.env.AI_SERVICE_API_KEY = 'server-secret'
 		process.env.AI_SERVICE_URL = 'http://ai.internal:8000'
 		process.env.BACKEND_URL = 'http://backend.internal:8080'
+		jest
+			.mocked(rateLimitSubject.createAiRateLimitSubject)
+			.mockReturnValue('subject-123')
+		jest
+			.mocked(rateLimitSubject.isAiRateLimitSubjectSecretConfigured)
+			.mockReturnValue(true)
 		jest.mocked(authenticateAiProxyCaller).mockResolvedValue({
 			authenticated: true,
 			userId: 'user-123',
 		})
 	})
 
-	afterEach(() => jest.restoreAllMocks())
+	afterEach(() => {
+		jest.restoreAllMocks()
+		process.env = { ...originalEnvironment }
+	})
 	afterAll(() => {
 		process.env = originalEnvironment
 	})
@@ -167,6 +179,137 @@ describe('compound AI proxy routes', () => {
 		expect((await pending).status).toBe(200)
 		expect(upstream).toHaveBeenCalledTimes(2)
 	})
+
+	const aiCheckout = process.env.CHEFKIX_L02_AI_CHECKOUT
+	const bridge = aiCheckout ? it : it.skip
+	bridge(
+		'bridges Cook Now wire bytes to the real ASGI policy on a fixed identical candidate',
+		async () => {
+			const aiRoot = resolve(aiCheckout!)
+			const signingSecret = 'synthetic-l02-rate-limit-signing-value'
+			const pseudonymSecret = 'synthetic-l02-rate-limit-pseudonym-value'
+			const git = (...args: string[]) =>
+				execFileSync('git', ['-C', aiRoot, ...args], {
+					encoding: 'utf8',
+				}).trim()
+			expect(git('rev-parse', 'HEAD')).toBe(
+				'079f6d659dc84ac28dabc2ea770361bf7a07a769',
+			)
+			expect(git('status', '--porcelain')).toBe('')
+			process.env.AI_RATE_LIMIT_SUBJECT_SECRET = signingSecret
+			process.env.AI_RATE_LIMIT_PSEUDONYM_SECRET = pseudonymSecret
+			useActualAuthBoundary()
+			const actualRateLimit = jest.requireActual<typeof rateLimitSubject>(
+				'@/lib/ai-rate-limit-subject',
+			)
+			jest
+				.mocked(rateLimitSubject.createAiRateLimitSubject)
+				.mockImplementation(actualRateLimit.createAiRateLimitSubject)
+			jest
+				.mocked(rateLimitSubject.isAiRateLimitSubjectSecretConfigured)
+				.mockImplementation(
+					actualRateLimit.isAiRateLimitSubjectSecretConfigured,
+				)
+			const decisions: unknown[] = []
+			const failures: string[] = []
+			const contextValue =
+				'Recipe: Sauce\nCook-reported bowl or pan state: Nothing has been added yet.'
+			jest.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+				const headers = new Headers(init?.headers)
+				if (String(url).endsWith('/auth/me')) {
+					const authenticated =
+						headers.get('authorization') === 'Bearer milk-account'
+					return Response.json({
+						data: {
+							userId: authenticated ? 'milk-account' : 'ordinary-account',
+							allergenFlags: authenticated ? ['milk'] : [],
+						},
+					})
+				}
+				expect(String(url)).toBe(
+					'http://ai.internal:8000/api/v1/suggest_substitutions',
+				)
+				const result = spawnSync(
+					'python',
+					[resolve('scripts/l02-proxy-filter-offline.py')],
+					{
+						input: JSON.stringify({
+							headers: Object.fromEntries(headers),
+							body: init?.body,
+						}),
+						encoding: 'utf8',
+						timeout: 55_000,
+						cwd: aiRoot,
+						env: {
+							...process.env,
+							PYTHONPATH: aiRoot,
+							PYTHONDONTWRITEBYTECODE: '1',
+						},
+					},
+				)
+				if (result.status !== 0) {
+					failures.push(result.error?.message ?? result.stdout + result.stderr)
+					return Response.json(
+						{ error: 'local ASGI diagnostic failed' },
+						{ status: 502 },
+					)
+				}
+				const bridgeLine = result.stdout
+					.split(/\r?\n/)
+					.find(line => line.startsWith('L02_BRIDGE='))
+				if (!bridgeLine) throw new Error(result.stdout)
+				const bridge = JSON.parse(bridgeLine.substring('L02_BRIDGE='.length))
+				decisions.push(bridge.filter)
+				return Response.json(bridge.response, { status: bridge.status })
+			})
+			const responses = []
+			for (const token of ['milk-account', 'ordinary-account']) {
+				const rawBody = JSON.stringify({
+					ingredient: 'milk powder',
+					reason: 'unavailable',
+					recipe_context: contextValue,
+					current_step: 'Whisk the milk powder into the sauce.',
+					confirmed_available: ['sodium caseinate'],
+					allergen_flags: ['soy'],
+				})
+				const result = await POST(
+					request('suggest_substitutions', 'POST', rawBody, {
+						Authorization: `Bearer ${token}`,
+						'X-ChefKix-Allergen-Flags': '["tree_nuts"]',
+					}),
+					context(['suggest_substitutions']),
+				)
+				expect(failures).toEqual([])
+				expect(result.status).toBe(200)
+				responses.push((await result.json()).data)
+			}
+			expect(decisions).toEqual([
+				{
+					wireFlags: ['milk'],
+					flags: ['milk'],
+					before: ['sodium caseinate'],
+					after: [],
+				},
+				{
+					wireFlags: [],
+					flags: null,
+					before: ['sodium caseinate'],
+					after: ['sodium caseinate'],
+				},
+			])
+			expect(responses[0]).toMatchObject({
+				currentStepGrounded: true,
+				substitutions: [],
+				suggestionDisposition: 'withheld',
+				suggestionWithheldCount: 1,
+				suggestionWithheldReasons: ['bounded_ingredient_policy'],
+			})
+			expect(responses[1].substitutions).toMatchObject([
+				{ name: 'sodium caseinate' },
+			])
+		},
+		115_000,
+	)
 
 	it('rejects other GET paths before authentication', async () => {
 		const response = await GET(

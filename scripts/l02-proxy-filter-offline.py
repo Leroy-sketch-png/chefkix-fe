@@ -1,0 +1,104 @@
+"""Local two-seam diagnostic: deterministic provider over actual ASGI."""
+
+import json
+import sys
+from unittest.mock import AsyncMock, patch
+
+import httpx
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+import src.app as app_module
+import src.routers.pantry as pantry
+
+wire = json.load(sys.stdin)
+body = json.loads(wire["body"])
+headers = wire["headers"]
+assert body["reason"] == "unavailable"
+assert body["ingredient"] == "milk powder"
+assert body["confirmed_available"] == ["sodium caseinate"]
+assert body["current_step"] == "Whisk the milk powder into the sauce."
+assert body["allergen_flags"] in [["milk"], []]
+assert "x-chefkix-allergen-flags" not in headers
+
+provider_calls = []
+observations = []
+real_filter = pantry.filter_substitutions
+real_client = httpx.AsyncClient
+
+
+def record_provider(request):
+    assert request.url.host == "openrouter.ai"
+    payload = json.loads(request.content)
+    prompt = payload["messages"][0]["content"]
+    assert body["current_step"] in prompt
+    assert "Nothing has been added yet." in prompt
+    assert ("User allergen profile" in prompt) == bool(body["allergen_flags"])
+    if body["allergen_flags"]:
+        assert "milk." in prompt.split("User allergen profile", 1)[1]
+    assert payload["provider"]["allow_fallbacks"] is False
+    provider_calls.append(1)
+    candidate = {"name": "sodium caseinate", "stepActionSpan": body["current_step"]}
+    return httpx.Response(
+        200,
+        json={
+            "choices": [
+                {"message": {"content": json.dumps({"substitutions": [candidate]})}}
+            ]
+        },
+    )
+
+
+def observe_filter(*args, **kwargs):
+    candidates = [row["name"] for row in kwargs["substitutions"]]
+    result = real_filter(*args, **kwargs)
+    observations.append(
+        {
+            "wireFlags": body["allergen_flags"],
+            "flags": kwargs["allergen_flags"],
+            "before": candidates,
+            "after": [row["name"] for row in result],
+        }
+    )
+    return result
+
+
+with (
+    patch.object(app_module.settings, "ai_service_api_key", "server-secret"),
+    patch.object(pantry.settings, "substitution_openrouter_free_only", True),
+    patch.object(
+        pantry.settings,
+        "substitution_openrouter_free_api_key",
+        SecretStr("fixture-only"),
+    ),
+    patch.object(pantry, "filter_substitutions", side_effect=observe_filter),
+    patch.object(
+        pantry,
+        "call_gemini_with_retry",
+        AsyncMock(
+            side_effect=AssertionError("offline regression forbids shared providers")
+        ),
+    ),
+    patch(
+        "src.services.providers.httpx.AsyncClient",
+        side_effect=lambda **kw: real_client(
+            transport=httpx.MockTransport(record_provider), **kw
+        ),
+    ),
+):
+    response = TestClient(app_module.app).post(
+        "/api/v1/suggest_substitutions", headers=headers, content=wire["body"]
+    )
+assert provider_calls == [1], response.status_code
+assert len(observations) == 1, observations
+print(
+    "L02_BRIDGE="
+    + json.dumps(
+        {
+            "status": response.status_code,
+            "response": response.json(),
+            "filter": observations[0],
+        },
+        separators=(",", ":"),
+    )
+)
