@@ -176,6 +176,55 @@ it('loads a fixed-ID Butter/Coconut oil fixture and intersects by source compoun
 	)
 })
 
+it('passes cancellation to both source composition requests', async () => {
+	jest
+		.mocked(api.get)
+		.mockResolvedValueOnce(
+			foodComposition('667', 'Butter', [
+				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
+			]),
+		)
+		.mockResolvedValueOnce(
+			foodComposition('973', 'Coconut oil', [
+				{ id: 'foodb:1.0:compound-id:565', name: 'alpha-Tocopherol' },
+			]),
+		)
+	const signal = new AbortController().signal
+
+	await getProductFoodPairEvidence(
+		{ status: 'resolved', originalFoodId: '667', candidateFoodId: '973' },
+		'Butter',
+		'Coconut oil',
+		signal,
+	)
+
+	expect(api.get).toHaveBeenNthCalledWith(
+		1,
+		`${API_PREFIX}/knowledge/product/foods/667/compounds`,
+		{ signal },
+	)
+	expect(api.get).toHaveBeenNthCalledWith(
+		2,
+		`${API_PREFIX}/knowledge/product/foods/973/compounds`,
+		{ signal },
+	)
+})
+
+it('does not request source compositions when already aborted', async () => {
+	const controller = new AbortController()
+	controller.abort()
+
+	await expect(
+		getProductFoodPairEvidence(
+			{ status: 'resolved', originalFoodId: '667', candidateFoodId: '973' },
+			'Butter',
+			'Coconut oil',
+			controller.signal,
+		),
+	).resolves.toMatchObject({ status: 'unavailable', sharedCompounds: [] })
+	expect(api.get).not.toHaveBeenCalled()
+})
+
 it('uses crosswalk official FooDB names when scan labels are graph aliases', async () => {
 	jest
 		.mocked(api.get)

@@ -153,12 +153,16 @@ export async function resolveProductGraphPairIdentities(
 	})
 }
 
-export async function getProductFoodComposition(foodId: string) {
+export async function getProductFoodComposition(
+	foodId: string,
+	signal?: AbortSignal,
+) {
 	if (!FOOD_ID.test(foodId))
 		throw new Error('The selected source Food ID is invalid.')
-	const response = await api.get(
-		`${API_PREFIX}/knowledge/product/foods/${encodeURIComponent(foodId)}/compounds`,
-	)
+	const endpoint = `${API_PREFIX}/knowledge/product/foods/${encodeURIComponent(foodId)}/compounds`
+	const response = signal
+		? await api.get(endpoint, { signal })
+		: await api.get(endpoint)
 	const payload = unwrap(response.data)
 	const status = isRecord(payload) ? payload.status : undefined
 	if (
@@ -273,6 +277,7 @@ export async function getProductFoodPairEvidence(
 	identity: ProductGraphPairIdentity | undefined,
 	expectedOriginalName: string,
 	expectedCandidateName: string,
+	signal?: AbortSignal,
 ): Promise<ProductFoodPairEvidence> {
 	if (!identity || identity.status === 'unresolved') {
 		return unavailablePair(
@@ -298,11 +303,14 @@ export async function getProductFoodPairEvidence(
 	) {
 		return unavailablePair('unavailable', originalFoodId, candidateFoodId)
 	}
+	if (signal?.aborted) {
+		return unavailablePair('unavailable', originalFoodId, candidateFoodId)
+	}
 
 	try {
 		const [original, candidate] = await Promise.all([
-			getProductFoodComposition(originalFoodId),
-			getProductFoodComposition(candidateFoodId),
+			getProductFoodComposition(originalFoodId, signal),
+			getProductFoodComposition(candidateFoodId, signal),
 		])
 		if (
 			original.status !== 'AVAILABLE' ||

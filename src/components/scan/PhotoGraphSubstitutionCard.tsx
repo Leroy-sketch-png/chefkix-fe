@@ -1,9 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import type { Substitution } from '@/services/ai'
-import { CompoundExplanation } from '@/components/recipe/CompoundExplanation'
 import type { PhotoGraphSubstitution } from '@/lib/types/photo-intelligence'
+import { PhotoGraphPairEvidence } from './PhotoGraphPairEvidence'
 
 export function PhotoGraphSubstitutionCard({
 	sourceIngredient,
@@ -14,14 +13,6 @@ export function PhotoGraphSubstitutionCard({
 }) {
 	const t = useTranslations('cooking')
 	const identity = candidate.productGraphIdentity
-	const substitution: Substitution = {
-		name: candidate.alternative,
-		ratio: candidate.ratio === null ? null : String(candidate.ratio),
-		notes: candidate.context,
-		confidenceScore: null,
-		source: 'knowledge_graph',
-		productGraphIdentity: identity,
-	}
 	const endpointLabel = (
 		name: string,
 		foodName: string | null | undefined,
@@ -76,9 +67,10 @@ export function PhotoGraphSubstitutionCard({
 					)}
 				</div>
 			)}
-			<CompoundExplanation
+			<PhotoGraphPairEvidence
 				originalIngredient={sourceIngredient}
-				substitution={substitution}
+				candidateIngredient={candidate.alternative}
+				identity={identity}
 			/>
 		</li>
 	)

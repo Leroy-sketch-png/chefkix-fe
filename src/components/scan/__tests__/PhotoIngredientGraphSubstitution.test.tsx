@@ -12,10 +12,6 @@ jest.mock('@/services/photo-substitution', () => ({
 	findIngredientGraphSubstitutions: jest.fn(),
 }))
 
-jest.mock('@/components/recipe/CompoundExplanation', () => ({
-	CompoundExplanation: () => <div data-testid='compound-evidence' />,
-}))
-
 beforeEach(() => jest.clearAllMocks())
 
 const recommendation = (
@@ -102,10 +98,16 @@ it('queries only the confirmed scan list and renders mapped IDs beside graph can
 		}),
 	)
 
-	const crosswalk = await screen.findByTestId('photo-substitution-foodb-crosswalk')
+	const crosswalk = await screen.findByTestId(
+		'photo-substitution-foodb-crosswalk',
+	)
 	expect(crosswalk.textContent).toContain('Lime · foodb:1.0:food-id:53')
 	expect(crosswalk.textContent).toContain('Lemon · foodb:1.0:food-id:54')
-	expect(screen.getByTestId('compound-evidence')).toBeInTheDocument()
+	expect(
+		screen.getByRole('button', {
+			name: 'scanSubstitutionPairEvidenceOpen',
+		}),
+	).toBeInTheDocument()
 	await waitFor(() =>
 		expect(findIngredientGraphSubstitutions).toHaveBeenCalledWith(
 			'lemon',
@@ -117,9 +119,9 @@ it('queries only the confirmed scan list and renders mapped IDs beside graph can
 })
 
 it('uses an empty allergy list when no allergy profile is provided', async () => {
-	jest.mocked(findIngredientGraphSubstitutions).mockResolvedValue(
-		recommendation('lemon', 'lime'),
-	)
+	jest
+		.mocked(findIngredientGraphSubstitutions)
+		.mockResolvedValue(recommendation('lemon', 'lime'))
 	render(
 		<PhotoIngredientGraphSubstitution
 			ingredientName='lemon'
@@ -145,17 +147,14 @@ it.each([
 	['ambiguous_source', 'scanSubstitutionAmbiguous'],
 	['source_not_in_graph', 'scanSubstitutionSourceMissing'],
 	['no_graph_edges', 'scanSubstitutionNoEdges'],
-	[
-		'constraint_evidence_incomplete',
-		'scanSubstitutionAllergenEvidenceMissing',
-	],
+	['constraint_evidence_incomplete', 'scanSubstitutionAllergenEvidenceMissing'],
 	['no_candidates_after_filter', 'scanSubstitutionNoCandidatesAfterFilter'],
 ] as const)(
 	'shows a safe status message for %s graph outcomes',
 	async (status, message) => {
-		jest.mocked(findIngredientGraphSubstitutions).mockResolvedValue(
-			statusResult(status),
-		)
+		jest
+			.mocked(findIngredientGraphSubstitutions)
+			.mockResolvedValue(statusResult(status))
 		render(<PhotoIngredientGraphSubstitution {...initialGraphContext} />)
 		fireEvent.click(
 			screen.getByRole('button', {
@@ -224,10 +223,9 @@ const initialGraphContext: GraphContextProps = {
 	allergenConstraints: ['peanuts'],
 }
 
-const graphContextChanges: Array<[
-	string,
-	(props: GraphContextProps) => GraphContextProps,
-]> = [
+const graphContextChanges: Array<
+	[string, (props: GraphContextProps) => GraphContextProps]
+> = [
 	[
 		'the confirmed ingredient list',
 		props => ({ ...props, ingredients: [...props.ingredients, 'sugar'] }),
@@ -245,9 +243,9 @@ const graphContextChanges: Array<[
 it.each(graphContextChanges)(
 	'clears a completed result when %s changes',
 	async (_changeName, changeContext) => {
-		jest.mocked(findIngredientGraphSubstitutions).mockResolvedValue(
-			recommendation('lemon', 'lime'),
-		)
+		jest
+			.mocked(findIngredientGraphSubstitutions)
+			.mockResolvedValue(recommendation('lemon', 'lime'))
 		const { rerender } = render(
 			<PhotoIngredientGraphSubstitution {...initialGraphContext} />,
 		)
@@ -273,7 +271,9 @@ it.each(graphContextChanges)(
 
 it('aborts an in-flight query and ignores its late result when scan ingredients change', async () => {
 	const pending = deferred<PhotoSubstitutionResult>()
-	jest.mocked(findIngredientGraphSubstitutions).mockReturnValueOnce(pending.promise)
+	jest
+		.mocked(findIngredientGraphSubstitutions)
+		.mockReturnValueOnce(pending.promise)
 	const { rerender } = render(
 		<PhotoIngredientGraphSubstitution {...initialGraphContext} />,
 	)
@@ -285,7 +285,8 @@ it('aborts an in-flight query and ignores its late result when scan ingredients 
 	await waitFor(() =>
 		expect(findIngredientGraphSubstitutions).toHaveBeenCalledTimes(1),
 	)
-	const oldSignal = jest.mocked(findIngredientGraphSubstitutions).mock.calls[0][3]
+	const oldSignal = jest.mocked(findIngredientGraphSubstitutions).mock
+		.calls[0][3]
 	expect(oldSignal.aborted).toBe(false)
 
 	rerender(
@@ -305,7 +306,9 @@ it('aborts an in-flight query and ignores its late result when scan ingredients 
 
 it('aborts an in-flight query and ignores its rejection when allergy constraints change', async () => {
 	const pending = deferred<PhotoSubstitutionResult>()
-	jest.mocked(findIngredientGraphSubstitutions).mockReturnValueOnce(pending.promise)
+	jest
+		.mocked(findIngredientGraphSubstitutions)
+		.mockReturnValueOnce(pending.promise)
 	const { rerender } = render(
 		<PhotoIngredientGraphSubstitution {...initialGraphContext} />,
 	)
@@ -317,7 +320,8 @@ it('aborts an in-flight query and ignores its rejection when allergy constraints
 	await waitFor(() =>
 		expect(findIngredientGraphSubstitutions).toHaveBeenCalledTimes(1),
 	)
-	const oldSignal = jest.mocked(findIngredientGraphSubstitutions).mock.calls[0][3]
+	const oldSignal = jest.mocked(findIngredientGraphSubstitutions).mock
+		.calls[0][3]
 	expect(oldSignal.aborted).toBe(false)
 
 	rerender(
@@ -339,7 +343,9 @@ it('aborts an in-flight query and ignores its rejection when allergy constraints
 
 it('aborts an in-flight query when the selected source ingredient changes', async () => {
 	const pending = deferred<PhotoSubstitutionResult>()
-	jest.mocked(findIngredientGraphSubstitutions).mockReturnValueOnce(pending.promise)
+	jest
+		.mocked(findIngredientGraphSubstitutions)
+		.mockReturnValueOnce(pending.promise)
 	const { rerender } = render(
 		<PhotoIngredientGraphSubstitution {...initialGraphContext} />,
 	)
@@ -351,7 +357,8 @@ it('aborts an in-flight query when the selected source ingredient changes', asyn
 	await waitFor(() =>
 		expect(findIngredientGraphSubstitutions).toHaveBeenCalledTimes(1),
 	)
-	const oldSignal = jest.mocked(findIngredientGraphSubstitutions).mock.calls[0][3]
+	const oldSignal = jest.mocked(findIngredientGraphSubstitutions).mock
+		.calls[0][3]
 
 	rerender(
 		<PhotoIngredientGraphSubstitution
@@ -373,7 +380,9 @@ it('aborts an in-flight query when the selected source ingredient changes', asyn
 
 it('aborts and discards an in-flight result when the user closes the card', async () => {
 	const pending = deferred<PhotoSubstitutionResult>()
-	jest.mocked(findIngredientGraphSubstitutions).mockReturnValueOnce(pending.promise)
+	jest
+		.mocked(findIngredientGraphSubstitutions)
+		.mockReturnValueOnce(pending.promise)
 	render(<PhotoIngredientGraphSubstitution {...initialGraphContext} />)
 	const button = screen.getByRole('button', {
 		name: 'scanFindGraphSubstitutionsForIngredient:lemon',
@@ -396,7 +405,9 @@ it('aborts and discards an in-flight result when the user closes the card', asyn
 
 it('aborts the active query when the component unmounts', async () => {
 	const pending = deferred<PhotoSubstitutionResult>()
-	jest.mocked(findIngredientGraphSubstitutions).mockReturnValueOnce(pending.promise)
+	jest
+		.mocked(findIngredientGraphSubstitutions)
+		.mockReturnValueOnce(pending.promise)
 	const { unmount } = render(
 		<PhotoIngredientGraphSubstitution {...initialGraphContext} />,
 	)
