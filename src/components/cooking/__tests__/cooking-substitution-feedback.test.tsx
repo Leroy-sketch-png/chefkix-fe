@@ -8,6 +8,7 @@ import {
 } from '@/features/graph-explorer/services/productGraphService'
 
 let mockCookingLocale = 'en'
+let mockCookingUserId = 'cook-1'
 
 jest.mock('next-intl', () => ({
 	useLocale: () => mockCookingLocale,
@@ -108,7 +109,7 @@ jest.mock('next-intl', () => ({
 }))
 
 jest.mock('@/hooks/useAuth', () => ({
-	useAuth: () => ({ user: { allergenFlags: [] } }),
+	useAuth: () => ({ user: { userId: mockCookingUserId, allergenFlags: [] } }),
 }))
 
 jest.mock('@/services/ai', () => ({
@@ -264,6 +265,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 
 	beforeEach(() => {
 		mockCookingLocale = 'en'
+		mockCookingUserId = 'cook-1'
 		jest.clearAllMocks()
 		mockedGetSubstitutions.mockResolvedValue({
 			success: true,
@@ -317,6 +319,60 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			candidateFoodId: null,
 			sharedCompounds: [],
 		})
+	})
+
+	it('discards a Cook Now response from the previous account', async () => {
+		const pending = deferred<Awaited<ReturnType<typeof suggestSubstitutions>>>()
+		mockedSuggest.mockReturnValueOnce(pending.promise)
+		const props = {
+			ingredientName: 'butter',
+			recipeTitle: 'Garlic sauce',
+			stepNumber: 2,
+			activeStepContext: 'Soften garlic in butter.',
+			onChoice: jest.fn(),
+			confirmCookInputs: true,
+		}
+		const { rerender } = render(<CookingSubstitutionButton {...props} />)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+		fireEvent.click(screen.getByRole('radio', { name: 'cookActionUnfinished' }))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+			target: { value: 'coconut oil' },
+		})
+		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+			target: { value: 'Garlic is chopped' },
+		})
+		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		expect(mockedSuggest).toHaveBeenCalledTimes(1)
+		mockCookingUserId = 'cook-2'
+		rerender(<CookingSubstitutionButton {...props} />)
+		await act(async () =>
+			pending.resolve({
+				success: true,
+				message: 'ok',
+				statusCode: 200,
+				data: {
+					originalIngredient: 'butter',
+					reason: 'unavailable',
+					currentStepGrounded: true,
+					substitutions: [
+						{
+							name: 'coconut oil',
+							ratio: null,
+							notes: '',
+							confidenceScore: null,
+						},
+					],
+				},
+			}),
+		)
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+		expect(screen.queryByText('coconut oil')).not.toBeInTheDocument()
+		expect(mockedResolvePairIdentities).not.toHaveBeenCalled()
+		expect(props.onChoice).not.toHaveBeenCalled()
 	})
 
 	it('carries an AI proposed pair through the exact FooDB crosswalk into visible evidence', async () => {

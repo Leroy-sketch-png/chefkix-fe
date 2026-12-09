@@ -51,6 +51,123 @@ describe('compound AI proxy routes', () => {
 		process.env = originalEnvironment
 	})
 
+	const cookRequest = (token: string) =>
+		request(
+			'suggest_substitutions',
+			'POST',
+			JSON.stringify({
+				ingredient: 'milk powder',
+				reason: 'unavailable',
+				confirmed_available: ['sodium caseinate'],
+				allergen_flags: ['soy'],
+			}),
+			{
+				Authorization: `Bearer ${token}`,
+				'X-ChefKix-Allergen-Flags': '["tree_nuts"]',
+			},
+		)
+
+	function useActualAuthBoundary() {
+		const actual = jest.requireActual<typeof import('@/lib/ai-proxy-auth')>(
+			'@/lib/ai-proxy-auth',
+		)
+		jest
+			.mocked(authenticateAiProxyCaller)
+			.mockImplementation(actual.authenticateAiProxyCaller)
+	}
+
+	it('binds the Cook Now request to the authenticated account profile, not stale browser flags', async () => {
+		useActualAuthBoundary()
+		const sent: { flags: string[]; header: string | null }[] = []
+		const upstream = jest
+			.spyOn(global, 'fetch')
+			.mockImplementation(async (url, init) => {
+				const headers = new Headers(init?.headers)
+				if (String(url).endsWith('/auth/me')) {
+					const account = headers.get('authorization')
+					if (account === 'Bearer first-account') {
+						return Response.json({
+							data: { userId: 'first', allergenFlags: ['milk'] },
+						})
+					}
+					if (account === 'Bearer second-account') {
+						return Response.json({
+							data: { userId: 'second', allergenFlags: [] },
+						})
+					}
+					throw new Error('unexpected account')
+				}
+				sent.push({
+					flags: JSON.parse(String(init?.body)).allergen_flags,
+					header: headers.get('x-chefkix-allergen-flags'),
+				})
+				return Response.json({ success: true })
+			})
+		for (const account of ['first-account', 'second-account']) {
+			expect(
+				(await POST(cookRequest(account), context(['suggest_substitutions'])))
+					.status,
+			).toBe(200)
+		}
+		expect(sent).toEqual([
+			{ flags: ['milk'], header: null },
+			{ flags: [], header: null },
+		])
+		expect(upstream).toHaveBeenCalledTimes(4)
+	})
+
+	it.each([
+		[200, { data: { userId: 'first' } }],
+		[200, { data: { userId: 'first', allergenFlags: ['milk', null] } }],
+		[503, {}],
+	])(
+		'does not send an AI request without a valid saved profile (%s)',
+		async (status, profile) => {
+			useActualAuthBoundary()
+			const upstream = jest
+				.spyOn(global, 'fetch')
+				.mockResolvedValue(Response.json(profile, { status }))
+			expect(
+				(
+					await POST(
+						cookRequest('first-account'),
+						context(['suggest_substitutions']),
+					)
+				).status,
+			).toBe(503)
+			expect(upstream).toHaveBeenCalledTimes(1)
+		},
+	)
+
+	it('does not send AI work while the authenticated profile lookup is still pending', async () => {
+		useActualAuthBoundary()
+		let resolveProfile!: (response: Response) => void
+		let started!: () => void
+		const profileStarted = new Promise<void>(resolve => {
+			started = resolve
+		})
+		const upstream = jest
+			.spyOn(global, 'fetch')
+			.mockImplementationOnce(() => {
+				started()
+				return new Promise(resolve => {
+					resolveProfile = resolve
+				})
+			})
+			.mockResolvedValueOnce(Response.json({ success: true }))
+		const pending = POST(
+			cookRequest('first-account'),
+			context(['suggest_substitutions']),
+		)
+		await profileStarted
+		expect(upstream).toHaveBeenCalledTimes(1)
+		resolveProfile(
+			Response.json({ data: { userId: 'first', allergenFlags: [] } }),
+		)
+		expect((await pending).status).toBe(200)
+		expect(upstream).toHaveBeenCalledTimes(2)
+	})
+
 	it('rejects other GET paths before authentication', async () => {
 		const response = await GET(
 			request('copilot/query'),

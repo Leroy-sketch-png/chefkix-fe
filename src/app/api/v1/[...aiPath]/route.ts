@@ -298,6 +298,7 @@ async function proxyAiRequest(
 	}
 
 	let rateLimitIdentity: string
+	let savedAllergenFlags: string[] | undefined
 	if (foodVisionUpload || substitutionIntentParse) {
 		// Photo analysis and intent parsing are public; rate-limit guests by trusted IP.
 		rateLimitIdentity = `food-vision-guest:${getClientAddressForRateLimit(request)}`
@@ -310,6 +311,7 @@ async function proxyAiRequest(
 			return jsonFailure(caller.message, caller.status)
 		}
 		rateLimitIdentity = caller.userId
+		savedAllergenFlags = caller.allergenFlags
 	}
 	const rateLimitSubject = createAiRateLimitSubject(
 		rateLimitIdentity,
@@ -350,7 +352,7 @@ async function proxyAiRequest(
 	) {
 		return jsonFailure('Please provide a JSON cooking request.', 400)
 	}
-	const requestBody = researchRoute
+	let requestBody = researchRoute
 		? await createResearchRequestBody(request)
 		: foodVisionUpload
 			? await readRequestBytesAtMost(request, MAX_FOOD_VISION_BODY_BYTES)
@@ -374,6 +376,37 @@ async function proxyAiRequest(
 	if (substitutionIntentParse && !requestBody) {
 		return jsonFailure('The request is too long.', 413)
 	}
+	let usesSavedAllergenFlags = false
+	if (
+		!researchRoute &&
+		method === 'POST' &&
+		targetPath === 'suggest_substitutions' &&
+		typeof requestBody === 'string'
+	) {
+		let submission: unknown
+		try {
+			submission = JSON.parse(requestBody)
+		} catch {
+			return jsonFailure('Please provide a JSON cooking request.', 400)
+		}
+		if (
+			typeof submission === 'object' &&
+			submission !== null &&
+			'confirmed_available' in submission
+		) {
+			if (savedAllergenFlags === undefined) {
+				return jsonFailure(
+					'Could not verify your saved allergen settings. Try again before requesting a swap.',
+					503,
+				)
+			}
+			usesSavedAllergenFlags = true
+			requestBody = JSON.stringify({
+				...submission,
+				allergen_flags: savedAllergenFlags,
+			})
+		}
+	}
 	const upstreamUrl = `${baseUrl}/api/v1/${targetPath}`
 
 	try {
@@ -386,7 +419,10 @@ async function proxyAiRequest(
 		}
 		if (researchRoute) {
 			headers[RESEARCH_AUTH_HEADER] = researchApiKey
-		} else if (request.headers.get('x-chefkix-allergen-flags')) {
+		} else if (
+			!usesSavedAllergenFlags &&
+			request.headers.get('x-chefkix-allergen-flags')
+		) {
 			headers['X-ChefKix-Allergen-Flags'] = request.headers.get(
 				'x-chefkix-allergen-flags',
 			) as string

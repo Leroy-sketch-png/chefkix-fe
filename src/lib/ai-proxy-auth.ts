@@ -1,5 +1,5 @@
 export type AiProxyCallerAuth =
-	| { authenticated: true; userId: string }
+	| { authenticated: true; userId: string; allergenFlags?: string[] }
 	| { authenticated: false; status: 401 | 503; message: string }
 
 type FetchCaller = (
@@ -42,18 +42,37 @@ export async function authenticateAiProxyCaller(
 		}
 
 		const payload: unknown = await response.json()
-		const userId =
+		const profile =
 			typeof payload === 'object' &&
 			payload !== null &&
 			'data' in payload &&
 			typeof payload.data === 'object' &&
-			payload.data !== null &&
-			'userId' in payload.data &&
-			typeof payload.data.userId === 'string'
-				? payload.data.userId.trim()
-				: ''
+			payload.data !== null
+				? payload.data
+				: null
+		if (
+			!profile ||
+			!('userId' in profile) ||
+			typeof profile.userId !== 'string' ||
+			!profile.userId.trim()
+		)
+			return AUTH_UNAVAILABLE
 
-		return userId ? { authenticated: true, userId } : AUTH_UNAVAILABLE
+		const flags = 'allergenFlags' in profile ? profile.allergenFlags : undefined
+		const validFlags =
+			Array.isArray(flags) &&
+			flags.length <= 100 &&
+			flags.every(
+				(flag: unknown): flag is string =>
+					typeof flag === 'string' &&
+					flag.trim().length > 0 &&
+					flag.length <= 100,
+			)
+		return {
+			authenticated: true,
+			userId: profile.userId.trim(),
+			...(validFlags ? { allergenFlags: flags } : {}),
+		}
 	} catch {
 		return AUTH_UNAVAILABLE
 	}
