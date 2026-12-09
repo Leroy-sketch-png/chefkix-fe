@@ -272,12 +272,15 @@ describe('CookingSubstitutionButton engineering contract', () => {
 	})
 
 	it('preflights 500 characters while sending recipe title and current step separately', async () => {
-		const prefix = 'Recipe: Cake\nCurrent step: '
+		const recipeIngredients = ['butter', 'flour']
+		const prefix =
+			'Recipe: Cake\nRecipe ingredients: butter, flour\nCurrent step: '
 		const context = `${prefix}${'x'.repeat(500 - prefix.length)}`
 		render(
 			<CookingSubstitutionButton
 				ingredientName='butter'
 				recipeTitle='Cake'
+				recipeIngredients={recipeIngredients}
 				stepContext={'x'.repeat(500 - prefix.length)}
 				onChoice={jest.fn().mockResolvedValue(true)}
 			/>,
@@ -291,9 +294,67 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		await screen.findByText('coconut oil')
 
 		expect(context).toHaveLength(500)
-		expect(mockedSuggest.mock.calls[0][2]).toBe('Recipe: Cake')
+		expect(mockedSuggest.mock.calls[0][2]).toBe(
+			'Recipe: Cake\nRecipe ingredients: butter, flour',
+		)
 		expect(mockedSuggest.mock.calls[0][6]).toBe('x'.repeat(500 - prefix.length))
 		expect(screen.queryByRole('textbox')).toBeNull()
+	})
+
+	it('ignores a pending suggestion when the recipe ingredient list changes', async () => {
+		const pending = deferred<Awaited<ReturnType<typeof suggestSubstitutions>>>()
+		mockedSuggest.mockReturnValueOnce(pending.promise)
+		const onChoice = jest.fn().mockResolvedValue(true)
+		const view = render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Cake'
+				recipeIngredients={['butter', 'flour']}
+				onChoice={onChoice}
+			/>,
+		)
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+		expect(mockedSuggest).toHaveBeenCalledTimes(1)
+
+		await act(async () => {
+			view.rerender(
+				<CookingSubstitutionButton
+					ingredientName='butter'
+					recipeTitle='Cake'
+					recipeIngredients={['butter', 'coconut oil']}
+					onChoice={onChoice}
+				/>,
+			)
+		})
+		await act(async () => {
+			pending.resolve({
+				success: true,
+				message: 'ok',
+				statusCode: 200,
+				data: {
+					originalIngredient: 'butter',
+					reason: 'unavailable',
+					substitutions: [
+						{
+							name: 'coconut oil',
+							ratio: '1:1',
+							notes: 'Works well for sauteing',
+							confidenceScore: 0.88,
+							suggestionId: 'sug-456',
+							candidateReceipt: 'receipt-sig-789',
+						},
+					],
+				},
+			})
+			await pending.promise
+		})
+
+		expect(mockedResolvePairIdentities).not.toHaveBeenCalled()
 	})
 
 	it('lets a Vietnamese cook edit a 501-character context without losing the step', async () => {

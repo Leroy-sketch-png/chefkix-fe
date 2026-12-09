@@ -118,10 +118,34 @@ const SourcePairEvidence = ({
 	const identityCandidateFoodId = identity?.candidateFoodId
 	const identityOriginalFoodName = identity?.originalFoodName
 	const identityCandidateFoodName = identity?.candidateFoodName
-	const [evidence, setEvidence] = useState<ProductFoodPairEvidence | null>(null)
+	const identityOriginalFoodPublicId = identity?.originalFoodPublicId
+	const identityCandidateFoodPublicId = identity?.candidateFoodPublicId
+	const identitySourceRelease = identity?.sourceRelease
+	const identitySourceFoodJsonSha256 = identity?.sourceFoodJsonSha256
+	const pairEvidenceKey = JSON.stringify([
+		identityStatus,
+		identityOriginalFoodId,
+		identityCandidateFoodId,
+		identityOriginalFoodName,
+		identityCandidateFoodName,
+		identityOriginalFoodPublicId,
+		identityCandidateFoodPublicId,
+		identitySourceRelease,
+		identitySourceFoodJsonSha256,
+		originalIngredient,
+		substitution.name,
+	])
+	const [evidenceSnapshot, setEvidenceSnapshot] = useState<{
+		identityKey: string
+		evidence: ProductFoodPairEvidence
+	} | null>(null)
+	const evidence =
+		evidenceSnapshot?.identityKey === pairEvidenceKey
+			? evidenceSnapshot.evidence
+			: null
 	useEffect(() => {
 		let current = true
-		setEvidence(null)
+		setEvidenceSnapshot(null)
 		const lookupIdentity =
 			identityStatus === undefined
 				? undefined
@@ -129,15 +153,33 @@ const SourcePairEvidence = ({
 						status: identityStatus,
 						originalFoodId: identityOriginalFoodId ?? null,
 						candidateFoodId: identityCandidateFoodId ?? null,
-						originalFoodName: identityOriginalFoodName,
-						candidateFoodName: identityCandidateFoodName,
+						...(identityOriginalFoodName !== undefined && {
+							originalFoodName: identityOriginalFoodName,
+						}),
+						...(identityCandidateFoodName !== undefined && {
+							candidateFoodName: identityCandidateFoodName,
+						}),
+						...(identityOriginalFoodPublicId !== undefined && {
+							originalFoodPublicId: identityOriginalFoodPublicId,
+						}),
+						...(identityCandidateFoodPublicId !== undefined && {
+							candidateFoodPublicId: identityCandidateFoodPublicId,
+						}),
+						...(identitySourceRelease !== undefined && {
+							sourceRelease: identitySourceRelease,
+						}),
+						...(identitySourceFoodJsonSha256 !== undefined && {
+							sourceFoodJsonSha256: identitySourceFoodJsonSha256,
+						}),
 					}
 		void getProductFoodPairEvidence(
 			lookupIdentity,
 			originalIngredient,
 			substitution.name,
 		).then(result => {
-			if (current) setEvidence(result)
+			if (current) {
+				setEvidenceSnapshot({ identityKey: pairEvidenceKey, evidence: result })
+			}
 		})
 		return () => {
 			current = false
@@ -148,8 +190,13 @@ const SourcePairEvidence = ({
 		identityCandidateFoodId,
 		identityOriginalFoodName,
 		identityCandidateFoodName,
+		identityOriginalFoodPublicId,
+		identityCandidateFoodPublicId,
+		identitySourceRelease,
+		identitySourceFoodJsonSha256,
 		originalIngredient,
 		substitution.name,
+		pairEvidenceKey,
 	])
 
 	return (

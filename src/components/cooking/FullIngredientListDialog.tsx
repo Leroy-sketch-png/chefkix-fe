@@ -60,6 +60,7 @@ export function FullIngredientListDialog({
 	const [explicitStepTargets, setExplicitStepTargets] = useState<
 		Record<string, number>
 	>({})
+	const recipeIngredientNames = ingredients.map(ingredient => ingredient.name)
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -222,6 +223,7 @@ export function FullIngredientListDialog({
 											<CookingSubstitutionButton
 												ingredientName={ingredient.name}
 												recipeTitle={recipeTitle}
+												recipeIngredients={recipeIngredientNames}
 												stepNumber={targetStep.stepNumber}
 												stepContext={targetStep.description}
 												activeStepNumber={stepNumber}

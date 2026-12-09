@@ -20,19 +20,26 @@ jest.mock('../CookingSubstitutionButton', () => ({
 	CookingSubstitutionButton: ({
 		ingredientName,
 		stepNumber,
+		recipeIngredients,
 		onUserChoice,
 	}: {
 		ingredientName: string
 		stepNumber: number
+		recipeIngredients?: string[]
 		onUserChoice?: (substitute: string) => void
 	}) => (
-		<button
-			type='button'
-			aria-label={`Choose ${ingredientName} for step ${stepNumber}`}
-			onClick={() => onUserChoice?.('ghee')}
-		>
-			Choose
-		</button>
+		<div>
+			<span data-testid={`recipe-ingredients-${ingredientName}`}>
+				{recipeIngredients?.join(', ')}
+			</span>
+			<button
+				type='button'
+				aria-label={`Choose ${ingredientName} for step ${stepNumber}`}
+				onClick={() => onUserChoice?.('ghee')}
+			>
+				Choose
+			</button>
+		</div>
 	),
 }))
 
@@ -116,6 +123,12 @@ describe('full cooking ingredient reference', () => {
 			/>,
 		)
 
+		expect(screen.getByTestId('recipe-ingredients-butter')).toHaveTextContent(
+			'carrot, butter',
+		)
+		expect(screen.getByTestId('recipe-ingredients-carrot')).toHaveTextContent(
+			'carrot, butter',
+		)
 		fireEvent.click(
 			screen.getByRole('button', { name: 'Choose butter for step 2' }),
 		)

@@ -43,6 +43,7 @@ import {
 interface CookingSubstitutionButtonProps {
 	ingredientName: string
 	recipeTitle: string
+	recipeIngredients?: string[]
 	stepNumber?: number
 	stepContext?: string
 	/** Current player step, distinct from a selected target step in the full list. */
@@ -71,6 +72,8 @@ interface ScopedTechniqueEvidenceChoice {
 interface CookingRequestIdentity {
 	ingredientName: string
 	recipeTitle: string
+	recipeIngredients: string[]
+	recipeIngredientsKey: string
 	stepNumber?: number
 	stepContext?: string
 	activeStepNumber?: number
@@ -94,6 +97,7 @@ function sameCookingRequestIdentity(
 	return (
 		left.ingredientName === right.ingredientName &&
 		left.recipeTitle === right.recipeTitle &&
+		left.recipeIngredientsKey === right.recipeIngredientsKey &&
 		left.stepNumber === right.stepNumber &&
 		left.stepContext === right.stepContext &&
 		left.activeStepNumber === right.activeStepNumber &&
@@ -163,6 +167,7 @@ function confidenceClass(score: number) {
 export function CookingSubstitutionButton({
 	ingredientName,
 	recipeTitle,
+	recipeIngredients = [],
 	stepNumber,
 	stepContext,
 	activeStepNumber,
@@ -174,6 +179,7 @@ export function CookingSubstitutionButton({
 	const t = useTranslations('cooking')
 	const { user } = useAuth()
 	const allergenFlagsKey = (user?.allergenFlags ?? []).join('\u0000')
+	const recipeIngredientsKey = JSON.stringify(recipeIngredients)
 	const [open, setOpen] = useState(false)
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[]>([])
@@ -201,6 +207,8 @@ export function CookingSubstitutionButton({
 	const requestContextRef = useRef<CookingRequestIdentity>({
 		ingredientName,
 		recipeTitle,
+		recipeIngredients,
+		recipeIngredientsKey,
 		stepNumber,
 		stepContext,
 		activeStepNumber,
@@ -224,6 +232,8 @@ export function CookingSubstitutionButton({
 		const next = {
 			ingredientName,
 			recipeTitle,
+			recipeIngredients: JSON.parse(recipeIngredientsKey) as string[],
+			recipeIngredientsKey,
 			stepNumber,
 			stepContext,
 			activeStepNumber,
@@ -235,6 +245,7 @@ export function CookingSubstitutionButton({
 		const changed =
 			previous.ingredientName !== next.ingredientName ||
 			previous.recipeTitle !== next.recipeTitle ||
+			previous.recipeIngredientsKey !== next.recipeIngredientsKey ||
 			previous.stepNumber !== next.stepNumber ||
 			previous.stepContext !== next.stepContext ||
 			previous.activeStepNumber !== next.activeStepNumber ||
@@ -270,6 +281,7 @@ export function CookingSubstitutionButton({
 		sessionId,
 		stepContext,
 		user?.userId,
+		recipeIngredientsKey,
 	])
 
 	useLayoutEffect(
@@ -286,11 +298,22 @@ export function CookingSubstitutionButton({
 			usesStructuredStep && requestIdentity.stepContext?.trim()
 				? requestIdentity.stepContext
 				: undefined
+		const recipeIngredientNames = requestIdentity.recipeIngredients
+			.map(name => name.trim())
+			.filter(Boolean)
+		const recipeIngredientsContext = recipeIngredientNames.length
+			? `Recipe ingredients: ${recipeIngredientNames.join(', ')}`
+			: undefined
 		const recipeContext =
 			contextOverride === undefined
-				? requestIdentity.recipeTitle
-					? `Recipe: ${requestIdentity.recipeTitle}`
-					: undefined
+				? [
+						requestIdentity.recipeTitle
+							? `Recipe: ${requestIdentity.recipeTitle}`
+							: undefined,
+						recipeIngredientsContext,
+					]
+						.filter(Boolean)
+						.join('\n') || undefined
 				: (contextOverride ?? undefined)
 		const context =
 			contextOverride === undefined
