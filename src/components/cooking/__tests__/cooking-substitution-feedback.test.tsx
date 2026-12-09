@@ -171,20 +171,24 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			'butter',
 			'unavailable',
 			expect.stringContaining(
-				'Recipe: Garlic sauce\nConfirmed available alternatives (only these may be suggested): coconut oil\nCook-reported bowl or pan state: Garlic is chopped; no fat added',
+				'Recipe: Garlic sauce\nCook-reported bowl or pan state: Garlic is chopped; no fat added',
 			),
 			undefined,
 			[],
 			undefined,
 			'Soften garlic in butter.',
+			['coconut oil'],
 		)
 		expect(screen.queryByText('1:1')).not.toBeInTheDocument()
+		expect(
+			screen.queryByText('Works well for sauteing'),
+		).not.toBeInTheDocument()
 		fireEvent.change(available, { target: { value: 'olive oil' } })
 		expect(screen.queryByText('coconut oil')).not.toBeInTheDocument()
 		fireEvent.click(search)
 		expect(await screen.findByText('cookNoAvailableMatch')).toBeInTheDocument()
 		expect(mockedSuggest).toHaveBeenCalledTimes(2)
-		expect(mockedSuggest.mock.calls[1][2]).toContain('suggested): olive oil')
+		expect(mockedSuggest.mock.calls[1][7]).toEqual(['olive oil'])
 		expect(mockedResolvePairIdentities).toHaveBeenCalledTimes(1)
 	})
 
@@ -223,6 +227,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			data: {
 				originalIngredient: 'butter',
 				reason: 'unavailable',
+				currentStepGrounded: true,
 				substitutions: [
 					{
 						name: 'coconut oil',

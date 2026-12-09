@@ -262,6 +262,7 @@ export interface SubstitutionResponse {
 	techniqueJobHypothesis?: unknown
 	/** Present when the product route deliberately withheld all candidates. */
 	suggestionDisposition?: 'abstain' | 'withheld'
+	currentStepGrounded?: boolean
 	/** Sanitized server explanation; UI copy is localized by disposition. */
 	suggestionMessage?: string
 }
@@ -545,6 +546,7 @@ export const suggestSubstitutions = async (
 	allergenFlagsOrSessionId?: string[] | string,
 	sessionId?: string,
 	currentStep?: string,
+	confirmedAvailable?: string[],
 ): Promise<ApiResponse<SubstitutionResponse>> => {
 	const allergenFlags = Array.isArray(allergenFlagsOrSessionId)
 		? allergenFlagsOrSessionId
@@ -567,6 +569,9 @@ export const suggestSubstitutions = async (
 				...(allergenFlags?.length && { allergen_flags: allergenFlags }),
 				...(resolvedSessionId && { session_id: resolvedSessionId }),
 				...(currentStep && { current_step: currentStep }),
+				...(confirmedAvailable?.length && {
+					confirmed_available: confirmedAvailable,
+				}),
 			},
 			{
 				headers: allergenFlags?.length

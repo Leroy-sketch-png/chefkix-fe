@@ -321,7 +321,6 @@ export function CookingSubstitutionButton({
 		const confirmedContext = confirmed
 			? [
 					`Recipe: ${requestIdentity.recipeTitle}`,
-					`Confirmed available alternatives (only these may be suggested): ${confirmed.available.join(', ')}`,
 					`Cook-reported bowl or pan state: ${confirmed.bowl}`,
 				].join('\n')
 			: undefined
@@ -329,6 +328,7 @@ export function CookingSubstitutionButton({
 			MAX_SUBSTITUTION_CONTEXT_LENGTH -
 			(currentStep?.length ?? 0) -
 			(confirmedContext?.length ?? 0) -
+			(confirmed?.available.join(', ').length ?? 0) -
 			23
 		const boundedRecipeNames = confirmed
 			? recipeIngredientNames.reduce<string[]>(
@@ -374,7 +374,9 @@ export function CookingSubstitutionButton({
 		setNoAvailableMatch(false)
 		if (
 			(confirmed
-				? (recipeContext?.length ?? 0) + (currentStep?.length ?? 0)
+				? (recipeContext?.length ?? 0) +
+					(currentStep?.length ?? 0) +
+					confirmed.available.join(', ').length
 				: context.length) > MAX_SUBSTITUTION_CONTEXT_LENGTH
 		) {
 			if (!confirmed) setContextDraft(context)
@@ -391,6 +393,7 @@ export function CookingSubstitutionButton({
 				user?.allergenFlags,
 				requestIdentity.sessionId,
 				currentStep,
+				...(confirmed ? ([confirmed.available] as const) : []),
 			)
 			if (
 				requestGeneration !== requestGenerationRef.current ||
@@ -401,7 +404,8 @@ export function CookingSubstitutionButton({
 				if (
 					normalizeEvidencePairName(response.data.originalIngredient) !==
 						normalizeEvidencePairName(requestIdentity.ingredientName) ||
-					response.data.reason !== 'unavailable'
+					response.data.reason !== 'unavailable' ||
+					(confirmed && response.data.currentStepGrounded !== true)
 				) {
 					setError(t('substitutionSuggestionsUnavailable'))
 					return
@@ -1133,7 +1137,7 @@ export function CookingSubstitutionButton({
 											)}
 										</div>
 										<AllergenSafetyIndicator safety={safety} />
-										{substitution.notes && (
+										{!confirmCookInputs && substitution.notes && (
 											<p className='mt-2 text-xs text-text-secondary'>
 												{substitution.notes}
 											</p>
@@ -1171,7 +1175,9 @@ export function CookingSubstitutionButton({
 													substitution.name,
 													substitution.candidateReceipt,
 													substitution.suggestionId,
-													substitution.notes || undefined,
+													confirmCookInputs
+														? undefined
+														: substitution.notes || undefined,
 												)
 											}
 											className='mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
