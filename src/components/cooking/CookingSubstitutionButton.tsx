@@ -39,12 +39,14 @@ import {
 	partitionSavedSubstitutions,
 	type CulinaryUse,
 } from '@/lib/cooking/saved-substitution-context'
-import { BananaBatterRescue, isBananaBatterRescue } from './BananaBatterRescue'
+import { BananaBatterRescue } from './BananaBatterRescue'
+import { matchesMeltedButterBatter } from '@/lib/cooking/batter-rescue'
 
 interface CookingSubstitutionButtonProps {
 	ingredientName: string
 	recipeTitle: string
 	recipeIngredients?: string[]
+	recipeSteps?: readonly { description: string }[]
 	stepNumber?: number
 	stepContext?: string
 	/** Current player step, distinct from a selected target step in the full list. */
@@ -168,7 +170,9 @@ function confidenceClass(score: number) {
 export function CookingSubstitutionButton(
 	props: CookingSubstitutionButtonProps,
 ) {
-	if (isBananaBatterRescue(props.recipeTitle, props.ingredientName)) {
+	if (
+		matchesMeltedButterBatter(props.ingredientName, props.recipeSteps ?? [])
+	) {
 		return (
 			<BananaBatterRescue
 				key={JSON.stringify([

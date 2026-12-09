@@ -12,27 +12,9 @@ import {
 	DialogTrigger,
 } from '@/components/ui/dialog'
 
-const recipes = new Set(['banana bread', 'bánh chuối nướng', 'bánh mì chuối'])
-const butter = new Set([
-	'butter',
-	'unsalted butter',
-	'salted butter',
-	'melted butter',
-	'melted unsalted butter',
-	'bơ',
-	'bơ lạt',
-	'bơ nhạt',
-	'bơ đun chảy',
-])
-const normalize = (value: string) =>
-	value.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ')
-
-export function isBananaBatterRescue(recipe: string, ingredient: string) {
-	return recipes.has(normalize(recipe)) && butter.has(normalize(ingredient))
-}
-
 const stages = ['Wet', 'Flour', 'Fat', 'Unsure'] as const
 type Stage = (typeof stages)[number]
+const oils = ['Neutral', 'Coconut', 'Unknown'] as const
 
 export function BananaBatterRescue({
 	ingredientName,
@@ -41,10 +23,15 @@ export function BananaBatterRescue({
 }) {
 	const t = useTranslations('cooking')
 	const [stage, setStage] = useState<Stage>()
+	const [oil, setOil] = useState<(typeof oils)[number]>()
+	const reset = () => {
+		setStage(undefined)
+		setOil(undefined)
+	}
 	return (
 		<Dialog
 			onOpenChange={open => {
-				if (!open) setStage(undefined)
+				if (!open) reset()
 			}}
 		>
 			<DialogTrigger asChild>
@@ -61,7 +48,7 @@ export function BananaBatterRescue({
 			</DialogTrigger>
 			<DialogContent className='max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto border-border-subtle bg-bg-card p-5'>
 				<DialogTitle className='pr-6 text-lg font-bold text-text-primary'>
-					{t('bananaBatterTitle')}
+					{t('batterRescueTitle')}
 				</DialogTitle>
 				<DialogDescription className='text-sm text-text-secondary'>
 					{t(
@@ -72,6 +59,33 @@ export function BananaBatterRescue({
 				</DialogDescription>
 				{stage === 'Flour' ? (
 					<div role='status' className='space-y-3 text-sm text-text-primary'>
+						<section className='space-y-1'>
+							<h3 className='font-bold'>{t('batterOilTitle')}</h3>
+							<div className='grid gap-2'>
+								{oils.map(kind => (
+									<button
+										key={kind}
+										type='button'
+										aria-pressed={oil === kind}
+										className='min-h-12 rounded-lg border border-border-subtle px-3 py-2 text-left hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-brand/50 aria-pressed:border-brand aria-pressed:bg-brand/10'
+										onClick={() => setOil(kind)}
+									>
+										{t(`batterOil${kind}`)}
+									</button>
+								))}
+							</div>
+							{oil && <p>{t(`batterOilAdvice${oil}`)}</p>}
+							{(oil === 'Neutral' || oil === 'Coconut') && (
+								<a
+									className='text-brand underline'
+									href='https://www.kingarthurbaking.com/recipes/whole-grain-banana-bread-recipe'
+									target='_blank'
+									rel='noopener noreferrer'
+								>
+									{t('batterOilSource')}
+								</a>
+							)}
+						</section>
 						<section className='space-y-1'>
 							<h3 className='font-bold'>{t('bananaBatterButterAvailable')}</h3>
 							<p>{t('bananaBatterFoldButter')}</p>
@@ -86,7 +100,7 @@ export function BananaBatterRescue({
 						<button
 							type='button'
 							className='min-h-12 text-left font-semibold text-brand underline'
-							onClick={() => setStage(undefined)}
+							onClick={reset}
 						>
 							{t('bananaBatterChangeStage')}
 						</button>

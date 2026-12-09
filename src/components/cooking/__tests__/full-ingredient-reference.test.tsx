@@ -57,6 +57,23 @@ describe('full cooking ingredient reference', () => {
 				onOpenChange={jest.fn()}
 				recipeTitle='Banana Bread'
 				ingredients={[{ name: 'butter', quantity: '', unit: '' }]}
+				steps={[
+					{
+						stepNumber: 2,
+						title: 'Wet',
+						description: 'Melted butter, sugar, eggs, mashed banana.',
+					},
+					{
+						stepNumber: 3,
+						title: 'Dry',
+						description: 'Gently fold flour, baking soda, salt.',
+					},
+					{
+						stepNumber: 4,
+						title: 'Bake',
+						description: 'Bake in a loaf pan until done.',
+					},
+				]}
 				onSubstitutionChoice={onChoice}
 			/>,
 		)

@@ -142,12 +142,17 @@ function deferred<T>() {
 }
 
 describe('CookingSubstitutionButton engineering contract', () => {
-	it('checks the bowl stage before offering any butter swap for banana bread', () => {
+	it('checks the method and bowl stage before discussing oil for a mixed batter', () => {
 		const onChoice = jest.fn()
 		const onUserChoice = jest.fn()
 		const props = {
 			ingredientName: 'Bơ đun chảy',
-			recipeTitle: 'Bánh chuối nướng',
+			recipeTitle: 'A differently named loaf',
+			recipeSteps: [
+				{ description: 'Melted butter, sugar, eggs, mashed banana.' },
+				{ description: 'Gently fold flour, baking soda, salt.' },
+				{ description: 'Bake in a loaf pan until done.' },
+			],
 			stepNumber: 2,
 			onChoice,
 			onUserChoice,
@@ -165,6 +170,18 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			})
 			fireEvent.click(option)
 			if (stage === 'Flour') {
+				for (const kind of ['Neutral', 'Coconut', 'Unknown']) {
+					fireEvent.click(
+						screen.getByRole('button', { name: `batterOil${kind}` }),
+					)
+					expect(screen.getByRole('status')).toHaveTextContent(
+						`batterOilAdvice${kind}`,
+					)
+				}
+				const order = screen.getByRole('status').textContent ?? ''
+				expect(order.indexOf('batterOilTitle')).toBeLessThan(
+					order.indexOf('bananaBatterBakeAsIs'),
+				)
 				for (const key of ['FoldButter', 'MethodLimit', 'BakeAsIs']) {
 					expect(screen.getByRole('status')).toHaveTextContent(
 						`bananaBatter${key}`,
@@ -181,6 +198,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				`bananaBatterAdvice${stage}`,
 			)
 			expect(screen.getByRole('status')).toHaveTextContent('bananaBatterLimit')
+			expect(
+				screen.queryByRole('button', { name: 'batterOilNeutral' }),
+			).not.toBeInTheDocument()
 		}
 		expect(screen.queryByText('1:1')).not.toBeInTheDocument()
 		expect(

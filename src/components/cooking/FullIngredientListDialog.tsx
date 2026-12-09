@@ -15,7 +15,8 @@ import type { CookChoiceNote } from '@/store/cookingStore'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import type { SubstitutionFeedbackChoice } from '@/services/cookingSession'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
-import { BananaBatterRescue, isBananaBatterRescue } from './BananaBatterRescue'
+import { BananaBatterRescue } from './BananaBatterRescue'
+import { matchesMeltedButterBatter } from '@/lib/cooking/batter-rescue'
 import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 
@@ -159,7 +160,7 @@ export function FullIngredientListDialog({
 							const requiresExplicitTarget = matchingSteps.length !== 1
 							const standaloneRescue =
 								requiresExplicitTarget &&
-								isBananaBatterRescue(recipeTitle, ingredient.name)
+								matchesMeltedButterBatter(ingredient.name, steps)
 							const targetStepNumber = requiresExplicitTarget
 								? explicitStepTargets[ingredientKey]
 								: matchingSteps[0].stepNumber
@@ -240,6 +241,7 @@ export function FullIngredientListDialog({
 												ingredientName={ingredient.name}
 												recipeTitle={recipeTitle}
 												recipeIngredients={recipeIngredientNames}
+												recipeSteps={steps}
 												stepNumber={targetStep.stepNumber}
 												stepContext={targetStep.description}
 												activeStepNumber={stepNumber}
