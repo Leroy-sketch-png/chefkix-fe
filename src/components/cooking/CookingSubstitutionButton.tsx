@@ -172,9 +172,12 @@ function isButterAromaticsBeforeTomato(step: string | undefined) {
 	const before = text.slice(0, addTomato.index)
 	return (
 		!/(?:\btomato\b|cà chua|\bfinish(?:ing)?\b|hoàn thiện)/u.test(before) &&
-		/(?:\bbutter\b|\bbơ\b)/u.test(before) &&
-		/(?:\bgarlic\b|\btỏi\b)/u.test(before) &&
-		/(?:\bginger\b|\bgừng\b)/u.test(before)
+		!/(?:\b(?:do not|don['’]t|never|without|skip|already|reserve|set aside)\b|không|đừng|bỏ qua|đã |để riêng)/u.test(
+			before,
+		) &&
+		/(?<![\p{L}\p{M}])(?:butter|bơ)(?![\p{L}\p{M}])/u.test(before) &&
+		/(?<![\p{L}\p{M}])(?:garlic|tỏi)(?![\p{L}\p{M}])/u.test(before) &&
+		/(?<![\p{L}\p{M}])(?:ginger|gừng)(?![\p{L}\p{M}])/u.test(before)
 	)
 }
 

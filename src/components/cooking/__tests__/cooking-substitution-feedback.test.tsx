@@ -169,7 +169,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		async (locale, heading, detail) => {
 			mockCookingLocale = locale
 			const step3 =
-				'Butter + ginger garlic paste. Add tomato puree, simmer 20 min until oil separates. Add cream, sugar, garam masala.'
+				locale === 'vi'
+					? 'Phi tỏi và gừng với bơ. Thêm cà chua xay.'
+					: 'Butter + ginger garlic paste. Add tomato puree, simmer 20 min until oil separates. Add cream, sugar, garam masala.'
 			const step5 =
 				'Stir in extra butter, cream, and crushed kasuri methi. Serve with naan or rice.'
 			const onChoice = jest.fn()
@@ -217,6 +219,8 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			mockedSuggest
 				.mockResolvedValueOnce(response)
 				.mockResolvedValueOnce(response)
+				.mockResolvedValueOnce(response)
+				.mockResolvedValueOnce(response)
 			const view = (stepNumber: number, stepContext: string) => (
 				<CookingSubstitutionButton
 					ingredientName='butter'
@@ -229,7 +233,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					onChoice={onChoice}
 				/>
 			)
-			const submit = () => {
+			const submit = (pantry = 'Ghee, Coconut oil') => {
 				fireEvent.click(
 					screen.getByRole('button', {
 						name: 'findSubstituteForIngredient:butter',
@@ -239,7 +243,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					screen.getByRole('radio', { name: 'cookActionUnfinished' }),
 				)
 				fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
-					target: { value: 'Ghee, Coconut oil' },
+					target: { value: pantry },
 				})
 				fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
 					target: { value: 'No fat has been added.' },
@@ -265,6 +269,31 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			await screen.findAllByRole('button', { name: 'useSubstitute' })
 			expect(
 				screen.queryByRole('heading', { name: heading }),
+			).not.toBeInTheDocument()
+			rendered.rerender(view(3, step3))
+			submit('Ghee')
+			await screen.findByRole('button', { name: 'useSubstitute' })
+			expect(screen.queryByText('Coconut oil')).not.toBeInTheDocument()
+			expect(
+				screen.queryByRole('heading', { name: heading }),
+			).not.toBeInTheDocument()
+			rendered.rerender(
+				view(
+					3,
+					locale === 'vi'
+						? 'Đã phi tỏi và gừng với bơ. Thêm cà chua xay.'
+						: 'The butter, ginger and garlic are already cooked. Add tomato puree.',
+				),
+			)
+			submit()
+			await screen.findAllByRole('button', { name: 'useSubstitute' })
+			expect(
+				screen.queryByRole('heading', { name: heading }),
+			).not.toBeInTheDocument()
+			expect(
+				screen.queryByRole('combobox', {
+					name: locale === 'vi' ? /Ở bước 3/ : /For step 3/,
+				}),
 			).not.toBeInTheDocument()
 			expect(onChoice).not.toHaveBeenCalled()
 		},
