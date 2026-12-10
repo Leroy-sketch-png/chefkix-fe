@@ -948,6 +948,7 @@
 		"cookActionFinished": "Không, tôi đã làm xong",
 		"cookActionFinishedHelp": "Không gợi ý hay ghi nhận nguyên liệu thay thế cho bước đã xong. Hãy đóng bảng này và chuyển đến bước bạn đang làm.",
 		"cookAvailableLabel": "Nguyên liệu thay thế bạn đang có (ngăn bằng dấu phẩy)",
+		"cookOptionsNotRanked": "Chưa đủ thông tin để biết lựa chọn nào hợp hơn với bước này. Các lựa chọn hiện theo thứ tự bạn nhập.",
 		"cookAvailablePlaceholder": "Ví dụ: dầu ăn vị nhẹ, sữa chua",
 		"cookBowlLabel": "Bạn đã trộn, làm nóng hoặc cho gì vào?",
 		"cookBowlPlaceholder": "Ví dụ: đã trộn bột, chưa cho bơ hay dầu",

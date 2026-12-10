@@ -1980,6 +1980,7 @@
 		"cookActionFinished": "No, it’s already finished",
 		"cookActionFinishedHelp": "No swap will be suggested or recorded for a finished step. Close this and go to the step you’re working on now.",
 		"cookAvailableLabel": "Alternatives you actually have (comma-separated)",
+		"cookOptionsNotRanked": "We can’t tell which option works better for this step. They’re shown in the order you entered them.",
 		"cookAvailablePlaceholder": "For example: neutral oil, yogurt",
 		"cookBowlLabel": "What’s already mixed, heated, or added?",
 		"cookBowlPlaceholder": "For example: flour mixed in, no fat added",

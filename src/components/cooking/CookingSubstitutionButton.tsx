@@ -423,11 +423,22 @@ export function CookingSubstitutionButton({
 					setSuggestionDisposition(null)
 					const available =
 						confirmed &&
-						new Set(confirmed.available.map(normalizeEvidencePairName))
+						new Map(
+							confirmed.available.map((name, index) => [
+								normalizeEvidencePairName(name),
+								index,
+							]),
+						)
 					const candidates = available
-						? response.data.substitutions.filter(item =>
-								available.has(normalizeEvidencePairName(item.name)),
-							)
+						? response.data.substitutions
+								.filter(item =>
+									available.has(normalizeEvidencePairName(item.name)),
+								)
+								.sort(
+									(a, b) =>
+										(available.get(normalizeEvidencePairName(a.name)) ?? 0) -
+										(available.get(normalizeEvidencePairName(b.name)) ?? 0),
+								)
 						: response.data.substitutions
 					if (
 						available &&
@@ -1119,6 +1130,11 @@ export function CookingSubstitutionButton({
 					</div>
 				) : substitutions.length > 0 ? (
 					<div className='space-y-4'>
+						{confirmCookInputs && substitutions.length > 1 && (
+							<p className='rounded-xl border border-border-subtle bg-bg-elevated p-3 text-sm text-text-primary'>
+								{t('cookOptionsNotRanked')}
+							</p>
+						)}
 						<p className='rounded-xl bg-warning/10 p-3 text-xs text-warning'>
 							{t('substitutionMethodFitUnverifiedInStep')}
 						</p>

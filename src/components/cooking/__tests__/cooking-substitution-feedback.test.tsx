@@ -102,6 +102,13 @@ jest.mock('next-intl', () => ({
 						}
 			if (key in contextMessages)
 				return contextMessages[key as keyof typeof contextMessages]
+			if (key === 'cookOptionsNotRanked') {
+				return (
+					mockCookingLocale === 'vi'
+						? jest.requireActual('../../../../messages/vi.json')
+						: jest.requireActual('../../../../messages/en.json')
+				).cooking.cookOptionsNotRanked
+			}
 			if (values?.ingredient) return `${key}:${values.ingredient}`
 			if (values?.context) return `Saved note: ${values.context}`
 			return key
@@ -143,6 +150,94 @@ function deferred<T>() {
 }
 
 describe('CookingSubstitutionButton engineering contract', () => {
+	it.each([
+		['en', /can’t tell which option works better/],
+		['vi', /Chưa đủ thông tin để biết lựa chọn nào hợp hơn/],
+	])('shows unranked pantry choices in %s', async (locale, noRanking) => {
+		mockCookingLocale = locale
+		mockedSuggest.mockClear()
+		mockedResolvePairIdentities.mockResolvedValue([])
+		const step = 'Mix chicken with yogurt and spices to marinate.'
+		const onChoice = jest.fn()
+		const options = [
+			{
+				name: 'Sour cream',
+				notes: 'Fixture: prefer this at the end of simmering.',
+			},
+			{
+				name: 'Plain Greek yogurt',
+				notes: 'Fixture: prefer this for marinating.',
+			},
+		].map(candidate => ({ ...candidate, ratio: '1:1', confidenceScore: null }))
+		const reply = {
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'yogurt',
+				reason: 'unavailable' as const,
+				currentStepGrounded: true,
+				substitutions: options,
+			},
+		}
+		mockedSuggest.mockResolvedValueOnce(reply).mockResolvedValueOnce(reply)
+		render(
+			<CookingSubstitutionButton
+				ingredientName='yogurt'
+				recipeTitle='Butter Chicken'
+				stepNumber={1}
+				stepContext={step}
+				activeStepContext={step}
+				onChoice={onChoice}
+				confirmCookInputs
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:yogurt',
+			}),
+		)
+		fireEvent.click(screen.getByRole('radio', { name: 'cookActionUnfinished' }))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+			target: { value: 'Plain Greek yogurt, Sour cream' },
+		})
+		for (const bowlState of [
+			'The chicken and spices are separate; no dairy added.',
+			'The chicken and spices are mixed; no dairy added.',
+		]) {
+			fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+				target: { value: bowlState },
+			})
+			fireEvent.click(
+				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
+			)
+			await screen.findAllByRole('button', { name: 'useSubstitute' })
+			const actions = screen.getAllByRole('button', { name: 'useSubstitute' })
+			expect(actions).toHaveLength(2)
+			expect(actions[0].closest('li')).toHaveTextContent('Plain Greek yogurt')
+			expect(actions[1].closest('li')).toHaveTextContent('Sour cream')
+			expect(screen.getByText('Plain Greek yogurt')).toBeInTheDocument()
+			expect(screen.getByText('Sour cream')).toBeInTheDocument()
+			expect(
+				screen.queryByText(/Fixture: prefer this|1:1/),
+			).not.toBeInTheDocument()
+			expect(screen.getByText(noRanking)).toBeInTheDocument()
+		}
+		expect(mockedSuggest.mock.calls.map(call => call[2])).toEqual([
+			expect.stringContaining(
+				'The chicken and spices are separate; no dairy added.',
+			),
+			expect.stringContaining(
+				'The chicken and spices are mixed; no dairy added.',
+			),
+		])
+		expect(mockedSuggest.mock.calls.map(call => call[7])).toEqual([
+			['Plain Greek yogurt', 'Sour cream'],
+			['Plain Greek yogurt', 'Sour cream'],
+		])
+		expect(onChoice).not.toHaveBeenCalled()
+	})
+
 	it('sends the current step and confirmed kitchen facts, then filters the returned options', async () => {
 		render(
 			<CookingSubstitutionButton
