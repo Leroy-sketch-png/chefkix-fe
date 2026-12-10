@@ -392,6 +392,17 @@ async function proxyAiRequest(
 		if (
 			typeof submission === 'object' &&
 			submission !== null &&
+			'ingredient_action_state' in submission &&
+			submission.ingredient_action_state === 'fully_added'
+		) {
+			return jsonFailure(
+				'The ingredient is already fully added for this step.',
+				409,
+			)
+		}
+		if (
+			typeof submission === 'object' &&
+			submission !== null &&
 			'confirmed_available' in submission
 		) {
 			if (savedAllergenFlags === undefined) {

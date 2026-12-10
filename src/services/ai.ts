@@ -547,6 +547,7 @@ export const suggestSubstitutions = async (
 	sessionId?: string,
 	currentStep?: string,
 	confirmedAvailable?: string[],
+	ingredientActionState?: 'unfinished' | 'fully_added',
 ): Promise<ApiResponse<SubstitutionResponse>> => {
 	const allergenFlags = Array.isArray(allergenFlagsOrSessionId)
 		? allergenFlagsOrSessionId
@@ -569,6 +570,9 @@ export const suggestSubstitutions = async (
 				...(allergenFlags?.length && { allergen_flags: allergenFlags }),
 				...(resolvedSessionId && { session_id: resolvedSessionId }),
 				...(currentStep && { current_step: currentStep }),
+				...(ingredientActionState && {
+					ingredient_action_state: ingredientActionState,
+				}),
 				...(confirmedAvailable?.length && {
 					confirmed_available: confirmedAvailable,
 				}),

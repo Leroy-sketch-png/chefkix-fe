@@ -88,6 +88,25 @@ describe('compound AI proxy routes', () => {
 			.mockImplementation(actual.authenticateAiProxyCaller)
 	}
 
+	it('stops a fully added ingredient before forwarding to AI', async () => {
+		const upstream = jest.spyOn(global, 'fetch')
+		const response = await POST(
+			request(
+				'suggest_substitutions',
+				'POST',
+				JSON.stringify({
+					ingredient: 'milk',
+					reason: 'unavailable',
+					ingredient_action_state: 'fully_added',
+					confirmed_available: ['soy milk'],
+				}),
+			),
+			context(['suggest_substitutions']),
+		)
+		expect(response.status).toBe(409)
+		expect(upstream).not.toHaveBeenCalled()
+	})
+
 	it('binds the Cook Now request to the authenticated account profile, not stale browser flags', async () => {
 		useActualAuthBoundary()
 		const sent: { flags: string[]; header: string | null }[] = []

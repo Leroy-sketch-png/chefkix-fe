@@ -259,7 +259,7 @@ export function CookingSubstitutionButton({
 	const [availableDraft, setAvailableDraft] = useState('')
 	const [bowlDraft, setBowlDraft] = useState('')
 	const [cookActionState, setCookActionState] = useState<
-		'unfinished' | 'finished' | null
+		'unfinished' | 'finished' | 'fully_added' | null
 	>(null)
 	const cookActionFieldName = useId()
 	const [cookInputSubmitted, setCookInputSubmitted] = useState(false)
@@ -444,7 +444,7 @@ export function CookingSubstitutionButton({
 		}
 		setLoading(true)
 		try {
-			const response = await suggestSubstitutions(
+			const args = [
 				ingredientName,
 				'unavailable',
 				recipeContext,
@@ -452,8 +452,10 @@ export function CookingSubstitutionButton({
 				user?.allergenFlags,
 				requestIdentity.sessionId,
 				currentStep,
-				...(confirmed ? ([confirmed.available] as const) : []),
-			)
+			] as const
+			const response = confirmed
+				? await suggestSubstitutions(...args, confirmed.available, 'unfinished')
+				: await suggestSubstitutions(...args)
 			if (
 				requestGeneration !== requestGenerationRef.current ||
 				!sameCookingRequestIdentity(requestIdentity, requestContextRef.current)
@@ -821,31 +823,42 @@ export function CookingSubstitutionButton({
 							<legend className='font-medium text-text-primary'>
 								{t('cookActionStateLabel')}
 							</legend>
-							{(['unfinished', 'finished'] as const).map(state => (
-								<label
-									key={state}
-									className='flex min-h-12 items-center gap-2 text-text-primary'
-								>
-									<input
-										type='radio'
-										name={cookActionFieldName}
-										checked={cookActionState === state}
-										onChange={() => {
-											editCookInputs()
-											setCookActionState(state)
-										}}
-									/>
-									{t(
-										state === 'unfinished'
-											? 'cookActionUnfinished'
-											: 'cookActionFinished',
-									)}
-								</label>
-							))}
+							{(['unfinished', 'fully_added', 'finished'] as const).map(
+								state => (
+									<label
+										key={state}
+										className='flex min-h-12 items-center gap-2 text-text-primary'
+									>
+										<input
+											type='radio'
+											name={cookActionFieldName}
+											checked={cookActionState === state}
+											onChange={() => {
+												editCookInputs()
+												setCookActionState(state)
+											}}
+										/>
+										{state === 'fully_added'
+											? t('cookIngredientFullyAdded', {
+													ingredient: ingredientName,
+												})
+											: t(
+													state === 'unfinished'
+														? 'cookActionUnfinished'
+														: 'cookActionFinished',
+												)}
+									</label>
+								),
+							)}
 						</fieldset>
 						{cookActionState === 'finished' && (
 							<p role='status' className='text-text-secondary'>
 								{t('cookActionFinishedHelp')}
+							</p>
+						)}
+						{cookActionState === 'fully_added' && (
+							<p role='status' className='text-text-secondary'>
+								{t('cookIngredientFullyAddedHelp')}
 							</p>
 						)}
 						{cookActionState === 'unfinished' && (

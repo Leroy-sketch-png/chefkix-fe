@@ -88,6 +88,8 @@ describe('suggestSubstitutions structured current-step request', () => {
 			[],
 			undefined,
 			'Heat oil, fry garlic and ginger, then add tomatoes.',
+			['ghee'],
+			'unfinished',
 		)
 
 		expect(mockedPost).toHaveBeenCalledWith(
@@ -97,6 +99,8 @@ describe('suggestSubstitutions structured current-step request', () => {
 				reason: 'unavailable',
 				recipe_context: 'Recipe: Butter Chicken',
 				current_step: 'Heat oil, fry garlic and ginger, then add tomatoes.',
+				confirmed_available: ['ghee'],
+				ingredient_action_state: 'unfinished',
 			},
 			{ headers: undefined },
 		)
