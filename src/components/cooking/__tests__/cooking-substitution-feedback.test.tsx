@@ -281,7 +281,21 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				expect(Boolean(screen.queryByRole('heading', { name: heading }))).toBe(
 					answer === 'before',
 				)
+				const pastFatChoice = answer === 'fried' || answer === 'tomato'
+				expect(
+					screen.queryAllByRole('button', { name: 'useSubstitute' }),
+				).toHaveLength(pastFatChoice ? 0 : 2)
+				expect(
+					Boolean(
+						screen.queryByRole('button', { name: 'techniquePanBackToStep' }),
+					),
+				).toBe(pastFatChoice)
 			}
+			fireEvent.click(
+				screen.getByRole('button', { name: 'techniquePanBackToStep' }),
+			)
+			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+			expect(onChoice).not.toHaveBeenCalled()
 			rendered.rerender(view(5, step5))
 			submit()
 			await screen.findAllByRole('button', { name: 'useSubstitute' })

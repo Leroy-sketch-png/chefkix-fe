@@ -250,6 +250,7 @@ export function CookingSubstitutionButton({
 	>([])
 	const [selectedUse, setSelectedUse] = useState<CulinaryUse | 'OTHER' | ''>('')
 	const [panStage, setPanStage] = useState('')
+	const panPastFatChoice = panStage === 'tomato' || panStage === 'fried'
 	const [scopedTechniqueChoice, setScopedTechniqueChoice] =
 		useState<ScopedTechniqueEvidenceChoice | null>(null)
 	const [customSubstitute, setCustomSubstitute] = useState('')
@@ -660,6 +661,7 @@ export function CookingSubstitutionButton({
 		modelNote?: string,
 	) => {
 		if (confirmCookInputs && cookActionState !== 'unfinished') return
+		if (confirmCookInputs && panPastFatChoice && choice === 'accept') return
 		const requestGeneration = requestGenerationRef.current
 		setSubmitting(true)
 		try {
@@ -726,6 +728,7 @@ export function CookingSubstitutionButton({
 		setSubstitutions([])
 		setNoAvailableMatch(false)
 		setCookInputSubmitted(false)
+		setPanStage('')
 	}
 
 	return (
@@ -1329,6 +1332,23 @@ export function CookingSubstitutionButton({
 														</select>
 													</label>
 												)}
+												{asksPanStage && panPastFatChoice && (
+													<div className='mt-3 space-y-2 rounded-lg border border-border-subtle p-3'>
+														<p
+															role='status'
+															className='text-sm text-text-primary'
+														>
+															{t('techniquePanPastFatChoice')}
+														</p>
+														<button
+															type='button'
+															onClick={closeDialog}
+															className='min-h-11 rounded-lg px-2 text-sm font-semibold text-brand focus-visible:ring-2 focus-visible:ring-brand/50'
+														>
+															{t('techniquePanBackToStep')}
+														</button>
+													</div>
+												)}
 												{(!asksPanStage || panStage === 'before') && (
 													<SavedTechniqueEvidenceCard
 														sourceIngredientName={ingredientName}
@@ -1377,25 +1397,27 @@ export function CookingSubstitutionButton({
 											originalIngredient={ingredientName}
 											substitution={substitution}
 										/>
-										<button
-											type='button'
-											disabled={blocked || submitting}
-											onClick={() =>
-												void recordChoice(
-													'accept',
-													substitution.name,
-													substitution.candidateReceipt,
-													substitution.suggestionId,
-													confirmCookInputs
-														? undefined
-														: substitution.notes || undefined,
-												)
-											}
-											className='mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
-										>
-											<Check className='size-4' aria-hidden='true' />
-											{t('useSubstitute')}
-										</button>
+										{!panPastFatChoice && (
+											<button
+												type='button'
+												disabled={blocked || submitting}
+												onClick={() =>
+													void recordChoice(
+														'accept',
+														substitution.name,
+														substitution.candidateReceipt,
+														substitution.suggestionId,
+														confirmCookInputs
+															? undefined
+															: substitution.notes || undefined,
+													)
+												}
+												className='mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
+											>
+												<Check className='size-4' aria-hidden='true' />
+												{t('useSubstitute')}
+											</button>
+										)}
 									</li>
 								)
 							})}
