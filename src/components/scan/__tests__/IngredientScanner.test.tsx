@@ -229,6 +229,56 @@ describe('IngredientScanner camera controls', () => {
 		)
 	})
 
+	it('returns the camera control to idle when an uploaded photo stops a live preview', async () => {
+		const stream = createStream()
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:upload-after-camera')
+		URL.revokeObjectURL = jest.fn()
+		getUserMedia.mockResolvedValueOnce(stream.stream)
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			detections: [
+				{
+					id: 'uploaded-lemon',
+					name: 'lemon',
+					confidence: 0.9,
+					boundingBox: { x: 0.1, y: 0.1, width: 0.4, height: 0.4 },
+				},
+			],
+		})
+		try {
+			render(<IngredientScanner />)
+			fireEvent.click(screen.getByRole('button', { name: 'scanUseCamera' }))
+			await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(1))
+			fireEvent.playing(screen.getByLabelText('scanCameraPreview'))
+			await waitFor(() =>
+				screen.getByRole('button', { name: 'scanIngredients' }),
+			)
+
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'lemon.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByRole('checkbox', {
+				name: 'Use lemon in recipe search',
+			})
+
+			expect(stream.stop).toHaveBeenCalledTimes(1)
+			expect(
+				screen.getByRole('button', { name: 'scanUseCamera' }),
+			).toBeEnabled()
+			expect(
+				screen.queryByRole('button', { name: 'scanStartingCamera' }),
+			).not.toBeInTheDocument()
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
 	it('stops a late camera grant when the scanner unmounts during permission', async () => {
 		const pending = deferredStream()
 		const stopTrack = jest.fn()

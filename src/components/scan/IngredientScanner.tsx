@@ -391,6 +391,7 @@ export function IngredientScanner({
 			setImageUrl(URL.createObjectURL(image))
 			setIsScanning(true)
 			stopCamera()
+			setCameraStatus('idle')
 
 			try {
 				const result = await detectIngredients(

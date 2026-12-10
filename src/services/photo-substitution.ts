@@ -53,17 +53,17 @@ export async function findIngredientGraphSubstitutions(
 		allergenConstraints: options.allergenConstraints ?? [],
 		dietaryConstraints: options.dietaryConstraints ?? [],
 	}
-	try {
-		const response = await aiApi.post<ApiResponse<PhotoSubstitutionResult>>(
+	const response = await aiApi
+		.post<ApiResponse<PhotoSubstitutionResult>>(
 			PHOTO_SUBSTITUTIONS_ENDPOINT,
 			request,
 			{ signal },
 		)
-		if (!response.data.success || !response.data.data) {
-			throw new Error(response.data.message || 'Knowledge graph lookup failed.')
-		}
-		return response.data.data
-	} catch (error) {
-		throw new Error(getUserFriendlyMessage(error))
+		.catch(error => {
+			throw new Error(getUserFriendlyMessage(error))
+		})
+	if (!response.data.success || !response.data.data) {
+		throw new Error(response.data.message || 'Knowledge graph lookup failed.')
 	}
+	return response.data.data
 }
