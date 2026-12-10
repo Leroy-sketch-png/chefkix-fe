@@ -181,6 +181,27 @@ function isButterAromaticsBeforeTomato(step: string | undefined) {
 	)
 }
 
+// An ingredient list identifies the technique's inputs, not their order.
+function hasUnorderedButterAromatics(step: string | undefined) {
+	const list = step?.normalize('NFKC').toLowerCase().split(/[.!?]/)[0]
+	const items = list?.split(',').map(item => item.trim()) ?? []
+	return (
+		items.some(item => /^(?:butter|bơ)$/u.test(item)) &&
+		items.some(item =>
+			/^(?:ginger[-– ]garlic(?: paste)?|gừng[-– ]tỏi|tỏi[-– ]gừng)$/u.test(
+				item,
+			),
+		) &&
+		items.some(item =>
+			/^(?:tomato(?: purée| puree| paste)?|cà chua(?: xay)?)$/u.test(item),
+		) &&
+		items.every(item => /^[\p{L}\p{M} -]+$/u.test(item)) &&
+		!/(?:already|finish|reserve|instead|after|before|không|đã |hoàn thiện)/iu.test(
+			step ?? '',
+		)
+	)
+}
+
 function hasGheeAndCoconutOil(candidates: readonly { name: string }[]) {
 	const names = new Set(
 		candidates.map(item => normalizeEvidencePairName(item.name)),
@@ -228,6 +249,7 @@ export function CookingSubstitutionButton({
 		IngredientSubstitution[]
 	>([])
 	const [selectedUse, setSelectedUse] = useState<CulinaryUse | 'OTHER' | ''>('')
+	const [panStage, setPanStage] = useState('')
 	const [scopedTechniqueChoice, setScopedTechniqueChoice] =
 		useState<ScopedTechniqueEvidenceChoice | null>(null)
 	const [customSubstitute, setCustomSubstitute] = useState('')
@@ -264,6 +286,7 @@ export function CookingSubstitutionButton({
 		setOpen(false)
 		setContextDraft(null)
 		setScopedTechniqueChoice(null)
+		setPanStage('')
 		setTechniqueJobHypothesis(null)
 	}, [])
 
@@ -310,6 +333,7 @@ export function CookingSubstitutionButton({
 		setSavedError(null)
 		setSavedLoading(false)
 		setScopedTechniqueChoice(null)
+		setPanStage('')
 		setCustomSubstitute('')
 	}, [
 		allergenFlagsKey,
@@ -518,7 +542,8 @@ export function CookingSubstitutionButton({
 						confirmed &&
 						normalizeEvidencePairName(requestIdentity.ingredientName) ===
 							'butter' &&
-						isButterAromaticsBeforeTomato(currentStep) &&
+						(isButterAromaticsBeforeTomato(currentStep) ||
+							hasUnorderedButterAromatics(currentStep)) &&
 						hasGheeAndCoconutOil(candidates)
 					if ((hypothesis || wantsPantryComparison) && candidates.length > 0) {
 						let savedEvidence = savedSubstitutions
@@ -607,6 +632,7 @@ export function CookingSubstitutionButton({
 		setSavedError(null)
 		setSelectedUse('')
 		setScopedTechniqueChoice(null)
+		setPanStage('')
 		setSavedLoading(true)
 		try {
 			const response = await getSubstitutions(ingredientName)
@@ -1212,7 +1238,9 @@ export function CookingSubstitutionButton({
 								const selectedJob = choiceMatchesCurrentPairAndStep
 									? scopedTechniqueChoice.job
 									: ''
-								const comparePantryFats = Boolean(
+								const explicitTechnique =
+									isButterAromaticsBeforeTomato(cookStepContext)
+								const eligiblePantryFats = Boolean(
 									confirmCookInputs &&
 										cookActionState === 'unfinished' &&
 										stepNumber != null &&
@@ -1221,7 +1249,6 @@ export function CookingSubstitutionButton({
 										!blocked &&
 										normalizeEvidencePairName(ingredientName) === 'butter' &&
 										normalizeEvidencePairName(substitution.name) === 'ghee' &&
-										isButterAromaticsBeforeTomato(cookStepContext) &&
 										hasGheeAndCoconutOil(
 											substitutions.filter(
 												item =>
@@ -1230,6 +1257,14 @@ export function CookingSubstitutionButton({
 											),
 										),
 								)
+								const asksPanStage =
+									eligiblePantryFats &&
+									!explicitTechnique &&
+									hasUnorderedButterAromatics(cookStepContext) &&
+									Boolean(savedEvidence)
+								const comparePantryFats =
+									eligiblePantryFats &&
+									(explicitTechnique || (asksPanStage && panStage === 'before'))
 								return (
 									<li
 										key={substitution.name}
@@ -1265,42 +1300,78 @@ export function CookingSubstitutionButton({
 											</p>
 										)}
 										{savedEvidence?.techniqueEvidence && (
-											<SavedTechniqueEvidenceCard
-												sourceIngredientName={ingredientName}
-												alternativeName={substitution.name}
-												evidence={savedEvidence.techniqueEvidence}
-												stepScoped
-												currentStepNumber={stepNumber}
-												selectedJob={selectedJob}
-												suggestedJob={modelSuggestedJob}
-												comparePantryFats={comparePantryFats}
-												onJobChange={
-													comparePantryFats
-														? job => {
-																if (stepNumber == null) return
-																setScopedTechniqueChoice(
-																	job
-																		? {
-																				pairKey,
-																				stepNumber,
-																				stepContext: stepContext ?? '',
-																				job,
-																			}
-																		: null,
-																)
+											<>
+												{asksPanStage && (
+													<label className='mt-3 block text-sm text-text-primary'>
+														{t('techniquePanQuestion')}
+														<select
+															className='mt-1 min-h-11 w-full rounded-lg border border-border-subtle bg-bg-elevated p-2'
+															value={panStage}
+															onChange={event =>
+																setPanStage(event.target.value)
 															}
-														: undefined
-												}
-												onConfirmSuggestedJob={job => {
-													if (stepNumber == null) return
-													setScopedTechniqueChoice({
-														pairKey,
-														stepNumber,
-														stepContext: stepContext ?? '',
-														job,
-													})
-												}}
-											/>
+														>
+															<option value=''>
+																{t('techniquePanChoose')}
+															</option>
+															<option value='before'>
+																{t('techniquePanBefore')}
+															</option>
+															<option value='fried'>
+																{t('techniquePanFried')}
+															</option>
+															<option value='tomato'>
+																{t('techniquePanTomato')}
+															</option>
+															<option value='unsure'>
+																{t('techniquePanUnsure')}
+															</option>
+														</select>
+													</label>
+												)}
+												{(!asksPanStage || panStage === 'before') && (
+													<SavedTechniqueEvidenceCard
+														sourceIngredientName={ingredientName}
+														alternativeName={substitution.name}
+														evidence={savedEvidence.techniqueEvidence}
+														stepScoped
+														currentStepNumber={stepNumber}
+														selectedJob={
+															asksPanStage
+																? 'AROMATICS_BEFORE_TOMATO'
+																: selectedJob
+														}
+														suggestedJob={modelSuggestedJob}
+														comparePantryFats={comparePantryFats}
+														onJobChange={
+															comparePantryFats && !asksPanStage
+																? job => {
+																		if (stepNumber == null) return
+																		setScopedTechniqueChoice(
+																			job
+																				? {
+																						pairKey,
+																						stepNumber,
+																						stepContext: stepContext ?? '',
+																						job,
+																					}
+																				: null,
+																		)
+																	}
+																: undefined
+														}
+														onConfirmSuggestedJob={job => {
+															if (stepNumber == null) return
+															setScopedTechniqueChoice({
+																pairKey,
+																stepNumber,
+																stepContext: stepContext ?? '',
+																job,
+															})
+														}}
+													/>
+												)}
+											</>
 										)}
 										<CompoundExplanation
 											originalIngredient={ingredientName}

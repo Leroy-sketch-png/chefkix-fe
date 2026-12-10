@@ -221,6 +221,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				.mockResolvedValueOnce(response)
 				.mockResolvedValueOnce(response)
 				.mockResolvedValueOnce(response)
+				.mockResolvedValueOnce(response)
 			const view = (stepNumber: number, stepContext: string) => (
 				<CookingSubstitutionButton
 					ingredientName='butter'
@@ -264,6 +265,23 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
 			expect(screen.getByText(detail)).toBeInTheDocument()
 			expect(screen.queryByText('1:1')).not.toBeInTheDocument()
+			rendered.rerender(
+				view(
+					4,
+					'Butter, cumin, ginger-garlic, onions, tomato puree. Cook until oil separates.',
+				),
+			)
+			submit()
+			const stage = await screen.findByRole('combobox', {
+				name: 'techniquePanQuestion',
+			})
+			expect(stage).toHaveValue('')
+			for (const answer of ['fried', 'tomato', 'unsure', 'before', 'tomato']) {
+				fireEvent.change(stage, { target: { value: answer } })
+				expect(Boolean(screen.queryByRole('heading', { name: heading }))).toBe(
+					answer === 'before',
+				)
+			}
 			rendered.rerender(view(5, step5))
 			submit()
 			await screen.findAllByRole('button', { name: 'useSubstitute' })
