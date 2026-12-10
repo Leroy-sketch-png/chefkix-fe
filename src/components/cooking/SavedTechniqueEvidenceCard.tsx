@@ -21,7 +21,11 @@ interface SavedTechniqueEvidenceCardProps {
 	onJobFocus?: () => void
 	onJobChange?: (job: TechniqueEvidenceJobChoice | '') => void
 	onConfirmSuggestedJob?: (job: TechniqueEvidenceJobChoice) => void
+	comparePantryFats?: boolean
 }
+
+const AROMATICS_SOURCE =
+	'https://www.surlatable.com/on/demandware.static/-/Sites/default/dw88a917fc/images/slt_at_home/Indian_Cooking_at_Home_FEB_2021.pdf#page=6'
 
 function normalizeExactName(value: string) {
 	return value.trim().toLowerCase()
@@ -48,6 +52,7 @@ export function SavedTechniqueEvidenceCard({
 	onJobFocus,
 	onJobChange,
 	onConfirmSuggestedJob,
+	comparePantryFats = false,
 }: SavedTechniqueEvidenceCardProps) {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
@@ -74,6 +79,14 @@ export function SavedTechniqueEvidenceCard({
 			: evidence.limitations
 	const isSelectedJobMatched = selectedJob === evidence.job
 	const isStepScoped = stepScoped
+	const showPantryFatComparison =
+		comparePantryFats &&
+		isStepScoped &&
+		currentStepNumber != null &&
+		isSelectedJobMatched &&
+		normalizeExactName(sourceIngredientName) === 'butter' &&
+		normalizeExactName(alternativeName) === 'ghee' &&
+		sourceUrl === AROMATICS_SOURCE
 	const showModelSuggestion =
 		isStepScoped &&
 		currentStepNumber != null &&
@@ -171,6 +184,43 @@ export function SavedTechniqueEvidenceCard({
 							: t('techniqueEvidenceNotStepMatch')}
 					</p>
 					<p className='text-sm text-text-primary'>{sourceExample}</p>
+					{showPantryFatComparison && (
+						<section
+							aria-label={t('techniquePantryFatTitle')}
+							className='space-y-2 rounded-lg border border-border-subtle bg-bg p-3'
+						>
+							<h4 className='text-sm font-semibold text-text-primary'>
+								{t('techniquePantryFatTitle')}
+							</h4>
+							<p className='text-sm text-text-primary'>
+								{t('techniquePantryFatGhee')}
+							</p>
+							<p className='text-sm text-text-primary'>
+								{t('techniquePantryFatCoconut')}
+							</p>
+							<p className='text-xs text-text-secondary'>
+								{t('techniquePantryFatLimit')}
+							</p>
+							<div className='flex flex-wrap gap-x-4'>
+								<a
+									className='inline-flex min-h-11 items-center text-sm text-brand underline'
+									href='https://www.americastestkitchen.com/articles/8063-how-to-make-ghee'
+									target='_blank'
+									rel='noopener noreferrer'
+								>
+									{t('techniquePantryFatGheeSource')}
+								</a>
+								<a
+									className='inline-flex min-h-11 items-center text-sm text-brand underline'
+									href='https://www.americastestkitchen.com/how-tos/6310-sauteing-with-coconut-oil'
+									target='_blank'
+									rel='noopener noreferrer'
+								>
+									{t('techniquePantryFatCoconutSource')}
+								</a>
+							</div>
+						</section>
+					)}
 					<p className='text-xs text-text-secondary'>{limitations}</p>
 					<p className='text-xs text-text-muted'>
 						{evidence.sourceTitle} · {evidence.sourceLocation}

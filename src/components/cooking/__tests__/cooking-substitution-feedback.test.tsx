@@ -102,12 +102,15 @@ jest.mock('next-intl', () => ({
 						}
 			if (key in contextMessages)
 				return contextMessages[key as keyof typeof contextMessages]
-			if (key === 'cookOptionsNotRanked') {
+			if (
+				key === 'cookOptionsNotRanked' ||
+				key.startsWith('techniquePantryFat')
+			) {
 				return (
 					mockCookingLocale === 'vi'
 						? jest.requireActual('../../../../messages/vi.json')
 						: jest.requireActual('../../../../messages/en.json')
-				).cooking.cookOptionsNotRanked
+				).cooking[key]
 			}
 			if (values?.ingredient) return `${key}:${values.ingredient}`
 			if (values?.context) return `Saved note: ${values.context}`
@@ -150,6 +153,123 @@ function deferred<T>() {
 }
 
 describe('CookingSubstitutionButton engineering contract', () => {
+	it.each([
+		[
+			'en',
+			/Ghee or coconut oil for the aromatics/,
+			/refined coconut oil tastes more neutral/,
+		],
+		[
+			'vi',
+			/Phi tỏi gừng bằng ghee hay dầu dừa/,
+			/dầu dừa tinh luyện có vị nhẹ hơn/,
+		],
+	])(
+		'shows cited fat form differences only at a matching unfinished step in %s',
+		async (locale, heading, detail) => {
+			mockCookingLocale = locale
+			const step3 =
+				'Butter + ginger garlic paste. Add tomato puree, simmer 20 min until oil separates. Add cream, sugar, garam masala.'
+			const step5 =
+				'Stir in extra butter, cream, and crushed kasuri methi. Serve with naan or rice.'
+			const onChoice = jest.fn()
+			mockedGetSubstitutions.mockResolvedValue({
+				success: true,
+				message: 'ok',
+				statusCode: 200,
+				data: [
+					{
+						alternative: 'Ghee',
+						context: '',
+						ratio: 1,
+						techniqueEvidence: {
+							sourceIngredientCanonicalName: 'butter',
+							alternativeCanonicalName: 'ghee',
+							kind: 'SOURCE_EXAMPLE',
+							job: 'AROMATICS_BEFORE_TOMATO',
+							sourceTitle: 'Indian Cooking at Home — Sur La Table',
+							sourceUrl:
+								'https://www.surlatable.com/on/demandware.static/-/Sites/default/dw88a917fc/images/slt_at_home/Indian_Cooking_at_Home_FEB_2021.pdf#page=6',
+							sourceLocation: 'Classic Butter Chicken, page 6, step 2',
+							sourceExample:
+								'A separate recipe cooks ginger and garlic in ghee.',
+							limitations: 'Not a test of this recipe.',
+						},
+					},
+				],
+			})
+			const response = {
+				success: true,
+				message: 'ok',
+				statusCode: 200,
+				data: {
+					originalIngredient: 'butter',
+					reason: 'unavailable' as const,
+					currentStepGrounded: true,
+					substitutions: ['Ghee', 'Coconut oil'].map(name => ({
+						name,
+						notes: '',
+						ratio: '1:1',
+						confidenceScore: null,
+					})),
+				},
+			}
+			mockedSuggest
+				.mockResolvedValueOnce(response)
+				.mockResolvedValueOnce(response)
+			const view = (stepNumber: number, stepContext: string) => (
+				<CookingSubstitutionButton
+					ingredientName='butter'
+					recipeTitle='Renamed recipe'
+					stepNumber={stepNumber}
+					stepContext={stepContext}
+					activeStepNumber={stepNumber}
+					activeStepContext={stepContext}
+					confirmCookInputs
+					onChoice={onChoice}
+				/>
+			)
+			const submit = () => {
+				fireEvent.click(
+					screen.getByRole('button', {
+						name: 'findSubstituteForIngredient:butter',
+					}),
+				)
+				fireEvent.click(
+					screen.getByRole('radio', { name: 'cookActionUnfinished' }),
+				)
+				fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+					target: { value: 'Ghee, Coconut oil' },
+				})
+				fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+					target: { value: 'No fat has been added.' },
+				})
+				fireEvent.click(
+					screen.getByRole('button', { name: 'cookFindUsingInputs' }),
+				)
+			}
+			const rendered = render(view(3, step3))
+			submit()
+			const task = await screen.findByRole('combobox', {
+				name: locale === 'vi' ? /Ở bước 3/ : /For step 3/,
+			})
+			expect(
+				screen.queryByRole('heading', { name: heading }),
+			).not.toBeInTheDocument()
+			fireEvent.change(task, { target: { value: 'AROMATICS_BEFORE_TOMATO' } })
+			expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
+			expect(screen.getByText(detail)).toBeInTheDocument()
+			expect(screen.queryByText('1:1')).not.toBeInTheDocument()
+			rendered.rerender(view(5, step5))
+			submit()
+			await screen.findAllByRole('button', { name: 'useSubstitute' })
+			expect(
+				screen.queryByRole('heading', { name: heading }),
+			).not.toBeInTheDocument()
+			expect(onChoice).not.toHaveBeenCalled()
+		},
+	)
+
 	it.each([
 		['en', /can’t tell which option works better/],
 		['vi', /Chưa đủ thông tin để biết lựa chọn nào hợp hơn/],

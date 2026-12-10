@@ -159,6 +159,32 @@ function normalizeEvidencePairName(value: string) {
 	return value.trim().toLowerCase()
 }
 
+// Only admit an explicit butter-and-aromatics instruction before tomato is added.
+// This is intentionally narrow: a title, a model hypothesis, or a finishing step is not evidence.
+function isButterAromaticsBeforeTomato(step: string | undefined) {
+	if (!step) return false
+	const text = step.normalize('NFKC').toLowerCase()
+	const addTomato =
+		/\badd\s+(?:the\s+)?tomato\b|(?:thêm|cho)\s+(?:cà chua|tương cà chua)/u.exec(
+			text,
+		)
+	if (!addTomato) return false
+	const before = text.slice(0, addTomato.index)
+	return (
+		!/(?:\btomato\b|cà chua|\bfinish(?:ing)?\b|hoàn thiện)/u.test(before) &&
+		/(?:\bbutter\b|\bbơ\b)/u.test(before) &&
+		/(?:\bgarlic\b|\btỏi\b)/u.test(before) &&
+		/(?:\bginger\b|\bgừng\b)/u.test(before)
+	)
+}
+
+function hasGheeAndCoconutOil(candidates: readonly { name: string }[]) {
+	const names = new Set(
+		candidates.map(item => normalizeEvidencePairName(item.name)),
+	)
+	return names.has('ghee') && names.has('coconut oil')
+}
+
 function confidenceClass(score: number) {
 	if (score >= 0.8) return 'bg-success/15 text-success'
 	if (score >= 0.5) return 'bg-warning/15 text-warning'
@@ -485,7 +511,13 @@ export function CookingSubstitutionButton({
 									currentStep,
 								)
 							: null
-					if (hypothesis && candidates.length > 0) {
+					const wantsPantryComparison =
+						confirmed &&
+						normalizeEvidencePairName(requestIdentity.ingredientName) ===
+							'butter' &&
+						isButterAromaticsBeforeTomato(currentStep) &&
+						hasGheeAndCoconutOil(candidates)
+					if ((hypothesis || wantsPantryComparison) && candidates.length > 0) {
 						let savedEvidence = savedSubstitutions
 						if (savedEvidence.length === 0) {
 							try {
@@ -508,17 +540,19 @@ export function CookingSubstitutionButton({
 								// Saved-source lookup is optional and must not hide AI suggestions.
 							}
 						}
-						const matchedCandidate = candidates.find(candidate =>
-							savedEvidence.some(entry =>
-								hasExactSavedTechniqueEvidence(
-									entry,
-									requestIdentity.ingredientName,
-									candidate.name,
-									hypothesis.job,
+						const matchedCandidate =
+							hypothesis &&
+							candidates.find(candidate =>
+								savedEvidence.some(entry =>
+									hasExactSavedTechniqueEvidence(
+										entry,
+										requestIdentity.ingredientName,
+										candidate.name,
+										hypothesis.job,
+									),
 								),
-							),
-						)
-						if (matchedCandidate) {
+							)
+						if (hypothesis && matchedCandidate) {
 							setTechniqueJobHypothesis({
 								...hypothesis,
 								candidateName: matchedCandidate.name,
@@ -1175,6 +1209,24 @@ export function CookingSubstitutionButton({
 								const selectedJob = choiceMatchesCurrentPairAndStep
 									? scopedTechniqueChoice.job
 									: ''
+								const comparePantryFats = Boolean(
+									confirmCookInputs &&
+										cookActionState === 'unfinished' &&
+										stepNumber != null &&
+										(activeStepNumber == null ||
+											activeStepNumber === stepNumber) &&
+										!blocked &&
+										normalizeEvidencePairName(ingredientName) === 'butter' &&
+										normalizeEvidencePairName(substitution.name) === 'ghee' &&
+										isButterAromaticsBeforeTomato(cookStepContext) &&
+										hasGheeAndCoconutOil(
+											substitutions.filter(
+												item =>
+													resolveAllergenSafety(item, user?.allergenFlags)
+														.status !== 'blocked',
+											),
+										),
+								)
 								return (
 									<li
 										key={substitution.name}
@@ -1218,6 +1270,24 @@ export function CookingSubstitutionButton({
 												currentStepNumber={stepNumber}
 												selectedJob={selectedJob}
 												suggestedJob={modelSuggestedJob}
+												comparePantryFats={comparePantryFats}
+												onJobChange={
+													comparePantryFats
+														? job => {
+																if (stepNumber == null) return
+																setScopedTechniqueChoice(
+																	job
+																		? {
+																				pairKey,
+																				stepNumber,
+																				stepContext: stepContext ?? '',
+																				job,
+																			}
+																		: null,
+																)
+															}
+														: undefined
+												}
 												onConfirmSuggestedJob={job => {
 													if (stepNumber == null) return
 													setScopedTechniqueChoice({
