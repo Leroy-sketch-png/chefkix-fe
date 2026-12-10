@@ -19,16 +19,21 @@ jest.mock('next-intl', () => ({
 jest.mock('../CookingSubstitutionButton', () => ({
 	CookingSubstitutionButton: ({
 		ingredientName,
+		recipeAmount,
 		stepNumber,
 		recipeIngredients,
 		onUserChoice,
 	}: {
 		ingredientName: string
+		recipeAmount?: string
 		stepNumber: number
 		recipeIngredients?: string[]
 		onUserChoice?: (substitute: string) => void
 	}) => (
 		<div>
+			<span data-testid={`recipe-amount-${ingredientName}`}>
+				{recipeAmount}
+			</span>
 			<span data-testid={`recipe-ingredients-${ingredientName}`}>
 				{recipeIngredients?.join(', ')}
 			</span>
@@ -96,6 +101,38 @@ describe('full cooking ingredient reference', () => {
 		for (const name of ['rice noodles', 'lime', 'fish sauce']) {
 			expect(screen.getByText(name)).toBeTruthy()
 		}
+	})
+
+	it('passes the exact authored alternative and full-recipe amount to the decision point', () => {
+		render(
+			<FullIngredientListDialog
+				open
+				onOpenChange={jest.fn()}
+				recipeTitle='Cacio e Pepe'
+				ingredients={[
+					{ name: 'Tonnarelli or spaghetti', quantity: '200', unit: 'g' },
+				]}
+				steps={[
+					{
+						stepNumber: 2,
+						title: 'Cook pasta',
+						description:
+							'Less water than usual (for starchier water). Cook to 1 min under al dente.',
+						ingredients: [
+							{ name: 'Tonnarelli or spaghetti', quantity: '200', unit: 'g' },
+						],
+					},
+				]}
+				onSubstitutionChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+
+		expect(
+			screen.getByTestId('recipe-amount-Tonnarelli or spaghetti'),
+		).toHaveTextContent('200 g')
+		expect(
+			screen.getByTestId('recipe-ingredients-Tonnarelli or spaghetti'),
+		).toHaveTextContent('Tonnarelli or spaghetti')
 	})
 
 	it('returns close intent to the player owner', () => {

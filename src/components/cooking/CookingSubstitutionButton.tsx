@@ -33,6 +33,7 @@ import {
 	type TechniqueEvidenceJobChoice,
 } from './SavedTechniqueEvidenceCard'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
+import { hasExplicitRecipeOption } from '@/lib/explicit-recipe-option'
 import { getSubstitutions } from '@/services/search'
 import { resolveProductGraphPairIdentities } from '@/features/graph-explorer/services/productGraphService'
 import type { IngredientSubstitution } from '@/lib/types/search'
@@ -43,6 +44,7 @@ import {
 
 interface CookingSubstitutionButtonProps {
 	ingredientName: string
+	recipeAmount?: string
 	recipeTitle: string
 	recipeIngredients?: string[]
 	confirmCookInputs?: boolean
@@ -218,6 +220,7 @@ function confidenceClass(score: number) {
 /** Fetches real substitution suggestions and records the cook's explicit choice. */
 export function CookingSubstitutionButton({
 	ingredientName,
+	recipeAmount,
 	recipeTitle,
 	recipeIngredients = [],
 	confirmCookInputs = false,
@@ -230,6 +233,7 @@ export function CookingSubstitutionButton({
 	onUserChoice,
 }: CookingSubstitutionButtonProps) {
 	const t = useTranslations('cooking')
+	const hasAuthoredRecipeOption = hasExplicitRecipeOption(ingredientName)
 	const { user } = useAuth()
 	const allergenFlagsKey = (user?.allergenFlags ?? []).join('\u0000')
 	const recipeIngredientsKey = JSON.stringify(recipeIngredients)
@@ -619,7 +623,7 @@ export function CookingSubstitutionButton({
 		setCookActionState(null)
 		setCookInputSubmitted(false)
 		setNoAvailableMatch(false)
-		if (!confirmCookInputs) void fetchSuggestions()
+		if (!confirmCookInputs && !hasAuthoredRecipeOption) void fetchSuggestions()
 	}
 
 	const openSavedContext = async () => {
@@ -784,7 +788,11 @@ export function CookingSubstitutionButton({
 				<header className='mb-4 flex items-start justify-between gap-4'>
 					<div>
 						<p className='text-xs font-semibold uppercase tracking-wide text-brand'>
-							{mode === 'saved' ? t('savedUses') : t('substitutionSuggestions')}
+							{mode === 'saved'
+								? t('savedUses')
+								: hasAuthoredRecipeOption && substitutions.length === 0
+									? t('recipeListedOptionLabel')
+									: t('substitutionSuggestions')}
 						</p>
 						<DialogTitle className='mt-1 text-lg font-bold text-text-primary'>
 							{mode === 'saved'
@@ -811,6 +819,39 @@ export function CookingSubstitutionButton({
 						<X className='size-5' />
 					</button>
 				</header>
+				{mode === 'ai' && hasAuthoredRecipeOption && (
+					<section
+						aria-label={t('recipeListedOptionLabel')}
+						className='mb-4 space-y-1 rounded-xl border border-border-subtle bg-bg-elevated p-3'
+						data-testid='recipe-listed-option'
+					>
+						<p className='text-sm font-semibold text-text-primary'>
+							{t('recipeListedOptionLabel')}
+						</p>
+						<p className='text-sm text-text-primary'>
+							{[recipeAmount?.trim(), ingredientName.trim()]
+								.filter(Boolean)
+								.join(' ')}
+						</p>
+						<p className='text-xs text-text-secondary'>
+							{t('recipeListedOptionFullAmount')}
+						</p>
+					</section>
+				)}
+				{mode === 'ai' &&
+					hasAuthoredRecipeOption &&
+					!confirmCookInputs &&
+					!loading &&
+					substitutions.length === 0 &&
+					!error && (
+						<button
+							type='button'
+							onClick={() => void fetchSuggestions()}
+							className='mb-4 min-h-11 w-full rounded-lg border border-brand px-3 font-semibold text-brand'
+						>
+							{t('askAiForOtherOptions')}
+						</button>
+					)}
 				{mode === 'ai' && confirmCookInputs && (
 					<div className='mb-4 space-y-3 rounded-xl border border-border-subtle p-3 text-sm'>
 						<p className='font-semibold text-text-primary'>

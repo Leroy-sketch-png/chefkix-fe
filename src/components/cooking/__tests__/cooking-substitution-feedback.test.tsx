@@ -103,6 +103,17 @@ jest.mock('next-intl', () => ({
 			if (key in contextMessages)
 				return contextMessages[key as keyof typeof contextMessages]
 			if (
+				key === 'recipeListedOptionLabel' ||
+				key === 'recipeListedOptionFullAmount' ||
+				key === 'askAiForOtherOptions'
+			) {
+				return jest.requireActual(
+					mockCookingLocale === 'vi'
+						? '../../../../messages/vi.json'
+						: '../../../../messages/en.json',
+				).cooking[key]
+			}
+			if (
 				key === 'cookOptionsNotRanked' ||
 				key.startsWith('techniquePantryFat')
 			) {
@@ -153,6 +164,78 @@ function deferred<T>() {
 }
 
 describe('CookingSubstitutionButton engineering contract', () => {
+	it.each([
+		[
+			'en',
+			'This is the amount for the full recipe, not the amount remaining. Nothing has been substituted.',
+		],
+		[
+			'vi',
+			'Đây là lượng cho toàn bộ công thức, không phải lượng còn cần thêm. Chưa có nguyên liệu nào được thay thế.',
+		],
+	])(
+		'shows the exact recipe-listed alternative before any request in %s',
+		(locale, amountDisclosure) => {
+			mockCookingLocale = locale
+			const view = render(
+				<CookingSubstitutionButton
+					ingredientName='Tonnarelli or spaghetti'
+					recipeAmount='200 g'
+					recipeTitle='Cacio e Pepe'
+					recipeIngredients={['Tonnarelli or spaghetti']}
+					stepNumber={2}
+					stepContext='Less water than usual (for starchier water). Cook to 1 min under al dente.'
+					activeStepNumber={2}
+					activeStepContext='Less water than usual (for starchier water). Cook to 1 min under al dente.'
+					confirmCookInputs
+					onChoice={jest.fn()}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'findSubstituteForIngredient:Tonnarelli or spaghetti',
+				}),
+			)
+
+			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
+				'200 g Tonnarelli or spaghetti',
+			)
+			expect(screen.getByText(amountDisclosure)).toBeInTheDocument()
+			expect(mockedSuggest).not.toHaveBeenCalled()
+			fireEvent.click(
+				screen.getByLabelText(
+					'cookIngredientFullyAdded:Tonnarelli or spaghetti',
+				),
+			)
+			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
+				'200 g Tonnarelli or spaghetti',
+			)
+			expect(mockedSuggest).not.toHaveBeenCalled()
+			view.unmount()
+		},
+	)
+
+	it('does not label plain or ambiguous recipe ingredient lines as alternatives', () => {
+		mockCookingLocale = 'en'
+		const view = render(
+			<CookingSubstitutionButton
+				ingredientName='salt or pepper to taste'
+				recipeAmount='1 tsp'
+				recipeTitle='Test recipe'
+				confirmCookInputs
+				onChoice={jest.fn()}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:salt or pepper to taste',
+			}),
+		)
+		expect(screen.queryByTestId('recipe-listed-option')).toBeNull()
+		expect(mockedSuggest).not.toHaveBeenCalled()
+		view.unmount()
+	})
+
 	it.each([
 		[
 			'en',

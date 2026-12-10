@@ -223,6 +223,7 @@ export function FullIngredientListDialog({
 										{onSubstitutionChoice && targetStep && (
 											<CookingSubstitutionButton
 												ingredientName={ingredient.name}
+												recipeAmount={amount || undefined}
 												recipeTitle={recipeTitle}
 												recipeIngredients={recipeIngredientNames}
 												confirmCookInputs

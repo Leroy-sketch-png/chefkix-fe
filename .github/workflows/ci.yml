@@ -67,6 +67,12 @@ jobs:
           --config=playwright.e2e.config.ts
           --project=desktop-chromium
 
+      - name: Verify authored recipe option before substitution inference
+        run: >
+          npx playwright test tests/e2e/authored-recipe-option.spec.ts
+          --config=playwright.e2e.config.ts
+          --project=mobile-iphone
+
   publish:
     name: Build & Publish Staging Image
     needs: build
