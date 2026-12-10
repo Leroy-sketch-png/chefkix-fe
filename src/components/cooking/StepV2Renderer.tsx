@@ -125,18 +125,23 @@ const StepInstruction = ({
 						</div>
 					)}
 					<p className={cn(className, 'font-semibold')}>
-						{t('cookChoiceActionInstruction', {
-							substitute: getSavedUseIngredientDisplay(
-								locale,
-								choice.substituteIngredient,
-								key => t(key),
-							),
-							original: getSavedUseIngredientDisplay(
-								locale,
-								choice.originalIngredient,
-								key => t(key),
-							),
-						})}
+						{t(
+							choice.cookOwned
+								? 'cookChoiceActionInstruction'
+								: 'cookChoiceSelectedAlternativeInstruction',
+							{
+								substitute: getSavedUseIngredientDisplay(
+									locale,
+									choice.substituteIngredient,
+									key => t(key),
+								),
+								original: getSavedUseIngredientDisplay(
+									locale,
+									choice.originalIngredient,
+									key => t(key),
+								),
+							},
+						)}
 					</p>
 					{choice.modelNote && (
 						<div className='rounded-lg border border-border-subtle bg-bg-elevated/60 p-3 text-left'>

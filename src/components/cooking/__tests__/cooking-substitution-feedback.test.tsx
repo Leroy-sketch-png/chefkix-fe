@@ -1151,6 +1151,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				'Works well for sauteing',
 			)
 		})
+		expect(JSON.stringify(onChoice.mock.calls[0])).not.toMatch(
+			/amount|quantity|ratio/i,
+		)
 	})
 
 	it('does not let a closed cooking request replace the reopened dialog loading state', async () => {

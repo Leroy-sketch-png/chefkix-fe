@@ -813,7 +813,7 @@ export const CookingPlayer = () => {
 					feedback.substituteIngredient,
 			)
 			const suggestedNotes = choices.map(feedback =>
-				t('spokenCookChoiceAction', {
+				t('spokenCookChoiceSelectedAlternative', {
 					substitute: getSavedUseIngredientDisplay(
 						locale,
 						feedback.substituteIngredient!,

@@ -39,7 +39,7 @@ describe('StepV2Renderer cook choice guidance', () => {
 	})
 
 	it.each<StepRenderMode>(['full', 'quick', 'kitchen'])(
-		'renders the chosen replacement as the step action in %s mode and preserves the source instruction',
+		'renders an AI-selected alternative without implying a dose in %s mode and preserves the source instruction',
 		mode => {
 			render(
 				<StepV2Renderer
@@ -55,7 +55,7 @@ describe('StepV2Renderer cook choice guidance', () => {
 			const instruction = screen.getByTestId('cook-choice-step-instruction')
 			expect(
 				within(instruction).getByText(
-					'For this step, use olive oil in place of butter.',
+					'You selected olive oil as an alternative to butter for this step. No amount or method was specified; the original recipe instruction is unchanged.',
 				),
 			).toBeTruthy()
 			expect(instruction).toHaveTextContent(
@@ -79,7 +79,28 @@ describe('StepV2Renderer cook choice guidance', () => {
 
 		expect(
 			screen.getByTestId('cook-choice-step-instruction'),
-		).toHaveTextContent('Ở bước này, dùng Bơ ghee thay cho bơ.')
+		).toHaveTextContent(
+			'Bạn đã chọn Bơ ghee như một lựa chọn thay cho bơ ở bước này. Chưa có lượng dùng hay cách làm được xác định; hướng dẫn gốc của công thức vẫn giữ nguyên.',
+		)
+	})
+
+	it('uses non-prescriptive step wording for accepted AI choices in Vietnamese', () => {
+		mockLocale = 'vi'
+		render(
+			<StepV2Renderer
+				step={step}
+				mode='full'
+				totalSteps={2}
+				cookChoiceActions={[
+					{ originalIngredient: 'bơ', substituteIngredient: 'dầu dừa' },
+				]}
+			/>,
+		)
+		expect(
+			screen.getByTestId('cook-choice-step-instruction'),
+		).toHaveTextContent(
+			'Bạn đã chọn dầu dừa như một lựa chọn thay cho bơ ở bước này. Chưa có lượng dùng hay cách làm được xác định; hướng dẫn gốc của công thức vẫn giữ nguyên.',
+		)
 	})
 
 	it('shows a carried model note as unverified without replacing the recipe instruction', () => {
