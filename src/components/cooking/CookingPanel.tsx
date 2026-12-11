@@ -660,6 +660,10 @@ export const CookingPanel = () => {
 										<SubstitutionButton
 											ingredientName={ing.name}
 											recipeTitle={recipe.title}
+											recipeIngredients={(recipe.fullIngredientList ?? []).map(
+												ingredient => ingredient.name,
+											)}
+											stepContext={step.description}
 											sessionId={session?.sessionId}
 											className='size-10 flex-shrink-0 opacity-100'
 										/>

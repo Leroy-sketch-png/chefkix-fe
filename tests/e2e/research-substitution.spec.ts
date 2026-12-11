@@ -41,6 +41,7 @@ async function prepareAuthenticatedPage(page: Page) {
 		product: 0,
 		productBody: '',
 		otherAi: 0,
+		sessionWrites: [] as string[],
 	}
 	await page.addInitScript(() => {
 		const user = {
@@ -91,6 +92,40 @@ async function prepareAuthenticatedPage(page: Page) {
 	await page.route('**/api/v1/**', async route => {
 		const request = route.request()
 		const pathname = new URL(request.url()).pathname
+		if (pathname.endsWith('/cooking-sessions/current')) {
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					success: true,
+					statusCode: 200,
+					data: {
+						sessionId: 'active-session-e2e',
+						recipeId: 'another-recipe-e2e',
+						recipe: {
+							id: 'another-recipe-e2e',
+							title: 'A different recipe',
+							xpReward: 0,
+							cookTimeMinutes: 1,
+							totalSteps: 1,
+						},
+						status: 'in_progress',
+						currentStep: 1,
+						completedSteps: [],
+						activeTimers: [],
+						startedAt: '2026-12-11T00:00:00Z',
+					},
+				}),
+			})
+			return
+		}
+		if (
+			pathname.includes('/cooking-sessions') &&
+			request.method() !== 'GET' &&
+			request.method() !== 'OPTIONS'
+		) {
+			calls.sessionWrites.push(`${request.method()} ${pathname}`)
+		}
 		if (pathname.endsWith('/recipes/recipe-e2e/social-proof')) {
 			await route.fulfill({
 				status: 200,
@@ -175,6 +210,37 @@ test('uses the normal product substitution route when research is default-off', 
 		reason: 'unavailable',
 		recipe_context: 'Recipe: Butter toast',
 	})
+})
+
+test('refuses Cook Now when another cooking session is active without replacing it', async ({
+	page,
+}) => {
+	const calls = await prepareAuthenticatedPage(page)
+	await page.addInitScript(() => {
+		localStorage.setItem(
+			'chefkix-cooking-session',
+			JSON.stringify({
+				state: {
+					session: {
+						sessionId: 'active-session-e2e',
+						recipeId: 'another-recipe-e2e',
+						recipe: { title: 'A different recipe' },
+						status: 'in_progress',
+					},
+				},
+				version: 0,
+			}),
+		)
+	})
+	await page.goto('/recipes/recipe-e2e')
+
+	const cookButton = page.getByRole('button', { name: 'Already Cooking' })
+	await expect(cookButton).toBeVisible()
+	await expect(cookButton).toBeDisabled()
+	await expect(cookButton).toHaveAttribute('title', /A different recipe/)
+	await expect.poll(() => calls.sessionWrites).toEqual([])
+	expect(calls.product).toBe(0)
+	expect(calls.research).toBe(0)
 })
 
 test('uses the source-only research route and withholds legacy suggestions when enabled', async ({

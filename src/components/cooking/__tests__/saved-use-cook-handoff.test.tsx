@@ -48,9 +48,12 @@ jest.mock('../CookingSubstitutionButton', () => ({
 		onUserChoice,
 	}: {
 		ingredientName: string
-		onUserChoice?: (substitute: string) => boolean
+		onUserChoice?: (substitute: string, savedUseContext?: string) => boolean
 	}) => (
-		<button type='button' onClick={() => onUserChoice?.('ghee')}>
+		<button
+			type='button'
+			onClick={() => onUserChoice?.('ghee', 'For higher heat')}
+		>
 			Choose {ingredientName} as Ghee
 		</button>
 	),
@@ -186,6 +189,7 @@ function HandoffHarness() {
 			originalIngredient: note.originalIngredient,
 			substituteIngredient: note.substituteIngredient,
 			adjustment: note.adjustment,
+			savedUseContext: note.savedUseContext,
 			cookOwned: true,
 			authoredVariation: note.authoredVariation,
 		}))
@@ -287,6 +291,7 @@ function HandoffHarness() {
 							stepNumber: pendingTargetStep ?? session.currentStep,
 							originalIngredient: pending.originalIngredient,
 							substituteIngredient: pending.substituteIngredient,
+							savedUseContext: pending.context,
 							adjustment,
 							authoredVariation: pending.authoredVariation,
 						})
@@ -371,12 +376,14 @@ function HandoffHarness() {
 						originalIngredient,
 						substituteIngredient,
 						targetStepNumber,
+						savedUseContext,
 					) =>
 						selectSavedUseForCooking({
 							recipeId: activeRecipe.id,
 							originalIngredient,
 							substituteIngredient,
 							targetStepNumber,
+							context: savedUseContext,
 						})
 					}
 				/>
@@ -437,7 +444,11 @@ describe('saved-use to cooking-step handoff', () => {
 			await screen.findByText('Ghi chú đã lưu: Dùng ở nhiệt độ cao hơn'),
 		).toBeTruthy()
 		fireEvent.click(
-			await screen.findByRole('button', { name: 'Chọn cho lần nấu này' }),
+			(
+				await screen.findAllByRole('button', {
+					name: 'Chọn cho lần nấu này',
+				})
+			)[0],
 		)
 		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
 
@@ -506,6 +517,7 @@ describe('saved-use to cooking-step handoff', () => {
 				originalIngredient: 'butter',
 				substituteIngredient: 'ghee',
 				ownerId: 'cook-1',
+				savedUseContext: 'For higher heat',
 				adjustment: {
 					amount: { status: 'adjusted', value: '20 g' },
 					method: { status: 'adjusted', value: 'xào nhẹ với hành' },
@@ -515,6 +527,7 @@ describe('saved-use to cooking-step handoff', () => {
 		])
 		const action = screen.getByTestId('cook-choice-step-instruction')
 		expect(action).toHaveTextContent('Ở bước này, dùng Bơ ghee thay cho bơ.')
+		expect(action).toHaveTextContent('Dùng ở nhiệt độ cao hơn')
 		expect(action).toHaveTextContent('Lượng và đơn vị: 20 g')
 		expect(action).toHaveTextContent('Cách làm: xào nhẹ với hành')
 		expect(action).toHaveTextContent(
@@ -533,6 +546,7 @@ describe('saved-use to cooking-step handoff', () => {
 		expect(ingredientDialog).toHaveTextContent('Bước 2 · Làm nóng bơ')
 		expect(ingredientDialog).toHaveTextContent('Lượng và đơn vị: 20 g')
 		expect(ingredientDialog).toHaveTextContent('xào nhẹ với hành')
+		expect(ingredientDialog).toHaveTextContent('Dùng ở nhiệt độ cao hơn')
 		expect(screen.getAllByText('2 tbsp').length).toBeGreaterThan(0)
 		expect(ingredientDialog).toHaveTextContent(
 			'Danh sách nguyên liệu bên dưới vẫn là công thức gốc',
@@ -551,6 +565,69 @@ describe('saved-use to cooking-step handoff', () => {
 		expect(useCookingStore.getState().pendingCookChoice).toBeNull()
 		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
 		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
+	})
+
+	it('carries a different saved use into the same cooking step without inventing quantities', async () => {
+		jest.mocked(getSubstitutions).mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: [
+				{
+					alternative: 'ghee',
+					context: 'For higher heat',
+					ratio: null,
+				},
+				{
+					alternative: 'coconut oil',
+					context: 'vegan baking',
+					ratio: null,
+				},
+			],
+		})
+		render(<HandoffHarness />)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'Xem ghi chú thay thế cho butter',
+			}),
+		)
+		const chooseButtons = await screen.findAllByRole('button', {
+			name: 'Chọn cho lần nấu này',
+		})
+		fireEvent.click(chooseButtons[1])
+		expect(useCookingStore.getState().pendingCookChoice).toEqual(
+			expect.objectContaining({
+				originalIngredient: 'butter',
+				substituteIngredient: 'coconut oil',
+				context: 'vegan baking',
+			}),
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Start cooking fixture' }),
+		)
+		expect(screen.getByTestId('pending-cook-choice-prompt')).toHaveTextContent(
+			'Dành cho làm bánh thuần chay',
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'Thêm lựa chọn của tôi vào bước 2',
+			}),
+		)
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([
+			expect.objectContaining({
+				substituteIngredient: 'coconut oil',
+				savedUseContext: 'vegan baking',
+				adjustment: {
+					amount: { status: 'unspecified' },
+					method: { status: 'unspecified' },
+					timing: { status: 'unspecified' },
+				},
+			}),
+		])
+		const step = screen.getByTestId('cook-choice-step-instruction')
+		expect(step).toHaveTextContent('Dầu dừa')
+		expect(step).toHaveTextContent('Dành cho làm bánh thuần chay')
+		expect(step).toHaveTextContent('Làm nóng bơ trong chảo.')
+		expect(step).not.toHaveTextContent('1:1')
 	})
 
 	it('keeps unspecified distinct from unchanged and supports undo without rewriting the step', async () => {
@@ -819,7 +896,7 @@ describe('saved-use to cooking-step handoff', () => {
 		])
 	})
 
-	it('queues a full-list cook choice for its selected step and requires explicit adjustment there', () => {
+	it('queues a full-list saved-use context for its selected step and requires explicit adjustment there', async () => {
 		useCookingStore.setState({
 			recipe,
 			session: {
@@ -842,6 +919,7 @@ describe('saved-use to cooking-step handoff', () => {
 				targetStepNumber: 2,
 				originalIngredient: 'butter',
 				substituteIngredient: 'ghee',
+				context: 'For higher heat',
 			}),
 		)
 		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])

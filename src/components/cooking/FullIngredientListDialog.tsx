@@ -17,6 +17,7 @@ import type { SubstitutionFeedbackChoice } from '@/services/cookingSession'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
 import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
+import { SavedUseSourceText } from './SavedUseSourceText'
 
 interface FullIngredientListDialogProps {
 	open: boolean
@@ -40,6 +41,7 @@ interface FullIngredientListDialogProps {
 		ingredientName: string,
 		substituteIngredient: string,
 		stepNumber: number,
+		savedUseContext?: string,
 	) => boolean
 }
 
@@ -134,6 +136,21 @@ export function FullIngredientListDialog({
 												),
 											})}
 										</p>
+										{note.savedUseContext && (
+											<div className='mt-2 rounded-lg border border-border-subtle bg-bg-card/60 p-3'>
+												<p className='text-xs font-semibold text-text-secondary'>
+													{t('savedUseContextLabel')}
+												</p>
+												<SavedUseSourceText
+													value={note.savedUseContext}
+													field='context'
+													className='mt-1 text-sm text-text-secondary'
+												/>
+												<p className='mt-1 text-xs text-text-muted'>
+													{t('savedUseContextDisclosure')}
+												</p>
+											</div>
+										)}
 										{note.adjustment && (
 											<CookChoiceAdjustmentSummary
 												adjustment={note.adjustment}
@@ -254,12 +271,19 @@ export function FullIngredientListDialog({
 												}
 												onUserChoice={
 													onUserChoice
-														? substitute => {
-																const queued = onUserChoice(
-																	ingredient.name,
-																	substitute,
-																	targetStep.stepNumber,
-																)
+														? (substitute, savedUseContext) => {
+																const queued = savedUseContext
+																	? onUserChoice(
+																			ingredient.name,
+																			substitute,
+																			targetStep.stepNumber,
+																			savedUseContext,
+																		)
+																	: onUserChoice(
+																			ingredient.name,
+																			substitute,
+																			targetStep.stepNumber,
+																		)
 																if (queued) onOpenChange(false)
 																return queued
 															}

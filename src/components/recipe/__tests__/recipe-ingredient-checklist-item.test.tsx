@@ -12,7 +12,18 @@ jest.mock('next-intl', () => ({
 }))
 
 jest.mock('../SubstitutionButton', () => ({
-	SubstitutionButton: () => <button type='button'>Find substitute</button>,
+	SubstitutionButton: ({
+		recipeIngredients,
+	}: {
+		recipeIngredients?: string[]
+	}) => (
+		<>
+			<button type='button'>Find substitute</button>
+			<span data-testid='substitution-recipe-ingredients'>
+				{recipeIngredients?.join(', ')}
+			</span>
+		</>
+	),
 }))
 
 jest.mock('@/services/search', () => ({
@@ -72,6 +83,7 @@ describe('RecipeIngredientChecklistItem', () => {
 				onToggle={onToggle}
 				buyLink='https://shop.example.test/sesame-oil'
 				recipeTitle='Noodle bowl'
+				recipeIngredients={['sesame oil', 'noodles', 'scallions']}
 				onBuy={onBuy}
 			/>,
 		)
@@ -91,6 +103,9 @@ describe('RecipeIngredientChecklistItem', () => {
 
 		expect(onBuy).toHaveBeenCalledTimes(1)
 		expect(onToggle).not.toHaveBeenCalled()
+		expect(
+			screen.getByTestId('substitution-recipe-ingredients'),
+		).toHaveTextContent('sesame oil, noodles, scallions')
 	})
 
 	it('loads exact saved ingredient notes only after the guest opens the disclosure', async () => {

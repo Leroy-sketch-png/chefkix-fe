@@ -81,6 +81,7 @@ export type CookChoiceNote = {
 	substituteIngredient: string
 	ownerId: string | null
 	adjustment?: CookChoiceAdjustment
+	savedUseContext?: string
 	authoredVariation?: AuthoredStepVariation
 }
 

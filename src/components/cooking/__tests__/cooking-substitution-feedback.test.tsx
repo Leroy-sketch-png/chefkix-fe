@@ -913,7 +913,8 @@ describe('CookingSubstitutionButton engineering contract', () => {
 
 	it('lets a Vietnamese cook edit a 501-character context without losing the step', async () => {
 		mockCookingLocale = 'vi'
-		const prefix = 'Recipe: Cake\nCurrent step: '
+		const prefix =
+			'Recipe: Cake\nRecipe ingredients: butter, flour\nCurrent step: '
 		const step = 'x'.repeat(501 - prefix.length)
 		const fullContext = `${prefix}${step}`
 		const editedContext = `Current step: ${step}`
@@ -921,6 +922,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			<CookingSubstitutionButton
 				ingredientName='butter'
 				recipeTitle='Cake'
+				recipeIngredients={['butter', 'flour']}
 				stepContext={step}
 				onChoice={jest.fn().mockResolvedValue(true)}
 			/>,
@@ -1122,7 +1124,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		fireEvent.click(
 			screen.getAllByRole('button', { name: 'recordAsMyChoice' })[0],
 		)
-		await waitFor(() => expect(onUserChoice).toHaveBeenCalledWith('Ghee'))
+		await waitFor(() =>
+			expect(onUserChoice).toHaveBeenCalledWith('Ghee', 'for higher heat'),
+		)
 		expect(onChoice).not.toHaveBeenCalled()
 		expect(mockedSuggest).not.toHaveBeenCalled()
 	})
@@ -1181,7 +1185,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		)[0]
 		fireEvent.click(record)
 		await waitFor(() =>
-			expect(onUserChoice).toHaveBeenCalledWith('coconut oil'),
+			expect(onUserChoice).toHaveBeenCalledWith('coconut oil', 'in baking'),
 		)
 		expect(onChoice).not.toHaveBeenCalled()
 		expect(mockedSuggest).not.toHaveBeenCalled()
@@ -1194,6 +1198,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			<CookingSubstitutionButton
 				ingredientName='butter'
 				recipeTitle='Weeknight Curry'
+				recipeIngredients={['butter', 'onion', 'stock']}
 				stepContext='Melt the butter in a pan'
 				sessionId='sess-xyz'
 				onChoice={onChoice}
@@ -1211,7 +1216,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			expect(mockedSuggest).toHaveBeenCalledWith(
 				'butter',
 				'unavailable',
-				'Recipe: Weeknight Curry',
+				'Recipe: Weeknight Curry\nRecipe ingredients: butter, onion, stock',
 				undefined,
 				[],
 				'sess-xyz',
@@ -1312,6 +1317,58 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			await currentRequest.promise
 		})
 		expect(await screen.findByText('current suggestion')).toBeTruthy()
+	})
+
+	it('drops pending suggestions when the recipe ingredient context changes', async () => {
+		type SuggestionResponse = Awaited<ReturnType<typeof suggestSubstitutions>>
+		const oldRequest = deferred<SuggestionResponse>()
+		mockedSuggest.mockReturnValueOnce(oldRequest.promise)
+		const onChoice = jest.fn().mockResolvedValue(true)
+		const { rerender } = render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Weeknight Curry'
+				recipeIngredients={['butter', 'rice']}
+				onChoice={onChoice}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+
+		rerender(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Weeknight Curry'
+				recipeIngredients={['butter', 'rice', 'milk']}
+				onChoice={onChoice}
+			/>,
+		)
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		await act(async () => {
+			oldRequest.resolve({
+				success: true,
+				message: 'stale',
+				statusCode: 200,
+				data: {
+					originalIngredient: 'butter',
+					reason: 'unavailable',
+					substitutions: [
+						{
+							name: 'stale suggestion',
+							ratio: '1:1',
+							notes: '',
+							confidenceScore: 0.5,
+						},
+					],
+				},
+			})
+			await oldRequest.promise
+		})
+		expect(screen.queryByText('stale suggestion')).toBeNull()
 	})
 
 	it('drops a pending choice when the cooking session changes', async () => {

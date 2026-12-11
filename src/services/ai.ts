@@ -36,6 +36,7 @@ export interface ProcessedRecipe {
 	caloriesPerServing?: number
 	fullIngredientList: ProcessedIngredient[]
 	steps: ProcessedStep[]
+	/** Required API fields defaulted because the source did not state them. */
 	editorDefaultFields?: string[]
 	// Metas from AI - includes breakdown for transparency
 	xpReward: number

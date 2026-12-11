@@ -13,7 +13,7 @@ jest.mock('@/services/ai', () => ({
 }))
 
 jest.mock('next-intl', () => ({
-	useTranslations: () => (key: string) =>
+	useTranslations: () => (key: string, values?: Record<string, string>) =>
 		(
 			({
 				aiFlowBackToDrafts: 'Back to drafts',
@@ -43,7 +43,7 @@ jest.mock('next-intl', () => ({
 				draftSaveFailed: 'Not saved on this device',
 				draftRetry: 'Retry',
 			}) as Record<string, string>
-		)[key] ?? key,
+		)[key]?.replace('{fields}', values?.fields ?? '') ?? key,
 }))
 
 jest.mock('next/image', () => ({

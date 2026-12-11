@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useLayoutEffect, useCallback } from 'react'
+import { useState, useRef, useLayoutEffect, useCallback, useId } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
 import { DURATION_S } from '@/lib/motion'
@@ -25,10 +25,16 @@ import { resolveProductGraphPairIdentities } from '@/features/graph-explorer/ser
 import { SubstitutionEvidencePanel } from './SubstitutionEvidencePanel'
 import { parseResearchSubstitutionResponse } from './research-substitution-contract'
 import { calculateSubstitutionDialogPosition } from './substitution-dialog-position'
+import {
+	buildRecipeSubstitutionContext,
+	MAX_SUBSTITUTION_CONTEXT_LENGTH,
+} from '@/lib/recipe-substitution-context'
 
 interface SubstitutionButtonProps {
 	ingredientName: string
 	recipeTitle?: string
+	recipeIngredients?: string[]
+	stepContext?: string
 	className?: string
 	sessionId?: string
 	/**
@@ -66,6 +72,8 @@ const createSuggestionCacheKey = (
 export function SubstitutionButton({
 	ingredientName,
 	recipeTitle,
+	recipeIngredients = [],
+	stepContext,
 	className,
 	sessionId,
 	researchMode,
@@ -79,6 +87,8 @@ export function SubstitutionButton({
 	const t = useTranslations('recipe')
 	const { requireAuth } = useAuthActionGuard()
 	const allergenFlagsKey = (user?.allergenFlags ?? []).join('\u0000')
+	const recipeIngredientsKey = JSON.stringify(recipeIngredients)
+	const contextEditorId = useId()
 	const [open, setOpen] = useState(false)
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[] | null>(
@@ -92,6 +102,8 @@ export function SubstitutionButton({
 	const [reason, setReason] = useState<SubstitutionReason>('unavailable')
 	const [error, setError] = useState<string | null>(null)
 	const [cachedResultVisible, setCachedResultVisible] = useState(false)
+	const [contextTooLong, setContextTooLong] = useState(false)
+	const [contextDraft, setContextDraft] = useState<string | null>(null)
 	const [feedbackState, setFeedbackState] = useState<
 		Record<string, 'submitting' | 'accepted' | 'rejected' | 'error'>
 	>({})
@@ -103,6 +115,8 @@ export function SubstitutionButton({
 	const requestContextRef = useRef({
 		ingredientName,
 		recipeTitle,
+		recipeIngredientsKey,
+		stepContext,
 		sessionId,
 		userId: user?.userId,
 		allergenFlagsKey,
@@ -143,6 +157,8 @@ export function SubstitutionButton({
 		const next = {
 			ingredientName,
 			recipeTitle,
+			recipeIngredientsKey,
+			stepContext,
 			sessionId,
 			userId: user?.userId,
 			allergenFlagsKey,
@@ -151,6 +167,8 @@ export function SubstitutionButton({
 		const changed =
 			previous.ingredientName !== next.ingredientName ||
 			previous.recipeTitle !== next.recipeTitle ||
+			previous.recipeIngredientsKey !== next.recipeIngredientsKey ||
+			previous.stepContext !== next.stepContext ||
 			previous.sessionId !== next.sessionId ||
 			previous.userId !== next.userId ||
 			previous.allergenFlagsKey !== next.allergenFlagsKey ||
@@ -165,6 +183,8 @@ export function SubstitutionButton({
 		setSuggestionDisposition(null)
 		setResearchEvidence(null)
 		setError(null)
+		setContextTooLong(false)
+		setContextDraft(null)
 		setReason('unavailable')
 		setFeedbackState({})
 		completedResultRef.current = null
@@ -174,6 +194,8 @@ export function SubstitutionButton({
 		allergenFlagsKey,
 		ingredientName,
 		recipeTitle,
+		recipeIngredientsKey,
+		stepContext,
 		sessionId,
 		user?.userId,
 	])
@@ -280,7 +302,10 @@ export function SubstitutionButton({
 		}
 	}, [open])
 
-	const handleFetch = async (r: SubstitutionReason) => {
+	const handleFetch = async (
+		r: SubstitutionReason,
+		contextOverride?: string | null,
+	) => {
 		const requestGeneration = ++requestGenerationRef.current
 		if (
 			activeResearchMode ||
@@ -311,7 +336,22 @@ export function SubstitutionButton({
 				setResearchEvidence(evidence)
 				return
 			}
-			const context = recipeTitle ? `Recipe: ${recipeTitle}` : undefined
+			const context =
+				contextOverride === undefined
+					? buildRecipeSubstitutionContext({
+							recipeTitle,
+							recipeIngredients,
+							stepContext,
+						})
+					: contextOverride?.trim() || undefined
+			if (context && context.length > MAX_SUBSTITUTION_CONTEXT_LENGTH) {
+				setContextTooLong(true)
+				setContextDraft(context)
+				setError(t('substitutionContextTooLong'))
+				return
+			}
+			setContextTooLong(false)
+			setContextDraft(null)
 			const res = user?.allergenFlags?.length
 				? await suggestSubstitutions(
 						ingredientName,
@@ -332,7 +372,7 @@ export function SubstitutionButton({
 			if (requestGeneration !== requestGenerationRef.current) return
 			if (res.success && res.data) {
 				const disposition = res.data.suggestionDisposition
-			let nextSubstitutions =
+				let nextSubstitutions =
 					disposition === 'abstain' || disposition === 'withheld'
 						? []
 						: res.data.substitutions
@@ -457,6 +497,8 @@ export function SubstitutionButton({
 		setSuggestionDisposition(null)
 		setResearchEvidence(null)
 		setError(null)
+		setContextTooLong(false)
+		setContextDraft(null)
 		setFeedbackState({})
 		setReason('unavailable')
 		setCachedResultVisible(false)
@@ -540,7 +582,7 @@ export function SubstitutionButton({
 									<h4 className='text-sm font-semibold text-text-primary'>
 										{t('swapIngredient', { ingredient: ingredientName })}
 									</h4>
-					{cachedResultVisible && (
+									{cachedResultVisible && (
 										<button
 											type='button'
 											disabled={loading}
@@ -590,12 +632,59 @@ export function SubstitutionButton({
 										<Loader2 className='size-5 animate-spin text-brand' />
 									</div>
 								) : error ? (
-									<p
-										role='alert'
-										className='py-4 text-center text-xs text-text-muted'
-									>
-										{error}
-									</p>
+									<div role='alert' className='space-y-3 py-4 text-center'>
+										<p className='text-xs text-text-muted'>{error}</p>
+										{contextTooLong && contextDraft !== null && (
+											<div className='space-y-3 rounded-xl border border-border-subtle bg-bg-elevated p-3 text-left'>
+												<label
+													htmlFor={contextEditorId}
+													className='block text-sm font-medium text-text-primary'
+												>
+													{t('substitutionContextEditorLabel')}
+												</label>
+												<textarea
+													id={contextEditorId}
+													maxLength={MAX_SUBSTITUTION_CONTEXT_LENGTH}
+													rows={5}
+													value={contextDraft}
+													onChange={event =>
+														setContextDraft(event.target.value)
+													}
+													className='w-full resize-y rounded-lg border border-border bg-bg-card p-3 text-sm text-text-primary focus-visible:ring-2 focus-visible:ring-brand/50'
+												/>
+												<p
+													className='text-xs text-text-muted'
+													aria-live='polite'
+												>
+													{t('substitutionContextCharacterCount', {
+														count: contextDraft.length,
+														max: MAX_SUBSTITUTION_CONTEXT_LENGTH,
+													})}
+												</p>
+												<div className='flex flex-col gap-2 sm:flex-row sm:justify-center'>
+													<button
+														type='button'
+														disabled={
+															contextDraft.trim().length === 0 ||
+															contextDraft.length >
+																MAX_SUBSTITUTION_CONTEXT_LENGTH
+														}
+														onClick={() => handleFetch(reason, contextDraft)}
+														className='min-h-10 rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
+													>
+														{t('retryWithEditedContext')}
+													</button>
+													<button
+														type='button'
+														onClick={() => handleFetch(reason, null)}
+														className='min-h-10 rounded-lg border border-border px-3 py-2 text-sm font-medium text-text-primary hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-brand/50'
+													>
+														{t('retryWithoutRecipeContext')}
+													</button>
+												</div>
+											</div>
+										)}
+									</div>
 								) : activeResearchMode ? (
 									researchEvidence ? (
 										<SubstitutionEvidencePanel evidence={researchEvidence} />

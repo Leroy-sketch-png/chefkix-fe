@@ -72,6 +72,7 @@ interface RecipeIngredientChecklistItemProps {
 	onToggle: () => void
 	buyLink?: string
 	recipeTitle: string
+	recipeIngredients?: string[]
 	onBuy: () => void
 	selectedSavedUse?: string | null
 	allergenFlags?: string[]
@@ -85,6 +86,7 @@ export function RecipeIngredientChecklistItem({
 	onToggle,
 	buyLink,
 	recipeTitle,
+	recipeIngredients,
 	onBuy,
 	selectedSavedUse = null,
 	allergenFlags,
@@ -212,7 +214,7 @@ export function RecipeIngredientChecklistItem({
 					<SubstitutionButton
 						ingredientName={ingredient.name}
 						recipeTitle={recipeTitle}
-						className='grid size-10 place-items-center p-0'
+						recipeIngredients={recipeIngredients}
 					/>
 				</div>
 			</div>

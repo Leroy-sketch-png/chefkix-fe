@@ -34,7 +34,9 @@ jest.mock('@/hooks/useAuthActionGuard', () => ({
 const mockedSuggest = jest.mocked(suggestSubstitutions)
 const mockedSubmit = jest.mocked(submitSubstitutionFeedback)
 const mockedGetPairEvidence = jest.mocked(getProductFoodPairEvidence)
-const mockedResolvePairIdentities = jest.mocked(resolveProductGraphPairIdentities)
+const mockedResolvePairIdentities = jest.mocked(
+	resolveProductGraphPairIdentities,
+)
 const mockUseAuth = jest.fn()
 
 jest.mock('@/hooks/useAuth', () => ({
@@ -155,7 +157,9 @@ describe('SubstitutionButton feedback evidence', () => {
 						candidateName: 'Coconut oil',
 						originalCompoundCount: 18,
 						candidateCompoundCount: 24,
-						sharedCompounds: [{ id: 'compound:17', name: 'Example listed compound' }],
+						sharedCompounds: [
+							{ id: 'compound:17', name: 'Example listed compound' },
+						],
 						provenance: {
 							source: 'FooDB 1.0',
 							releaseDate: '2020-04-07',
@@ -168,7 +172,7 @@ describe('SubstitutionButton feedback evidence', () => {
 							nodesSha256:
 								'ca26f6001a50c0ebe668019541fe392e6aee87cecd78c89b2429c3090ddbac94',
 							edgesSha256:
-							'd611e9effb7a0b2b7fd2d5bd9e09d78bb8822681d2955bb1f024cec39a8f403f',
+								'd611e9effb7a0b2b7fd2d5bd9e09d78bb8822681d2955bb1f024cec39a8f403f',
 						},
 					} as never)
 				: ({
@@ -179,7 +183,9 @@ describe('SubstitutionButton feedback evidence', () => {
 					} as never),
 		)
 
-		render(<SubstitutionButton ingredientName='Butter' recipeTitle='Banana Bread' />)
+		render(
+			<SubstitutionButton ingredientName='Butter' recipeTitle='Banana Bread' />,
+		)
 		fireEvent.click(
 			screen.getByRole('button', { name: 'findSubstituteFor:Butter' }),
 		)
@@ -234,6 +240,8 @@ describe('SubstitutionButton feedback evidence', () => {
 			<SubstitutionButton
 				ingredientName='butter'
 				recipeTitle='Pasta'
+				recipeIngredients={['butter', 'pasta', 'garlic']}
+				stepContext='Warm the butter in a pan'
 				sessionId='session-1'
 			/>,
 		)
@@ -246,7 +254,7 @@ describe('SubstitutionButton feedback evidence', () => {
 			expect(mockedSuggest).toHaveBeenCalledWith(
 				'butter',
 				'unavailable',
-				'Recipe: Pasta',
+				'Recipe: Pasta\nRecipe ingredients: butter, pasta, garlic\nCurrent step: Warm the butter in a pan',
 				undefined,
 				undefined,
 				'session-1',
@@ -271,6 +279,116 @@ describe('SubstitutionButton feedback evidence', () => {
 				.getByRole('button', { name: 'feedbackRecorded' })
 				.getAttribute('disabled'),
 		).not.toBeNull()
+	})
+
+	it('offers a context-free retry instead of sending context over the API limit', async () => {
+		render(
+			<SubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Pasta'
+				recipeIngredients={['x'.repeat(500)]}
+			/>,
+		)
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		expect(await screen.findByText('substitutionContextTooLong')).toBeTruthy()
+		expect(mockedSuggest).not.toHaveBeenCalled()
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'retryWithoutRecipeContext' }),
+		)
+		await waitFor(() =>
+			expect(mockedSuggest).toHaveBeenCalledWith(
+				'butter',
+				'unavailable',
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+			),
+		)
+	})
+
+	it('lets the user shorten an over-limit recipe context before retrying', async () => {
+		render(
+			<SubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Pasta'
+				recipeIngredients={['x'.repeat(500)]}
+			/>,
+		)
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		expect(await screen.findByText('substitutionContextTooLong')).toBeTruthy()
+		expect(mockedSuggest).not.toHaveBeenCalled()
+
+		fireEvent.change(
+			screen.getByRole('textbox', { name: 'substitutionContextEditorLabel' }),
+			{ target: { value: 'Recipe: Pasta\nCurrent step: Melt butter gently' } },
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'retryWithEditedContext' }),
+		)
+
+		await waitFor(() =>
+			expect(mockedSuggest).toHaveBeenCalledWith(
+				'butter',
+				'unavailable',
+				'Recipe: Pasta\nCurrent step: Melt butter gently',
+				undefined,
+				undefined,
+				undefined,
+			),
+		)
+	})
+
+	it('does not show results returned for an older recipe context', async () => {
+		const oldRequest =
+			deferred<Awaited<ReturnType<typeof suggestSubstitutions>>>()
+		mockedSuggest.mockReturnValueOnce(oldRequest.promise)
+		const { rerender } = render(
+			<SubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Pasta'
+				recipeIngredients={['butter', 'pasta']}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+		rerender(
+			<SubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Pasta'
+				recipeIngredients={['butter', 'pasta', 'cream']}
+			/>,
+		)
+
+		await act(async () => {
+			oldRequest.resolve({
+				success: true,
+				message: 'stale',
+				statusCode: 200,
+				data: {
+					originalIngredient: 'butter',
+					reason: 'unavailable',
+					substitutions: [
+						{
+							name: 'stale suggestion',
+							ratio: null,
+							notes: '',
+							confidenceScore: null,
+						},
+					],
+				},
+			})
+			await oldRequest.promise
+		})
+		expect(screen.queryByText('stale suggestion')).toBeNull()
 	})
 
 	it('does not let an old product-suggestion response replace the reopened dialog request', async () => {

@@ -123,11 +123,19 @@ export function PendingCookChoicePrompt({
 				})}
 			</h3>
 			{choice.context && (
-				<SavedUseSourceText
-					value={choice.context}
-					field='context'
-					className='mt-1 text-sm text-text-secondary'
-				/>
+				<div className='mt-2 rounded-lg border border-border-subtle bg-bg-card px-3 py-2'>
+					<p className='text-xs font-semibold text-text-secondary'>
+						{t('savedUseContextLabel')}
+					</p>
+					<SavedUseSourceText
+						value={choice.context}
+						field='context'
+						className='mt-1 text-sm text-text-secondary'
+					/>
+					<p className='mt-1 text-xs text-text-muted'>
+						{t('savedUseContextDisclosure')}
+					</p>
+				</div>
 			)}
 			{choice.authoredVariation && (
 				<div className='mt-3 rounded-xl border border-border-subtle bg-bg-card p-3'>

@@ -54,7 +54,10 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PATHS } from '@/constants/paths'
-import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
+import {
+	getSavedUseIngredientDisplay,
+	getSavedUseSourceTranslationKey,
+} from '@/lib/saved-use-source-translation'
 import { SessionRatingForm } from './SessionRatingForm'
 import { SubstitutionOutcomeCard } from './SubstitutionOutcomeCard'
 import { IngredientCheck } from './IngredientCheck'
@@ -797,6 +800,7 @@ export const CookingPlayer = () => {
 				originalIngredient: note.originalIngredient,
 				substituteIngredient: note.substituteIngredient,
 				adjustment: note.adjustment,
+				savedUseContext: note.savedUseContext,
 				cookOwned: true,
 				authoredVariation: note.authoredVariation,
 			})),
@@ -848,6 +852,17 @@ export const CookingPlayer = () => {
 							key => t(key),
 						),
 					})
+					const savedContextKey = note.savedUseContext
+						? getSavedUseSourceTranslationKey('context', note.savedUseContext)
+						: null
+					const savedContext = note.savedUseContext
+						? locale.split('-')[0] === 'vi' && savedContextKey
+							? t(savedContextKey)
+							: note.savedUseContext
+						: undefined
+					const spokenSavedContext = savedContext
+						? t('spokenCookChoiceSavedContext', { context: savedContext })
+						: ''
 					const adjustment = note.adjustment ?? {
 						amount: { status: 'unspecified' as const },
 						method: { status: 'unspecified' as const },
@@ -869,7 +884,7 @@ export const CookingPlayer = () => {
 							})
 						},
 					)
-					return `${action} ${t('spokenCookChoiceAdjustment', { details: details.join('. ') })}`
+					return `${action} ${spokenSavedContext} ${t('spokenCookChoiceAdjustment', { details: details.join('. ') })}`.trim()
 				})
 			const notes = [...suggestedNotes, ...ownNotes]
 			return notes.length > 0 ? notes.join(' ') : undefined
@@ -1554,6 +1569,7 @@ export const CookingPlayer = () => {
 			stepNumber: number,
 			adjustment?: CookChoiceAdjustment,
 			authoredVariation?: NonNullable<PendingCookChoice['authoredVariation']>,
+			savedUseContext?: string,
 		): boolean => {
 			const sessionId = session?.sessionId
 			const recipeId = recipe?.id
@@ -1567,6 +1583,7 @@ export const CookingPlayer = () => {
 				substituteIngredient: substitute,
 				adjustment,
 				authoredVariation,
+				savedUseContext: savedUseContext?.trim() || undefined,
 			})
 			if (!recorded) return false
 
@@ -1590,6 +1607,7 @@ export const CookingPlayer = () => {
 			originalIngredient: string,
 			substituteIngredient: string,
 			targetStepNumber: number,
+			savedUseContext?: string,
 		): boolean => {
 			if (!recipe?.id || !session?.sessionId) return false
 			return selectSavedUseForCooking({
@@ -1597,6 +1615,7 @@ export const CookingPlayer = () => {
 				originalIngredient,
 				substituteIngredient,
 				targetStepNumber,
+				context: savedUseContext,
 			})
 		},
 		[recipe?.id, session?.sessionId, selectSavedUseForCooking],
@@ -1618,6 +1637,7 @@ export const CookingPlayer = () => {
 				pendingCookChoiceTargetStep,
 				adjustment,
 				applicablePendingCookChoice.authoredVariation,
+				applicablePendingCookChoice.context,
 			)
 			if (recorded) clearPendingCookChoice(recipe.id)
 		},
@@ -2510,6 +2530,10 @@ export const CookingPlayer = () => {
 																				<SubstitutionButton
 																					ingredientName={ing.name}
 																					recipeTitle={recipe.title}
+																					recipeIngredients={(
+																						recipe.fullIngredientList ?? []
+																					).map(ingredient => ingredient.name)}
+																					stepContext={step.description}
 																					sessionId={session?.sessionId}
 																					className='size-10 flex-shrink-0 opacity-100'
 																				/>

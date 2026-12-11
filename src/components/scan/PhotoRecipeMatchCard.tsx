@@ -17,6 +17,10 @@ export function PhotoRecipeMatchCard({ match }: PhotoRecipeMatchCardProps) {
 	const t = useTranslations('cooking')
 	const imageUrl = safeRecipeImageSrc(match.coverImageUrl ?? undefined)
 	const isStoredOverlap = match.matchMethod === 'exact-ingredient-overlap'
+	const recipeIngredients =
+		match.matchedIngredients !== null && match.missingIngredients !== null
+			? [...new Set([...match.matchedIngredients, ...match.missingIngredients])]
+			: undefined
 
 	return (
 		<article className='overflow-hidden rounded-2xl border border-border-subtle bg-bg-card shadow-sm'>
@@ -108,6 +112,7 @@ export function PhotoRecipeMatchCard({ match }: PhotoRecipeMatchCardProps) {
 										<SubstitutionButton
 											ingredientName={ingredient}
 											recipeTitle={match.recipeTitle}
+											recipeIngredients={recipeIngredients}
 										/>
 									</li>
 								))}

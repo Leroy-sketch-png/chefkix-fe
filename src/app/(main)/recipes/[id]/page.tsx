@@ -1704,6 +1704,7 @@ function RecipeDetailContent() {
 										}}
 										buyLink={ingredientBuyLinks[`ing-${index}`]}
 										recipeTitle={recipe.title}
+										recipeIngredients={recipeIngredientData.names}
 										allergenFlags={user?.allergenFlags}
 										selectedSavedUse={
 											pendingCookChoice?.recipeId === recipe.id &&

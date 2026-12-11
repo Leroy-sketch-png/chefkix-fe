@@ -61,7 +61,10 @@ interface CookingSubstitutionButtonProps {
 		suggestionId?: string,
 		modelNote?: string,
 	) => Promise<boolean>
-	onUserChoice?: (substituteIngredient: string) => boolean
+	onUserChoice?: (
+		substituteIngredient: string,
+		savedUseContext?: string,
+	) => boolean
 }
 
 const MAX_SUBSTITUTION_CONTEXT_LENGTH = 500
@@ -210,7 +213,6 @@ function hasGheeAndCoconutOil(candidates: readonly { name: string }[]) {
 	)
 	return names.has('ghee') && names.has('coconut oil')
 }
-
 function confidenceClass(score: number) {
 	if (score >= 0.8) return 'bg-success/15 text-success'
 	if (score >= 0.5) return 'bg-warning/15 text-warning'
@@ -346,11 +348,11 @@ export function CookingSubstitutionButton({
 		activeStepNumber,
 		ingredientName,
 		recipeTitle,
+		recipeIngredientsKey,
 		stepNumber,
 		sessionId,
 		stepContext,
 		user?.userId,
-		recipeIngredientsKey,
 	])
 
 	useLayoutEffect(
@@ -687,11 +689,17 @@ export function CookingSubstitutionButton({
 		}
 	}
 
-	const recordCookChoice = (choice = customSubstitute) => {
+	const recordCookChoice = (
+		choice = customSubstitute,
+		savedUseContext?: string,
+	) => {
 		const substitute = choice.trim()
 		if (confirmCookInputs || !substitute || !onUserChoice) return
 		setSubmitting(true)
-		const recorded = onUserChoice(substitute)
+		const context = savedUseContext?.trim()
+		const recorded = context
+			? onUserChoice(substitute, context)
+			: onUserChoice(substitute)
 		setSubmitting(false)
 		if (recorded) setOpen(false)
 	}
@@ -1050,7 +1058,9 @@ export function CookingSubstitutionButton({
 														!onUserChoice ||
 														confirmCookInputs
 													}
-													onClick={() => recordCookChoice(entry.alternative)}
+													onClick={() =>
+														recordCookChoice(entry.alternative, entry.context)
+													}
 													className='mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-border-medium px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
 												>
 													<Check className='size-4' aria-hidden='true' />
@@ -1176,7 +1186,9 @@ export function CookingSubstitutionButton({
 															!onUserChoice ||
 															confirmCookInputs
 														}
-														onClick={() => recordCookChoice(entry.alternative)}
+														onClick={() =>
+															recordCookChoice(entry.alternative, entry.context)
+														}
 														className='mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-border-medium px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
 													>
 														<Check className='size-4' aria-hidden='true' />

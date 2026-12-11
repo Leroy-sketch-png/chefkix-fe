@@ -23,6 +23,7 @@ import { useRuntimePreferences } from '@/components/providers/RuntimePreferences
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 import type { CookChoiceAdjustment } from '@/store/cookingStore'
 import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
+import { SavedUseSourceText } from './SavedUseSourceText'
 
 /**
  * StepV2Renderer — Goal-oriented step display with 3 rendering modes
@@ -56,6 +57,7 @@ interface StepV2RendererProps {
 		substituteIngredient: string
 		modelNote?: string
 		adjustment?: CookChoiceAdjustment
+		savedUseContext?: string
 		cookOwned?: boolean
 		authoredVariation?: {
 			id: string
@@ -150,6 +152,21 @@ const StepInstruction = ({
 							</p>
 							<p className='mt-1 whitespace-pre-line text-sm text-text-secondary'>
 								{choice.modelNote}
+							</p>
+						</div>
+					)}
+					{choice.savedUseContext && (
+						<div className='rounded-lg border border-border-subtle bg-bg-card/60 p-3'>
+							<p className='text-xs font-semibold text-text-secondary'>
+								{t('savedUseContextLabel')}
+							</p>
+							<SavedUseSourceText
+								value={choice.savedUseContext}
+								field='context'
+								className='mt-1 text-sm text-text-secondary'
+							/>
+							<p className='mt-1 text-xs text-text-muted'>
+								{t('savedUseContextDisclosure')}
 							</p>
 						</div>
 					)}
