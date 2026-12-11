@@ -29,7 +29,7 @@ npm run test:e2e -- tests/e2e/authored-recipe-option.spec.ts --project=mobile-ip
 
 The test intercepts the sign-in and API routes and uses a reconstructed recipe fixture. Its ingredient lines and steps match the read-only public recipe GET; account, author, session and service responses are synthetic. It proves the UI path under those fixtures—not live authentication or backend behavior. Screenshot files are emitted in the test's nested output directory under `test-results/e2e/` as `cacio-e-pepe-authored-option-en-390px.png` and `cacio-e-pepe-authored-option-vi-390px.png`.
 
-The [Banana Bread examiner replay](smart-substitute-banana-bread-examiner-replay.md) is a separate reconstructed FooDB evidence-card demo. It is not a substitute for this Cacio e Pepe authored-alternative path.
+The [Banana Bread examiner replay](smart-substitute-banana-bread-examiner-replay.md) has both a reconstructed UI replay and an optional local replay using real pinned monolith controller responses. Neither is a substitute for this Cacio e Pepe authored-alternative path.
 
 ## Claim boundary and sources
 
