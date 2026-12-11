@@ -39,3 +39,30 @@ The flow is: open the Banana Bread recipe → choose **Find substitute for Butte
 - **Not exercised:** live authentication, AI/provider generation, deployed API calls, cooking-session persistence, physical-device behavior, actual baking, or the signed proposal’s end-to-end image-to-suggestion latency target. A passing run is an executable examiner walkthrough of the frontend evidence-card contract only.
 
 The positive replay is useful for inspecting the screen and exact request/response contract. For live product behavior, use the normal authorized staging path and treat its actual service responses separately from these intercepted fixtures.
+
+## Reproduce with real monolith controller responses (local only)
+
+This second, opt-in path exercises the real monolith graph reader and controller against the pinned FooDB bundle, then feeds those exact temporary HTTP envelopes into the same FE mobile-browser test. The suggestion itself remains a reconstructed test response; no model/provider call, staging request, save, or feedback event occurs. This is stronger than the reconstructed-envelope replay above for the identity/composition boundary, but it is still not a live signed-in Cook Now session or a suitability/safety test.
+
+Tested default revisions: monolith `136d0413ff6e9b3736830a9ffab278b9c6b9443c` and FE `38373d98e0f040d4699d296d8551865002d080c9`; both default-branch CI runs succeeded (monolith run `48706949571`, FE run `48707534541`). Use clean checkouts of these revisions and a local copy of the monolith's tracked, hash-pinned FooDB bundle and source archive. The monolith test locates those tracked files from the repository root. The generated envelopes contain source rows and must stay in the OS temporary directory; do not commit, upload, or share them.
+
+In PowerShell, first generate the envelopes from the monolith checkout:
+
+```powershell
+cd chefkix-monolith
+$replayDir = Join-Path $env:TEMP 'chefkix-foodb-replay-20261211'
+.\mvnw.cmd -pl culinary '-Dtest=FoodbProductGraphServiceTest#realPinnedArtifactResolvesButterCoconutPairAndServesBothCompositionsWithUnresolvedControl' '-Dchefkix.productGraph.realArtifactTest=true' "-Dchefkix.productGraph.replayEnvelopeDir=$replayDir" test
+```
+
+Then, in the clean FE checkout, run the focused mobile test using that same temp directory:
+
+```powershell
+cd chefkix-fe
+npm ci --no-audit --no-fund
+$env:FOOD_GRAPH_REPLAY_ENVELOPES = Join-Path $env:TEMP 'chefkix-foodb-replay-20261211'
+npm run test:e2e -- tests/e2e/smart-substitute-banana-bread-demo.spec.ts --project=mobile-iphone --grep 'local real-controller replay'
+```
+
+Expected result: one passing mobile test; Coconut Oil resolves Butter FooDB 667 → Coconut Oil 973 and shows 17 shared listed-compound links. Vegetable Oil remains unresolved, has no compound-comparison card, and triggers no composition request. The browser run verifies one reconstructed suggestion request and zero feedback/save requests. Screenshots are written to `test-results/e2e/real-controller-coconut-mobile.png` and `test-results/e2e/real-controller-vegetable-mobile.png`.
+
+The monolith test calls the actual product pair-identity and composition controller methods backed by the real pinned graph reader. The FE test uses the real Cook Now component and product-graph client, loading only those three captured envelopes from the temp directory; it does not stub the resolver/composition payloads. The UI's broader “Compare substitutions” summary can remain unavailable when not every candidate has comparable data; that does not negate the positive per-pair card and does not imply that the unresolved option is equivalent or inferior.
