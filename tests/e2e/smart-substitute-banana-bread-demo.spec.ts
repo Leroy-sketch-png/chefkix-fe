@@ -1,12 +1,13 @@
 import { expect, Page, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 /**
- * Deterministic browser replay for the real catalog case recorded in the
- * M-01 receipt. API responses below are reconstructed test fixtures; no live
- * model, identity service, graph endpoint, or participant/user data is used.
- * The recipe identity and reported pair/provenance aggregate come from the
- * cited public catalog and tracked M-01 receipt; placeholder relation rows
- * exist only to exercise the production renderer and are never evidence.
+ * Deterministic browser replays for the catalog case recorded in the M-01
+ * receipt. The first two tests use reconstructed graph response fixtures; the
+ * opt-in third test consumes envelopes emitted by the real monolith controller
+ * test. All tests fix the suggestion response; none calls a live model or uses
+ * participant/user data. Placeholder rows are renderer fixtures, never evidence.
  */
 const recipeId = '6afd5f083c6d3b37d144bd18'
 const recipe = {
@@ -118,6 +119,7 @@ function reconstructedComposition(foodId: '667' | '973') {
 async function setupReplay(
 	page: Page,
 	identityMode: 'resolved' | 'unresolved',
+	options: { graphEnvelopeDirectory?: string; candidates?: string[] } = {},
 ) {
 	const calls = {
 		suggestion: 0,
@@ -202,29 +204,37 @@ async function setupReplay(
 			request.method() === 'POST'
 		) {
 			calls.suggestion += 1
+			const substitutions = options.candidates
+				? options.candidates.map(name => ({
+						name,
+						ratio: null,
+						notes: null,
+						confidenceScore: null,
+					}))
+				: [
+						{
+							name: 'Coconut Oil',
+							ratio: null,
+							notes: null,
+							confidenceScore: null,
+						},
+						{
+							name: 'Vegetable Oil',
+							ratio: null,
+							notes: null,
+							confidenceScore: null,
+						},
+						{
+							name: 'Applesauce',
+							ratio: null,
+							notes: null,
+							confidenceScore: null,
+						},
+					]
 			await json({
 				originalIngredient: 'Butter',
 				reason: 'unavailable',
-				substitutions: [
-					{
-						name: 'Coconut Oil',
-						ratio: null,
-						notes: null,
-						confidenceScore: null,
-					},
-					{
-						name: 'Vegetable Oil',
-						ratio: null,
-						notes: null,
-						confidenceScore: null,
-					},
-					{
-						name: 'Applesauce',
-						ratio: null,
-						notes: null,
-						confidenceScore: null,
-					},
-				],
+				substitutions,
 			})
 			return
 		}
@@ -237,6 +247,17 @@ async function setupReplay(
 				originalIngredient: string
 				candidateIngredients: string[]
 			}
+			if (options.graphEnvelopeDirectory) {
+				await route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: readFileSync(
+						join(options.graphEnvelopeDirectory, 'pair-identities.json'),
+						'utf8',
+					),
+				})
+				return
+			}
 			await json({
 				originalIngredient: body.originalIngredient,
 				candidates: body.candidateIngredients.map((candidate, index) =>
@@ -246,10 +267,32 @@ async function setupReplay(
 			return
 		}
 		const composition = path.match(
-			/\/knowledge\/product\/foods\/(667|973)\/compounds$/,
+			/\/knowledge\/product\/foods\/([1-9]\d{0,18})\/compounds$/,
 		)
 		if (composition && request.method() === 'GET') {
 			calls.composition.push(composition[1])
+			if (options.graphEnvelopeDirectory) {
+				if (composition[1] !== '667' && composition[1] !== '973') {
+					await json({ error: 'Unexpected source ID in this replay.' }, 500)
+					return
+				}
+				await route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: readFileSync(
+						join(
+							options.graphEnvelopeDirectory,
+							`composition-${composition[1]}.json`,
+						),
+						'utf8',
+					),
+				})
+				return
+			}
+			if (composition[1] !== '667' && composition[1] !== '973') {
+				await json({ error: 'Unexpected source ID in this fixture.' }, 500)
+				return
+			}
 			await json(reconstructedComposition(composition[1] as '667' | '973'))
 			return
 		}
@@ -345,6 +388,59 @@ test('negative control withholds pair evidence when the exact identity is unreso
 	await coconutOilCard.scrollIntoViewIfNeeded()
 	await page.screenshot({
 		path: 'test-results/e2e/smart-substitute-banana-bread-unresolved-mobile.png',
+		fullPage: false,
+	})
+})
+
+test('local real-controller replay resolves coconut and refuses unrecognized vegetable oil', async ({
+	page,
+}) => {
+	const graphEnvelopeDirectory = process.env.FOOD_GRAPH_REPLAY_ENVELOPES
+	test.skip(
+		!graphEnvelopeDirectory,
+		'requires envelopes from the real monolith controller test',
+	)
+	const calls = await setupReplay(page, 'resolved', {
+		graphEnvelopeDirectory,
+		candidates: ['Coconut Oil', 'Vegetable Oil'],
+	})
+	await page.goto(`/recipes/${recipeId}`)
+	await page
+		.getByRole('button', { name: /find substitute for butter/i })
+		.click()
+	await expect(page.getByText('Coconut Oil', { exact: true })).toBeVisible()
+	await expect(page.getByText('Vegetable Oil', { exact: true })).toBeVisible()
+	const coconutCard = page.locator('li').filter({ hasText: 'Coconut Oil' })
+	const vegetableCard = page.locator('li').filter({ hasText: 'Vegetable Oil' })
+	await expect(
+		coconutCard.getByText(
+			'17 shared listed compounds matched by exact source compound ID.',
+		),
+	).toBeVisible()
+	await expect(
+		vegetableCard.getByText(
+			'No trusted FooDB IDs are resolved for this exact pair, so no compound comparison was made.',
+		),
+	).toBeVisible()
+	await expect(
+		vegetableCard.getByText(
+			/shared listed compounds matched by exact source compound ID/,
+		),
+	).toHaveCount(0)
+	expect(calls).toMatchObject({ suggestion: 1, identity: 1, feedback: 0 })
+	expect(calls.composition.sort()).toEqual(['667', '973'])
+	await coconutCard
+		.getByTestId('product-graph-pair-evidence')
+		.scrollIntoViewIfNeeded()
+	await page.screenshot({
+		path: 'test-results/e2e/real-controller-coconut-mobile.png',
+		fullPage: false,
+	})
+	await vegetableCard
+		.getByTestId('product-graph-pair-evidence')
+		.scrollIntoViewIfNeeded()
+	await page.screenshot({
+		path: 'test-results/e2e/real-controller-vegetable-mobile.png',
 		fullPage: false,
 	})
 })
