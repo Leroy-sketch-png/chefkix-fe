@@ -1,10 +1,95 @@
-# Cook Now examiner runbook: Cacio e Pepe
+# Smart Substitute examiner walkthrough
 
-**Purpose (about 3 minutes; not timed with an examiner):** show one recipe-authored ingredient alternative in Cook Now before any AI substitution request. This is a small product walkthrough, not proof of the proposal's full smart-substitution outcome.
+**Purpose (about 3 minutes; not timed with an examiner):** one entrypoint to three separate, reproducible proofs: preserve a recipe-authored option before an AI request; withhold a source-defined technique conflict at the actual AI route; and render a pinned real FooDB pair through the real monolith graph reader/controller and the FE evidence card. These are independent boundaries—not one live, signed-in end-to-end result, and not proof of general substitution quality or safety.
 
-## Live staging path
+## Three proof lanes and their limits
 
-Recipe: [Cacio e Pepe](https://desktop-buiavs5.tail3c6ec8.ts.net/recipes/6afd5f083c6d3b37d144bb78). The anonymous recipe-page GET returned HTTP 200 (`Cacio e Pepe | Chefkix`); the read-only catalog API GET also returned 200. The returned recipe contains three lines—200 g Tonnarelli or spaghetti, 150 g Pecorino Romano, and 2 tbsp Black pepper—and three steps: toast pepper, cook pasta, emulsify. Do not edit or save the recipe.
+| Lane                                   | Pinned default revision                                                                            | What the checked test exercises                                                                                                                                                                                                                                                                                                                                                                                                                                     | What it does not establish                                                                                                                                                                                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authored alternative, Cacio e Pepe     | FE `87f80c5233656444a9d55d59d8f886f0f54c4a8c`                                                      | 390 px EN/VI Cook Now fixture shows the recipe's own `200 g Tonnarelli or spaghetti` full-recipe line; Pecorino is the negative control; suggestion-request count stays zero. The underlying catalog fields were separately observed in a read-only staging GET, recorded in [the source-alignment receipt](https://github.com/Leroy-sketch-png/chefkix-monolith/blob/2fd299d24979e4888c1016f55fb90fb4b3ae6498/evidence/lead-cooknow-source-alignment-20261210.md). | The Playwright API/auth responses are fixtures. It is not a live signed-in Cook Now session, and the recipe/source wording visible in the fixture is English even in the VI locale run. This is author-listed choice preservation, not an AI-generated replacement. |
+| Technique conflict, egg-white whipping | AI `2ade0bf848a6a984d096bcca96d0fa203698779b`                                                      | The actual FastAPI route, parsing, normalization, policy, and response mapping run with an HTTPX `MockTransport` at the provider boundary. Full-step and partial-span olive-oil candidates are withheld; aquafaba is retained; unrelated, negated, and mixed-step controls remain.                                                                                                                                                                                  | No live inference/provider request. Retention is filter behavior, not a culinary or safety determination for aquafaba. The focused route test is source-defined conformance only.                                                                                   |
+| Exact pair evidence, Banana Bread      | Monolith `e82e635125ec24bdbaff0e54ae11a52dfd3ffdd1`; FE `87f80c5233656444a9d55d59d8f886f0f54c4a8c` | The actual graph controller and reader load the tracked pinned FooDB bundle: Butter `667` → Coconut oil `973`, 17 shared listed compound IDs; Vegetable oil stays unresolved and receives no composition query. The mobile FE replay consumes those exact controller envelopes and renders the per-pair card/refusal.                                                                                                                                               | The suggestion and auth are reconstructed fixtures. This does not run live AI, auth enforcement, staging FE→backend traffic, cooking saves, or test recipe suitability, flavor, nutrition, allergen status, or safety.                                              |
+
+The proposal's broader Smart Substitute acceptance sentence asks for a substitute suitable to dish context. These lanes show bounded behavior and source/evidence plumbing only; they do not satisfy that broader quality claim.
+
+## Reproduce the three lanes from pinned clean checkouts
+
+Dependency setup may access GitHub, Maven repositories, npm, or Playwright's browser download. Once installed, these focused checks make no provider/model or staging API calls. Use the exact commits below; do not silently substitute a newer default.
+
+### 1. Real FooDB graph reader/controller; write temporary envelopes
+
+Requires JDK 21. The monolith test reads the checked-in graph bundle and source archive, and writes the exact three response envelopes only to the OS temp directory so the FE replay can consume them. Treat these files as local test artifacts; do not commit or share them.
+
+```powershell
+git clone https://github.com/Leroy-sketch-png/chefkix-monolith.git
+cd chefkix-monolith
+git checkout e82e635125ec24bdbaff0e54ae11a52dfd3ffdd1
+$replayDir = Join-Path $env:TEMP 'chefkix-foodb-examiner-20261211'
+if (Test-Path $replayDir) { throw 'Choose a new empty temp directory; do not overwrite existing envelopes.' }
+.\mvnw.cmd -pl culinary '-Dtest=FoodbProductGraphServiceTest#realPinnedArtifactResolvesButterCoconutPairAndServesBothCompositionsWithUnresolvedControl' '-Dchefkix.productGraph.realArtifactTest=true' "-Dchefkix.productGraph.replayEnvelopeDir=$replayDir" test
+```
+
+Expected: one test passes. The resolved pair is exact `667` → `973`; the unresolved Vegetable oil identity has no FooDB ID and no composition request. The graph reader checks its pinned manifest and source artifacts. No compound rows are printed by the test.
+
+### 2. Mobile FE replay: Cacio, Banana Bread fixtures, and real-controller envelopes
+
+Requires Node.js 20, npm, and Chromium. The Cacio VI branch localizes the option card and controls, but recipe title/step fixture text remains English. The Banana Bread suite includes both reconstructed-envelope controls and an opt-in case that consumes the real controller envelopes created above.
+
+```powershell
+git clone https://github.com/Leroy-sketch-png/chefkix-fe.git
+cd chefkix-fe
+git checkout 87f80c5233656444a9d55d59d8f886f0f54c4a8c
+npm ci --no-audit --no-fund
+npx playwright install chromium
+$env:FOOD_GRAPH_REPLAY_ENVELOPES = Join-Path $env:TEMP 'chefkix-foodb-examiner-20261211'
+npm run test:e2e -- tests/e2e/authored-recipe-option.spec.ts tests/e2e/smart-substitute-banana-bread-demo.spec.ts --project=mobile-iphone
+```
+
+On 2026-12-11, the four mobile tests passed (one Cacio EN/VI test and three Banana Bread boundary tests). The actual Cacio EN screenshot shows the authored 200 g option and the full-recipe quantity notice; the VI run localizes controls/card wording, while source recipe text remains English. The real-controller screenshots are `test-results/e2e/real-controller-coconut-mobile.png` and `test-results/e2e/real-controller-vegetable-mobile.png`; the separate reconstructed fixture controls also emit positive/unresolved screenshots. Cacio writes `cacio-e-pepe-authored-option-en-390px.png` and `cacio-e-pepe-authored-option-vi-390px.png` under its Playwright output directory. No suggestion/save/feedback request reached a live service.
+
+The normal `npm run test:e2e` command was attempted twice on this Windows host. Next compiled and generated the static pages, but its standalone trace/copy step failed both times with `EBUSY` copying `asset_noto-sans-v27-latin-regular...ttf` into `.next/standalone`; therefore the normal standalone runner did **not** pass here. The repository config supports an external `PLAYWRIGHT_BASE_URL`, so the passing browser run used the same compiled app via a loopback `next start` process and direct Playwright invocation. `GET /welcome` returned 200 and all four tests above passed. Next printed its warning that `next start` is not the preferred server for `output: standalone`; treat the result as mobile browser proof against the compiled FE routes/specs, not a successful standalone packaging check. The relevant captured files remain in the local FE `test-results/e2e/` output directory and are not committed.
+
+For this Windows trace-copy failure only, after the failed build has produced `.next/BUILD_ID`, use two PowerShell windows. Window 1:
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL = 'http://127.0.0.1:3200'
+npm run start -- --hostname 127.0.0.1 -p 3200
+```
+
+Window 2, from the same FE checkout, with the private graph envelopes generated in step 1:
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL = 'http://127.0.0.1:3200'
+$env:FOOD_GRAPH_REPLAY_ENVELOPES = Join-Path $env:TEMP 'chefkix-foodb-examiner-20261211'
+npx playwright test --config=playwright.e2e.config.ts tests/e2e/authored-recipe-option.spec.ts tests/e2e/smart-substitute-banana-bread-demo.spec.ts --project=mobile-iphone
+```
+
+Stop the loopback server after the tests. The Banana Bread screenshot visibly contains a general “Comparison data is unavailable for these options” summary because Vegetable oil is unresolved; the Coconut oil per-pair card below it still shows 17 matched listed compound IDs. The summary is not a pair-level contradiction or a suitability ranking.
+
+### 3. Actual AI route, offline provider transport
+
+Requires Python and the AI repository's pinned test dependencies. This focused test parameterizes the actual free-only route over the full/partial conflict, retained controls, and unrelated cases; its autouse fixture rejects a provider HTTP client unless it uses `httpx.MockTransport`.
+
+```powershell
+git clone https://github.com/Leroy-sketch-png/chefkix-ai-service.git
+cd chefkix-ai-service
+git checkout 2ade0bf848a6a984d096bcca96d0fa203698779b
+python -m pip install -r requirements.txt
+python -m pytest tests/test_substitution_free_route.py::test_source_defined_egg_white_whipping_conflict_at_actual_free_api -q
+```
+
+Expected: nine parameterized cases pass. Olive oil is withheld for full and partial quoted spans when the actual step is beating egg whites to stiff peaks. Aquafaba is retained in the route fixture; that is not an independent safety or suitability finding. Negated, unrelated, and mixed-step controls are not overblocked.
+
+## Recorded verification
+
+- Monolith `e82e635125ec24bdbaff0e54ae11a52dfd3ffdd1`: the pinned real-artifact controller test passed **1/1**, including temporary envelope generation from the real graph reader.
+- AI `2ade0bf848a6a984d096bcca96d0fa203698779b`: the actual free-route test passed **9/9** with only the provider HTTP transport mocked.
+- FE `87f80c5233656444a9d55d59d8f886f0f54c4a8c`: **4/4** mobile browser tests passed through the repository's external-base-URL configuration after the standalone trace-copy failure described above.
+- No live model/provider call, staging API request, user/session save, feedback event, or participant data was used. This is reproducible boundary evidence, not a product-quality or clinical/safety result.
+
+## Optional live staging Cacio path
+
+Recipe: [Cacio e Pepe](https://desktop-buiavs5.tail3c6ec8.ts.net/recipes/6afd5f083c6d3b37d144bb78). The anonymous recipe-page and read-only catalog GET returned HTTP 200 in the dated source receipt; the recipe has three ingredient lines and three steps. Use only an already-authorized staging account for a manual cooking flow; do not edit or save the recipe. This path is optional; the pinned browser tests above are the reproducible fallback and do not establish live signed-in behavior.
 
 Use an existing authorized staging account for the interactive cook flow; credentials are deliberately not in this guide. If the account is not already signed in, sign in through the normal staging sign-in screen. The read-only page/API checks did not verify a signed-in live cooking session.
 
@@ -17,26 +102,12 @@ Use an existing authorized staging account for the interactive cook flow; creden
 
 No substitution is accepted, saved, or applied during this walkthrough. In the existing browser test, the suggestion endpoint is intercepted and the request count stays **zero** for both the authored-option case and the Pecorino negative control. That is a frontend test boundary; it is not a trace of live staging traffic.
 
-## If staging sign-in is unavailable
-
-Use the existing Cacio e Pepe browser test as the primary like-for-like fallback; it covers English and Vietnamese at a 390 px mobile viewport, the authored option, the Pecorino negative control, and zero suggestion requests. From a clean FE checkout with Node.js 20:
-
-```powershell
-npm ci --no-audit --no-fund
-npx playwright install chromium
-npm run test:e2e -- tests/e2e/authored-recipe-option.spec.ts --project=mobile-iphone
-```
-
-The test intercepts the sign-in and API routes and uses a reconstructed recipe fixture. Its ingredient lines and steps match the read-only public recipe GET; account, author, session and service responses are synthetic. It proves the UI path under those fixtures—not live authentication or backend behavior. Screenshot files are emitted in the test's nested output directory under `test-results/e2e/` as `cacio-e-pepe-authored-option-en-390px.png` and `cacio-e-pepe-authored-option-vi-390px.png`.
-
-The [Banana Bread examiner replay](smart-substitute-banana-bread-examiner-replay.md) has both a reconstructed UI replay and an optional local replay using real pinned monolith controller responses. Neither is a substitute for this Cacio e Pepe authored-alternative path.
-
 ## Claim boundary and sources
 
-| Evidence                                             | Supports                                                                                                                                                   | Does not support                                                                                                                                                              |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Read-only staging GETs, 2026-12-10                   | The current page is reachable and the catalog record has the listed ingredients and steps.                                                                 | Signed-in Cook Now behavior or an exact running image digest.                                                                                                                 |
-| Existing Cacio Playwright test, rerun from FE `main` | Mobile EN/VI rendering with intercepted fixtures; authored alternative appears; Pecorino lacks that card; suggestion request count is zero in the fixture. | Live provider behavior, model quality, suitability, safety, or human comprehension.                                                                                           |
-| Staging operations snapshot                          | FE `main` was `8eacc12` with CI success; 13 GPD containers were running with zero reported issues.                                                         | The compact status reported `http=301` for its auto-deploy probe and did not expose a running FE digest; separate page/API GETs were 200. No signed-in runtime claim is made. |
+| Evidence                                             | Supports                                                                                                                                                   | Does not support                                                                                                                                                                                   |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read-only staging GETs, 2026-12-10                   | The current page is reachable and the catalog record has the listed ingredients and steps.                                                                 | Signed-in Cook Now behavior or an exact running image digest.                                                                                                                                      |
+| Existing Cacio Playwright test, rerun from FE `main` | Mobile EN/VI rendering with intercepted fixtures; authored alternative appears; Pecorino lacks that card; suggestion request count is zero in the fixture. | Live provider behavior, model quality, suitability, safety, or human comprehension.                                                                                                                |
+| This combined walkthrough                            | Three independently pinned boundaries are reproducible with the commands above.                                                                            | It is not a single live integrated run, does not prove the deployed revision, and does not establish product-value, photo-to-suggestion latency, culinary quality, safety, or human comprehension. |
 
-The signed proposal, _De-cuong-chi-tiet-KLTN-v4.docx_, “Chức năng” → “Chức năng dành cho Người dùng,” calls for “Gợi ý thay thế nguyên liệu thông minh” that recognizes image or text input and suggests a substitute fitting the dish context. This authored-option walkthrough only shows a recipe's own alternative before AI; it does not meet or validate that broader criterion. The [workspace SSoT §12](https://github.com/Leroy-sketch-png/chefkix-workspace/blob/master/academic_vision_and_strategy.md#12-product-proof-graph-explorer-endpoint-and-demonstration) separately requires clean-checkout/offline demo reproducibility and says runtime, accessibility and comprehension evidence remain necessary for product-value claims.
+The signed proposal, _De-cuong-chi-tiet-KLTN-v4.docx_, “Chức năng” → “Chức năng dành cho Người dùng,” calls for “Gợi ý thay thế nguyên liệu thông minh” that recognizes image or text input and suggests a substitute fitting the dish context. The authored-option lane preserves a recipe-provided option before AI; the route lane demonstrates a narrow source-defined guard; and the graph lane demonstrates pair-specific identity and composition display. Together they still do not validate broad dish-context suitability, photo-to-suggestion latency, deployed signed-in integration, or product value. The [workspace SSoT §12](https://github.com/Leroy-sketch-png/chefkix-workspace/blob/master/academic_vision_and_strategy.md#12-product-proof-graph-explorer-endpoint-and-demonstration) separately requires clean-checkout/offline demo reproducibility and says runtime, accessibility and comprehension evidence remain necessary for product-value claims.
