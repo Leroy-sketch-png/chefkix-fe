@@ -201,14 +201,13 @@ async function installRecipeRoutes(page: Page, suggestionRequests: string[]) {
 	})
 }
 
-test('mobile Cook Now shows the catalog-listed full-recipe option before AI, in EN and VI', async ({
-	page,
-}, testInfo) => {
-	await page.setViewportSize({ width: 390, height: 844 })
-	const suggestionRequests: string[] = []
-	await installRecipeRoutes(page, suggestionRequests)
-
-	for (const locale of ['en', 'vi'] as const) {
+for (const locale of ['en', 'vi'] as const) {
+	test(`mobile Cook Now shows the catalog-listed full-recipe option before AI in ${locale}`, async ({
+		page,
+	}, testInfo) => {
+		await page.setViewportSize({ width: 390, height: 844 })
+		const suggestionRequests: string[] = []
+		await installRecipeRoutes(page, suggestionRequests)
 		const words =
 			locale === 'en'
 				? {
@@ -223,15 +222,9 @@ test('mobile Cook Now shows the catalog-listed full-recipe option before AI, in 
 						start: 'Bắt đầu nấu',
 						allIngredients: 'Tất cả nguyên liệu',
 					}
-		await page.context().clearCookies()
 		await page
 			.context()
 			.addCookies([{ name: 'NEXT_LOCALE', value: locale, url: apiOrigin }])
-		await page.goto('/welcome')
-		await page.evaluate(() => {
-			localStorage.clear()
-			sessionStorage.clear()
-		})
 		await page.goto(
 			`/auth/sign-in?returnTo=${encodeURIComponent(`/recipes/${recipeId}`)}`,
 		)
@@ -304,6 +297,6 @@ test('mobile Cook Now shows the catalog-listed full-recipe option before AI, in 
 		await expect(
 			page.getByRole('dialog').last().getByTestId('recipe-listed-option'),
 		).toHaveCount(0)
-	}
-	expect(suggestionRequests).toEqual([])
-})
+		expect(suggestionRequests).toEqual([])
+	})
+}

@@ -70,6 +70,7 @@ jobs:
       - name: Verify authored recipe option before substitution inference
         run: >
           npx playwright test tests/e2e/authored-recipe-option.spec.ts
+          tests/e2e/overnight-oats-step-option.spec.ts
           --config=playwright.e2e.config.ts
           --project=mobile-iphone
 
