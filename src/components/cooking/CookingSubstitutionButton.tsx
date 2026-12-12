@@ -81,6 +81,35 @@ interface ScopedTechniqueEvidenceChoice {
 	job: TechniqueEvidenceJobChoice | ''
 }
 
+// Match only pantry.py's whole-step egg-white guard. The reason itself
+// doesn't identify the technique or which pantry item was withheld.
+const peaksStep =
+	/^(?:beat|whip|whisk)\s+(?:the\s+)?egg whites?\s+(?:to|until)\s+(?:soft|medium|stiff)\s+peaks(?:\s+form)?[.!]?$/i
+
+function withheldMessage(
+	reasons: string[] | undefined,
+	ingredient: string,
+	step: string | undefined,
+) {
+	if (!step || !Array.isArray(reasons) || reasons.length !== 1)
+		return 'substitutionWithheld'
+	switch (reasons[0]) {
+		case 'current_step_grounding':
+			return 'cookWithheldStep'
+		case 'unsupported_quantitative_guidance':
+			return 'cookWithheldAmount'
+		case 'bounded_ingredient_policy':
+			return 'cookWithheldIngredient'
+		case 'source_defined_technique_conflict':
+			if (
+				/^egg whites?$/i.test(ingredient.trim()) &&
+				peaksStep.test(step.trim())
+			)
+				return 'cookWithheldWhipping'
+	}
+	return 'substitutionWithheld'
+}
+
 interface CookingRequestIdentity {
 	ingredientName: string
 	recipeTitle: string
@@ -258,8 +287,8 @@ export function CookingSubstitutionButton({
 	const [open, setOpen] = useState(false)
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[]>([])
-	const [suggestionDisposition, setSuggestionDisposition] = useState<
-		'abstain' | 'withheld' | null
+	const [suggestionMessage, setSuggestionMessage] = useState<
+		'substitutionContextUnsupported' | ReturnType<typeof withheldMessage> | null
 	>(null)
 	const [techniqueJobHypothesis, setTechniqueJobHypothesis] =
 		useState<BoundTechniqueJobHypothesis | null>(null)
@@ -371,7 +400,7 @@ export function CookingSubstitutionButton({
 		setLoading(false)
 		setSubmitting(false)
 		setSubstitutions([])
-		setSuggestionDisposition(null)
+		setSuggestionMessage(null)
 		setTechniqueJobHypothesis(null)
 		setError(null)
 		setContextDraft(null)
@@ -472,7 +501,7 @@ export function CookingSubstitutionButton({
 		setLoading(false)
 		setError(null)
 		setSubstitutions([])
-		setSuggestionDisposition(null)
+		setSuggestionMessage(null)
 		setTechniqueJobHypothesis(null)
 		setContextDraft(null)
 		setNoAvailableMatch(false)
@@ -518,10 +547,18 @@ export function CookingSubstitutionButton({
 				}
 				const disposition = response.data.suggestionDisposition
 				if (disposition === 'abstain' || disposition === 'withheld') {
-					setSuggestionDisposition(disposition)
+					setSuggestionMessage(
+						disposition === 'abstain'
+							? 'substitutionContextUnsupported'
+							: withheldMessage(
+									response.data.suggestionWithheldReasons,
+									requestIdentity.ingredientName,
+									confirmed ? currentStep : undefined,
+								),
+					)
 					setSubstitutions([])
 				} else {
-					setSuggestionDisposition(null)
+					setSuggestionMessage(null)
 					const available =
 						confirmed &&
 						new Map(
@@ -655,7 +692,7 @@ export function CookingSubstitutionButton({
 		setOpen(true)
 		setCustomSubstitute('')
 		setSubstitutions([])
-		setSuggestionDisposition(null)
+		setSuggestionMessage(null)
 		setTechniqueJobHypothesis(null)
 		setError(null)
 		setContextDraft(null)
@@ -673,7 +710,7 @@ export function CookingSubstitutionButton({
 		setOpen(true)
 		setCustomSubstitute('')
 		setSubstitutions([])
-		setSuggestionDisposition(null)
+		setSuggestionMessage(null)
 		setTechniqueJobHypothesis(null)
 		setError(null)
 		setSavedSubstitutions([])
@@ -776,7 +813,7 @@ export function CookingSubstitutionButton({
 		requestGenerationRef.current += 1
 		setLoading(false)
 		setError(null)
-		setSuggestionDisposition(null)
+		setSuggestionMessage(null)
 		setTechniqueJobHypothesis(null)
 		setSubstitutions([])
 		setNoAvailableMatch(false)
@@ -1573,14 +1610,12 @@ export function CookingSubstitutionButton({
 							})}
 						</ul>
 					</div>
-				) : suggestionDisposition ? (
+				) : suggestionMessage ? (
 					<p
 						role='status'
 						className='rounded-xl bg-bg-elevated p-4 text-sm text-text-secondary'
 					>
-						{suggestionDisposition === 'withheld'
-							? t('substitutionWithheld')
-							: t('substitutionContextUnsupported')}
+						{t(suggestionMessage)}
 					</p>
 				) : (
 					<p className='rounded-xl bg-bg-elevated p-4 text-sm text-text-muted'>

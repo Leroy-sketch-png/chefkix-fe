@@ -263,6 +263,7 @@ export interface SubstitutionResponse {
 	techniqueJobHypothesis?: unknown
 	/** Present when the product route deliberately withheld all candidates. */
 	suggestionDisposition?: 'abstain' | 'withheld'
+	suggestionWithheldReasons?: string[]
 	currentStepGrounded?: boolean
 	/** Sanitized server explanation; UI copy is localized by disposition. */
 	suggestionMessage?: string

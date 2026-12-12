@@ -117,6 +117,8 @@ jest.mock('next-intl', () => ({
 				).cooking[key]
 			}
 			if (
+				key.startsWith('cookWithheld') ||
+				key === 'substitutionWithheld' ||
 				key === 'cookOptionsNotRanked' ||
 				key.startsWith('techniquePantryFat')
 			) {
@@ -690,6 +692,119 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		])
 		expect(onChoice).not.toHaveBeenCalled()
 	})
+
+	function openWhipping(
+		step = 'Whip the egg whites to stiff peaks.',
+		pantry = 'butter',
+		ingredient = 'egg whites',
+	) {
+		render(
+			<CookingSubstitutionButton
+				ingredientName={ingredient}
+				recipeTitle='Meringue'
+				stepNumber={2}
+				activeStepContext={step}
+				onChoice={jest.fn()}
+				confirmCookInputs
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:' + ingredient,
+			}),
+		)
+		fireEvent.click(screen.getByRole('radio', { name: 'cookActionUnfinished' }))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+			target: { value: pantry },
+		})
+		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+			target: { value: 'Clean bowl' },
+		})
+		return screen.getByRole('button', { name: 'cookFindUsingInputs' })
+	}
+
+	function withheld(reasons?: string[], originalIngredient = 'egg whites') {
+		return {
+			success: true,
+			statusCode: 200,
+			message: 'ok',
+			data: {
+				originalIngredient,
+				reason: 'unavailable' as const,
+				currentStepGrounded: true,
+				suggestionDisposition: 'withheld' as const,
+				suggestionWithheldReasons: reasons,
+				substitutions: [
+					{ name: 'butter', ratio: null, notes: '', confidenceScore: 1 },
+				],
+			},
+		}
+	}
+
+	const conflict = 'source_defined_technique_conflict'
+	it.each(['en', 'vi'])(
+		'shows only the latest grounded withholding guidance in %s',
+		async locale => {
+			mockCookingLocale = locale
+			const messages = (
+				locale === 'vi'
+					? jest.requireActual('../../../../messages/vi.json')
+					: jest.requireActual('../../../../messages/en.json')
+			).cooking
+			const search = openWhipping(undefined, 'butter, sugar')
+			for (const [reason, key] of [
+				[conflict, 'cookWithheldWhipping'],
+				['current_step_grounding', 'cookWithheldStep'],
+				['unsupported_quantitative_guidance', 'cookWithheldAmount'],
+				['bounded_ingredient_policy', 'cookWithheldIngredient'],
+			]) {
+				mockedSuggest.mockResolvedValueOnce(withheld([reason]))
+				fireEvent.click(search)
+				await screen.findByText(messages[key])
+				expect(
+					screen.queryByRole('button', { name: 'useSubstitute' }),
+				).toBeNull()
+				expect(screen.queryByText('butter')).toBeNull()
+			}
+			const pending =
+				deferred<Awaited<ReturnType<typeof suggestSubstitutions>>>()
+			mockedSuggest.mockReturnValueOnce(pending.promise)
+			fireEvent.click(search)
+			expect(screen.queryByText(messages.cookWithheldIngredient)).toBeNull()
+			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+				target: { value: 'sugar' },
+			})
+			mockedSuggest.mockResolvedValueOnce(withheld())
+			fireEvent.click(search)
+			await screen.findByText(messages.substitutionWithheld)
+			await act(async () => pending.resolve(withheld([conflict])))
+			expect(
+				screen.getByText(messages.substitutionWithheld),
+			).toBeInTheDocument()
+			expect(screen.queryByText(messages.cookWithheldWhipping)).toBeNull()
+		},
+	)
+
+	it.each([
+		{ reasons: ['future'] },
+		{ reasons: [] },
+		{ reasons: [conflict, 'bounded_ingredient_policy'] },
+		{ reasons: [conflict], step: 'Do not whip egg whites to stiff peaks.' },
+		{ reasons: [conflict], step: 'Fold the egg whites into the batter.' },
+		{ reasons: [conflict], ingredient: 'sugar' },
+	])(
+		'keeps ambiguous withholding generic: %j',
+		async ({ reasons, step, ingredient }) => {
+			mockCookingLocale = 'vi'
+			mockedSuggest.mockResolvedValueOnce(withheld(reasons, ingredient))
+			fireEvent.click(openWhipping(step, undefined, ingredient))
+			await screen.findByText(
+				jest.requireActual('../../../../messages/vi.json').cooking
+					.substitutionWithheld,
+			)
+			expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+		},
+	)
 
 	it('sends the current step and confirmed kitchen facts, then filters the returned options', async () => {
 		render(
