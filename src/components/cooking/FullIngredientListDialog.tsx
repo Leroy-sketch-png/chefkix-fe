@@ -268,6 +268,7 @@ export function FullIngredientListDialog({
 												stepNumber={targetStep.stepNumber}
 												stepContext={targetStep.description}
 												authoredReference={authoredReference}
+												onReturnToStep={() => onOpenChange(false)}
 												activeStepNumber={stepNumber}
 												activeStepContext={
 													steps.find(step => step.stepNumber === stepNumber)

@@ -268,9 +268,28 @@ for (const locale of ['en', 'vi'] as const) {
 		)
 		await expect(card).toContainText(vi ? 'chưa được kiểm tra' : 'not checked')
 		await expect(card).not.toContainText('1 tbsp')
+		const returnName = vi
+			? 'Tôi có nguyên liệu còn lại. Quay về bước 2'
+			: 'I have the other option. Back to step 2'
+		const back = card.getByRole('button', { name: returnName, exact: true })
+		await expect(back).toBeVisible()
+		await expect(active).toContainText(
+			vi ? 'Tìm lựa chọn khác' : 'Look for other options',
+		)
 		await page.screenshot({
+			scale: 'css',
 			path: testInfo.outputPath(`overnight-oats-active-${locale}-390.png`),
 		})
+		await back.tap()
+		await expect(page.getByRole('dialog')).toHaveCount(0)
+		await expect(
+			page.getByText('Honey or maple syrup to taste', { exact: true }).first(),
+		).toBeVisible()
+		await page.screenshot({
+			scale: 'css',
+			path: testInfo.outputPath(`overnight-oats-return-${locale}-390.png`),
+		})
+		await openHoney('2')
 		await active
 			.getByText(vi ? 'Không, tôi đã làm xong' : 'No, it’s already finished', {
 				exact: true,
@@ -311,6 +330,7 @@ for (const locale of ['en', 'vi'] as const) {
 			next.getByText('Honey or maple syrup to taste', { exact: true }),
 		).toBeVisible()
 		await expect(next.getByRole('radio')).toHaveCount(0)
+		await expect(next.getByRole('button', { name: returnName })).toHaveCount(0)
 		await expect(next).toContainText(
 			vi
 				? 'Bước bạn đang làm không thay đổi'

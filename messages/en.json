@@ -1975,6 +1975,8 @@
 		"savedUseShortLabel": "Notes",
 		"browseSavedUsesForIngredient": "Browse saved use notes for {ingredient}",
 		"savedUseTitle": "Saved notes for {ingredient}",
+		"haveOtherStepOption": "I have the other option. Back to step {stepNumber}",
+		"findOtherStepOptions": "Look for other options",
 		"cookInputsTitle": "Tell us what you’re working with",
 		"packageRecallTitle": "Check a package against one recall (optional)",
 		"packageRecallScope": "This checks one historical notice only. It does not look up current recalls or tell you whether a product is safe. You can skip this check and look for substitutes.",

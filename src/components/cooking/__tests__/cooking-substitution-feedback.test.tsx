@@ -280,6 +280,8 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		expect(getExplicitStepOption(vi, 'Mật ong')).toBe(vi)
 		for (const [step, ingredient] of [
 			['Honey or omit to taste', 'Honey'],
+			['Honey or sweeten later to taste', 'Honey'],
+			['Mật ong hoặc nêm sau tùy khẩu vị', 'Mật ong'],
 			['Mật ong hoặc bỏ qua tùy khẩu vị', 'Mật ong'],
 			['Honey or honey to taste', 'Honey'],
 		]) {
@@ -297,10 +299,11 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		(locale, stepNumber, description, showsOption) => {
 			mockCookingLocale = locale
 			const onChoice = jest.fn()
+			const onOpenChange = jest.fn()
 			render(
 				<FullIngredientListDialog
 					open
-					onOpenChange={jest.fn()}
+					onOpenChange={onOpenChange}
 					stepNumber={stepNumber}
 					recipeTitle='Overnight Oats'
 					ingredients={[{ name: 'Honey', quantity: '1', unit: 'tbsp' }]}
@@ -332,8 +335,13 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			if (showsOption) {
 				expect(card).toHaveTextContent(description)
 				expect(card).not.toHaveTextContent('1 tbsp')
+				fireEvent.click(
+					screen.getByRole('button', { name: 'haveOtherStepOption' }),
+				)
+				expect(onOpenChange).toHaveBeenCalledWith(false)
 			} else {
 				expect(card).not.toBeInTheDocument()
+				expect(screen.queryByText('haveOtherStepOption')).toBeNull()
 			}
 			if (stepNumber === 3) {
 				const link = screen.getByText('otherStepOptionOpen')
@@ -405,6 +413,37 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			view.unmount()
 		},
 	)
+
+	it('keeps search available and drops the return shortcut on fully added or changed account', () => {
+		const step = 'Sugar or honey to taste'
+		const props = {
+			ingredientName: 'Sugar',
+			recipeTitle: 'Tea',
+			recipeIngredients: ['Sugar'],
+			stepNumber: 1,
+			activeStepNumber: 1,
+			stepContext: step,
+			activeStepContext: step,
+			confirmCookInputs: true,
+			onReturnToStep: jest.fn(),
+			onChoice: jest.fn(),
+		}
+		const view = render(<CookingSubstitutionButton {...props} />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteForIngredient:Sugar' }),
+		)
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		expect(screen.getByText('cookFindUsingInputs')).toBeInTheDocument()
+		expect(screen.getByText('haveOtherStepOption')).toBeInTheDocument()
+		fireEvent.click(screen.getByLabelText('cookIngredientFullyAdded:Sugar'))
+		expect(screen.queryByText('haveOtherStepOption')).toBeNull()
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		mockCookingUserId = 'another-cook'
+		view.rerender(<CookingSubstitutionButton {...props} />)
+		expect(screen.queryByText('haveOtherStepOption')).toBeNull()
+		expect(mockedSuggest).not.toHaveBeenCalled()
+		expect(props.onChoice).not.toHaveBeenCalled()
+	})
 
 	it('does not label plain or ambiguous recipe ingredient lines as alternatives', () => {
 		mockCookingLocale = 'en'
