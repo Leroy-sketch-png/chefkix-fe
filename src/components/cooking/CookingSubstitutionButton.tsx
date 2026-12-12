@@ -55,6 +55,7 @@ interface CookingSubstitutionButtonProps {
 	stepNumber?: number
 	stepContext?: string
 	authoredReference?: { stepNumber: number; quote: string }
+	onReturnToStep?: () => void
 	/** Current player step, distinct from a selected target step in the full list. */
 	activeStepNumber?: number
 	activeStepContext?: string
@@ -263,6 +264,7 @@ export function CookingSubstitutionButton({
 	stepNumber,
 	stepContext,
 	authoredReference,
+	onReturnToStep,
 	activeStepNumber,
 	activeStepContext,
 	sessionId,
@@ -327,6 +329,10 @@ export function CookingSubstitutionButton({
 		).length > 0
 	const showAuthoredOption = authoredOptionActive && !authoredOptionConflict
 	const referenceOnly = Boolean(authoredReference && !hasAuthoredRecipeOption)
+	const returnWithOption =
+		confirmCookInputs && showAuthoredOption && stepOption
+			? onReturnToStep
+			: undefined
 	const referenceConflict =
 		authoredReference &&
 		findRecipeAllergenConflicts(
@@ -942,6 +948,19 @@ export function CookingSubstitutionButton({
 						<p className='text-xs text-text-secondary'>
 							{t('recipeListedOptionNotPersonalized')}
 						</p>
+						{returnWithOption && (
+							<button
+								type='button'
+								disabled={submitting}
+								onClick={() => {
+									closeDialog()
+									returnWithOption()
+								}}
+								className='mt-2 min-h-12 w-full rounded-lg bg-text-primary px-3 py-2 text-balance text-sm font-semibold text-bg focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50'
+							>
+								{t('haveOtherStepOption', { stepNumber })}
+							</button>
+						)}
 					</section>
 				)}
 				{mode === 'ai' &&
@@ -980,7 +999,9 @@ export function CookingSubstitutionButton({
 				{mode === 'ai' && confirmCookInputs && !referenceOnly && (
 					<div className='mb-4 space-y-3 rounded-xl border border-border-subtle p-3 text-sm'>
 						<p className='font-semibold text-text-primary'>
-							{t('cookInputsTitle')}
+							{returnWithOption
+								? t('findOtherStepOptions')
+								: t('cookInputsTitle')}
 						</p>
 						{cookStepContext &&
 							!(

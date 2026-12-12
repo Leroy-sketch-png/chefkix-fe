@@ -970,6 +970,8 @@
 		"savedUseShortLabel": "Ghi chú",
 		"browseSavedUsesForIngredient": "Xem ghi chú thay thế cho {ingredient}",
 		"savedUseTitle": "Ghi chú thay thế cho {ingredient}",
+		"haveOtherStepOption": "Tôi có nguyên liệu còn lại. Quay về bước {stepNumber}",
+		"findOtherStepOptions": "Tìm lựa chọn khác",
 		"cookInputsTitle": "Bạn đang có gì và đã làm tới đâu?",
 		"packageRecallTitle": "Đối chiếu bao bì với một thông báo thu hồi (không bắt buộc)",
 		"packageRecallScope": "Chỉ đối chiếu với một thông báo cũ. Không tra cứu các đợt thu hồi hiện tại và không xác nhận sản phẩm an toàn. Bạn có thể bỏ qua và tiếp tục tìm nguyên liệu thay thế.",

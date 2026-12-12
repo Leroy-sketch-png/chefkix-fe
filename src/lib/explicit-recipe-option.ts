@@ -45,7 +45,7 @@ export function getExplicitStepOption(
 	const alternative = normalize(second)
 	if (
 		normalize(first) === alternative ||
-		/^(?:omit|skip|leave out|wait|stir|add|remove|bỏ|bỏ qua|chờ|khuấy|thêm)(?:\s|$)/iu.test(
+		/^(?:omit|skip|leave out|wait|stir|add|remove|sweeten|bỏ|bỏ qua|chờ|khuấy|thêm|nêm|tạo ngọt)(?:\s|$)/iu.test(
 			alternative,
 		)
 	)
