@@ -53,6 +53,41 @@ function assertMatchingPlaceholders(
 }
 
 describe('cookie-selected locale support', () => {
+	it('provides Vietnamese Cook Now substitution controls without English fallback', () => {
+		const keys = [
+			'savedUses',
+			'substitutionSuggestions',
+			'substitutionConfidence',
+			'useSubstitute',
+			'usedSomethingElse',
+			'customSubstitutePlaceholder',
+			'saveCustomSubstitute',
+			'cookedWithoutSubstitute',
+			'yourOwnChoiceTitle',
+			'saveMyStepChoice',
+			'substitutionSuggestionsUnavailable',
+			'substitutionChoiceGeneral',
+			'substitutionOutcomeTitle',
+			'substitutionOutcomeUp',
+			'substitutionOutcomeNeutral',
+			'substitutionOutcomeDown',
+			'closeSubstitution',
+			'substitutionLoading',
+			'substitutionNoSuggestions',
+			'substitutionChoiceTitle',
+			'substitutionChoiceAppliesToStep',
+			'substitutionContextCharacterCount',
+		] as const
+		for (const key of keys) {
+			const translated = vietnameseMessages.cooking[key]
+			expect(translated).not.toBe(englishMessages.cooking[key])
+			assertMatchingPlaceholders(englishMessages.cooking[key], translated, [
+				'cooking',
+				key,
+			])
+		}
+	})
+
 	it('fails back to English for absent or unsupported locale values', () => {
 		expect(parseLocale(undefined)).toBe('en')
 		expect(parseLocale('fr')).toBe('en')
