@@ -284,7 +284,10 @@ for (const locale of ['en', 'vi'] as const) {
 			path: testInfo.outputPath(`overnight-oats-finished-${locale}-390.png`),
 		})
 		await active
-			.getByRole('button', { name: /Close substitution suggestions/i })
+			.getByRole('button', {
+				name: vi ? 'Đóng gợi ý thay thế' : 'Close substitution suggestions',
+				exact: true,
+			})
 			.click()
 		const ingredients = page.getByRole('dialog', { name: all })
 		await ingredients
@@ -293,7 +296,9 @@ for (const locale of ['en', 'vi'] as const) {
 		await expect(ingredients).toHaveCount(0)
 		const next = await openHoney('3')
 		await expect(next.getByTestId('recipe-listed-option')).toHaveCount(0)
-		await expect(next).not.toContainText('AI-generated suggestions')
+		await expect(next).not.toContainText(
+			vi ? 'Gợi ý từ AI' : 'AI-generated suggestions',
+		)
 		await next
 			.getByText(
 				vi

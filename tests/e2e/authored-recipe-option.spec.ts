@@ -266,7 +266,7 @@ for (const locale of ['en', 'vi'] as const) {
 				: 'Lựa chọn có ghi trong công thức',
 		)
 		await expect(substitutionDialog).not.toContainText(
-			'AI-generated suggestions',
+			locale === 'vi' ? 'Gợi ý từ AI' : 'AI-generated suggestions',
 		)
 		const listedOption = substitutionDialog.getByTestId('recipe-listed-option')
 		await expect(listedOption).toContainText('200 g Tonnarelli or spaghetti')
@@ -284,7 +284,13 @@ for (const locale of ['en', 'vi'] as const) {
 			fullPage: false,
 		})
 		await substitutionDialog
-			.getByRole('button', { name: /Close substitution suggestions/i })
+			.getByRole('button', {
+				name:
+					locale === 'vi'
+						? 'Đóng gợi ý thay thế'
+						: 'Close substitution suggestions',
+				exact: true,
+			})
 			.click()
 		await ingredientDialog
 			.getByRole('button', {
