@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { CookingSubstitutionButton } from '@/components/cooking/CookingSubstitutionButton'
 import { SubstitutionButton } from '../SubstitutionButton'
 import { suggestSubstitutions } from '@/services/ai'
+import { resolveProductGraphPairIdentities } from '@/features/graph-explorer/services/productGraphService'
 
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 jest.mock('@/hooks/useAuth', () => ({
@@ -11,6 +12,12 @@ jest.mock('@/hooks/useAuthActionGuard', () => ({
 	useAuthActionGuard: () => ({ requireAuth: () => true }),
 }))
 jest.mock('@/services/ai', () => ({ suggestSubstitutions: jest.fn() }))
+jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
+	resolveProductGraphPairIdentities: jest.fn().mockResolvedValue([]),
+	getProductFoodPairEvidence: jest.fn(async identity => ({
+		status: identity?.status === 'unresolved' ? 'unresolved' : 'unavailable',
+	})),
+}))
 jest.mock('@/services/cookingSession', () => ({
 	submitSubstitutionFeedback: jest.fn(),
 }))
@@ -79,6 +86,58 @@ it.each(['recipe', 'cooking'])(
 			).toBeNull()
 			expect(onUserChoice).not.toHaveBeenCalled()
 		}
+	},
+)
+
+it.each(['recipe', 'cooking'])(
+	'points to individual checks without promising results when a mapped lookup fails in %s',
+	async surface => {
+		jest.mocked(suggestSubstitutions).mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				substitutions: ['Coconut oil', 'Vegetable oil'].map(name => ({
+					name,
+					ratio: null,
+					notes: '',
+					confidenceScore: null,
+				})),
+			},
+		})
+		jest.mocked(resolveProductGraphPairIdentities).mockResolvedValueOnce([
+			{ status: 'resolved', originalFoodId: '667', candidateFoodId: '973' },
+			{ status: 'unresolved', originalFoodId: null, candidateFoodId: null },
+		])
+		render(
+			surface === 'recipe' ? (
+				<SubstitutionButton ingredientName='butter' sessionId='session' />
+			) : (
+				<CookingSubstitutionButton
+					ingredientName='butter'
+					recipeTitle='Banana Bread'
+					onChoice={jest.fn()}
+				/>
+			),
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name:
+					surface === 'recipe'
+						? 'findSubstituteFor'
+						: 'findSubstituteForIngredient',
+			}),
+		)
+		expect(
+			await screen.findByText('compoundComparisonPairChecks'),
+		).toBeInTheDocument()
+		expect(
+			await screen.findByText('pairEvidenceUnavailable'),
+		).toBeInTheDocument()
+		expect(screen.getByText('pairIdentityUnresolved')).toBeInTheDocument()
+		expect(screen.queryByText('compoundComparisonUnavailable')).toBeNull()
 	},
 )
 
