@@ -176,6 +176,62 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		mockCookingAllergenFlags = []
 	})
 
+	it.each(['explicit', 'multiple', 'profile'] as const)(
+		'keeps the other-step reference scoped with %s control',
+		control => {
+			mockCookingLocale = 'en'
+			mockCookingAllergenFlags = control === 'profile' ? ['milk'] : []
+			const quote =
+				control === 'profile'
+					? 'Honey or milk to taste'
+					: 'Honey or maple syrup to taste'
+			render(
+				<FullIngredientListDialog
+					open
+					onOpenChange={jest.fn()}
+					stepNumber={3}
+					recipeTitle='Overnight Oats'
+					ingredients={[{ name: 'Honey', quantity: '1', unit: 'tbsp' }]}
+					steps={[
+						{ stepNumber: 2, title: 'Add sweetener', description: quote },
+						{
+							stepNumber: 3,
+							title: 'Refrigerate',
+							description: 'Cover and refrigerate overnight (8+ hours)',
+						},
+						...(control === 'multiple'
+							? [{ stepNumber: 4, title: 'Serve', description: quote }]
+							: []),
+					]}
+					onSubstitutionChoice={jest.fn()}
+				/>,
+			)
+			if (control === 'explicit') {
+				fireEvent.change(screen.getByRole('combobox'), {
+					target: { value: '2' },
+				})
+			}
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'findSubstituteForIngredient:Honey',
+				}),
+			)
+			if (control === 'profile') {
+				fireEvent.click(screen.getByText('otherStepOptionOpen'))
+				expect(
+					screen.getByText('recipeListedOptionProfileUnverified'),
+				).toBeInTheDocument()
+				expect(screen.queryByText(quote)).not.toBeInTheDocument()
+			} else {
+				expect(
+					screen.queryByText('otherStepOptionOpen'),
+				).not.toBeInTheDocument()
+				expect(screen.getByText('cookActionFinished')).toBeInTheDocument()
+			}
+			expect(mockedSuggest).not.toHaveBeenCalled()
+		},
+	)
+
 	it.each([
 		['Milk or oat milk', 'Stir the base.', ['milk'], false],
 		['Honey', 'Honey or milk to taste', ['milk'], false],
@@ -247,6 +303,15 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					recipeTitle='Overnight Oats'
 					ingredients={[{ name: 'Honey', quantity: '1', unit: 'tbsp' }]}
 					steps={[
+						...(stepNumber === 3
+							? [
+									{
+										stepNumber: 2,
+										title: 'Add sweetener',
+										description: 'Honey or maple syrup to taste',
+									},
+								]
+							: []),
 						{
 							stepNumber,
 							title: stepNumber === 2 ? 'Add sweetener' : 'Refrigerate',
@@ -267,6 +332,22 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				expect(card).not.toHaveTextContent('1 tbsp')
 			} else {
 				expect(card).not.toBeInTheDocument()
+			}
+			if (stepNumber === 3) {
+				const link = screen.getByText('otherStepOptionOpen')
+				expect(link.closest('details')).not.toHaveAttribute('open')
+				fireEvent.click(link)
+				expect(
+					screen.getByText('Honey or maple syrup to taste'),
+				).toBeInTheDocument()
+				expect(screen.queryByText('cookActionFinished')).not.toBeInTheDocument()
+				expect(
+					screen.queryByText('substitutionSuggestions'),
+				).not.toBeInTheDocument()
+			} else {
+				expect(
+					screen.queryByText('otherStepOptionOpen'),
+				).not.toBeInTheDocument()
 			}
 			expect(mockedSuggest).not.toHaveBeenCalled()
 			expect(onChoice).not.toHaveBeenCalled()

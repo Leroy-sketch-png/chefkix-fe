@@ -54,6 +54,7 @@ interface CookingSubstitutionButtonProps {
 	confirmCookInputs?: boolean
 	stepNumber?: number
 	stepContext?: string
+	authoredReference?: { stepNumber: number; quote: string }
 	/** Current player step, distinct from a selected target step in the full list. */
 	activeStepNumber?: number
 	activeStepContext?: string
@@ -232,6 +233,7 @@ export function CookingSubstitutionButton({
 	confirmCookInputs = false,
 	stepNumber,
 	stepContext,
+	authoredReference,
 	activeStepNumber,
 	activeStepContext,
 	sessionId,
@@ -295,6 +297,15 @@ export function CookingSubstitutionButton({
 			user?.allergenFlags,
 		).length > 0
 	const showAuthoredOption = authoredOptionActive && !authoredOptionConflict
+	const referenceOnly = Boolean(authoredReference && !hasAuthoredRecipeOption)
+	const referenceConflict =
+		authoredReference &&
+		findRecipeAllergenConflicts(
+			authoredReference.quote
+				.replace(/\s+(?:to taste|tùy khẩu vị)\.?$/iu, '')
+				.split(/\s+(?:or|hoặc)\s+/iu),
+			user?.allergenFlags,
+		).length > 0
 	const cookActionFieldName = useId()
 	const [cookInputSubmitted, setCookInputSubmitted] = useState(false)
 	const [noAvailableMatch, setNoAvailableMatch] = useState(false)
@@ -828,26 +839,32 @@ export function CookingSubstitutionButton({
 								? t('savedUses')
 								: showAuthoredOption && substitutions.length === 0
 									? t('recipeListedOptionLabel')
-									: t('substitutionSuggestions')}
+									: substitutions.length > 0
+										? t('substitutionSuggestions')
+										: t('substitutionOptionsHeader')}
 						</p>
 						<DialogTitle className='mt-1 text-lg font-bold text-text-primary'>
 							{mode === 'saved'
 								? t('savedUseTitle', { ingredient: ingredientName })
-								: t(
-										showAuthoredOption
-											? 'recipeListedOptionDecisionTitle'
-											: 'substitutionChoiceTitle',
-										{
-											ingredient: ingredientName,
-										},
-									)}
+								: referenceOnly
+									? t('otherStepOptionTitle')
+									: t(
+											showAuthoredOption
+												? 'recipeListedOptionDecisionTitle'
+												: 'substitutionChoiceTitle',
+											{
+												ingredient: ingredientName,
+											},
+										)}
 						</DialogTitle>
 						<DialogDescription className='mt-1 text-xs text-text-secondary'>
 							{mode === 'saved'
 								? t('savedUseDialogDescription')
-								: stepNumber != null
-									? t('substitutionChoiceAppliesToStep', { stepNumber })
-									: t('substitutionChoiceGeneral')}
+								: referenceOnly
+									? t('otherStepOptionScope')
+									: stepNumber != null
+										? t('substitutionChoiceAppliesToStep', { stepNumber })
+										: t('substitutionChoiceGeneral')}
 						</DialogDescription>
 					</div>
 					<button
@@ -904,7 +921,26 @@ export function CookingSubstitutionButton({
 							{t('askAiForOtherOptions')}
 						</button>
 					)}
-				{mode === 'ai' && confirmCookInputs && (
+				{mode === 'ai' && referenceOnly && authoredReference && (
+					<details className='rounded-xl border border-border-subtle bg-bg-elevated p-3'>
+						<summary className='min-h-11 cursor-pointer py-2 font-medium'>
+							{t('otherStepOptionOpen', {
+								stepNumber: authoredReference.stepNumber,
+							})}
+						</summary>
+						{referenceConflict ? (
+							<p>{t('recipeListedOptionProfileUnverified')}</p>
+						) : (
+							<>
+								<p>{authoredReference.quote}</p>
+								<p className='mt-1 text-sm text-text-secondary'>
+									{t('recipeListedOptionNotPersonalized')}
+								</p>
+							</>
+						)}
+					</details>
+				)}
+				{mode === 'ai' && confirmCookInputs && !referenceOnly && (
 					<div className='mb-4 space-y-3 rounded-xl border border-border-subtle p-3 text-sm'>
 						<p className='font-semibold text-text-primary'>
 							{t('cookInputsTitle')}
@@ -1014,10 +1050,13 @@ export function CookingSubstitutionButton({
 					</div>
 				)}
 
-				{mode === 'ai' && confirmCookInputs && <HistoricalPackageRecallCheck />}
+				{mode === 'ai' && confirmCookInputs && !referenceOnly && (
+					<HistoricalPackageRecallCheck />
+				)}
 				{mode === 'ai' &&
 				confirmCookInputs &&
-				(cookActionState !== 'unfinished' ||
+				(referenceOnly ||
+					cookActionState !== 'unfinished' ||
 					!cookInputSubmitted ||
 					noAvailableMatch) ? null : mode === 'saved' ? (
 					savedLoading ? (
@@ -1579,6 +1618,7 @@ export function CookingSubstitutionButton({
 					</div>
 				)}
 				{mode === 'ai' &&
+					!referenceOnly &&
 					(!confirmCookInputs || cookActionState === 'unfinished') && (
 						<div className='mt-5 space-y-3 border-t border-border-subtle pt-4'>
 							<button

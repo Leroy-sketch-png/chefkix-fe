@@ -15,6 +15,7 @@ import type { CookChoiceNote } from '@/store/cookingStore'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import type { SubstitutionFeedbackChoice } from '@/services/cookingSession'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
+import { getExplicitStepOption } from '@/lib/explicit-recipe-option'
 import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 import { SavedUseSourceText } from './SavedUseSourceText'
@@ -180,6 +181,26 @@ export function FullIngredientListDialog({
 							const targetStep = steps.find(
 								candidate => candidate.stepNumber === targetStepNumber,
 							)
+							const authoredSteps =
+								matchingSteps.length === 0 &&
+								explicitStepTargets[ingredientKey] == null &&
+								targetStep &&
+								targetStep.stepNumber === stepNumber
+									? steps.flatMap(step => {
+											const quote = getExplicitStepOption(
+												step.description,
+												ingredient.name,
+											)
+											return quote
+												? [{ stepNumber: step.stepNumber, quote }]
+												: []
+										})
+									: []
+							const authoredReference =
+								authoredSteps.length === 1 &&
+								authoredSteps[0].stepNumber !== targetStepNumber
+									? authoredSteps[0]
+									: undefined
 							const amount = [ingredient.quantity, ingredient.unit]
 								.map(value => value?.trim())
 								.filter(Boolean)
@@ -246,6 +267,7 @@ export function FullIngredientListDialog({
 												confirmCookInputs
 												stepNumber={targetStep.stepNumber}
 												stepContext={targetStep.description}
+												authoredReference={authoredReference}
 												activeStepNumber={stepNumber}
 												activeStepContext={
 													steps.find(step => step.stepNumber === stepNumber)

@@ -293,6 +293,24 @@ for (const locale of ['en', 'vi'] as const) {
 		await expect(ingredients).toHaveCount(0)
 		const next = await openHoney('3')
 		await expect(next.getByTestId('recipe-listed-option')).toHaveCount(0)
+		await expect(next).not.toContainText('AI-generated suggestions')
+		await next
+			.getByText(
+				vi
+					? 'Xem hướng dẫn của công thức ở bước 2'
+					: 'Read the recipe’s instruction for step 2',
+				{ exact: true },
+			)
+			.click()
+		await expect(
+			next.getByText('Honey or maple syrup to taste', { exact: true }),
+		).toBeVisible()
+		await expect(next.getByRole('radio')).toHaveCount(0)
+		await expect(next).toContainText(
+			vi
+				? 'Bước bạn đang làm không thay đổi'
+				: 'Nothing changes at your current step',
+		)
 		await page.screenshot({
 			path: testInfo.outputPath(`overnight-oats-no-option-${locale}-390.png`),
 		})
