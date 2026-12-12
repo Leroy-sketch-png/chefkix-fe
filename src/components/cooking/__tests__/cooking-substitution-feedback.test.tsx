@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CookingSubstitutionButton } from '../CookingSubstitutionButton'
+import { FullIngredientListDialog } from '../FullIngredientListDialog'
+import { getExplicitStepOption } from '@/lib/explicit-recipe-option'
 import { suggestSubstitutions } from '@/services/ai'
 import { getSubstitutions } from '@/services/search'
 import {
@@ -9,6 +11,7 @@ import {
 
 let mockCookingLocale = 'en'
 let mockCookingUserId = 'cook-1'
+let mockCookingAllergenFlags: string[] = []
 
 jest.mock('next-intl', () => ({
 	useLocale: () => mockCookingLocale,
@@ -130,7 +133,12 @@ jest.mock('next-intl', () => ({
 }))
 
 jest.mock('@/hooks/useAuth', () => ({
-	useAuth: () => ({ user: { userId: mockCookingUserId, allergenFlags: [] } }),
+	useAuth: () => ({
+		user: {
+			userId: mockCookingUserId,
+			allergenFlags: mockCookingAllergenFlags,
+		},
+	}),
 }))
 
 jest.mock('@/services/ai', () => ({
@@ -164,6 +172,187 @@ function deferred<T>() {
 }
 
 describe('CookingSubstitutionButton engineering contract', () => {
+	afterEach(() => {
+		mockCookingAllergenFlags = []
+	})
+
+	it.each(['explicit', 'multiple', 'profile'] as const)(
+		'keeps the other-step reference scoped with %s control',
+		control => {
+			mockCookingLocale = 'en'
+			mockCookingAllergenFlags = control === 'profile' ? ['milk'] : []
+			const quote =
+				control === 'profile'
+					? 'Honey or milk to taste'
+					: 'Honey or maple syrup to taste'
+			render(
+				<FullIngredientListDialog
+					open
+					onOpenChange={jest.fn()}
+					stepNumber={3}
+					recipeTitle='Overnight Oats'
+					ingredients={[{ name: 'Honey', quantity: '1', unit: 'tbsp' }]}
+					steps={[
+						{ stepNumber: 2, title: 'Add sweetener', description: quote },
+						{
+							stepNumber: 3,
+							title: 'Refrigerate',
+							description: 'Cover and refrigerate overnight (8+ hours)',
+						},
+						...(control === 'multiple'
+							? [{ stepNumber: 4, title: 'Serve', description: quote }]
+							: []),
+					]}
+					onSubstitutionChoice={jest.fn()}
+				/>,
+			)
+			if (control === 'explicit') {
+				fireEvent.change(screen.getByRole('combobox'), {
+					target: { value: '2' },
+				})
+			}
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'findSubstituteForIngredient:Honey',
+				}),
+			)
+			if (control === 'profile') {
+				fireEvent.click(screen.getByText('otherStepOptionOpen'))
+				expect(
+					screen.getByText('recipeListedOptionProfileUnverified'),
+				).toBeInTheDocument()
+				expect(screen.queryByText(quote)).not.toBeInTheDocument()
+			} else {
+				expect(
+					screen.queryByText('otherStepOptionOpen'),
+				).not.toBeInTheDocument()
+				expect(screen.getByText('cookActionFinished')).toBeInTheDocument()
+			}
+			expect(mockedSuggest).not.toHaveBeenCalled()
+		},
+	)
+
+	it.each([
+		['Milk or oat milk', 'Stir the base.', ['milk'], false],
+		['Honey', 'Honey or milk to taste', ['milk'], false],
+		['Honey', 'Honey or maple syrup to taste', ['milk'], true],
+	] as const)(
+		'checks recipe option tokens for %s / %s',
+		(ingredient, step, flags, visible) => {
+			mockCookingAllergenFlags = [...flags]
+			render(
+				<CookingSubstitutionButton
+					ingredientName={ingredient}
+					recipeTitle='Profile conflict fixture'
+					recipeIngredients={[ingredient]}
+					stepNumber={2}
+					activeStepNumber={2}
+					stepContext={step}
+					activeStepContext={step}
+					confirmCookInputs
+					onChoice={jest.fn()}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: `findSubstituteForIngredient:${ingredient}`,
+				}),
+			)
+			const card = screen.queryByTestId('recipe-listed-option')
+			if (visible) {
+				expect(card).toHaveTextContent('recipeListedOptionNotPersonalized')
+			} else {
+				expect(card).not.toBeInTheDocument()
+				expect(
+					screen.getByText('recipeListedOptionProfileUnverified'),
+				).toBeVisible()
+				expect(
+					screen.queryByText('Recipe-listed option'),
+				).not.toBeInTheDocument()
+			}
+			expect(mockedSuggest).not.toHaveBeenCalled()
+		},
+	)
+	it('supports a narrow Vietnamese step quote and refuses omit or same-name choices', () => {
+		const vi = 'Mật ong hoặc siro cây phong tùy khẩu vị'
+		expect(getExplicitStepOption(vi, 'Mật ong')).toBe(vi)
+		for (const [step, ingredient] of [
+			['Honey or omit to taste', 'Honey'],
+			['Mật ong hoặc bỏ qua tùy khẩu vị', 'Mật ong'],
+			['Honey or honey to taste', 'Honey'],
+		]) {
+			expect(getExplicitStepOption(step, ingredient)).toBeUndefined()
+		}
+	})
+	it.each([
+		['en', 2, 'Honey or maple syrup to taste', true],
+		['vi', 2, 'Honey or maple syrup to taste', true],
+		['en', 3, 'Cover and refrigerate overnight (8+ hours)', false],
+		['en', 2, 'Stir or wait to taste', false],
+		['en', 2, '', false],
+	] as const)(
+		'keeps the seed step option scoped to the actual ingredient and step (%s %s %s)',
+		(locale, stepNumber, description, showsOption) => {
+			mockCookingLocale = locale
+			const onChoice = jest.fn()
+			render(
+				<FullIngredientListDialog
+					open
+					onOpenChange={jest.fn()}
+					stepNumber={stepNumber}
+					recipeTitle='Overnight Oats'
+					ingredients={[{ name: 'Honey', quantity: '1', unit: 'tbsp' }]}
+					steps={[
+						...(stepNumber === 3
+							? [
+									{
+										stepNumber: 2,
+										title: 'Add sweetener',
+										description: 'Honey or maple syrup to taste',
+									},
+								]
+							: []),
+						{
+							stepNumber,
+							title: stepNumber === 2 ? 'Add sweetener' : 'Refrigerate',
+							description,
+						},
+					]}
+					onSubstitutionChoice={onChoice}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'findSubstituteForIngredient:Honey',
+				}),
+			)
+			const card = screen.queryByTestId('recipe-listed-option')
+			if (showsOption) {
+				expect(card).toHaveTextContent(description)
+				expect(card).not.toHaveTextContent('1 tbsp')
+			} else {
+				expect(card).not.toBeInTheDocument()
+			}
+			if (stepNumber === 3) {
+				const link = screen.getByText('otherStepOptionOpen')
+				expect(link.closest('details')).not.toHaveAttribute('open')
+				fireEvent.click(link)
+				expect(
+					screen.getByText('Honey or maple syrup to taste'),
+				).toBeInTheDocument()
+				expect(screen.queryByText('cookActionFinished')).not.toBeInTheDocument()
+				expect(
+					screen.queryByText('substitutionSuggestions'),
+				).not.toBeInTheDocument()
+			} else {
+				expect(
+					screen.queryByText('otherStepOptionOpen'),
+				).not.toBeInTheDocument()
+			}
+			expect(mockedSuggest).not.toHaveBeenCalled()
+			expect(onChoice).not.toHaveBeenCalled()
+		},
+	)
 	it.each([
 		[
 			'en',
@@ -207,9 +396,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					'cookIngredientFullyAdded:Tonnarelli or spaghetti',
 				),
 			)
-			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
-				'200 g Tonnarelli or spaghetti',
-			)
+			expect(
+				screen.queryByTestId('recipe-listed-option'),
+			).not.toBeInTheDocument()
 			expect(mockedSuggest).not.toHaveBeenCalled()
 			view.unmount()
 		},
