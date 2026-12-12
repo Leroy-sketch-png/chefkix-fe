@@ -367,6 +367,14 @@ const NutritionComparison = ({
 	)
 }
 
+// Exact IDs enable a lookup, not a claim that the lookup succeeded.
+function hasPairLookup({ productGraphIdentity: identity }: Substitution) {
+	return (
+		identity?.status === 'resolved' &&
+		Boolean(identity.originalFoodId && identity.candidateFoodId)
+	)
+}
+
 export const CompoundExplanation = ({
 	originalIngredient,
 	substitution,
@@ -376,12 +384,7 @@ export const CompoundExplanation = ({
 	const assessment = matchesEvidencePair(originalIngredient, substitution)
 		? substitution.evidenceAssessment
 		: undefined
-	const hasExactFoodPair =
-		substitution.productGraphIdentity?.status === 'resolved' &&
-		Boolean(
-			substitution.productGraphIdentity.originalFoodId &&
-				substitution.productGraphIdentity.candidateFoodId,
-		)
+	const hasExactFoodPair = hasPairLookup(substitution)
 	return (
 		<div
 			className='mt-3 space-y-3 rounded-xl border border-brand/15 bg-brand/[0.035] p-3'
@@ -446,13 +449,7 @@ export const CompoundExplanation = ({
 				<ConfidenceBar score={substitution.confidenceScore} />
 			)}
 
-			{hasExactFoodPair ? (
-				<p className='text-xs leading-relaxed text-text-secondary'>
-					Pinned FooDB data below is checked for this exact ID pair. It reports
-					listed compound presence only; it does not verify this AI suggestion
-					or its recipe fit.
-				</p>
-			) : insight ? (
+			{hasExactFoodPair ? null : insight ? (
 				<>
 					<p className='text-xs leading-relaxed text-text-secondary'>
 						{insight.explanation}
@@ -559,7 +556,7 @@ export const CompoundComparison = ({
 		insight: getCompoundExplanation(originalIngredient, substitution),
 	}))
 	if (rows.length < 2) return null
-	const hasComparableData = rows.some(
+	const hasSuggestionMetrics = rows.some(
 		({ insight }) =>
 			insight !== null &&
 			[
@@ -577,15 +574,17 @@ export const CompoundComparison = ({
 			<div className='flex items-center justify-between gap-3'>
 				<div>
 					<p className='text-xs font-semibold text-text-primary'>
-						Compare substitutions
+						{t('compoundComparisonTitle')}
 					</p>
-					<p className='text-2xs text-text-muted'>
-						A quick evidence view across the available options
-					</p>
+					{hasSuggestionMetrics && (
+						<p className='text-2xs text-text-muted'>
+							{t('compoundComparisonMetrics')}
+						</p>
+					)}
 				</div>
 				<ScaleIcon />
 			</div>
-			{hasComparableData ? (
+			{hasSuggestionMetrics ? (
 				<div className='grid gap-2 sm:grid-cols-2'>
 					{rows.map(({ substitution, insight }) => (
 						<div
@@ -640,7 +639,9 @@ export const CompoundComparison = ({
 					data-testid='compound-comparison-empty'
 					className='rounded-lg border border-dashed border-border-subtle bg-bg-elevated/40 p-2.5 text-xs text-text-muted'
 				>
-					{t('compoundComparisonUnavailable')}
+					{substitutions.some(hasPairLookup)
+						? t('compoundComparisonPairChecks')
+						: t('compoundComparisonUnavailable')}
 				</p>
 			)}
 		</div>

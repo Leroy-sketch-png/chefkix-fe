@@ -6,17 +6,23 @@ jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
 	getProductFoodPairEvidence: jest.fn(),
 }))
 
+let mockLocale = 'en'
 jest.mock('next-intl', () => ({
-	useTranslations: () => (key: string, values?: { count?: number }) =>
-		key === 'pairSharedCount'
-			? `${values?.count ?? ''} shared listed compounds matched by exact source compound ID.`
-			: ({
-			allergenStatusSafe: 'Safe',
-			allergenStatusCheck: 'Check',
-			allergenStatusBlocked: 'Blocked',
-			compoundComparisonUnavailable: 'No comparison data',
-			findNamesInFooDB: 'Find these names in FooDB',
-		})[key] ?? key,
+	useTranslations:
+		(namespace: string) => (key: string, values?: { count?: number }) =>
+			namespace === 'recipe' && key.startsWith('compoundComparison')
+				? (mockLocale === 'vi'
+						? jest.requireActual('../../../../messages/vi.json')
+						: jest.requireActual('../../../../messages/en.json')
+					).recipe[key]
+				: key === 'pairSharedCount'
+					? `${values?.count ?? ''} shared listed compounds matched by exact source compound ID.`
+					: ({
+							allergenStatusSafe: 'Safe',
+							allergenStatusCheck: 'Check',
+							allergenStatusBlocked: 'Blocked',
+							findNamesInFooDB: 'Find these names in FooDB',
+						}[key] ?? key),
 }))
 
 const candidate = {
@@ -31,13 +37,14 @@ const mockedPairEvidence = jest.mocked(getProductFoodPairEvidence)
 type PairEvidence = Awaited<ReturnType<typeof getProductFoodPairEvidence>>
 
 beforeEach(() => {
+	mockLocale = 'en'
 	// Most tests only inspect the surrounding explanation UI. Keep the async
 	// evidence request pending unless a test explicitly exercises its result.
 	mockedPairEvidence.mockReturnValue(new Promise<PairEvidence>(() => {}))
 })
 
-it('renders exact-ID FooDB evidence in the substitution explanation consumer', async () => {
-	mockedPairEvidence.mockResolvedValueOnce({
+function coconutEvidence(): PairEvidence {
+	return {
 		status: 'available',
 		originalFoodId: '667',
 		candidateFoodId: '973',
@@ -65,7 +72,84 @@ it('renders exact-ID FooDB evidence in the substitution explanation consumer', a
 				name: 'alpha-Tocopherol',
 			},
 		],
-	})
+	}
+}
+
+it.each(['en', 'vi'])(
+	'scopes mixed FooDB checks to cards and resets on a new slate in %s',
+	async locale => {
+		mockLocale = locale
+		const vi = locale === 'vi'
+		const coconut = {
+			...candidate,
+			name: 'Coconut oil',
+			productGraphIdentity: {
+				status: 'resolved' as const,
+				originalFoodId: '667',
+				candidateFoodId: '973',
+			},
+		}
+		const unresolved = ['Vegetable oil', 'Applesauce'].map(name => ({
+			...candidate,
+			name,
+			productGraphIdentity: {
+				status: 'unresolved' as const,
+				originalFoodId: null,
+				candidateFoodId: null,
+			},
+		}))
+		const missing = {
+			status: 'unresolved' as const,
+			originalFoodId: null,
+			candidateFoodId: null,
+			sharedCompounds: [] as [],
+		}
+		const evidence = coconutEvidence()
+		if (evidence.status !== 'available') throw new Error('Expected exact pair')
+		mockedPairEvidence.mockResolvedValue(missing).mockResolvedValueOnce({
+			...evidence,
+			sharedCompounds: Array.from({ length: 17 }, (_, i) => ({
+				id: String(i),
+				name: 'Fixture ' + i,
+			})),
+		})
+		const drawer = (options: (typeof candidate)[]) => (
+			<>
+				<CompoundComparison
+					originalIngredient='Butter'
+					substitutions={options}
+				/>
+				{options.map(option => (
+					<CompoundExplanation
+						key={option.name}
+						originalIngredient='Butter'
+						substitution={option}
+					/>
+				))}
+			</>
+		)
+		const { rerender } = render(drawer([coconut, ...unresolved]))
+		const summary = screen.getByTestId('compound-comparison')
+		expect(summary).toHaveTextContent(
+			vi ? 'Kiểm tra FooDB riêng' : 'FooDB checks are separate',
+		)
+		expect(
+			await screen.findByText(/17 shared listed compounds/),
+		).toBeInTheDocument()
+		expect(screen.getAllByText('pairIdentityUnresolved')).toHaveLength(2)
+		expect(summary).toHaveTextContent(vi ? 'không xếp hạng' : 'do not rank')
+		expect(summary).not.toHaveTextContent(
+			/17|Chưa có dữ liệu để so sánh|Comparison data is unavailable/,
+		)
+		rerender(drawer(unresolved))
+		expect(summary).toHaveTextContent(vi ? 'Không có chỉ số' : 'No overlap')
+		expect(summary).not.toHaveTextContent('FooDB')
+		expect(screen.queryByText(/17 shared listed compounds/)).toBeNull()
+	},
+)
+
+it('renders exact-ID FooDB evidence in the substitution explanation consumer', async () => {
+	mockedPairEvidence.mockResolvedValueOnce(coconutEvidence())
 
 	await act(async () => {
 		render(
@@ -247,7 +331,9 @@ it('uses exact FooDB evidence instead of conflicting degraded AI compound text',
 	const explanation = screen.getByTestId('compound-explanation')
 	expect(explanation).toHaveTextContent('alpha-Tocopherol')
 	expect(explanation).toHaveTextContent('17 shared listed compounds')
-	expect(explanation).toHaveTextContent('Recommendation: not independently verified.')
+	expect(explanation).toHaveTextContent(
+		'Recommendation: not independently verified.',
+	)
 	expect(explanation).toHaveTextContent(
 		'Recipe or step fit: not evaluated, even though context was provided.',
 	)
@@ -280,9 +366,8 @@ it('aborts the old pair request and hides its pending result after context chang
 			}}
 		/>,
 	)
-	const oldSignal = mockedPairEvidence.mock.calls[
-		mockedPairEvidence.mock.calls.length - 1
-	]?.[3]
+	const oldSignal =
+		mockedPairEvidence.mock.calls[mockedPairEvidence.mock.calls.length - 1]?.[3]
 	expect(oldSignal?.aborted).toBe(false)
 
 	rerender(
@@ -355,7 +440,7 @@ it('shows unavailable metrics and no independent safety or grounded claim', () =
 	expect(screen.getByText('Compound overlap unavailable')).toBeInTheDocument()
 	expect(screen.getAllByText(/Unavailable/).length).toBeGreaterThan(2)
 	expect(screen.getByTestId('compound-comparison-empty')).toHaveTextContent(
-		'No comparison data',
+		'No overlap',
 	)
 	expect(
 		screen.getByTestId('compound-comparison').querySelector('.grid-cols-1'),
