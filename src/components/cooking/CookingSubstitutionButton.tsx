@@ -33,7 +33,10 @@ import {
 	type TechniqueEvidenceJobChoice,
 } from './SavedTechniqueEvidenceCard'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
-import { hasExplicitRecipeOption } from '@/lib/explicit-recipe-option'
+import {
+	getExplicitStepOption,
+	hasExplicitRecipeOption,
+} from '@/lib/explicit-recipe-option'
 import { getSubstitutions } from '@/services/search'
 import { resolveProductGraphPairIdentities } from '@/features/graph-explorer/services/productGraphService'
 import type { IngredientSubstitution } from '@/lib/types/search'
@@ -235,7 +238,17 @@ export function CookingSubstitutionButton({
 	onUserChoice,
 }: CookingSubstitutionButtonProps) {
 	const t = useTranslations('cooking')
-	const hasAuthoredRecipeOption = hasExplicitRecipeOption(ingredientName)
+	const hasIngredientLineOption = hasExplicitRecipeOption(ingredientName)
+	const stepOption =
+		stepNumber != null &&
+		stepNumber === activeStepNumber &&
+		stepContext === activeStepContext &&
+		recipeIngredients.some(
+			name => name.trim().toLowerCase() === ingredientName.trim().toLowerCase(),
+		)
+			? getExplicitStepOption(stepContext, ingredientName)
+			: undefined
+	const hasAuthoredRecipeOption = hasIngredientLineOption || Boolean(stepOption)
 	const { user } = useAuth()
 	const allergenFlagsKey = (user?.allergenFlags ?? []).join('\u0000')
 	const recipeIngredientsKey = JSON.stringify(recipeIngredients)
@@ -837,13 +850,16 @@ export function CookingSubstitutionButton({
 							{t('recipeListedOptionLabel')}
 						</p>
 						<p className='text-sm text-text-primary'>
-							{[recipeAmount?.trim(), ingredientName.trim()]
-								.filter(Boolean)
-								.join(' ')}
+							{stepOption ??
+								[recipeAmount?.trim(), ingredientName.trim()]
+									.filter(Boolean)
+									.join(' ')}
 						</p>
-						<p className='text-xs text-text-secondary'>
-							{t('recipeListedOptionFullAmount')}
-						</p>
+						{!stepOption && (
+							<p className='text-xs text-text-secondary'>
+								{t('recipeListedOptionFullAmount')}
+							</p>
+						)}
 					</section>
 				)}
 				{mode === 'ai' &&

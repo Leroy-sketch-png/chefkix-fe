@@ -30,3 +30,26 @@ export function hasExplicitRecipeOption(ingredientName: string): boolean {
 	}
 	return parts.every(isSimpleIngredientName)
 }
+
+/** A verbatim, standalone ingredient choice in the active instruction. */
+export function getExplicitStepOption(
+	step: string | undefined,
+	ingredientName: string,
+): string | undefined {
+	const quote = step?.trim()
+	const choice = quote?.match(/^(.+)\s+(?:to taste|tùy khẩu vị)\.?$/iu)?.[1]
+	if (!quote || !choice || !hasExplicitRecipeOption(choice)) return undefined
+	const [first, second] = choice.split(/\s+(?:or|hoặc)\s+/iu)
+	const normalize = (value: string) =>
+		value.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ')
+	const alternative = normalize(second)
+	if (
+		normalize(first) === alternative ||
+		/^(?:omit|skip|leave out|wait|stir|add|remove|bỏ|bỏ qua|chờ|khuấy|thêm)(?:\s|$)/iu.test(
+			alternative,
+		)
+	)
+		return undefined
+	// Bind to the original named ingredient, not a clause or another ingredient.
+	return normalize(first) === normalize(ingredientName) ? quote : undefined
+}

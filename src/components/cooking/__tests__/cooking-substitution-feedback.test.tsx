@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CookingSubstitutionButton } from '../CookingSubstitutionButton'
+import { FullIngredientListDialog } from '../FullIngredientListDialog'
+import { getExplicitStepOption } from '@/lib/explicit-recipe-option'
 import { suggestSubstitutions } from '@/services/ai'
 import { getSubstitutions } from '@/services/search'
 import {
@@ -164,6 +166,61 @@ function deferred<T>() {
 }
 
 describe('CookingSubstitutionButton engineering contract', () => {
+	it('supports a narrow Vietnamese step quote and refuses omit or same-name choices', () => {
+		const vi = 'Mật ong hoặc siro cây phong tùy khẩu vị'
+		expect(getExplicitStepOption(vi, 'Mật ong')).toBe(vi)
+		for (const [step, ingredient] of [
+			['Honey or omit to taste', 'Honey'],
+			['Mật ong hoặc bỏ qua tùy khẩu vị', 'Mật ong'],
+			['Honey or honey to taste', 'Honey'],
+		]) {
+			expect(getExplicitStepOption(step, ingredient)).toBeUndefined()
+		}
+	})
+	it.each([
+		['en', 2, 'Honey or maple syrup to taste', true],
+		['vi', 2, 'Honey or maple syrup to taste', true],
+		['en', 3, 'Cover and refrigerate overnight (8+ hours)', false],
+		['en', 2, 'Stir or wait to taste', false],
+		['en', 2, '', false],
+	] as const)(
+		'keeps the seed step option scoped to the actual ingredient and step (%s %s %s)',
+		(locale, stepNumber, description, showsOption) => {
+			mockCookingLocale = locale
+			const onChoice = jest.fn()
+			render(
+				<FullIngredientListDialog
+					open
+					onOpenChange={jest.fn()}
+					stepNumber={stepNumber}
+					recipeTitle='Overnight Oats'
+					ingredients={[{ name: 'Honey', quantity: '1', unit: 'tbsp' }]}
+					steps={[
+						{
+							stepNumber,
+							title: stepNumber === 2 ? 'Add sweetener' : 'Refrigerate',
+							description,
+						},
+					]}
+					onSubstitutionChoice={onChoice}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'findSubstituteForIngredient:Honey',
+				}),
+			)
+			const card = screen.queryByTestId('recipe-listed-option')
+			if (showsOption) {
+				expect(card).toHaveTextContent(description)
+				expect(card).not.toHaveTextContent('1 tbsp')
+			} else {
+				expect(card).not.toBeInTheDocument()
+			}
+			expect(mockedSuggest).not.toHaveBeenCalled()
+			expect(onChoice).not.toHaveBeenCalled()
+		},
+	)
 	it.each([
 		[
 			'en',
