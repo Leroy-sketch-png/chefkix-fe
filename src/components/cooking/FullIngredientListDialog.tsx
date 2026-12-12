@@ -21,6 +21,7 @@ import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation
 import { SavedUseSourceText } from './SavedUseSourceText'
 
 interface FullIngredientListDialogProps {
+	recipeId?: string
 	open: boolean
 	onOpenChange: (open: boolean) => void
 	ingredients: Ingredient[]
@@ -47,6 +48,7 @@ interface FullIngredientListDialogProps {
 }
 
 export function FullIngredientListDialog({
+	recipeId,
 	open,
 	onOpenChange,
 	ingredients,
@@ -260,6 +262,7 @@ export function FullIngredientListDialog({
 											)}
 										{onSubstitutionChoice && targetStep && (
 											<CookingSubstitutionButton
+												recipeId={recipeId}
 												ingredientName={ingredient.name}
 												recipeAmount={amount || undefined}
 												recipeTitle={recipeTitle}

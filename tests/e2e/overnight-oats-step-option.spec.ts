@@ -84,7 +84,11 @@ test.beforeEach(async ({ page }) => {
 	})
 })
 
-async function installRecipeRoutes(page: Page, suggestionRequests: string[]) {
+async function installRecipeRoutes(
+	page: Page,
+	suggestionRequests: string[],
+	fixture = recipe,
+) {
 	await page.route('**/*', async route => {
 		const url = new URL(route.request().url())
 		if (url.origin !== apiOrigin) {
@@ -107,7 +111,17 @@ async function installRecipeRoutes(page: Page, suggestionRequests: string[]) {
 				body: JSON.stringify({
 					success: true,
 					statusCode: 200,
-					data: { accessToken: 'synthetic-authored-option-token' },
+					data: {
+						accessToken:
+							'fixture.' +
+							Buffer.from(
+								JSON.stringify({
+									sub: fixture.author.userId,
+									exp: Math.floor(Date.now() / 1000) + 3600,
+								}),
+							).toString('base64') +
+							'.synthetic',
+					},
 				}),
 			})
 			return
@@ -134,6 +148,7 @@ async function installRecipeRoutes(page: Page, suggestionRequests: string[]) {
 						accountType: 'normal',
 						location: '',
 						preferences: [],
+						allergenFlags: [],
 						statistics: {
 							currentLevel: 1,
 							currentXP: 0,
@@ -153,7 +168,7 @@ async function installRecipeRoutes(page: Page, suggestionRequests: string[]) {
 			await route.fulfill({
 				status: 200,
 				headers: { ...corsHeaders, 'content-type': 'application/json' },
-				body: JSON.stringify({ success: true, statusCode: 200, data: recipe }),
+				body: JSON.stringify({ success: true, statusCode: 200, data: fixture }),
 			})
 			return
 		}
@@ -208,6 +223,155 @@ async function installRecipeRoutes(page: Page, suggestionRequests: string[]) {
 }
 
 for (const locale of ['en', 'vi'] as const) {
+	test(`pantry is opt-in and clears the previous diet result in ${locale}`, async ({
+		page,
+	}, info) => {
+		const vi = locale === 'vi'
+		await page.setViewportSize({ width: 390, height: 844 })
+		const suggestions: string[] = []
+		const requests: unknown[] = []
+		const title = 'Garlic Fried Rice'
+		await installRecipeRoutes(page, suggestions, {
+			...recipe,
+			title,
+			description: 'Mobile pantry test',
+			dietaryTags: ['vegetarian'],
+			fullIngredientList: [{ name: 'Oil', quantity: '3', unit: 'tbsp' }],
+			steps: [
+				{
+					stepNumber: 1,
+					title: 'Fry garlic',
+					description:
+						'Thinly sliced garlic in oil on medium heat until golden and crispy. Remove half for topping.',
+					timerSeconds: 180,
+				},
+			],
+		})
+		await page.route(
+			'**/api/v1/knowledge/substitutions/pantry',
+			async route => {
+				const req = route.request()
+				if (req.method() === 'OPTIONS')
+					return route.fulfill({ status: 204, headers: corsHeaders })
+				expect(req.method()).toBe('POST')
+				expect(req.headers().authorization).toMatch(/^Bearer fixture\./)
+				const body = req.postDataJSON()
+				requests.push(body)
+				await route.fulfill({
+					headers: corsHeaders,
+					json: {
+						success: true,
+						statusCode: 200,
+						data:
+							body.diet === 'pork_allowed'
+								? {
+										status: 'matched',
+										candidate: 'Lard',
+										context:
+											'The cited sinangag recipe uses oil or rendered lard for toasting garlic over medium heat. Rendered lard is unsuitable for vegetarians. The source does not establish a quantity conversion for this recipe.',
+										changesVegetarian: true,
+										sourceUrl: 'https://example.test/source',
+									}
+								: { status: 'withheld' },
+					},
+				})
+			},
+		)
+		await page
+			.context()
+			.addCookies([{ name: 'NEXT_LOCALE', value: locale, url: apiOrigin }])
+		await page.goto(
+			'/auth/sign-in?returnTo=' + encodeURIComponent('/recipes/' + recipeId),
+		)
+		await page
+			.getByTestId('signin-username')
+			.fill('mobile-fixture@example.test')
+		await page.getByTestId('signin-password').fill('synthetic-only-password')
+		await page.getByTestId('signin-submit').click()
+		await expect(
+			page.getByRole('heading', { name: title, exact: true }),
+		).toBeVisible()
+		await page.getByRole('button', { name: vi ? 'Quản lý' : 'Manage' }).click()
+		await page
+			.getByRole('menuitem', {
+				name: vi ? 'Xem thử cách nấu' : 'Preview cooking',
+			})
+			.click()
+		await page
+			.getByRole('button', { name: vi ? 'Bắt đầu nấu' : "Let's Cook!" })
+			.click()
+		await page
+			.getByRole('button', {
+				name: vi ? 'Tất cả nguyên liệu' : 'All ingredients',
+			})
+			.click()
+		await page
+			.getByRole('button', {
+				name: vi
+					? /Tìm nguyên liệu thay thế cho Oil/i
+					: /Find a substitute for Oil/i,
+			})
+			.click()
+		const d = page.getByRole('dialog').last()
+		const toggle = d.getByRole('button', {
+			name: vi
+				? 'Kiểm tra nguyên liệu không dùng AI'
+				: 'Check pantry without AI',
+		})
+		const diet = d.getByRole('combobox')
+		const submit = d.getByRole('button', {
+			name: vi ? 'Kiểm tra nguyên liệu đã nhập' : 'Check these ingredients',
+		})
+		await expect(toggle).toHaveCount(0)
+		await d.getByRole('radio').first().check()
+		await expect(diet).toHaveCount(0)
+		await d.getByRole('textbox').first().fill('Lard')
+		await toggle.tap()
+		await expect(diet).toHaveValue('')
+		await expect(submit).toHaveCount(0)
+		await diet.selectOption('pork_allowed')
+		expect(requests).toEqual([])
+		await submit.tap()
+		const match = d.getByText('Oil → Lard')
+		await expect(match).toBeVisible()
+		await expect(d).toContainText(
+			vi ? 'không còn là món chay' : 'nonvegetarian',
+		)
+		await expect(d.getByText(/uses oil or rendered lard/)).toBeVisible()
+		await expect(d.getByText(/unsuitable for vegetarians/)).toBeHidden()
+		await match.scrollIntoViewIfNeeded()
+		await page.screenshot({
+			scale: 'css',
+			path: info.outputPath(`pantry-${locale}-390.png`),
+		})
+		await diet.selectOption('vegetarian')
+		await expect(match).toHaveCount(0)
+		await submit.tap()
+		await expect(d).toContainText(
+			vi ? 'Không có lựa chọn nào' : 'No match to show',
+		)
+		await expect(match).toHaveCount(0)
+		await page.screenshot({
+			scale: 'css',
+			path: info.outputPath(`vegetarian-${locale}-390.png`),
+		})
+		await d.getByRole('radio').nth(1).check()
+		await expect(toggle).toHaveCount(0)
+		await d.getByRole('radio').nth(2).check()
+		await expect(toggle).toHaveCount(0)
+		expect(requests).toEqual(
+			['pork_allowed', 'vegetarian'].map(diet => ({
+				recipeId,
+				ingredient: 'Oil',
+				available: ['Lard'],
+				stepNumber: 1,
+				diet,
+				actionState: 'unfinished',
+			})),
+		)
+		expect(suggestions).toEqual([])
+	})
+
 	test(`Overnight Oats active and finished author evidence in ${locale}`, async ({
 		page,
 	}, testInfo) => {

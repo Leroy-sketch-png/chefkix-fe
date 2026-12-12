@@ -352,6 +352,7 @@ export const API_ENDPOINTS = {
 		TRENDING: `${API_PREFIX}/search/trending`,
 	},
 	KNOWLEDGE: {
+		PANTRY_MATCH: `${API_PREFIX}/knowledge/substitutions/pantry`,
 		GRAPH: `${API_PREFIX}/knowledge/graph`,
 		GRAPH_CANDIDATE_PREVIEW: `${API_PREFIX}/knowledge/graph/candidate-preview`,
 		GRAPH_EVIDENCE: `${API_PREFIX}/graph/evidence`,

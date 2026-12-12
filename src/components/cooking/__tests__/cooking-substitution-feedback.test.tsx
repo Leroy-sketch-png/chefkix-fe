@@ -3,6 +3,7 @@ import { CookingSubstitutionButton } from '../CookingSubstitutionButton'
 import { FullIngredientListDialog } from '../FullIngredientListDialog'
 import { getExplicitStepOption } from '@/lib/explicit-recipe-option'
 import { suggestSubstitutions } from '@/services/ai'
+import { api } from '@/lib/axios'
 import { getSubstitutions } from '@/services/search'
 import {
 	getProductFoodPairEvidence,
@@ -143,6 +144,7 @@ jest.mock('@/hooks/useAuth', () => ({
 	}),
 }))
 
+jest.mock('@/lib/axios', () => ({ api: { post: jest.fn() } }))
 jest.mock('@/services/ai', () => ({
 	suggestSubstitutions: jest.fn(),
 }))
@@ -844,6 +846,84 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
 		},
 	)
+
+	it.each([
+		'diet',
+		'account',
+		'step',
+		'available',
+		'closed',
+		'finished',
+		'profile',
+	])('drops delayed pantry results on changed %s', async change => {
+		const pending = deferred<{
+			data: {
+				success: boolean
+				data: { status: string; candidate: string; changesVegetarian: boolean }
+			}
+		}>()
+		const post = jest.mocked(api.post)
+		post.mockReturnValueOnce(pending.promise)
+		const props = {
+			ingredientName: 'Salt',
+			recipeIngredients: ['Salt'],
+			recipeTitle: 'Soup',
+			recipeId: 'soup-1',
+			stepNumber: 2,
+			activeStepNumber: 2,
+			stepContext: 'Season.',
+			activeStepContext: 'Season.',
+			confirmCookInputs: true,
+			onChoice: jest.fn(),
+		}
+		const view = render(<CookingSubstitutionButton {...props} />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteForIngredient:Salt' }),
+		)
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+			target: { value: 'Fixture' },
+		})
+		fireEvent.click(screen.getByText('pantryCheck'))
+		const diet = screen.getByRole('combobox')
+		fireEvent.change(diet, { target: { value: 'pork_allowed' } })
+		fireEvent.click(screen.getByText('pantrySubmit'))
+		expect(post).toHaveBeenCalledTimes(1)
+		const signal = post.mock.calls[0][2]?.signal
+		if (change === 'diet')
+			fireEvent.change(diet, { target: { value: 'vegetarian' } })
+		if (change === 'account') mockCookingUserId = 'new-cook'
+		if (change === 'profile') mockCookingAllergenFlags = ['milk']
+		if (change === 'available')
+			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+				target: { value: 'Another' },
+			})
+		if (change === 'closed') fireEvent.click(screen.getByText('pantryCheck'))
+		if (change === 'finished')
+			fireEvent.click(screen.getByLabelText('cookActionFinished'))
+		view.rerender(
+			<CookingSubstitutionButton
+				{...props}
+				activeStepNumber={change === 'step' ? 3 : 2}
+			/>,
+		)
+		expect(signal?.aborted).toBe(true)
+		await act(async () =>
+			pending.resolve({
+				data: {
+					success: true,
+					data: {
+						status: 'matched',
+						candidate: 'Fixture',
+						changesVegetarian: true,
+					},
+				},
+			}),
+		)
+		expect(screen.queryByText('pantryListed')).toBeNull()
+		expect(mockedSuggest).not.toHaveBeenCalled()
+		expect(props.onChoice).not.toHaveBeenCalled()
+	})
 
 	it('sends the current step and confirmed kitchen facts, then filters the returned options', async () => {
 		render(

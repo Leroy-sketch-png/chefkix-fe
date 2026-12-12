@@ -2811,6 +2811,7 @@ export const CookingPlayer = () => {
 			/>
 			<FullIngredientListDialog
 				key={recipe.id}
+				recipeId={recipe.id}
 				open={showIngredientList}
 				onOpenChange={setShowIngredientList}
 				ingredients={fullIngredients}
