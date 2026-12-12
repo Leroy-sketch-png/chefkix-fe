@@ -11,6 +11,7 @@ import {
 
 let mockCookingLocale = 'en'
 let mockCookingUserId = 'cook-1'
+let mockCookingAllergenFlags: string[] = []
 
 jest.mock('next-intl', () => ({
 	useLocale: () => mockCookingLocale,
@@ -132,7 +133,12 @@ jest.mock('next-intl', () => ({
 }))
 
 jest.mock('@/hooks/useAuth', () => ({
-	useAuth: () => ({ user: { userId: mockCookingUserId, allergenFlags: [] } }),
+	useAuth: () => ({
+		user: {
+			userId: mockCookingUserId,
+			allergenFlags: mockCookingAllergenFlags,
+		},
+	}),
 }))
 
 jest.mock('@/services/ai', () => ({
@@ -166,6 +172,51 @@ function deferred<T>() {
 }
 
 describe('CookingSubstitutionButton engineering contract', () => {
+	afterEach(() => {
+		mockCookingAllergenFlags = []
+	})
+
+	it.each([
+		['Milk or oat milk', 'Stir the base.', ['milk'], false],
+		['Honey', 'Honey or milk to taste', ['milk'], false],
+		['Honey', 'Honey or maple syrup to taste', ['milk'], true],
+	] as const)(
+		'checks recipe option tokens for %s / %s',
+		(ingredient, step, flags, visible) => {
+			mockCookingAllergenFlags = [...flags]
+			render(
+				<CookingSubstitutionButton
+					ingredientName={ingredient}
+					recipeTitle='Profile conflict fixture'
+					recipeIngredients={[ingredient]}
+					stepNumber={2}
+					activeStepNumber={2}
+					stepContext={step}
+					activeStepContext={step}
+					confirmCookInputs
+					onChoice={jest.fn()}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: `findSubstituteForIngredient:${ingredient}`,
+				}),
+			)
+			const card = screen.queryByTestId('recipe-listed-option')
+			if (visible) {
+				expect(card).toHaveTextContent('recipeListedOptionNotPersonalized')
+			} else {
+				expect(card).not.toBeInTheDocument()
+				expect(
+					screen.getByText('recipeListedOptionProfileUnverified'),
+				).toBeVisible()
+				expect(
+					screen.queryByText('Recipe-listed option'),
+				).not.toBeInTheDocument()
+			}
+			expect(mockedSuggest).not.toHaveBeenCalled()
+		},
+	)
 	it('supports a narrow Vietnamese step quote and refuses omit or same-name choices', () => {
 		const vi = 'Mật ong hoặc siro cây phong tùy khẩu vị'
 		expect(getExplicitStepOption(vi, 'Mật ong')).toBe(vi)
@@ -264,9 +315,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					'cookIngredientFullyAdded:Tonnarelli or spaghetti',
 				),
 			)
-			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
-				'200 g Tonnarelli or spaghetti',
-			)
+			expect(
+				screen.queryByTestId('recipe-listed-option'),
+			).not.toBeInTheDocument()
 			expect(mockedSuggest).not.toHaveBeenCalled()
 			view.unmount()
 		},

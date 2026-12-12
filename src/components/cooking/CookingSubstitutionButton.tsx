@@ -37,6 +37,7 @@ import {
 	getExplicitStepOption,
 	hasExplicitRecipeOption,
 } from '@/lib/explicit-recipe-option'
+import { findRecipeAllergenConflicts } from '@/lib/allergen-safety'
 import { getSubstitutions } from '@/services/search'
 import { resolveProductGraphPairIdentities } from '@/features/graph-explorer/services/productGraphService'
 import type { IngredientSubstitution } from '@/lib/types/search'
@@ -280,6 +281,20 @@ export function CookingSubstitutionButton({
 	const [cookActionState, setCookActionState] = useState<
 		'unfinished' | 'finished' | 'fully_added' | null
 	>(null)
+	const authoredOptionActive =
+		hasAuthoredRecipeOption &&
+		cookActionState !== 'finished' &&
+		cookActionState !== 'fully_added'
+	const authoredOptionParts = stepOption
+		? stepOption.replace(/\s+(?:to taste|tùy khẩu vị)\.?$/iu, '')
+		: ingredientName
+	const authoredOptionConflict =
+		authoredOptionActive &&
+		findRecipeAllergenConflicts(
+			authoredOptionParts.split(/\s+(?:or|hoặc)\s+/iu),
+			user?.allergenFlags,
+		).length > 0
+	const showAuthoredOption = authoredOptionActive && !authoredOptionConflict
 	const cookActionFieldName = useId()
 	const [cookInputSubmitted, setCookInputSubmitted] = useState(false)
 	const [noAvailableMatch, setNoAvailableMatch] = useState(false)
@@ -811,16 +826,21 @@ export function CookingSubstitutionButton({
 						<p className='text-xs font-semibold uppercase tracking-wide text-brand'>
 							{mode === 'saved'
 								? t('savedUses')
-								: hasAuthoredRecipeOption && substitutions.length === 0
+								: showAuthoredOption && substitutions.length === 0
 									? t('recipeListedOptionLabel')
 									: t('substitutionSuggestions')}
 						</p>
 						<DialogTitle className='mt-1 text-lg font-bold text-text-primary'>
 							{mode === 'saved'
 								? t('savedUseTitle', { ingredient: ingredientName })
-								: t('substitutionChoiceTitle', {
-										ingredient: ingredientName,
-									})}
+								: t(
+										showAuthoredOption
+											? 'recipeListedOptionDecisionTitle'
+											: 'substitutionChoiceTitle',
+										{
+											ingredient: ingredientName,
+										},
+									)}
 						</DialogTitle>
 						<DialogDescription className='mt-1 text-xs text-text-secondary'>
 							{mode === 'saved'
@@ -840,7 +860,12 @@ export function CookingSubstitutionButton({
 						<X className='size-5' />
 					</button>
 				</header>
-				{mode === 'ai' && hasAuthoredRecipeOption && (
+				{mode === 'ai' && authoredOptionConflict && (
+					<p className='mb-4 text-sm text-text-secondary'>
+						{t('recipeListedOptionProfileUnverified')}
+					</p>
+				)}
+				{mode === 'ai' && showAuthoredOption && (
 					<section
 						aria-label={t('recipeListedOptionLabel')}
 						className='mb-4 space-y-1 rounded-xl border border-border-subtle bg-bg-elevated p-3'
@@ -860,6 +885,9 @@ export function CookingSubstitutionButton({
 								{t('recipeListedOptionFullAmount')}
 							</p>
 						)}
+						<p className='text-xs text-text-secondary'>
+							{t('recipeListedOptionNotPersonalized')}
+						</p>
 					</section>
 				)}
 				{mode === 'ai' &&
@@ -881,9 +909,10 @@ export function CookingSubstitutionButton({
 						<p className='font-semibold text-text-primary'>
 							{t('cookInputsTitle')}
 						</p>
-						{cookStepContext && (
-							<p className='text-text-secondary'>{cookStepContext}</p>
-						)}
+						{cookStepContext &&
+							!(
+								showAuthoredOption && stepOption === cookStepContext.trim()
+							) && <p className='text-text-secondary'>{cookStepContext}</p>}
 						<fieldset disabled={submitting} className='space-y-1'>
 							<legend className='font-medium text-text-primary'>
 								{t('cookActionStateLabel')}
