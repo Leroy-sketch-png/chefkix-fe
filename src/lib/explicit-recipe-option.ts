@@ -20,12 +20,17 @@ export function hasExplicitRecipeOption(ingredientName: string): boolean {
 		'without',
 	])
 	const isSimpleIngredientName = (part: string) => {
-		const words = part.trim().split(/\s+/u)
+		const name = part.trim().normalize('NFKC').toLowerCase()
+		const words = name.split(/\s+/u)
 		return (
 			words.length > 0 &&
 			words.length <= 5 &&
 			/^[\p{L}\p{M}]+(?:[ '-][\p{L}\p{M}]+)*$/u.test(part.trim()) &&
-			!words.some(word => disallowedWords.has(word.toLowerCase()))
+			!words.some(word => disallowedWords.has(word)) &&
+			// A negative clause is neither an ingredient name nor an author option.
+			!/(?:^|\s)(?:no|not|never|don't|avoid|omit|đừng|chớ|tránh|không\s+(?:dùng|sử\s+dụng|cho|thêm|thay|nên|được|bao\s+giờ))(?:\s|$)/u.test(
+				name,
+			)
 		)
 	}
 	return parts.every(isSimpleIngredientName)
