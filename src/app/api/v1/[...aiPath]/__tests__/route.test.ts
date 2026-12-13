@@ -96,6 +96,19 @@ describe('compound AI proxy routes', () => {
 		async () => {
 			useActualAuthBoundary()
 			const ai = process.env.COOK_NOW_C3_AI_CHECKOUT!
+			process.env.AI_RATE_LIMIT_SUBJECT_SECRET =
+				'synthetic-l02-rate-limit-signing-value'
+			process.env.AI_RATE_LIMIT_PSEUDONYM_SECRET =
+				'synthetic-l02-rate-limit-pseudonym-value'
+			const actual = jest.requireActual<typeof rateLimitSubject>(
+				'@/lib/ai-rate-limit-subject',
+			)
+			jest
+				.mocked(rateLimitSubject.createAiRateLimitSubject)
+				.mockImplementation(actual.createAiRateLimitSubject)
+			jest
+				.mocked(rateLimitSubject.isAiRateLimitSubjectSecretConfigured)
+				.mockImplementation(actual.isAiRateLimitSubjectSecretConfigured)
 			const persisted = JSON.parse(
 				readFileSync(process.env.COOK_NOW_PROXY_PERSISTED_SETTINGS!, 'utf8'),
 			)
@@ -116,6 +129,8 @@ describe('compound AI proxy routes', () => {
 				['unavailable', 'removed', pantry],
 			] as const
 			const results: unknown[] = []
+			const wireReceipts: unknown[] = []
+			let bridgeFailure: string | undefined
 			let account: string
 			let flags: string[]
 			jest.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
@@ -149,16 +164,16 @@ describe('compound AI proxy routes', () => {
 						timeout: 55_000,
 					},
 				)
-				if (child.status !== 0)
-					throw new Error(child.stderr || String(child.error))
+				if (child.status !== 0) {
+					bridgeFailure = (child.stderr || String(child.error)).slice(-2200)
+					throw new Error('Offline bridge failed')
+				}
 				const line = child.stdout
 					.split(/\r?\n/)
 					.find(row => row.startsWith('L02_BRIDGE='))
 				expect(line).toBeDefined()
 				const receipt = JSON.parse(line!.slice('L02_BRIDGE='.length))
-				expect(receipt.filter.before).toEqual(pantry)
-				expect(receipt.filter.wireFlags).toEqual(flags)
-				expect(receipt.filter.flags).toEqual(flags.length ? flags : null)
+				wireReceipts.push(receipt.filter)
 				results.push(receipt.filter.after)
 				return Response.json(receipt.response, { status: receipt.status })
 			})
@@ -185,7 +200,13 @@ describe('compound AI proxy routes', () => {
 					),
 					context(['suggest_substitutions']),
 				)
+				expect(bridgeFailure).toBeUndefined()
 				expect(res.status).toBe(200)
+				expect(wireReceipts.at(-1)).toMatchObject({
+					before: pantry,
+					wireFlags: flags,
+					flags: flags.length ? flags : null,
+				})
 				const response = await res.json()
 				expect(
 					response.data.substitutions.map(
