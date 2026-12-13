@@ -1,5 +1,7 @@
 'use client'
 
+import { hasBatterLiquidConflict } from '@/lib/cooking/batter-liquid-conflict'
+
 import { useState } from 'react'
 import { ListChecks } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
@@ -116,6 +118,11 @@ export function FullIngredientListDialog({
 								const targetStep = steps.find(
 									step => step.stepNumber === note.stepNumber,
 								)
+								const historyOnly = hasBatterLiquidConflict(
+									note.originalIngredient,
+									note.substituteIngredient,
+									targetStep?.description,
+								)
 								return (
 									<div
 										key={`${note.stepNumber}:${note.originalIngredient}`}
@@ -126,20 +133,30 @@ export function FullIngredientListDialog({
 											{targetStep?.title ? ` · ${targetStep.title}` : ''}
 										</p>
 										<p className='text-sm text-text-secondary'>
-											{t('cookChoiceActionInstruction', {
-												substitute: getSavedUseIngredientDisplay(
-													locale,
-													note.substituteIngredient,
-													key => t(key),
-												),
-												original: getSavedUseIngredientDisplay(
-													locale,
-													note.originalIngredient,
-													key => t(key),
-												),
-											})}
+											{t(
+												historyOnly
+													? 'recordedBatterChoiceTitle'
+													: 'cookChoiceActionInstruction',
+												{
+													substitute: getSavedUseIngredientDisplay(
+														locale,
+														note.substituteIngredient,
+														key => t(key),
+													),
+													original: getSavedUseIngredientDisplay(
+														locale,
+														note.originalIngredient,
+														key => t(key),
+													),
+												},
+											)}
 										</p>
-										{note.savedUseContext && (
+										{historyOnly && (
+											<p className='text-xs text-text-secondary'>
+												{t('batterChoiceConflict')}
+											</p>
+										)}
+										{!historyOnly && note.savedUseContext && (
 											<div className='mt-2 rounded-lg border border-border-subtle bg-bg-card/60 p-3'>
 												<p className='text-xs font-semibold text-text-secondary'>
 													{t('savedUseContextLabel')}
@@ -154,7 +171,7 @@ export function FullIngredientListDialog({
 												</p>
 											</div>
 										)}
-										{note.adjustment && (
+										{!historyOnly && note.adjustment && (
 											<CookChoiceAdjustmentSummary
 												adjustment={note.adjustment}
 												showTimerDisclosure

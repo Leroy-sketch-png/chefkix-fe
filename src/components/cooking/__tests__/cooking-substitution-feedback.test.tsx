@@ -1178,6 +1178,157 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		}
 	}
 
+	it('keeps a restored extract note as history in All ingredients, not an instruction', () => {
+		render(
+			<FullIngredientListDialog
+				open
+				onOpenChange={jest.fn()}
+				recipeTitle='Fixture'
+				ingredients={[{ name: 'milk', quantity: '120', unit: 'ml' }]}
+				stepNumber={3}
+				steps={[
+					{
+						stepNumber: 2,
+						title: 'Batter',
+						description: 'Pour 120 ml milk into the batter.',
+					},
+					{
+						stepNumber: 3,
+						title: 'Flavor',
+						description: 'Add the vanilla to perfume the batter.',
+					},
+				]}
+				cookChoiceNotes={[
+					{
+						ownerId: 'cook-1',
+						sessionId: 'session-1',
+						recipeId: 'recipe-1',
+						stepNumber: 2,
+						originalIngredient: 'milk',
+						substituteIngredient: 'pure vanilla extract',
+						savedUseContext: 'Old instruction',
+					},
+				]}
+			/>,
+		)
+		expect(screen.getByText(/^recordedBatterChoiceTitle/)).toBeVisible()
+		expect(screen.getByText('batterChoiceConflict')).toBeVisible()
+		expect(screen.queryByText('Old instruction')).toBeNull()
+		expect(mockedSuggest).not.toHaveBeenCalled()
+	})
+
+	it('does not offer extract from an older grounded AI response for the current milk step', async () => {
+		const search = openWhipping(
+			'Sift the flour. Whisk 1.5 cups of milk into the pancake batter.',
+			'pure vanilla extract, soy milk',
+			'milk',
+		)
+		const legacy = withheld(undefined, 'milk')
+		mockedSuggest.mockResolvedValueOnce({
+			...legacy,
+			data: {
+				...legacy.data,
+				suggestionDisposition: undefined,
+				substitutions: ['pure vanilla extract', 'soy milk'].map(name => ({
+					name,
+					ratio: null,
+					notes: '',
+					confidenceScore: 1,
+				})),
+			},
+		})
+		fireEvent.click(search)
+		await screen.findByText('soy milk')
+		expect(resolveProductGraphPairIdentities).toHaveBeenCalledWith('milk', [
+			'soy milk',
+		])
+		expect(screen.queryByText('pure vanilla extract')).toBeNull()
+		expect(
+			screen.getAllByRole('button', { name: 'useSubstitute' }),
+		).toHaveLength(1)
+	})
+
+	it.each(['step', 'account'])(
+		'does not revive an old flavor suggestion after a %s switch and drawer reopen',
+		async change => {
+			const props = {
+				ingredientName: 'vanilla',
+				recipeTitle: 'Fixture',
+				stepNumber: 1,
+				stepContext: 'Add the vanilla to perfume the batter.',
+				confirmCookInputs: true,
+				onChoice: jest.fn(),
+			}
+			const old = deferred<Awaited<ReturnType<typeof suggestSubstitutions>>>()
+			mockedSuggest.mockReturnValueOnce(old.promise)
+			const view = render(<CookingSubstitutionButton {...props} />)
+			function request(ingredient: string) {
+				fireEvent.click(
+					screen.getByRole('button', {
+						name: 'findSubstituteForIngredient:' + ingredient,
+					}),
+				)
+				fireEvent.click(
+					screen.getByRole('radio', { name: 'cookActionUnfinished' }),
+				)
+				fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+					target: { value: 'pure vanilla extract' },
+				})
+				fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+					target: { value: 'Clean bowl' },
+				})
+				fireEvent.click(
+					screen.getByRole('button', { name: 'cookFindUsingInputs' }),
+				)
+			}
+			const response = (ingredient: string) => ({
+				...withheld(undefined, ingredient),
+				data: {
+					...withheld(undefined, ingredient).data,
+					suggestionDisposition: undefined,
+					substitutions: [
+						{
+							name: 'pure vanilla extract',
+							ratio: null,
+							notes: '',
+							confidenceScore: 1,
+						},
+					],
+				},
+			})
+			request('vanilla')
+			expect(mockedSuggest).toHaveBeenCalledTimes(1)
+			if (change === 'account') mockCookingUserId = 'cook-2'
+			const next =
+				change === 'step'
+					? {
+							...props,
+							ingredientName: 'milk',
+							stepNumber: 2,
+							stepContext: 'Sift the flour. Pour 120 ml milk into the batter.',
+						}
+					: props
+			view.rerender(<CookingSubstitutionButton {...next} />)
+			await act(async () => old.resolve(response('vanilla')))
+			expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+			mockedSuggest.mockResolvedValueOnce(response(next.ingredientName))
+			request(next.ingredientName)
+			if (change === 'step') {
+				await screen.findByText(
+					jest.requireActual('../../../../messages/en.json').cooking
+						.substitutionWithheld,
+				)
+				expect(
+					screen.queryByRole('button', { name: 'useSubstitute' }),
+				).toBeNull()
+			} else {
+				expect(
+					await screen.findByRole('button', { name: 'useSubstitute' }),
+				).toBeEnabled()
+			}
+			expect(props.onChoice).not.toHaveBeenCalled()
+		},
+	)
 	;(process.env.LIQUID_WIRE
 		? it.each(['en', 'vi'])
 		: it.skip.each(['en', 'vi']))(

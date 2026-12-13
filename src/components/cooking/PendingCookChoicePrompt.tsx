@@ -12,11 +12,13 @@ import type { AllergenSafetyResult } from '@/lib/allergen-safety'
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 import { AllergenSafetyIndicator } from '@/components/recipe/AllergenSafetyIndicator'
 import { SavedUseSourceText } from './SavedUseSourceText'
+import { hasBatterLiquidConflict } from '@/lib/cooking/batter-liquid-conflict'
 
 interface PendingCookChoicePromptProps {
 	choice: PendingCookChoice
 	stepNumber: number | null
 	stepTitle?: string
+	stepDescription?: string
 	currentStepNumber: number
 	onApply: (adjustment: CookChoiceAdjustment) => void
 	onCancel: () => void
@@ -27,6 +29,7 @@ export function PendingCookChoicePrompt({
 	choice,
 	stepNumber,
 	stepTitle,
+	stepDescription,
 	currentStepNumber,
 	onApply,
 	onCancel,
@@ -44,6 +47,13 @@ export function PendingCookChoicePrompt({
 		status: 'unspecified',
 	})
 	const isAtTargetStep = stepNumber != null && currentStepNumber === stepNumber
+	const stepConflict =
+		isAtTargetStep &&
+		hasBatterLiquidConflict(
+			choice.originalIngredient,
+			choice.substituteIngredient,
+			stepDescription,
+		)
 	const adjustment: CookChoiceAdjustment = { amount, method, timing }
 	const hasIncompleteAdjustment = [amount, method, timing].some(
 		field => field.status === 'adjusted' && !field.value?.trim(),
@@ -109,20 +119,23 @@ export function PendingCookChoicePrompt({
 				id='pending-cook-choice-title'
 				className='font-semibold text-text-primary'
 			>
-				{t('pendingCookChoiceTitle', {
-					substitute: getSavedUseIngredientDisplay(
-						locale,
-						choice.substituteIngredient,
-						key => t(key),
-					),
-					original: getSavedUseIngredientDisplay(
-						locale,
-						choice.originalIngredient,
-						key => t(key),
-					),
-				})}
+				{t(
+					stepConflict ? 'recordedBatterChoiceTitle' : 'pendingCookChoiceTitle',
+					{
+						substitute: getSavedUseIngredientDisplay(
+							locale,
+							choice.substituteIngredient,
+							key => t(key),
+						),
+						original: getSavedUseIngredientDisplay(
+							locale,
+							choice.originalIngredient,
+							key => t(key),
+						),
+					},
+				)}
 			</h3>
-			{choice.context && (
+			{!stepConflict && choice.context && (
 				<div className='mt-2 rounded-lg border border-border-subtle bg-bg-card px-3 py-2'>
 					<p className='text-xs font-semibold text-text-secondary'>
 						{t('savedUseContextLabel')}
@@ -137,7 +150,7 @@ export function PendingCookChoicePrompt({
 					</p>
 				</div>
 			)}
-			{choice.authoredVariation && (
+			{!stepConflict && choice.authoredVariation && (
 				<div className='mt-3 rounded-xl border border-border-subtle bg-bg-card p-3'>
 					<p className='text-xs font-semibold uppercase tracking-wide text-text-secondary'>
 						{t('authoredVariationLabel')}
@@ -178,7 +191,12 @@ export function PendingCookChoicePrompt({
 					{t('pendingCookChoiceReturnToTarget', { stepNumber })}
 				</p>
 			)}
-			{isAtTargetStep && (
+			{stepConflict && (
+				<p className='mt-2 text-sm text-text-secondary' role='status'>
+					{t('batterChoiceConflict')}
+				</p>
+			)}
+			{isAtTargetStep && !stepConflict && (
 				<fieldset className='mt-3 space-y-3 rounded-xl border border-border-subtle bg-bg-card/70 p-3'>
 					<legend className='px-1 text-sm font-semibold text-text-primary'>
 						{t('cookChoiceAdjustmentTitle')}
@@ -209,6 +227,7 @@ export function PendingCookChoicePrompt({
 				<button
 					type='button'
 					disabled={
+						stepConflict ||
 						safety.status === 'blocked' ||
 						!isAtTargetStep ||
 						hasIncompleteAdjustment

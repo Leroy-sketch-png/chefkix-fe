@@ -1136,6 +1136,8 @@
 		"savedUseSelectedForCooking": "Đã chọn cho lần nấu này",
 		"clearSavedUseChoice": "Bỏ lựa chọn",
 		"pendingCookChoiceTitle": "Dùng {substitute} thay cho {original}?",
+		"recordedBatterChoiceTitle": "Lựa chọn đã lưu: {substitute} thay cho {original}",
+		"batterChoiceConflict": "Chiết xuất này chỉ tạo hương, không thay được phần sữa dùng làm chất lỏng ở bước này.",
 		"pendingCookChoiceDisclosure": "Chỉ thêm lựa chọn vào bước được ghi bên dưới nếu bạn muốn. Công thức gốc không bị thay đổi.",
 		"cookChoiceAdjustmentTitle": "Bạn sẽ điều chỉnh bước này thế nào? Đây là ghi chú của bạn.",
 		"cookChoiceByCookLabel": "Ghi chú do bạn nhập",

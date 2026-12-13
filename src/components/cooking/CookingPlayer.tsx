@@ -1,5 +1,7 @@
 'use client'
 
+import { hasBatterLiquidConflict } from '@/lib/cooking/batter-liquid-conflict'
+
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -809,12 +811,20 @@ export const CookingPlayer = () => {
 	)
 	const cookChoiceNoteForStep = useCallback(
 		(stepNumber: number) => {
+			const stepDescription = recipe?.steps?.find(
+				candidate => candidate.stepNumber === stepNumber,
+			)?.description
 			const choices = substitutionFeedbacks.filter(
 				feedback =>
 					!feedback.supersededByCookChoice &&
 					feedback.choice === 'accept' &&
 					feedback.stepNumber === stepNumber &&
-					feedback.substituteIngredient,
+					feedback.substituteIngredient &&
+					!hasBatterLiquidConflict(
+						feedback.originalIngredient,
+						feedback.substituteIngredient,
+						stepDescription,
+					),
 			)
 			const suggestedNotes = choices.map(feedback =>
 				t('spokenCookChoiceSelectedAlternative', {
@@ -831,7 +841,15 @@ export const CookingPlayer = () => {
 				}),
 			)
 			const ownNotes = currentCookChoiceNotes
-				.filter(note => note.stepNumber === stepNumber)
+				.filter(
+					note =>
+						note.stepNumber === stepNumber &&
+						!hasBatterLiquidConflict(
+							note.originalIngredient,
+							note.substituteIngredient,
+							stepDescription,
+						),
+				)
 				.map(note => {
 					if (note.authoredVariation) {
 						return t('spokenAuthoredVariation', {
@@ -889,7 +907,7 @@ export const CookingPlayer = () => {
 			const notes = [...suggestedNotes, ...ownNotes]
 			return notes.length > 0 ? notes.join(' ') : undefined
 		},
-		[substitutionFeedbacks, currentCookChoiceNotes, locale, t],
+		[substitutionFeedbacks, currentCookChoiceNotes, locale, recipe?.steps, t],
 	)
 
 	// Voice rereads lead with the cook's step-scoped action, then read the unchanged recipe instruction.
@@ -1495,6 +1513,17 @@ export const CookingPlayer = () => {
 			const sessionId = session?.sessionId
 			const recipeId = recipe?.id
 			if (!sessionId || !recipeId) return false
+			if (
+				feedback.choice === 'accept' &&
+				feedback.substituteIngredient &&
+				hasBatterLiquidConflict(
+					feedback.originalIngredient,
+					feedback.substituteIngredient,
+					recipe?.steps?.find(candidate => candidate.stepNumber === stepNumber)
+						?.description,
+				)
+			)
+				return false
 
 			if (feedback.candidateReceipt && feedback.substituteIngredient) {
 				const isAccepted = feedback.choice === 'accept'
@@ -1556,6 +1585,7 @@ export const CookingPlayer = () => {
 		[
 			session?.sessionId,
 			recipe?.id,
+			recipe?.steps,
 			recipe?.cuisineType,
 			removeCookChoiceNote,
 			t,
@@ -1628,7 +1658,12 @@ export const CookingPlayer = () => {
 				!recipe ||
 				pendingCookChoiceSafety?.status === 'blocked' ||
 				pendingCookChoiceTargetStep == null ||
-				currentStepNumber !== pendingCookChoiceTargetStep
+				currentStepNumber !== pendingCookChoiceTargetStep ||
+				hasBatterLiquidConflict(
+					applicablePendingCookChoice.originalIngredient,
+					applicablePendingCookChoice.substituteIngredient,
+					step?.description,
+				)
 			)
 				return
 			const recorded = handleOwnCookChoice(
@@ -1647,6 +1682,7 @@ export const CookingPlayer = () => {
 			recipe,
 			handleOwnCookChoice,
 			currentStepNumber,
+			step?.description,
 			pendingCookChoiceTargetStep,
 			clearPendingCookChoice,
 		],
@@ -2517,6 +2553,7 @@ export const CookingPlayer = () => {
 															}
 															currentStepNumber={currentStepNumber}
 															onApply={handleApplyPendingCookChoice}
+															stepDescription={step.description}
 															safety={pendingCookChoiceSafety}
 															onCancel={() =>
 																clearPendingCookChoice(recipe?.id)

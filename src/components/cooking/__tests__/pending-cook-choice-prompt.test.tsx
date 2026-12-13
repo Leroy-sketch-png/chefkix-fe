@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { PendingCookChoicePrompt } from '../PendingCookChoicePrompt'
 
 let mockLocale: 'en' | 'vi' = 'vi'
@@ -25,6 +25,39 @@ jest.mock('next-intl', () => {
 })
 
 describe('PendingCookChoicePrompt', () => {
+	it('cannot apply a previously saved extract choice on the current milk step', () => {
+		const onApply = jest.fn()
+		const onCancel = jest.fn()
+		render(
+			<PendingCookChoicePrompt
+				choice={{
+					ownerId: 'cook-1',
+					recipeId: 'recipe-1',
+					originalIngredient: 'sữa tươi',
+					substituteIngredient: 'chiết xuất vani nguyên chất',
+				}}
+				stepNumber={2}
+				currentStepNumber={2}
+				stepDescription='Rây bột. Cho 125 ml sữa tươi vào tô bột, khuấy đều.'
+				safety={{
+					status: 'check',
+					flaggedAllergens: [],
+					reason: '',
+					source: 'profile',
+				}}
+				onApply={onApply}
+				onCancel={onCancel}
+			/>,
+		)
+		const apply = screen.getByRole('button', {
+			name: 'Thêm lựa chọn của tôi vào bước 2',
+		})
+		expect(apply).toBeDisabled()
+		fireEvent.click(apply)
+		expect(onApply).not.toHaveBeenCalled()
+		expect(screen.getByText(/^Chiết xuất này chỉ tạo hương/)).toBeVisible()
+		expect(onCancel).not.toHaveBeenCalled()
+	})
 	it('shows reviewed Vietnamese terms while preserving the source context note', () => {
 		render(
 			<PendingCookChoicePrompt

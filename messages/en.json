@@ -2131,6 +2131,8 @@
 		"savedUseSelectedForCooking": "Selected for this cook",
 		"clearSavedUseChoice": "Clear choice",
 		"pendingCookChoiceTitle": "Use {substitute} in place of {original}?",
+		"recordedBatterChoiceTitle": "Saved choice: {substitute} for {original}",
+		"batterChoiceConflict": "This extract adds flavor; it does not replace the milk used as liquid in this step.",
 		"pendingCookChoiceDisclosure": "Add it only to the step shown below if you decide to. The original recipe stays unchanged.",
 		"cookChoiceAdjustmentTitle": "How will you adapt this step? These are your notes.",
 		"cookChoiceByCookLabel": "Your step note",

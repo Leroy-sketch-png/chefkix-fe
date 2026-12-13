@@ -39,6 +39,42 @@ describe('StepV2Renderer cook choice guidance', () => {
 	})
 
 	it.each<StepRenderMode>(['full', 'quick', 'kitchen'])(
+		'keeps the old extract record without reissuing it in %s mode',
+		mode => {
+			const description =
+				'Sift the flour. Whisk 1.5 cups of milk into the pancake batter.'
+			render(
+				<StepV2Renderer
+					step={{ ...step, description }}
+					mode={mode}
+					totalSteps={2}
+					cookChoiceActions={[
+						{
+							originalIngredient: 'milk',
+							substituteIngredient: 'pure vanilla extract',
+							cookOwned: true,
+							modelNote: 'Use the old note.',
+						},
+					]}
+				/>,
+			)
+			expect(
+				screen.getByText('Saved choice: pure vanilla extract for milk'),
+			).toBeVisible()
+			expect(
+				screen.getByText(
+					'This extract adds flavor; it does not replace the milk used as liquid in this step.',
+				),
+			).toBeVisible()
+			expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+				description,
+			)
+			expect(screen.queryByText('Use the old note.')).toBeNull()
+			expect(screen.queryByText(/For this step, use/)).toBeNull()
+		},
+	)
+
+	it.each<StepRenderMode>(['full', 'quick', 'kitchen'])(
 		'renders an AI-selected alternative without implying a dose in %s mode and preserves the source instruction',
 		mode => {
 			render(

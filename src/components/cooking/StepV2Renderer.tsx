@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
+import { hasBatterLiquidConflict } from '@/lib/cooking/batter-liquid-conflict'
 import { TRANSITION_SMOOTH } from '@/lib/motion'
 import type { Step, Ingredient } from '@/lib/types/recipe'
 import { useRuntimePreferences } from '@/components/providers/RuntimePreferencesProvider'
@@ -99,94 +100,122 @@ const StepInstruction = ({
 			className='mx-auto max-w-2xl space-y-2'
 			data-testid='cook-choice-step-instruction'
 		>
-			{cookChoiceActions.map(choice => (
-				<div
-					key={`${choice.originalIngredient}:${choice.substituteIngredient}`}
-					className='space-y-1'
-				>
-					{choice.cookOwned && (
-						<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
-							{t('cookChoiceByCookLabel')}
+			{cookChoiceActions.map(choice =>
+				hasBatterLiquidConflict(
+					choice.originalIngredient,
+					choice.substituteIngredient,
+					step.description,
+				) ? (
+					<div
+						key={`${choice.originalIngredient}:${choice.substituteIngredient}`}
+						className='space-y-1 text-sm text-text-secondary'
+					>
+						<p>
+							{t('recordedBatterChoiceTitle', {
+								original: choice.originalIngredient,
+								substitute: choice.substituteIngredient,
+							})}
 						</p>
-					)}
-					{choice.authoredVariation && (
-						<div className='rounded-lg border border-border-subtle bg-bg-card/60 p-3 text-left'>
-							<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
-								{t('authoredVariationLabel')} ·{' '}
-								{t('authoredVariationBy', {
-									author: choice.authoredVariation.authorName,
-								})}
-							</p>
-							<p className='mt-1 text-sm font-medium text-text-primary'>
-								{choice.authoredVariation.originalForm} →{' '}
-								{choice.authoredVariation.alternativeForm}
-							</p>
-							<p className='mt-1 whitespace-pre-line text-sm text-text-secondary'>
-								{choice.authoredVariation.instruction}
-							</p>
-						</div>
-					)}
-					<p className={cn(className, 'font-semibold')}>
-						{t(
-							choice.cookOwned
-								? 'cookChoiceActionInstruction'
-								: 'cookChoiceSelectedAlternativeInstruction',
-							{
-								substitute: getSavedUseIngredientDisplay(
-									locale,
-									choice.substituteIngredient,
-									key => t(key),
-								),
-								original: getSavedUseIngredientDisplay(
-									locale,
-									choice.originalIngredient,
-									key => t(key),
-								),
-							},
+						<p>{t('batterChoiceConflict')}</p>
+						{choice.cookOwned && onUndoCookChoice && (
+							<button
+								type='button'
+								className='min-h-9 text-sm font-medium text-brand underline underline-offset-2'
+								onClick={() => onUndoCookChoice(choice.originalIngredient)}
+							>
+								{t('undoCookChoice')}
+							</button>
 						)}
-					</p>
-					{choice.modelNote && (
-						<div className='rounded-lg border border-border-subtle bg-bg-elevated/60 p-3 text-left'>
+					</div>
+				) : (
+					<div
+						key={`${choice.originalIngredient}:${choice.substituteIngredient}`}
+						className='space-y-1'
+					>
+						{choice.cookOwned && (
 							<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
-								{t('cookChoiceModelNoteUnverifiedLabel')}
+								{t('cookChoiceByCookLabel')}
 							</p>
-							<p className='mt-1 whitespace-pre-line text-sm text-text-secondary'>
-								{choice.modelNote}
-							</p>
-						</div>
-					)}
-					{choice.savedUseContext && (
-						<div className='rounded-lg border border-border-subtle bg-bg-card/60 p-3'>
-							<p className='text-xs font-semibold text-text-secondary'>
-								{t('savedUseContextLabel')}
-							</p>
-							<SavedUseSourceText
-								value={choice.savedUseContext}
-								field='context'
-								className='mt-1 text-sm text-text-secondary'
+						)}
+						{choice.authoredVariation && (
+							<div className='rounded-lg border border-border-subtle bg-bg-card/60 p-3 text-left'>
+								<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
+									{t('authoredVariationLabel')} ·{' '}
+									{t('authoredVariationBy', {
+										author: choice.authoredVariation.authorName,
+									})}
+								</p>
+								<p className='mt-1 text-sm font-medium text-text-primary'>
+									{choice.authoredVariation.originalForm} →{' '}
+									{choice.authoredVariation.alternativeForm}
+								</p>
+								<p className='mt-1 whitespace-pre-line text-sm text-text-secondary'>
+									{choice.authoredVariation.instruction}
+								</p>
+							</div>
+						)}
+						<p className={cn(className, 'font-semibold')}>
+							{t(
+								choice.cookOwned
+									? 'cookChoiceActionInstruction'
+									: 'cookChoiceSelectedAlternativeInstruction',
+								{
+									substitute: getSavedUseIngredientDisplay(
+										locale,
+										choice.substituteIngredient,
+										key => t(key),
+									),
+									original: getSavedUseIngredientDisplay(
+										locale,
+										choice.originalIngredient,
+										key => t(key),
+									),
+								},
+							)}
+						</p>
+						{choice.modelNote && (
+							<div className='rounded-lg border border-border-subtle bg-bg-elevated/60 p-3 text-left'>
+								<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
+									{t('cookChoiceModelNoteUnverifiedLabel')}
+								</p>
+								<p className='mt-1 whitespace-pre-line text-sm text-text-secondary'>
+									{choice.modelNote}
+								</p>
+							</div>
+						)}
+						{choice.savedUseContext && (
+							<div className='rounded-lg border border-border-subtle bg-bg-card/60 p-3'>
+								<p className='text-xs font-semibold text-text-secondary'>
+									{t('savedUseContextLabel')}
+								</p>
+								<SavedUseSourceText
+									value={choice.savedUseContext}
+									field='context'
+									className='mt-1 text-sm text-text-secondary'
+								/>
+								<p className='mt-1 text-xs text-text-muted'>
+									{t('savedUseContextDisclosure')}
+								</p>
+							</div>
+						)}
+						{choice.adjustment && (
+							<CookChoiceAdjustmentSummary
+								adjustment={choice.adjustment}
+								showTimerDisclosure={choice.cookOwned}
 							/>
-							<p className='mt-1 text-xs text-text-muted'>
-								{t('savedUseContextDisclosure')}
-							</p>
-						</div>
-					)}
-					{choice.adjustment && (
-						<CookChoiceAdjustmentSummary
-							adjustment={choice.adjustment}
-							showTimerDisclosure={choice.cookOwned}
-						/>
-					)}
-					{choice.cookOwned && onUndoCookChoice && (
-						<button
-							type='button'
-							className='min-h-9 text-sm font-medium text-brand underline underline-offset-2'
-							onClick={() => onUndoCookChoice(choice.originalIngredient)}
-						>
-							{t('undoCookChoice')}
-						</button>
-					)}
-				</div>
-			))}
+						)}
+						{choice.cookOwned && onUndoCookChoice && (
+							<button
+								type='button'
+								className='min-h-9 text-sm font-medium text-brand underline underline-offset-2'
+								onClick={() => onUndoCookChoice(choice.originalIngredient)}
+							>
+								{t('undoCookChoice')}
+							</button>
+						)}
+					</div>
+				),
+			)}
 			<p
 				className={cn(className, 'font-normal opacity-80')}
 				data-testid='step-renderer-instruction'

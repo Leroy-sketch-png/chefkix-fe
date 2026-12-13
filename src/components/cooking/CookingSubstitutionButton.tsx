@@ -1,5 +1,7 @@
 'use client'
 
+import { hasBatterLiquidConflict } from '@/lib/cooking/batter-liquid-conflict'
+
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, Check, ChevronDown, Loader2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -713,7 +715,7 @@ export function CookingSubstitutionButton({
 								index,
 							]),
 						)
-					const candidates = available
+					const pantryCandidates = available
 						? response.data.substitutions
 								.filter(item =>
 									available.has(normalizeEvidencePairName(item.name)),
@@ -726,10 +728,25 @@ export function CookingSubstitutionButton({
 						: response.data.substitutions
 					if (
 						available &&
-						candidates.length === 0 &&
+						pantryCandidates.length === 0 &&
 						response.data.substitutions.length > 0
 					) {
 						setNoAvailableMatch(true)
+						return
+					}
+					const candidates = confirmed
+						? pantryCandidates.filter(
+								item =>
+									!hasBatterLiquidConflict(
+										requestIdentity.ingredientName,
+										item.name,
+										currentStep,
+									),
+							)
+						: pantryCandidates
+					if (!candidates.length && pantryCandidates.length) {
+						setSubstitutions([])
+						setSuggestionMessage('substitutionWithheld')
 						return
 					}
 					let pairIdentities: ProductGraphPairIdentity[]
@@ -903,6 +920,17 @@ export function CookingSubstitutionButton({
 	) => {
 		if (confirmCookInputs && cookActionState !== 'unfinished') return
 		if (confirmCookInputs && panPastFatChoice && choice === 'accept') return
+		if (
+			confirmCookInputs &&
+			choice === 'accept' &&
+			substituteIngredient &&
+			hasBatterLiquidConflict(
+				ingredientName,
+				substituteIngredient,
+				cookStepContext,
+			)
+		)
+			return
 		const requestGeneration = requestGenerationRef.current
 		setSubmitting(true)
 		try {
