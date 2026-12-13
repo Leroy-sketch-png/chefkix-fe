@@ -64,6 +64,17 @@ Remove-Item Env:COOK_NOW_PROXY_PERSISTED_SETTINGS
 
 The fixture deliberately diverges the two persisted stores in both directions. The test reuses the exact cooking-settings response and persisted profile flags at the mocked backend transport, confirms identical bearer binding and captures the actual outgoing request without contacting AI. Known restrictions from either read survive, a verified removal sends an empty list, and unknown settings stop before the AI request. The two reads are not atomic: a flag observed just before removal stays in that request. This verifies transmission of allergen flags, not saved-diet enforcement or candidate screening effectiveness.
 
+To continue that same replay through the real ASGI parser and filter, keep the Mongo output variable set and use a **clean** local checkout of AI commit `c54347ce2ef4b6d79049e4bfc41c6b22b607dabb` (based on default `edf98d2ca21179bf545781b56c94394d2e0b1801`). With the AI dependencies already installed for the Python executable on PATH:
+
+```powershell
+$env:COOK_NOW_L02_AI_CHECKOUT = '<clean AI checkout>'
+$env:COOK_NOW_L02_AI_SHA = 'c54347ce2ef4b6d79049e4bfc41c6b22b607dabb'
+npm test -- --runInBand --runTestsByPath 'src/app/api/v1/[...aiPath]/__tests__/route.test.ts' -t 'same-account persisted settings'
+Remove-Item Env:COOK_NOW_PROXY_PERSISTED_SETTINGS, Env:COOK_NOW_L02_AI_CHECKOUT, Env:COOK_NOW_L02_AI_SHA
+```
+
+The only candidate is Maple syrup from a fixed provider HTTP fixture. The settings-only and profile-only flags each take the same candidate from one before filtering to zero after, with a withheld disposition; explicit clear retains it; unknown never reaches ASGI. Separately, the AI route tests show malformed flags (including a bare custom prefix mixed with a valid flag) return a generic 400 before provider work. This is an exact policy fixture, not a clinical outcome, a model-quality comparison or a claim about every legacy input path.
+
 ### What the examiner can claim
 
 The signed proposal, _De-cuong-chi-tiet-KLTN-v4.docx_ (SHA-256 `961159f1314740e6557625d3f35cbc2bdfe6641fa33bf2cd5e173a13e042b26e`), calls for a recipe-context substitute and exclusion of options that violate the user's allergen profile. This replay covers an exact, source-backed pantry decision and refusal boundary for selected catalog and fixture cases. It implements part of the reproducibility and refusal work in operative SSoT §3 C5, not §8 calibrated-set validation. The current [LEAD backlog](https://github.com/Leroy-sketch-png/chefkix-monolith/blob/530a6aa8bd053680fe3a83cddbd3757c1b434f70/BACKLOG_LEAD.md) still separates the following decisions:

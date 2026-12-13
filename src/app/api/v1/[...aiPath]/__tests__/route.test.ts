@@ -94,6 +94,34 @@ describe('compound AI proxy routes', () => {
 		useActualAuthBoundary()
 		const path = process.env.COOK_NOW_PROXY_PERSISTED_SETTINGS
 		const persisted = path ? JSON.parse(readFileSync(path, 'utf8')) : undefined
+		const aiCheckout = process.env.COOK_NOW_L02_AI_CHECKOUT
+		const filterReceipts: unknown[] = []
+		if (aiCheckout) {
+			expect(path).toBeTruthy()
+			const revision = (ref: string) =>
+				execFileSync('git', ['-C', aiCheckout, 'rev-parse', ref], {
+					encoding: 'utf8',
+				}).trim()
+			expect(revision('HEAD')).toBe(process.env.COOK_NOW_L02_AI_SHA)
+			expect(
+				execFileSync('git', ['-C', aiCheckout, 'status', '--porcelain'], {
+					encoding: 'utf8',
+				}),
+			).toBe('')
+			process.env.AI_RATE_LIMIT_SUBJECT_SECRET =
+				'synthetic-l02-rate-limit-signing-value'
+			process.env.AI_RATE_LIMIT_PSEUDONYM_SECRET =
+				'synthetic-l02-rate-limit-pseudonym-value'
+			const actual = jest.requireActual<typeof rateLimitSubject>(
+				'@/lib/ai-rate-limit-subject',
+			)
+			jest
+				.mocked(rateLimitSubject.createAiRateLimitSubject)
+				.mockImplementation(actual.createAiRateLimitSubject)
+			jest
+				.mocked(rateLimitSubject.isAiRateLimitSubjectSecretConfigured)
+				.mockImplementation(actual.isAiRateLimitSubjectSecretConfigured)
+		}
 		const accounts = {
 			'settings-only': { profile: [], flags: ['custom:maple'], status: 200 },
 			'profile-only': {
@@ -147,11 +175,58 @@ describe('compound AI proxy routes', () => {
 					flags: JSON.parse(String(init?.body)).allergen_flags,
 					header: headers.get('x-chefkix-allergen-flags'),
 				})
+				if (aiCheckout) {
+					const probe = spawnSync(
+						'python',
+						[resolve('scripts/l02-proxy-filter-offline.py')],
+						{
+							input: JSON.stringify({
+								headers: Object.fromEntries(headers),
+								body: init?.body,
+							}),
+							encoding: 'utf8',
+							timeout: 55_000,
+							cwd: aiCheckout,
+							env: {
+								...process.env,
+								PYTHONPATH: aiCheckout,
+								PYTHONDONTWRITEBYTECODE: '1',
+							},
+						},
+					)
+					if (probe.status !== 0)
+						throw new Error(probe.error?.message ?? probe.stdout + probe.stderr)
+					const line = probe.stdout
+						.split(/\r?\n/)
+						.find(value => value.startsWith('L02_BRIDGE='))
+					if (!line) throw new Error('Missing offline filter receipt')
+					const result = JSON.parse(line.slice('L02_BRIDGE='.length))
+					filterReceipts.push({
+						...result.filter,
+						disposition: result.response.data?.suggestionDisposition ?? null,
+					})
+					return Response.json(result.response, { status: result.status })
+				}
 				return Response.json({ success: true })
 			})
 		for (const id of Object.keys(accounts) as (keyof typeof accounts)[]) {
 			const response = await POST(
-				cookRequest(id),
+				request(
+					'suggest_substitutions',
+					'POST',
+					JSON.stringify({
+						ingredient: 'Honey',
+						reason: 'unavailable',
+						confirmed_available: ['Maple syrup'],
+						current_step: 'Add the honey to the oats.',
+						recipe_context: 'Overnight Oats. Nothing has been added yet.',
+						allergen_flags: ['soy'],
+					}),
+					{
+						Authorization: `Bearer ${id}`,
+						'X-ChefKix-Allergen-Flags': '["tree_nuts"]',
+					},
+				),
 				context(['suggest_substitutions']),
 			)
 			if (id === 'settings-only') {
@@ -166,7 +241,31 @@ describe('compound AI proxy routes', () => {
 			{ flags: [], header: null },
 		])
 		expect(upstream).toHaveBeenCalledTimes(11)
-	})
+		if (aiCheckout)
+			expect(filterReceipts).toEqual([
+				{
+					wireFlags: ['custom:maple'],
+					flags: ['custom:maple'],
+					before: ['Maple syrup'],
+					after: [],
+					disposition: 'withheld',
+				},
+				{
+					wireFlags: ['custom:maple syrup'],
+					flags: ['custom:maple syrup'],
+					before: ['Maple syrup'],
+					after: [],
+					disposition: 'withheld',
+				},
+				{
+					wireFlags: [],
+					flags: null,
+					before: ['Maple syrup'],
+					after: ['Maple syrup'],
+					disposition: null,
+				},
+			])
+	}, 175_000)
 
 	it('stops a fully added ingredient before forwarding to AI', async () => {
 		const upstream = jest.spyOn(global, 'fetch')

@@ -15,10 +15,16 @@ wire = json.load(sys.stdin)
 body = json.loads(wire["body"])
 headers = wire["headers"]
 assert body["reason"] == "unavailable"
-assert body["ingredient"] == "milk powder"
-assert body["confirmed_available"] == ["sodium caseinate"]
-assert body["current_step"] == "Whisk the milk powder into the sauce."
-assert body["allergen_flags"] in [["milk"], []]
+if body["ingredient"] == "milk powder":
+    candidate_name = "sodium caseinate"
+    assert body["current_step"] == "Whisk the milk powder into the sauce."
+    assert body["allergen_flags"] in [["milk"], []]
+else:
+    assert body["ingredient"] == "Honey"
+    candidate_name = "Maple syrup"
+    assert body["current_step"] == "Add the honey to the oats."
+    assert body["allergen_flags"] in [["custom:maple"], ["custom:maple syrup"], []]
+assert body["confirmed_available"] == [candidate_name]
 assert "x-chefkix-allergen-flags" not in headers
 
 provider_calls = []
@@ -35,10 +41,10 @@ def record_provider(request):
     assert "Nothing has been added yet." in prompt
     assert ("User allergen profile" in prompt) == bool(body["allergen_flags"])
     if body["allergen_flags"]:
-        assert "milk." in prompt.split("User allergen profile", 1)[1]
+        assert f'{body["allergen_flags"][0]}.' in prompt.split("User allergen profile", 1)[1]
     assert payload["provider"]["allow_fallbacks"] is False
     provider_calls.append(1)
-    candidate = {"name": "sodium caseinate", "stepActionSpan": body["current_step"]}
+    candidate = {"name": candidate_name, "stepActionSpan": body["current_step"]}
     return httpx.Response(
         200,
         json={
