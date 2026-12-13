@@ -54,6 +54,16 @@ Remove-Item Env:COOK_NOW_PERSISTED_PREFERENCES
 
 The drawer tests consume the original settings GET envelopes at the service boundary. Stale empty auth flags cannot hide either saved maple allergy or the profile-only flag, and a stale nonempty auth snapshot cannot undo a verified removal. Vegetarian and no-pork still show the Overnight Oats source quote, not personal clearance or an automatic action. Loading or failed settings do not flash the quote; exact known saved allergy also suppresses ingredient-line and prior-step cards. The dairy-family test is a separate synthetic control. This does not simulate a crash between the two writes. No participant, real account, staging or model traffic.
 
+The Mongo export from monolith `d0ad176c76824c66fd4bd1da3e2a829428e48b19` can also verify the actual Next.js confirmed-pantry proxy before the AI service boundary:
+
+```powershell
+$env:COOK_NOW_PROXY_PERSISTED_SETTINGS = '<temporary path printed by Maven>'
+npm test -- --runInBand --runTestsByPath 'src/app/api/v1/[...aiPath]/__tests__/route.test.ts' -t 'same-account persisted settings'
+Remove-Item Env:COOK_NOW_PROXY_PERSISTED_SETTINGS
+```
+
+The fixture deliberately diverges the two persisted stores in both directions. The test reuses the exact cooking-settings response and persisted profile flags at the mocked backend transport, confirms identical bearer binding and captures the actual outgoing request without contacting AI. Known restrictions from either read survive, a verified removal sends an empty list, and unknown settings stop before the AI request. The two reads are not atomic: a flag observed just before removal stays in that request. This verifies transmission of allergen flags, not saved-diet enforcement or candidate screening effectiveness.
+
 ### What the examiner can claim
 
 The signed proposal, _De-cuong-chi-tiet-KLTN-v4.docx_ (SHA-256 `961159f1314740e6557625d3f35cbc2bdfe6641fa33bf2cd5e173a13e042b26e`), calls for a recipe-context substitute and exclusion of options that violate the user's allergen profile. This replay covers an exact, source-backed pantry decision and refusal boundary for selected catalog and fixture cases. It implements part of the reproducibility and refusal work in operative SSoT §3 C5, not §8 calibrated-set validation. The current [LEAD backlog](https://github.com/Leroy-sketch-png/chefkix-monolith/blob/530a6aa8bd053680fe3a83cddbd3757c1b434f70/BACKLOG_LEAD.md) still separates the following decisions:

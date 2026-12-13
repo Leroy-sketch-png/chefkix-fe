@@ -7,6 +7,56 @@ type FetchCaller = (
 	init?: RequestInit,
 ) => Promise<Response>
 
+function isBoundedAllergenList(value: unknown): value is string[] {
+	return (
+		Array.isArray(value) &&
+		value.length <= 100 &&
+		value.every(
+			(flag: unknown) =>
+				typeof flag === 'string' &&
+				flag.trim().length > 0 &&
+				flag.length <= 100,
+		)
+	)
+}
+
+/** Read consolidated cooking restrictions with the same bearer used for /auth/me. */
+export async function readConfirmedPantryAllergenFlags(
+	authorization: string | null,
+	backendUrl: string,
+	profileFlags: string[] | undefined,
+	request: FetchCaller = fetch,
+): Promise<string[] | undefined> {
+	const token = authorization?.trim()
+	if (
+		!token ||
+		!/^Bearer\s+\S+$/i.test(token) ||
+		!isBoundedAllergenList(profileFlags)
+	)
+		return
+	try {
+		const response = await request(
+			`${backendUrl}/api/v1/auth/settings/cooking`,
+			{
+				headers: { Authorization: token },
+				cache: 'no-store',
+			},
+		)
+		if (!response.ok) return
+		const payload = await response.json()
+		if (
+			payload?.success !== true ||
+			!isBoundedAllergenList(payload.data?.allergies)
+		)
+			return
+		// Never lose a restriction observed in either read or silently truncate the union.
+		const flags = [...new Set([...profileFlags, ...payload.data.allergies])]
+		return isBoundedAllergenList(flags) ? flags : undefined
+	} catch {
+		return undefined
+	}
+}
+
 const AUTH_REQUIRED: AiProxyCallerAuth = {
 	authenticated: false,
 	status: 401,
@@ -59,15 +109,7 @@ export async function authenticateAiProxyCaller(
 			return AUTH_UNAVAILABLE
 
 		const flags = 'allergenFlags' in profile ? profile.allergenFlags : undefined
-		const validFlags =
-			Array.isArray(flags) &&
-			flags.length <= 100 &&
-			flags.every(
-				(flag: unknown): flag is string =>
-					typeof flag === 'string' &&
-					flag.trim().length > 0 &&
-					flag.length <= 100,
-			)
+		const validFlags = isBoundedAllergenList(flags)
 		return {
 			authenticated: true,
 			userId: profile.userId.trim(),

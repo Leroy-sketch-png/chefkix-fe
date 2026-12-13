@@ -3,11 +3,13 @@
 import { NextRequest } from 'next/server'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { GET, POST } from '../route'
 import { authenticateAiProxyCaller } from '@/lib/ai-proxy-auth'
 import * as rateLimitSubject from '@/lib/ai-rate-limit-subject'
 
 jest.mock('@/lib/ai-proxy-auth', () => ({
+	...jest.requireActual('@/lib/ai-proxy-auth'),
 	authenticateAiProxyCaller: jest.fn(),
 }))
 jest.mock('@/lib/ai-rate-limit-subject', () => ({
@@ -88,6 +90,84 @@ describe('compound AI proxy routes', () => {
 			.mockImplementation(actual.authenticateAiProxyCaller)
 	}
 
+	it('binds confirmed pantry flags to same-account persisted settings as well as profile', async () => {
+		useActualAuthBoundary()
+		const path = process.env.COOK_NOW_PROXY_PERSISTED_SETTINGS
+		const persisted = path ? JSON.parse(readFileSync(path, 'utf8')) : undefined
+		const accounts = {
+			'settings-only': { profile: [], flags: ['custom:maple'], status: 200 },
+			'profile-only': {
+				profile: ['custom:maple syrup'],
+				flags: ['custom:maple syrup'],
+				status: 200,
+			},
+			removed: { profile: [], flags: [], status: 200 },
+			unknown: { profile: [], flags: null, status: 503 },
+		} as const
+		const forwarded: unknown[] = []
+		const observedSettings: string[] = []
+		const upstream = jest
+			.spyOn(global, 'fetch')
+			.mockImplementation(async (url, init) => {
+				const headers = new Headers(init?.headers)
+				const endpoint = String(url)
+				if (
+					endpoint.endsWith('/auth/me') ||
+					endpoint.endsWith('/auth/settings/cooking')
+				) {
+					const id = headers
+						.get('authorization')
+						?.replace('Bearer ', '') as keyof typeof accounts
+					const actor = accounts[id]
+					expect(actor).toBeDefined()
+					expect(init?.cache).toBe('no-store')
+					const saved = persisted?.[`proxy-${id}`]
+					if (path) expect(saved?.settings?.success).toBe(true)
+					if (endpoint.endsWith('/auth/me')) {
+						return Response.json({
+							data: {
+								userId: id,
+								allergenFlags: saved?.profileFlags ?? actor.profile,
+							},
+						})
+					}
+					observedSettings.push(id)
+					return Response.json(
+						saved?.settings ?? {
+							success: true,
+							data: { allergies: actor.flags },
+						},
+					)
+				}
+				expect(endpoint).toBe(
+					'http://ai.internal:8000/api/v1/suggest_substitutions',
+				)
+				expect(headers.get('authorization')).toBeNull()
+				forwarded.push({
+					flags: JSON.parse(String(init?.body)).allergen_flags,
+					header: headers.get('x-chefkix-allergen-flags'),
+				})
+				return Response.json({ success: true })
+			})
+		for (const id of Object.keys(accounts) as (keyof typeof accounts)[]) {
+			const response = await POST(
+				cookRequest(id),
+				context(['suggest_substitutions']),
+			)
+			if (id === 'settings-only') {
+				expect(forwarded).toEqual([{ flags: ['custom:maple'], header: null }])
+			}
+			expect(response.status).toBe(accounts[id].status)
+		}
+		expect(observedSettings).toEqual(Object.keys(accounts))
+		expect(forwarded).toEqual([
+			{ flags: ['custom:maple'], header: null },
+			{ flags: ['custom:maple syrup'], header: null },
+			{ flags: [], header: null },
+		])
+		expect(upstream).toHaveBeenCalledTimes(11)
+	})
+
 	it('stops a fully added ingredient before forwarding to AI', async () => {
 		const upstream = jest.spyOn(global, 'fetch')
 		const response = await POST(
@@ -128,6 +208,9 @@ describe('compound AI proxy routes', () => {
 					}
 					throw new Error('unexpected account')
 				}
+				if (String(url).endsWith('/auth/settings/cooking')) {
+					return Response.json({ success: true, data: { allergies: [] } })
+				}
 				sent.push({
 					flags: JSON.parse(String(init?.body)).allergen_flags,
 					header: headers.get('x-chefkix-allergen-flags'),
@@ -144,7 +227,7 @@ describe('compound AI proxy routes', () => {
 			{ flags: ['milk'], header: null },
 			{ flags: [], header: null },
 		])
-		expect(upstream).toHaveBeenCalledTimes(4)
+		expect(upstream).toHaveBeenCalledTimes(6)
 	})
 
 	it.each([
@@ -185,6 +268,9 @@ describe('compound AI proxy routes', () => {
 					resolveProfile = resolve
 				})
 			})
+			.mockResolvedValueOnce(
+				Response.json({ success: true, data: { allergies: [] } }),
+			)
 			.mockResolvedValueOnce(Response.json({ success: true }))
 		const pending = POST(
 			cookRequest('first-account'),
@@ -196,7 +282,63 @@ describe('compound AI proxy routes', () => {
 			Response.json({ data: { userId: 'first', allergenFlags: [] } }),
 		)
 		expect((await pending).status).toBe(200)
-		expect(upstream).toHaveBeenCalledTimes(2)
+		expect(upstream).toHaveBeenCalledTimes(3)
+	})
+
+	it.each([
+		[503, { success: false }],
+		[200, { success: true, data: { allergies: ['custom:maple', null] } }],
+		[200, { success: true, data: { allergies: [' '] } }],
+		[
+			200,
+			{
+				success: true,
+				data: {
+					allergies: Array.from(
+						{ length: 100 },
+						(_, index) => `custom:fixture-${index}`,
+					),
+				},
+			},
+		],
+	] as const)(
+		'does not forward invalid or oversized consolidated flags (%s)',
+		async (status, payload) => {
+			useActualAuthBoundary()
+			const fetchMock = jest
+				.spyOn(global, 'fetch')
+				.mockResolvedValueOnce(
+					Response.json({ data: { userId: 'first', allergenFlags: ['milk'] } }),
+				)
+				.mockResolvedValueOnce(Response.json(payload, { status }))
+			const response = await POST(
+				cookRequest('first-account'),
+				context(['suggest_substitutions']),
+			)
+			expect(response.status).toBe(503)
+			expect(fetchMock).toHaveBeenCalledTimes(2)
+		},
+	)
+
+	it('does not use cooking settings for a legacy substitution without confirmed pantry', async () => {
+		useActualAuthBoundary()
+		const fetchMock = jest
+			.spyOn(global, 'fetch')
+			.mockResolvedValueOnce(Response.json({ data: { userId: 'first' } }))
+			.mockResolvedValueOnce(Response.json({ success: true }))
+		const response = await POST(
+			request(
+				'suggest_substitutions',
+				'POST',
+				JSON.stringify({ ingredient: 'oil', reason: 'unavailable' }),
+			),
+			context(['suggest_substitutions']),
+		)
+		expect(response.status).toBe(200)
+		expect(fetchMock).toHaveBeenCalledTimes(2)
+		expect(fetchMock.mock.calls[1]?.[0]).toBe(
+			'http://ai.internal:8000/api/v1/suggest_substitutions',
+		)
 	})
 
 	const aiCheckout = process.env.CHEFKIX_L02_AI_CHECKOUT
@@ -244,6 +386,9 @@ describe('compound AI proxy routes', () => {
 							allergenFlags: authenticated ? ['milk'] : [],
 						},
 					})
+				}
+				if (String(url).endsWith('/auth/settings/cooking')) {
+					return Response.json({ success: true, data: { allergies: [] } })
 				}
 				expect(String(url)).toBe(
 					'http://ai.internal:8000/api/v1/suggest_substitutions',

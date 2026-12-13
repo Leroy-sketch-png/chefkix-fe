@@ -2,7 +2,10 @@ import { isIP } from 'node:net'
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerBackendUrl } from '@/lib/server-backend-url'
 
-import { authenticateAiProxyCaller } from '@/lib/ai-proxy-auth'
+import {
+	authenticateAiProxyCaller,
+	readConfirmedPantryAllergenFlags,
+} from '@/lib/ai-proxy-auth'
 import {
 	AI_RATE_LIMIT_SUBJECT_HEADER,
 	createAiRateLimitSubject,
@@ -405,7 +408,12 @@ async function proxyAiRequest(
 			submission !== null &&
 			'confirmed_available' in submission
 		) {
-			if (savedAllergenFlags === undefined) {
+			const verifiedFlags = await readConfirmedPantryAllergenFlags(
+				request.headers.get('authorization'),
+				backendUrl,
+				savedAllergenFlags,
+			)
+			if (verifiedFlags === undefined) {
 				return jsonFailure(
 					'Could not verify your saved allergen settings. Try again before requesting a swap.',
 					503,
@@ -414,7 +422,7 @@ async function proxyAiRequest(
 			usesSavedAllergenFlags = true
 			requestBody = JSON.stringify({
 				...submission,
-				allergen_flags: savedAllergenFlags,
+				allergen_flags: verifiedFlags,
 			})
 		}
 	}
