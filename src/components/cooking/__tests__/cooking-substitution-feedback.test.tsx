@@ -109,13 +109,16 @@ jest.mock('next-intl', () => ({
 			if (
 				key === 'recipeListedOptionLabel' ||
 				key === 'recipeListedOptionFullAmount' ||
-				key === 'askAiForOtherOptions'
+				key === 'askAiForOtherOptions' ||
+				key.startsWith('recipeStepAlternative')
 			) {
-				return jest.requireActual(
-					mockCookingLocale === 'vi'
-						? '../../../../messages/vi.json'
-						: '../../../../messages/en.json',
-				).cooking[key]
+				return jest
+					.requireActual(
+						mockCookingLocale === 'vi'
+							? '../../../../messages/vi.json'
+							: '../../../../messages/en.json',
+					)
+					.cooking[key].replace('{ingredient}', values?.ingredient ?? '')
 			}
 			if (
 				key.startsWith('cookWithheld') ||
@@ -212,28 +215,53 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				screen.getByRole('radio', { name: 'cookActionUnfinished' }),
 			)
 			const pantry = screen.getByRole('textbox', { name: 'cookAvailableLabel' })
-			for (const value of ['Maple syrup', 'Plain yogurt']) {
+			expect(pantry.closest('label')?.nextElementSibling).not.toHaveAttribute(
+				'role',
+				'status',
+			)
+			const listed =
+				locale === 'vi' ? 'Bạn đã nhập maple syrup' : 'You listed maple syrup'
+			const notListed =
+				locale === 'vi'
+					? 'chưa nhập nguyên liệu đó'
+					: 'not in the list you entered'
+			for (const [value, wording] of [
+				['  Maple   syrup  ', listed],
+				['Plain yogurt', notListed],
+				['Maple syrup blend', notListed],
+				['Maple syrup', listed],
+			]) {
 				fireEvent.change(pantry, { target: { value } })
+				const note = pantry.closest('label')?.nextElementSibling
+				expect(note).toHaveAttribute('role', 'status')
+				expect(note).toHaveTextContent(wording)
 				expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
 					'recipeListedOptionNotPersonalized',
 				)
 				expect(screen.getAllByText(quote)).toHaveLength(1)
 			}
+			fireEvent.change(pantry, { target: { value: '' } })
+			expect(screen.queryByText(listed, { exact: false })).toBeNull()
+			expect(screen.queryByText(notListed, { exact: false })).toBeNull()
+			fireEvent.change(pantry, { target: { value: 'Maple syrup' } })
 			fireEvent.click(screen.getByRole('radio', { name: 'cookActionFinished' }))
 			expect(screen.getByText('cookActionFinishedHelp')).toBeVisible()
 			expect(screen.queryByTestId('recipe-listed-option')).toBeNull()
 			expect(screen.queryByText(quote)).toBeNull()
+			expect(screen.queryByText(listed, { exact: false })).toBeNull()
 			fireEvent.click(
 				screen.getByRole('radio', { name: 'cookIngredientFullyAdded:Honey' }),
 			)
 			expect(screen.getByText('cookIngredientFullyAddedHelp')).toBeVisible()
 			expect(screen.queryByText(quote)).toBeNull()
+			expect(screen.queryByText(listed, { exact: false })).toBeNull()
 			fireEvent.click(
 				screen.getByRole('radio', { name: 'cookActionUnfinished' }),
 			)
 			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
 				quote,
 			)
+			expect(screen.getByText(listed, { exact: false })).toBeVisible()
 			mockCookingAllergenFlags = ['custom:maple syrup']
 			view.rerender(renderDrawer())
 			fireEvent.click(
@@ -246,6 +274,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			).toBeVisible()
 			expect(screen.queryByTestId('recipe-listed-option')).toBeNull()
 			expect(screen.queryByText(quote)).toBeNull()
+			expect(screen.queryByText(listed, { exact: false })).toBeNull()
 			expect(mockedSuggest).not.toHaveBeenCalled()
 			expect(onChoice).not.toHaveBeenCalled()
 		},

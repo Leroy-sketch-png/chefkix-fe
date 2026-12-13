@@ -36,6 +36,14 @@ export function getExplicitStepOption(
 	step: string | undefined,
 	ingredientName: string,
 ): string | undefined {
+	return getExplicitStepChoice(step, ingredientName)?.quote
+}
+
+/** Reuse the same narrow parser for the quote and the exact alternative form. */
+export function getExplicitStepChoice(
+	step: string | undefined,
+	ingredientName: string,
+): { quote: string; alternative: string } | undefined {
 	const quote = step?.trim()
 	const choice = quote?.match(/^(.+)\s+(?:to taste|tùy khẩu vị)\.?$/iu)?.[1]
 	if (!quote || !choice || !hasExplicitRecipeOption(choice)) return undefined
@@ -51,5 +59,7 @@ export function getExplicitStepOption(
 	)
 		return undefined
 	// Bind to the original named ingredient, not a clause or another ingredient.
-	return normalize(first) === normalize(ingredientName) ? quote : undefined
+	return normalize(first) === normalize(ingredientName)
+		? { quote, alternative: second.trim() }
+		: undefined
 }

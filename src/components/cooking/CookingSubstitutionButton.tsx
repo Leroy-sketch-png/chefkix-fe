@@ -35,7 +35,7 @@ import {
 } from './SavedTechniqueEvidenceCard'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import {
-	getExplicitStepOption,
+	getExplicitStepChoice,
 	hasExplicitRecipeOption,
 } from '@/lib/explicit-recipe-option'
 import { findRecipeAllergenConflicts } from '@/lib/allergen-safety'
@@ -276,15 +276,16 @@ export function CookingSubstitutionButton({
 }: CookingSubstitutionButtonProps) {
 	const t = useTranslations('cooking')
 	const hasIngredientLineOption = hasExplicitRecipeOption(ingredientName)
-	const stepOption =
+	const stepChoice =
 		stepNumber != null &&
 		stepNumber === activeStepNumber &&
 		stepContext === activeStepContext &&
 		recipeIngredients.some(
 			name => name.trim().toLowerCase() === ingredientName.trim().toLowerCase(),
 		)
-			? getExplicitStepOption(stepContext, ingredientName)
+			? getExplicitStepChoice(stepContext, ingredientName)
 			: undefined
+	const stepOption = stepChoice?.quote
 	const hasAuthoredRecipeOption = hasIngredientLineOption || Boolean(stepOption)
 	const { user } = useAuth()
 	const allergenFlagsKey = (user?.allergenFlags ?? []).join('\u0000')
@@ -820,6 +821,17 @@ export function CookingSubstitutionButton({
 				.filter(Boolean),
 		),
 	]
+	const recipePantryAlternative =
+		showAuthoredOption && cookActionState === 'unfinished' && available.length
+			? stepChoice?.alternative
+			: undefined
+	const pantryForm = (name: string) =>
+		name.normalize('NFC').trim().toLowerCase().replace(/\s+/gu, ' ')
+	const recipeAlternativeListed =
+		recipePantryAlternative !== undefined &&
+		available.some(
+			name => pantryForm(name) === pantryForm(recipePantryAlternative),
+		)
 	const editCookInputs = () => {
 		requestGenerationRef.current += 1
 		setLoading(false)
@@ -1085,6 +1097,16 @@ export function CookingSubstitutionButton({
 										className='mt-1 min-h-12 w-full rounded-md border border-border-subtle bg-bg-card px-3'
 									/>
 								</label>
+								{recipePantryAlternative && (
+									<p role='status' className='text-text-secondary'>
+										{t(
+											recipeAlternativeListed
+												? 'recipeStepAlternativeListed'
+												: 'recipeStepAlternativeNotListed',
+											{ ingredient: recipePantryAlternative },
+										)}
+									</p>
+								)}
 								{open && pantryEligible && (
 									<>
 										<button
