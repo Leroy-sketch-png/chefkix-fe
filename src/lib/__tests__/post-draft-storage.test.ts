@@ -229,8 +229,15 @@ describe('post draft storage', () => {
 		expect(postPageSource).toContain(
 			'exceedsPostDraftPhotoLimit(photoFiles.length)',
 		)
-		expect(postPageSource).toMatch(
-			/disabled=\{\s*isSubmitting \|\|\s*exceedsPostDraftPhotoLimit\(photoFiles\.length\) \|\|/,
+		const submitButton = postPageSource.match(
+			/onClick=\{handleSubmit\}\s+disabled=\{([^}]+)\}/,
+		)
+		expect(submitButton?.[1].split('||').map(gate => gate.trim())).toEqual(
+			expect.arrayContaining([
+				'isSubmitting',
+				'isLoadingSession',
+				'exceedsPostDraftPhotoLimit(photoFiles.length)',
+			]),
 		)
 		expect(messages.post.photoLimit).toBe(
 			'Remove photos to continue (maximum 5).',

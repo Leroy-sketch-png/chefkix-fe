@@ -711,7 +711,7 @@ export const RecipeCreateAiFlow = ({
 
 				let currentDraftId = draftId
 
-				if (!currentDraftId) {
+				if (!currentDraftId?.trim()) {
 					diag.request('recipe', 'POST /drafts', { action: 'create new draft' })
 					const createResponse = await createDraft()
 					diag.response(
@@ -721,7 +721,7 @@ export const RecipeCreateAiFlow = ({
 						createResponse.success,
 					)
 
-					if (!createResponse.success || !createResponse.data) {
+					if (!createResponse.success || typeof createResponse.data?.id !== 'string' || !createResponse.data.id.trim()) {
 						toast.error(t('aiFlowDraftCreateFailed'))
 						setIsSaving(false)
 						return
@@ -1104,7 +1104,7 @@ export const RecipeCreateAiFlow = ({
 			try {
 				// Step 1: Ensure draft exists
 				let currentDraftId = draftId
-				if (!currentDraftId) {
+				if (!currentDraftId?.trim()) {
 					diag.request('recipe', 'POST /drafts (for publish)', {})
 					const createResponse = await createDraft()
 					diag.response(
@@ -1114,7 +1114,7 @@ export const RecipeCreateAiFlow = ({
 						createResponse.success,
 					)
 
-					if (!createResponse.success || !createResponse.data) {
+					if (!createResponse.success || typeof createResponse.data?.id !== 'string' || !createResponse.data.id.trim()) {
 						toast.error(t('aiFlowSaveRecipeFailed'), {
 							description: t('aiFlowCouldNotCreateDraft'),
 						})
@@ -1238,7 +1238,11 @@ export const RecipeCreateAiFlow = ({
 					publishResponse.success,
 				)
 
-				if (publishResponse.success) {
+				if (
+					publishResponse.success === true &&
+					publishResponse.data?.isPublished === true &&
+					publishResponse.data.moderationStatus === 'PUBLISHED'
+				) {
 					const publishData = publishResponse.data
 					diag.action('recipe', 'PUBLISH SUCCESS! 🎉', {
 						recipeId: currentDraftId,

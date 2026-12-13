@@ -1,13 +1,35 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import CreatePostPage from '../page'
 import { useAuth } from '@/hooks/useAuth'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { PATHS } from '@/constants/paths'
 import { postDraftRepository } from '@/lib/post-draft-storage'
 import { screen } from '@testing-library/react'
-import { getSessionById } from '@/services/cookingSession'
+import { getSessionById, linkPostToSession } from '@/services/cookingSession'
+import { createPost } from '@/services/post'
+import { guardContent } from '@/services/ml'
+import { api } from '@/lib/axios'
+import { AxiosHeaders } from 'axios'
+import { toast } from 'sonner'
 
 const mockTranslate = (key: string) => key
+const mockShowPostSuccess = jest.fn()
+const withData = (data: unknown) => ({
+	data,
+	status: 200,
+	statusText: 'OK',
+	headers: {},
+	config: { headers: new AxiosHeaders() },
+})
+jest.mock('sonner', () => ({
+	toast: {
+		info: jest.fn(),
+		success: jest.fn(),
+		warning: jest.fn(),
+		error: jest.fn(),
+	},
+}))
 
 jest.mock('@/lib/post-draft-storage', () => ({
 	postDraftRepository: {
@@ -30,7 +52,7 @@ jest.mock('@/i18n/hooks', () => ({
 	useTranslations: () => mockTranslate,
 }))
 jest.mock('@/components/providers/CelebrationProvider', () => ({
-	useCelebration: () => ({ showPostSuccess: jest.fn() }),
+	useCelebration: () => ({ showPostSuccess: mockShowPostSuccess }),
 }))
 jest.mock('@/services/cookingSession', () => ({
 	getSessionById: jest.fn().mockResolvedValue({ success: false }),
@@ -52,6 +74,7 @@ jest.mock('@/hooks/useKeyboardShortcuts', () => ({
 
 describe('CreatePostPage Guest Guard', () => {
 	const mockReplace = jest.fn()
+	const mockPush = jest.fn()
 	const mockUseRouter = useRouter as jest.Mock
 	const mockUseSearchParams = useSearchParams as jest.Mock
 	const mockUseAuth = useAuth as jest.Mock
@@ -67,9 +90,10 @@ describe('CreatePostPage Guest Guard', () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks()
+		sessionStorage.clear()
 		mockUseRouter.mockReturnValue({
 			replace: mockReplace,
-			push: jest.fn(),
+			push: mockPush,
 			back: jest.fn(),
 		})
 		mockUseSearchParams.mockReturnValue(new URLSearchParams())
@@ -82,6 +106,173 @@ describe('CreatePostPage Guest Guard', () => {
 			message: 'not found',
 		})
 	})
+	;(process.env.COOK_SHARE_WIRE_TEST === '1' ? it.each : it.skip.each)([
+		['linked', 'linked', 'completed', 'toastPostXpClaiming'],
+		['linked with no reward', 'noReward', 'completed', 'toastPostShared'],
+		['lost response, same post', 'timeout', 'posted', 'toastPostXpClaiming'],
+		[
+			'lost response, no reward inferred',
+			'timeout',
+			'postedZero',
+			'toastPostXpClaiming',
+		],
+		[
+			'already linked elsewhere',
+			'alreadyLinked',
+			'differentPost',
+			'toastPostLinkUnverified',
+		],
+		['failed link', 'linkFailed', 'completed', 'toastPostLinkUnverified'],
+		[
+			'unavailable session',
+			'notAttempted',
+			'completed',
+			'toastPostLinkNotAttempted',
+		],
+		['account changed during link', 'stale', 'posted', null],
+	] as const)(
+		'consumes serialized cook share response: %s',
+		async (_case, outcome, readback, expectedToast) => {
+			const path = process.env.COOK_SHARE_WIRE_RECEIPT
+			if (!path) throw new Error('Missing monolith cook-share receipt')
+			const wire = JSON.parse(readFileSync(path, 'utf8'))
+			const actual = jest.requireActual<
+				typeof import('@/services/cookingSession')
+			>('@/services/cookingSession')
+			jest.mocked(getSessionById).mockImplementation(actual.getSessionById)
+			jest
+				.mocked(linkPostToSession)
+				.mockImplementation(actual.linkPostToSession)
+			const get = jest
+				.spyOn(api, 'get')
+				.mockResolvedValueOnce(
+					withData(
+						outcome === 'notAttempted' ? wire.linkFailed : wire.completed,
+					),
+				)
+				.mockResolvedValue(
+					withData(
+						readback === 'differentPost'
+							? {
+									...wire.posted,
+									data: { ...wire.posted.data, postId: 'another-post' },
+								}
+							: readback === 'postedZero'
+								? {
+										...wire.posted,
+										data: { ...wire.posted.data, remainingXpAwarded: 0 },
+									}
+								: wire[readback],
+					),
+				)
+			let resolveLink: (result: ReturnType<typeof withData>) => void = () =>
+				undefined
+			const delayedLink = new Promise<ReturnType<typeof withData>>(resolve => {
+				resolveLink = resolve
+			})
+			const post = jest.spyOn(api, 'post').mockImplementation(async () => {
+				if (outcome === 'linked') return withData(wire.linked)
+				if (outcome === 'noReward')
+					return withData({
+						...wire.linked,
+						data: { ...wire.linked.data, xpAwarded: 0, badgesEarned: [] },
+					})
+				if (outcome === 'stale') return delayedLink
+				if (outcome === 'timeout')
+					throw new Error('Fixture connection lost after write')
+				throw Object.assign(new Error('Fixture link rejected'), {
+					response: withData(wire[outcome]),
+				})
+			})
+			mockUseAuth.mockReturnValue({
+				user: { userId: 'user-1' },
+				isAuthenticated: true,
+				isLoading: false,
+				isHydrated: true,
+			})
+			mockUseSearchParams.mockReturnValue(
+				new URLSearchParams({ session: 'session-1' }),
+			)
+			const clear = () => {
+				get.mockRestore()
+				post.mockRestore()
+			}
+			try {
+				jest.mocked(guardContent).mockResolvedValue({
+					success: true,
+					statusCode: 200,
+					data: { action: 'approve' },
+				} as never)
+				jest.mocked(createPost).mockResolvedValue({
+					success: true,
+					statusCode: 201,
+					data: { id: 'post-1', xpEarned: 0 },
+				} as never)
+				const view = await renderPage()
+				const editor = await screen.findByLabelText('postContentLabel')
+				fireEvent.change(editor, {
+					target: { value: 'An offline dish share.' },
+				})
+				const button = screen.getByTestId('post-composer-submit')
+				await act(async () => {
+					fireEvent.click(button)
+					fireEvent.click(button)
+				})
+				if (outcome === 'stale') {
+					expect(post).toHaveBeenCalledTimes(1)
+					mockUseAuth.mockReturnValue({
+						user: { userId: 'another-cook' },
+						isAuthenticated: true,
+						isLoading: false,
+						isHydrated: true,
+					})
+					mockUseSearchParams.mockReturnValue(new URLSearchParams())
+					await act(async () => {
+						view.rerender(<CreatePostPage />)
+						resolveLink(withData(wire.linked))
+					})
+					expect(mockShowPostSuccess).not.toHaveBeenCalled()
+					expect(toast.warning).not.toHaveBeenCalled()
+					expect(toast.success).not.toHaveBeenCalled()
+					expect(mockPush).not.toHaveBeenCalled()
+					expect(get).toHaveBeenCalledTimes(1)
+					expect(sessionStorage.getItem('newPost')).toBeNull()
+					return
+				}
+				expect(mockShowPostSuccess).not.toHaveBeenCalled()
+				const toastMethod =
+					outcome === 'noReward' ? toast.success : toast.warning
+				await waitFor(() =>
+					expect(toastMethod).toHaveBeenCalledWith(expectedToast),
+				)
+				expect(button).toBeDisabled()
+				expect(createPost).toHaveBeenCalledTimes(1)
+				if (outcome === 'notAttempted') {
+					expect(post).not.toHaveBeenCalled()
+					expect(get).toHaveBeenCalledTimes(1)
+				} else {
+					expect(createPost).toHaveBeenCalledWith(
+						expect.objectContaining({
+							sessionId: 'session-1',
+							postType: 'RECENT_COOK',
+						}),
+					)
+					expect(post).toHaveBeenCalledTimes(1)
+					expect(post.mock.calls[0]?.[0]).toMatch(/session-1\/link-post$/)
+					expect(post.mock.calls[0]?.[1]).toEqual({ postId: 'post-1' })
+					expect(get).toHaveBeenCalledTimes(
+						outcome === 'linked' || outcome === 'noReward' ? 1 : 2,
+					)
+				}
+				expect(mockPush).toHaveBeenCalledTimes(1)
+				expect(mockPush).toHaveBeenCalledWith('/dashboard')
+				expect(sessionStorage.getItem('newPost')).toBeNull()
+				expect(sessionStorage.getItem('pendingPostLink')).toBeNull()
+			} finally {
+				clear()
+			}
+		},
+	)
 
 	it('redirects unauthenticated guest users to sign-in with return URL', async () => {
 		mockUseAuth.mockReturnValue({

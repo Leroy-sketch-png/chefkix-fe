@@ -10,9 +10,11 @@ const rewardSource = readSource(
 )
 
 describe('post success XP truth', () => {
-	it('does not manufacture component attribution from the link endpoint total', () => {
-		expect(composerSource).toMatch(/xpRows:\s*\[\]/)
+	it('does not turn a link acknowledgement into earned XP or attribution', () => {
+		expect(composerSource).toContain('linkPostToSession(')
+		expect(composerSource).not.toMatch(/\b(?:showPostSuccess|xpRows|totalXp|xpEarned)\b/)
 		expect(composerSource).not.toMatch(/xpAwarded\s*\*\s*0\.[46]/)
+		expect(composerSource).toContain("toast.warning(t('toastPostXpClaiming'))")
 	})
 
 	it('continues to show the authoritative total and supports real rows when available', () => {

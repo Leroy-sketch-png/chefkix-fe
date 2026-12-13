@@ -3,6 +3,7 @@ import { ApiResponse, PaginationMeta } from '@/lib/types/common'
 import {
 	Recipe,
 	RecipeSummary,
+	RecipeStatus,
 	RecipeCreateRequest,
 	RecipeUpdateRequest,
 	RecipeQueryParams,
@@ -20,7 +21,7 @@ import { normalizeRecipeStepVariations } from '@/lib/recipeStepVariations'
 
 export interface PublishResponse {
 	isPublished: boolean
-	moderationStatus: 'approved' | 'pending' | 'rejected'
+	moderationStatus: RecipeStatus
 	qualityScore?: number
 	qualityTier?: 'Foolproof' | 'Good' | 'Needs Work' | 'Draft Quality'
 }

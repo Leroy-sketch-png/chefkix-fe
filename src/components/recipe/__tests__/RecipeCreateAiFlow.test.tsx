@@ -1,9 +1,15 @@
 import React from 'react'
+import { readFileSync } from 'node:fs'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { RecipeCreateAiFlow } from '../RecipeCreateAiFlow'
 import type { RecipeFormData } from '../RecipeFormDetailed'
 import { recipeDraftRepository } from '@/lib/recipe-draft-repository'
-import { processRecipe } from '@/services/ai'
+import { calculateMetas, processRecipe, validateRecipe } from '@/services/ai'
+import { guardContent } from '@/services/ml'
+import { getRecipeById } from '@/services/recipe'
+import { startSession } from '@/services/cookingSession'
+import { api } from '@/lib/axios'
+import { AxiosHeaders } from 'axios'
 import { toast } from 'sonner'
 
 jest.mock('@/services/ai', () => ({
@@ -11,6 +17,21 @@ jest.mock('@/services/ai', () => ({
 	calculateMetas: jest.fn(),
 	validateRecipe: jest.fn(),
 }))
+
+jest.mock('@/services/ml', () => ({ guardContent: jest.fn() }))
+jest.mock('@/lib/confetti', () => ({ triggerRecipeCompleteConfetti: jest.fn() }))
+jest.mock('@/lib/eventTracker', () => ({ trackEvent: jest.fn() }))
+jest.mock('../XpPreviewModal', () => ({
+	XpPreviewModal: ({ onPublish }: { onPublish: () => void }) => (
+		<button type='button' onClick={() => onPublish()}>
+			Confirm fixture publication
+		</button>
+	),
+}))
+
+const wireResponse = (data: unknown) => ({
+	data, status: 200, statusText: 'OK', headers: {}, config: { headers: new AxiosHeaders() },
+})
 
 jest.mock('next-intl', () => ({
 	useTranslations: () => (key: string, values?: Record<string, string>) =>
@@ -145,6 +166,90 @@ jest.mock('@/components/ui/overlay-loader', () => ({
 }))
 
 describe('RecipeCreateAiFlow', () => {
+	;(process.env.CREATOR_RECIPE_WIRE_TEST === '1' ? it.each : it.skip.each)([
+		'published', 'pendingAck', 'publishFailure', 'missingDraftId',
+	] as const)('uses the backend recipe publication receipt: %s', async kind => {
+		const path = process.env.CREATOR_RECIPE_WIRE_RECEIPT
+		if (!path) throw new Error('Missing monolith recipe publication receipt')
+		const wire = JSON.parse(readFileSync(path, 'utf8'))
+		const onPublishSuccess = jest.fn()
+		jest.mocked(calculateMetas).mockResolvedValue({
+			success: true, statusCode: 200,
+			data: { xpBreakdown: { base: 10, steps: 5, time: 0, total: 15 }, skillTags: [] },
+		} as never)
+		jest.mocked(validateRecipe).mockResolvedValue({
+			success: true, statusCode: 200, data: { contentSafe: true },
+		} as never)
+		jest.mocked(guardContent).mockResolvedValue({
+			success: true, statusCode: 200, data: { action: 'approve' },
+		} as never)
+		const patch = jest.spyOn(api, 'patch').mockResolvedValue(wireResponse(wire.draft))
+		const post = jest.spyOn(api, 'post').mockImplementation(async url => {
+			if (url.endsWith('/recipes/draft')) {
+				return wireResponse({ ...wire.draft, data: { ...wire.draft.data, id: '' } })
+			}
+			if (url.endsWith('/recipes/manual-1/publish')) {
+				if (kind === 'publishFailure') throw Object.assign(new Error('Fixture moderation refusal'), {
+					response: wireResponse(wire.publishFailure),
+				})
+				return wireResponse(kind === 'pendingAck'
+					? { ...wire.published, data: { ...wire.published.data, isPublished: false, moderationStatus: 'PENDING' } }
+					: wire.published)
+			}
+			if (url.endsWith('/cooking-sessions')) return wireResponse(wire.started)
+			throw new Error('Unexpected write in the offline fixture')
+		})
+		const get = jest.spyOn(api, 'get').mockImplementation(async url => {
+			if (url.endsWith('/recipes/manual-1')) return wireResponse(wire.detail)
+			const denial = ['draft-1', 'private-1', 'missing-1'].find(id => url.endsWith(`/recipes/${id}`))
+			if (!denial) throw new Error('Unexpected read in the offline fixture')
+			throw Object.assign(new Error('Fixture detail not found'), { response: wireResponse(wire[denial]) })
+		})
+		jest.clearAllMocks()
+		try {
+			render(<RecipeCreateAiFlow
+				initialDraft={kind === 'missingDraftId' ? { ...wire.draft.data, id: undefined } : wire.draft.data}
+				onBack={jest.fn()} onPublishSuccess={onPublishSuccess}
+			/>)
+			fireEvent.click(screen.getByTestId('recipe-ai-preview-xp'))
+			const publish = await screen.findByRole('button', { name: 'Confirm fixture publication' })
+			await act(async () => { fireEvent.click(publish) })
+			expect(processRecipe).not.toHaveBeenCalled()
+			if (kind === 'published') {
+				expect(onPublishSuccess).toHaveBeenCalledTimes(1)
+				expect(onPublishSuccess).toHaveBeenCalledWith('manual-1')
+				expect(post.mock.calls[0]).toEqual(['/api/v1/recipes/manual-1/publish', { visibility: 'PUBLIC' }])
+				const [id] = onPublishSuccess.mock.calls[0]
+				const detail = await getRecipeById(id)
+				expect(detail.data).toMatchObject({
+					id, title: 'Manual Oats', recipeStatus: 'PUBLISHED',
+					steps: [expect.objectContaining({ description: 'Whisk the oats with water.' })],
+				})
+				expect((await startSession(id)).data?.sessionId).toBe('cook-manual-1')
+				expect(post.mock.calls.at(-1)).toEqual(['/api/v1/cooking-sessions', { recipeId: id }])
+				for (const unavailable of ['draft-1', 'private-1', 'missing-1']) {
+					expect((await getRecipeById(unavailable)).success).toBe(false)
+				}
+			} else {
+				expect(onPublishSuccess).not.toHaveBeenCalled()
+				expect(toast.success).not.toHaveBeenCalledWith('aiFlowRecipePublished', expect.anything())
+				if (kind === 'missingDraftId') {
+					expect(post.mock.calls.map(([url]) => url)).toEqual(['/api/v1/recipes/draft'])
+					expect(patch).not.toHaveBeenCalled()
+				} else {
+					// Retry from the same visible draft and do not create a new draft.
+					await act(async () => { fireEvent.click(publish) })
+					expect(post.mock.calls.map(([url]) => url)).toEqual([
+						'/api/v1/recipes/manual-1/publish', '/api/v1/recipes/manual-1/publish',
+					])
+				}
+			}
+		} finally {
+			post.mockRestore()
+			patch.mockRestore()
+			get.mockRestore()
+		}
+	})
 	const initialManualDraft = {
 		title: 'Saved soup',
 		ingredients: [],
@@ -157,6 +262,7 @@ describe('RecipeCreateAiFlow', () => {
 		screen.findByText('Not saved on this device', {}, { timeout: 10_000 })
 
 	beforeEach(() => {
+		globalThis.structuredClone ??= value => JSON.parse(JSON.stringify(value))
 		mockedDraftSave.mockClear()
 		mockedProcessRecipe.mockReset()
 		jest.mocked(toast.success).mockClear()
