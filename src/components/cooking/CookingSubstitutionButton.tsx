@@ -1,6 +1,8 @@
 'use client'
 
 import { hasBatterLiquidConflict } from '@/lib/cooking/batter-liquid-conflict'
+import { useScanIngredientDraftStore } from '@/store/scanIngredientDraftStore'
+import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, Check, ChevronDown, Loader2, X } from 'lucide-react'
@@ -329,6 +331,12 @@ export function CookingSubstitutionButton({
 	const [submitting, setSubmitting] = useState(false)
 	const [contextDraft, setContextDraft] = useState<string | null>(null)
 	const [availableDraft, setAvailableDraft] = useState('')
+	const scan = useScanIngredientDraftStore(state =>
+		open && confirmCookInputs && user?.userId && user.userId === state.ownerId
+			? state.confirmedScanIngredients
+			: null,
+	)
+	const [picked, setPicked] = useState<string[]>([])
 	const [pantryOpen, setPantryOpen] = useState(false)
 	const [bowlDraft, setBowlDraft] = useState('')
 	const [cookActionState, setCookActionState] = useState<
@@ -871,6 +879,7 @@ export function CookingSubstitutionButton({
 		setError(null)
 		setContextDraft(null)
 		setAvailableDraft('')
+		setPicked([])
 		setBowlDraft('')
 		setCookActionState(null)
 		setCookInputSubmitted(false)
@@ -986,13 +995,25 @@ export function CookingSubstitutionButton({
 		)
 			? techniqueJobHypothesis
 			: null
-	const available = [
+	const typed = [
 		...new Set(
 			availableDraft
 				.split(/[,;\n]/u)
 				.map(value => value.trim())
 				.filter(Boolean),
 		),
+	]
+	const scanOptions = (scan ?? []).filter(
+		name =>
+			!/[,;\n]/u.test(name) &&
+			ingredientIdentityKey(name) !== ingredientIdentityKey(ingredientName) &&
+			!typed.some(
+				item => ingredientIdentityKey(item) === ingredientIdentityKey(name),
+			),
+	)
+	const available = [
+		...typed,
+		...picked.filter(name => scanOptions.includes(name)),
 	]
 	const recipePantryAlternative =
 		showAuthoredActions && cookActionState === 'unfinished' && available.length
@@ -1005,7 +1026,7 @@ export function CookingSubstitutionButton({
 		available.some(
 			name => pantryForm(name) === pantryForm(recipePantryAlternative),
 		)
-	const editCookInputs = () => {
+	const editCookInputs = useCallback(() => {
 		requestGenerationRef.current += 1
 		setLoading(false)
 		setError(null)
@@ -1015,7 +1036,16 @@ export function CookingSubstitutionButton({
 		setNoAvailableMatch(false)
 		setCookInputSubmitted(false)
 		setPanStage('')
-	}
+	}, [])
+	const previousScan = useRef(scan)
+	useLayoutEffect(() => {
+		if (previousScan.current !== scan && picked.length) {
+			setPicked([])
+			editCookInputs()
+			setPantryOpen(false)
+		}
+		previousScan.current = scan
+	}, [scan, picked, editCookInputs])
 
 	const pantryEligible =
 		recipeId &&
@@ -1242,6 +1272,7 @@ export function CookingSubstitutionButton({
 											name={cookActionFieldName}
 											checked={cookActionState === state}
 											onChange={() => {
+												setPicked([])
 												editCookInputs()
 												setPantryOpen(false)
 												setCookActionState(state)
@@ -1272,14 +1303,56 @@ export function CookingSubstitutionButton({
 						)}
 						{cookActionState === 'unfinished' && (
 							<fieldset disabled={submitting} className='space-y-3'>
+								{scanOptions.length > 0 && (
+									<fieldset>
+										<legend>{t('cookScanAvailable')}</legend>
+										{scanOptions.map(name => (
+											<label
+												key={name}
+												className='flex min-h-12 items-center gap-2 break-all'
+											>
+												<input
+													type='checkbox'
+													checked={picked.includes(name)}
+													disabled={
+														!picked.includes(name) &&
+														[...available, name].join(', ').length > 120
+													}
+													onChange={event => {
+														editCookInputs()
+														setPantryOpen(false)
+														setPicked(
+															event.target.checked
+																? [...picked, name]
+																: picked.filter(item => item !== name),
+														)
+													}}
+												/>
+												{name}
+											</label>
+										))}
+									</fieldset>
+								)}
 								<label className='block text-text-primary'>
 									{t('cookAvailableLabel')}
 									<input
 										value={availableDraft}
-										maxLength={120}
+										maxLength={Math.max(
+											0,
+											120 -
+												picked.reduce((sum, name) => sum + name.length + 2, 0),
+										)}
 										placeholder={t('cookAvailablePlaceholder')}
 										onChange={event => {
 											editCookInputs()
+											const keys = event.target.value
+												.split(/[,;\n]/u)
+												.map(value => ingredientIdentityKey(value))
+											setPicked(
+												picked.filter(
+													item => !keys.includes(ingredientIdentityKey(item)),
+												),
+											)
 											setAvailableDraft(event.target.value)
 										}}
 										className='mt-1 min-h-12 w-full rounded-md border border-border-subtle bg-bg-card px-3'

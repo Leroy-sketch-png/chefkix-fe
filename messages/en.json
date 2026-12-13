@@ -2027,6 +2027,7 @@
 		"recipeStepActionsProfileUnverified": "This is a quote from the recipe. We can’t confirm that the option fits your saved cooking restrictions.",
 		"recipeStepAlternativeNotListed": "{ingredient} is named in this recipe step, but not in the list you entered.",
 		"pantryUnavailable": "The pantry check is unavailable. Try again later.",
+		"cookScanAvailable": "From your scan: what do you still have?",
 		"cookAvailableLabel": "Alternatives you actually have (comma-separated)",
 		"cookOptionsNotRanked": "We can’t tell which option works better for this step. They’re shown in the order you entered them.",
 		"cookAvailablePlaceholder": "For example: neutral oil, yogurt",

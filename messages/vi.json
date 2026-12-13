@@ -1030,6 +1030,7 @@
 		"recipeStepActionsProfileUnverified": "Đây là lời hướng dẫn trong công thức. Chưa thể xác nhận lựa chọn này phù hợp với các hạn chế ăn uống bạn đã lưu.",
 		"recipeStepAlternativeNotListed": "Bước này của công thức có ghi {ingredient}, nhưng bạn chưa nhập nguyên liệu đó vào danh sách.",
 		"pantryUnavailable": "Chưa thể kiểm tra nguyên liệu. Vui lòng thử lại sau.",
+		"cookScanAvailable": "Trong số nguyên liệu đã quét, bạn còn gì?",
 		"cookAvailableLabel": "Nguyên liệu thay thế bạn đang có (ngăn bằng dấu phẩy)",
 		"cookOptionsNotRanked": "Chưa đủ thông tin để biết lựa chọn nào hợp hơn với bước này. Các lựa chọn hiện theo thứ tự bạn nhập.",
 		"cookAvailablePlaceholder": "Ví dụ: dầu ăn vị nhẹ, sữa chua",
