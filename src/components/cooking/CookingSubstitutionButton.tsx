@@ -1024,10 +1024,9 @@ export function CookingSubstitutionButton({
 								? t('findOtherStepOptions')
 								: t('cookInputsTitle')}
 						</p>
-						{cookStepContext &&
-							!(
-								showAuthoredOption && stepOption === cookStepContext.trim()
-							) && <p className='text-text-secondary'>{cookStepContext}</p>}
+						{cookStepContext && stepOption !== cookStepContext.trim() && (
+							<p className='text-text-secondary'>{cookStepContext}</p>
+						)}
 						<fieldset disabled={submitting} className='space-y-1'>
 							<legend className='font-medium text-text-primary'>
 								{t('cookActionStateLabel')}

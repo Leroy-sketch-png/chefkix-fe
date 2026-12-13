@@ -180,6 +180,77 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		mockCookingAllergenFlags = []
 	})
 
+	it.each(['en', 'vi'])(
+		'keeps a source quote separate from pantry and hides the repeat when finished or restricted in %s',
+		locale => {
+			mockCookingLocale = locale
+			const quote = 'Honey or maple syrup to taste'
+			const onChoice = jest.fn()
+			const renderDrawer = () => (
+				<FullIngredientListDialog
+					open
+					onOpenChange={jest.fn()}
+					stepNumber={2}
+					recipeTitle='Overnight Oats'
+					ingredients={[{ name: 'Honey', quantity: '1', unit: 'tbsp' }]}
+					steps={[
+						{ stepNumber: 2, title: 'Add sweetener', description: quote },
+					]}
+					onSubstitutionChoice={onChoice}
+				/>
+			)
+			const view = render(renderDrawer())
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'findSubstituteForIngredient:Honey',
+				}),
+			)
+			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
+				quote,
+			)
+			fireEvent.click(
+				screen.getByRole('radio', { name: 'cookActionUnfinished' }),
+			)
+			const pantry = screen.getByRole('textbox', { name: 'cookAvailableLabel' })
+			for (const value of ['Maple syrup', 'Plain yogurt']) {
+				fireEvent.change(pantry, { target: { value } })
+				expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
+					'recipeListedOptionNotPersonalized',
+				)
+				expect(screen.getAllByText(quote)).toHaveLength(1)
+			}
+			fireEvent.click(screen.getByRole('radio', { name: 'cookActionFinished' }))
+			expect(screen.getByText('cookActionFinishedHelp')).toBeVisible()
+			expect(screen.queryByTestId('recipe-listed-option')).toBeNull()
+			expect(screen.queryByText(quote)).toBeNull()
+			fireEvent.click(
+				screen.getByRole('radio', { name: 'cookIngredientFullyAdded:Honey' }),
+			)
+			expect(screen.getByText('cookIngredientFullyAddedHelp')).toBeVisible()
+			expect(screen.queryByText(quote)).toBeNull()
+			fireEvent.click(
+				screen.getByRole('radio', { name: 'cookActionUnfinished' }),
+			)
+			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
+				quote,
+			)
+			mockCookingAllergenFlags = ['custom:maple syrup']
+			view.rerender(renderDrawer())
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'findSubstituteForIngredient:Honey',
+				}),
+			)
+			expect(
+				screen.getByText('recipeListedOptionProfileUnverified'),
+			).toBeVisible()
+			expect(screen.queryByTestId('recipe-listed-option')).toBeNull()
+			expect(screen.queryByText(quote)).toBeNull()
+			expect(mockedSuggest).not.toHaveBeenCalled()
+			expect(onChoice).not.toHaveBeenCalled()
+		},
+	)
+
 	it.each(['explicit', 'multiple', 'profile'] as const)(
 		'keeps the other-step reference scoped with %s control',
 		control => {
