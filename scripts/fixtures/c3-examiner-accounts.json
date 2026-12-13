@@ -1,0 +1,23 @@
+{
+	"proxy-settings-only": {
+		"profileFlags": [],
+		"settings": {
+			"success": true,
+			"data": { "allergies": ["custom:maple"], "dietaryRestrictions": [] }
+		}
+	},
+	"proxy-removed": {
+		"profileFlags": [],
+		"settings": {
+			"success": true,
+			"data": { "allergies": [], "dietaryRestrictions": [] }
+		}
+	},
+	"proxy-unknown": {
+		"profileFlags": [],
+		"settings": {
+			"success": true,
+			"data": { "allergies": null, "dietaryRestrictions": [] }
+		}
+	}
+}

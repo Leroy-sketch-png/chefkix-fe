@@ -1,8 +1,12 @@
 """Local two-seam diagnostic: deterministic provider over actual ASGI."""
 
 import json
+import os
+import socket
 import sys
+from contextlib import contextmanager
 from pathlib import Path
+from threading import local
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -15,18 +19,42 @@ import src.routers.pantry as pantry
 wire = json.load(sys.stdin)
 body = json.loads(wire["body"])
 headers = wire["headers"]
-assert body["reason"] == "unavailable"
-technique_plan = json.loads(
-    Path(__file__).with_name("fixtures").joinpath("named-oil-peaks-v1.json").read_text(encoding="utf-8")
+mixture_probe = body.get("current_step") == "Whisk the milk into the waffle batter."
+assert body["reason"] in (
+    {"unavailable", "allergy"} if mixture_probe else {"unavailable"}
 )
-technique_case = next((case for case in technique_plan["cases"] if case["step"] == body["current_step"]), None)
-if technique_case:
+technique_plan = json.loads(
+    Path(__file__)
+    .with_name("fixtures")
+    .joinpath("named-oil-peaks-v1.json")
+    .read_text(encoding="utf-8")
+)
+technique_case = next(
+    (case for case in technique_plan["cases"] if case["step"] == body["current_step"]),
+    None,
+)
+if mixture_probe:
+    assert body["ingredient"] == "milk"
+    assert body["allergen_flags"] in [["custom:maple"], []]
+    mixture_slate = [
+        "rice milk",
+        "soy milk",
+        "waffle beverage blend",
+        "vanilla extract",
+        "maple syrup",
+    ]
+    assert body["confirmed_available"] == mixture_slate
+    candidate_name = mixture_slate[0]
+elif technique_case:
     assert body["ingredient"] == technique_case["ingredient"]
     assert body["allergen_flags"] == []
     candidate_name = technique_case["pantry"]
 elif body["confirmed_available"] in [["Virgin coconut oil"], ["Virgin sunflower oil"]]:
     candidate_name = body["confirmed_available"][0]
-    assert body["current_step"] in ["Fry the garlic in oil.", "Stir the melted butter into the batter."]
+    assert body["current_step"] in [
+        "Fry the garlic in oil.",
+        "Stir the melted butter into the batter.",
+    ]
     assert body["allergen_flags"] == []
 elif body["ingredient"] == "Oil":
     candidate_name = "Lard"
@@ -42,13 +70,49 @@ else:
     candidate_name = "Maple syrup"
     assert body["current_step"] == "Add the honey to the oats."
     assert body["allergen_flags"] in [["custom:maple"], ["custom:maple syrup"], []]
-assert body["confirmed_available"] == [candidate_name]
+if not mixture_probe:
+    assert body["confirmed_available"] == [candidate_name]
 assert "x-chefkix-allergen-flags" not in headers
 
 provider_calls = []
 observations = []
 real_filter = pantry.filter_substitutions
 real_client = httpx.AsyncClient
+
+
+@contextmanager
+def examiner_network_guard():
+    if os.environ.get("COOK_NOW_C3_PORTABLE") != "1":
+        yield
+        return
+    socketpair = socket.socketpair
+    connect = socket.socket.connect
+    pair_creation = local()
+
+    def reject(*args, **kwargs):
+        raise AssertionError("Examiner replay forbids network access")
+
+    def local_pair(*args, **kwargs):
+        # Windows asyncio implements its internal wakeup pair via loopback connect.
+        pair_creation.active = True
+        try:
+            return socketpair(*args, **kwargs)
+        finally:
+            pair_creation.active = False
+
+    def guarded_connect(instance, address):
+        if not getattr(pair_creation, "active", False):
+            reject()
+        return connect(instance, address)
+
+    with (
+        patch.object(socket, "socketpair", local_pair),
+        patch.object(socket, "getaddrinfo", reject),
+        patch.object(socket.socket, "connect", guarded_connect),
+        patch.object(socket.socket, "connect_ex", reject),
+        patch.object(socket.socket, "sendto", reject),
+    ):
+        yield
 
 
 def record_provider(request):
@@ -59,11 +123,16 @@ def record_provider(request):
     assert "Nothing has been added yet." in prompt
     assert ("User allergen profile" in prompt) == bool(body["allergen_flags"])
     if body["allergen_flags"]:
-        assert f'{body["allergen_flags"][0]}.' in prompt.split("User allergen profile", 1)[1]
+        assert (
+            f'{body["allergen_flags"][0]}.'
+            in prompt.split("User allergen profile", 1)[1]
+        )
     assert payload["provider"]["allow_fallbacks"] is False
     provider_calls.append(1)
     candidate = {"name": candidate_name, "stepActionSpan": body["current_step"]}
-    if technique_case:
+    if mixture_probe:
+        slate = [{**candidate, "name": name} for name in mixture_slate]
+    elif technique_case:
         slate = [{**candidate, "name": name} for name in technique_case["fixed"]]
     else:
         slate = [candidate]
@@ -75,9 +144,7 @@ def record_provider(request):
     return httpx.Response(
         200,
         json={
-            "choices": [
-                {"message": {"content": json.dumps({"substitutions": slate})}}
-            ]
+            "choices": [{"message": {"content": json.dumps({"substitutions": slate})}}]
         },
     )
 
@@ -97,6 +164,7 @@ def observe_filter(*args, **kwargs):
 
 
 with (
+    examiner_network_guard(),
     patch.object(app_module.settings, "ai_service_api_key", "server-secret"),
     patch.object(pantry.settings, "substitution_openrouter_free_only", True),
     patch.object(

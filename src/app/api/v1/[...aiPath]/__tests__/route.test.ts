@@ -91,6 +91,173 @@ describe('compound AI proxy routes', () => {
 			.mockImplementation(actual.authenticateAiProxyCaller)
 	}
 
+	;(process.env.COOK_NOW_C3_AI_CHECKOUT || process.env.COOK_NOW_C3_PORTABLE
+		? it
+		: it.skip)(
+		'replays the frozen unresolved mixture pantry through the saved profile proxy',
+		async () => {
+			useActualAuthBoundary()
+			const ai = process.env.COOK_NOW_C3_AI_CHECKOUT
+			if (!ai)
+				throw new Error(
+					'Missing AI checkout; use the documented examiner command.',
+				)
+			const portable = process.env.COOK_NOW_C3_PORTABLE === '1'
+			process.env.AI_RATE_LIMIT_SUBJECT_SECRET =
+				'synthetic-l02-rate-limit-signing-value'
+			process.env.AI_RATE_LIMIT_PSEUDONYM_SECRET =
+				'synthetic-l02-rate-limit-pseudonym-value'
+			const actual = jest.requireActual<typeof rateLimitSubject>(
+				'@/lib/ai-rate-limit-subject',
+			)
+			jest
+				.mocked(rateLimitSubject.createAiRateLimitSubject)
+				.mockImplementation(actual.createAiRateLimitSubject)
+			jest
+				.mocked(rateLimitSubject.isAiRateLimitSubjectSecretConfigured)
+				.mockImplementation(actual.isAiRateLimitSubjectSecretConfigured)
+			const persisted = JSON.parse(
+				readFileSync(
+					portable
+						? resolve('scripts/fixtures/c3-examiner-accounts.json')
+						: process.env.COOK_NOW_PROXY_PERSISTED_SETTINGS!,
+					'utf8',
+				),
+			)
+			const pantry = [
+				'rice milk',
+				'soy milk',
+				'waffle beverage blend',
+				'vanilla extract',
+				'maple syrup',
+			]
+			const tested = [
+				[
+					'unavailable',
+					'settings-only',
+					['rice milk', 'soy milk', 'vanilla extract'],
+				],
+				['allergy', 'settings-only', ['rice milk', 'soy milk']],
+				['unavailable', 'removed', pantry],
+			] as const
+			const results: unknown[] = []
+			const wireReceipts: unknown[] = []
+			let bridgeFailure: string | undefined
+			let account: string
+			let flags: string[]
+			let aiRequests = 0
+			const profileReads: string[] = []
+			const settingsReads: string[] = []
+			const unexpectedEndpoints: string[] = []
+			jest.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+				const endpoint = String(url)
+				const headers = new Headers(init?.headers)
+				const saved = persisted[`proxy-${account}`]
+				if (
+					endpoint === 'http://backend.internal:8080/api/v1/auth/me' ||
+					endpoint ===
+						'http://backend.internal:8080/api/v1/auth/settings/cooking'
+				) {
+					expect(headers.get('authorization')).toBe(`Bearer ${account}`)
+					expect(init?.cache).toBe('no-store')
+					const seen = endpoint.endsWith('/auth/me')
+						? profileReads
+						: settingsReads
+					seen.push(account)
+					return Response.json(
+						endpoint.endsWith('/auth/me')
+							? { data: { userId: account, allergenFlags: saved.profileFlags } }
+							: saved.settings,
+					)
+				}
+				if (
+					endpoint !== 'http://ai.internal:8000/api/v1/suggest_substitutions'
+				) {
+					unexpectedEndpoints.push(endpoint)
+					throw new Error('Unexpected fixture endpoint')
+				}
+				aiRequests++
+				const child = spawnSync(
+					'python',
+					[resolve('scripts/l02-proxy-filter-offline.py')],
+					{
+						cwd: ai,
+						env: { ...process.env, PYTHONPATH: ai },
+						input: JSON.stringify({
+							body: init?.body,
+							headers: Object.fromEntries(headers),
+						}),
+						encoding: 'utf8',
+						timeout: 55_000,
+					},
+				)
+				if (child.status !== 0) {
+					bridgeFailure = (child.stderr || String(child.error)).slice(-2200)
+					throw new Error('Offline bridge failed')
+				}
+				const line = child.stdout
+					.split(/\r?\n/)
+					.find(row => row.startsWith('L02_BRIDGE='))
+				expect(line).toBeDefined()
+				const receipt = JSON.parse(line!.slice('L02_BRIDGE='.length))
+				wireReceipts.push(receipt.filter)
+				results.push(receipt.filter.after)
+				return Response.json(receipt.response, { status: receipt.status })
+			})
+			const runs: ReadonlyArray<readonly [string, string, readonly string[]]> =
+				portable ? [...tested, ['unavailable', 'unknown', []] as const] : tested
+			for (const [reason, actor] of runs) {
+				account = actor
+				flags = actor === 'settings-only' ? ['custom:maple'] : []
+				const previousAiRequests = aiRequests
+				const res = await POST(
+					request(
+						'suggest_substitutions',
+						'POST',
+						JSON.stringify({
+							ingredient: 'milk',
+							reason,
+							recipe_context: 'Waffle batter. Nothing has been added yet.',
+							current_step: 'Whisk the milk into the waffle batter.',
+							ingredient_action_state: 'unfinished',
+							confirmed_available: pantry,
+							allergen_flags: [],
+						}),
+						{
+							Authorization: `Bearer ${actor}`,
+							'X-ChefKix-Allergen-Flags': '["soy"]',
+						},
+					),
+					context(['suggest_substitutions']),
+				)
+				if (actor === 'unknown') {
+					expect(res.status).toBe(503)
+					expect(aiRequests).toBe(previousAiRequests)
+					continue
+				}
+				expect(bridgeFailure).toBeUndefined()
+				expect(res.status).toBe(200)
+				expect(wireReceipts.at(-1)).toMatchObject({
+					before: pantry,
+					wireFlags: flags,
+					flags: flags.length ? flags : null,
+				})
+				const response = await res.json()
+				expect(
+					response.data.substitutions.map(
+						(candidate: { name: string }) => candidate.name,
+					),
+				).toEqual(results.at(-1))
+			}
+			expect(aiRequests).toBe(tested.length)
+			expect(unexpectedEndpoints).toEqual([])
+			expect(profileReads).toEqual(runs.map(([, actor]) => actor))
+			expect(settingsReads).toEqual(runs.map(([, actor]) => actor))
+			expect(results).toEqual(tested.map(([, , expected]) => expected))
+		},
+		180_000,
+	)
+
 	it.each(['allergy', 'diet'] as const)(
 		'binds confirmed pantry %s to same-account persisted settings',
 		async lane => {

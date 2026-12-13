@@ -644,11 +644,14 @@ describe('CookingSubstitutionButton engineering contract', () => {
 	it.each([
 		['en', 2, 'Honey or maple syrup to taste', true],
 		['vi', 2, 'Honey or maple syrup to taste', true],
+		// Adversarial author inputs, not catalog records or translations of the seed recipe.
+		['en', 2, 'Honey or do not use maple syrup to taste', false],
+		['vi', 2, 'Honey hoặc không dùng siro cây phong tùy khẩu vị', false],
 		['en', 3, 'Cover and refrigerate overnight (8+ hours)', false],
 		['en', 2, 'Stir or wait to taste', false],
 		['en', 2, '', false],
 	] as const)(
-		'keeps the seed step option scoped to the actual ingredient and step (%s %s %s)',
+		'keeps an authored step option scoped to the actual ingredient and step (%s %s %s)',
 		async (locale, stepNumber, description, showsOption) => {
 			mockCookingLocale = locale
 			const onChoice = jest.fn()
@@ -679,11 +682,13 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					onSubstitutionChoice={onChoice}
 				/>,
 			)
-			fireEvent.click(
-				screen.getByRole('button', {
-					name: 'findSubstituteForIngredient:Honey',
-				}),
-			)
+			await act(async () => {
+				fireEvent.click(
+					screen.getByRole('button', {
+						name: 'findSubstituteForIngredient:Honey',
+					}),
+				)
+			})
 			if (showsOption) await screen.findByTestId('recipe-listed-option')
 			const card = screen.queryByTestId('recipe-listed-option')
 			if (showsOption) {
@@ -715,6 +720,38 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			}
 			expect(mockedSuggest).not.toHaveBeenCalled()
 			expect(onChoice).not.toHaveBeenCalled()
+		},
+	)
+	it.each(['en', 'vi'])(
+		'does not label the genuine Tiramisu no-soak instruction in %s',
+		async locale => {
+			mockCookingLocale = locale
+			const description = "Quick dip in espresso, don't soak"
+			render(
+				<CookingSubstitutionButton
+					ingredientName='Espresso'
+					recipeTitle='Tiramisu'
+					recipeIngredients={['Espresso', 'Ladyfingers']}
+					stepNumber={5}
+					stepContext={description}
+					activeStepNumber={5}
+					activeStepContext={description}
+					confirmCookInputs
+					onChoice={jest.fn().mockResolvedValue(true)}
+				/>,
+			)
+			await act(async () => {
+				fireEvent.click(
+					screen.getByRole('button', {
+						name: 'findSubstituteForIngredient:Espresso',
+					}),
+				)
+			})
+			expect(
+				screen.queryByTestId('recipe-listed-option'),
+			).not.toBeInTheDocument()
+			expect(screen.queryByText('haveOtherStepOption')).not.toBeInTheDocument()
+			expect(mockedSuggest).not.toHaveBeenCalled()
 		},
 	)
 	it.each([
