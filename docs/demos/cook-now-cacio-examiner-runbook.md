@@ -64,11 +64,11 @@ Remove-Item Env:COOK_NOW_PROXY_PERSISTED_SETTINGS
 
 The fixture deliberately diverges the two persisted stores in both directions. The test reuses the exact cooking-settings response and persisted profile flags at the mocked backend transport, confirms identical bearer binding and captures the actual outgoing request without contacting AI. Known restrictions from either read survive, a verified removal sends an empty list, and unknown settings stop before the AI request. The two reads are not atomic: a flag observed just before removal stays in that request. This verifies transmission of allergen flags, not saved-diet enforcement or candidate screening effectiveness.
 
-To continue that same replay through the real ASGI parser and filter, keep the Mongo output variable set and use a **clean** local checkout of AI commit `c54347ce2ef4b6d79049e4bfc41c6b22b607dabb` (based on default `edf98d2ca21179bf545781b56c94394d2e0b1801`). With the AI dependencies already installed for the Python executable on PATH:
+To continue that same replay through the real ASGI parser and filter, keep the Mongo output variable set and use a **clean** local checkout of AI commit `7df25f1676f9b138b8c52feab98d443e3aa06e26` (based on default `edf98d2ca21179bf545781b56c94394d2e0b1801`). With the AI dependencies already installed for the Python executable on PATH:
 
 ```powershell
 $env:COOK_NOW_L02_AI_CHECKOUT = '<clean AI checkout>'
-$env:COOK_NOW_L02_AI_SHA = 'c54347ce2ef4b6d79049e4bfc41c6b22b607dabb'
+$env:COOK_NOW_L02_AI_SHA = '7df25f1676f9b138b8c52feab98d443e3aa06e26'
 npm test -- --runInBand --runTestsByPath 'src/app/api/v1/[...aiPath]/__tests__/route.test.ts' -t 'same-account persisted settings'
 Remove-Item Env:COOK_NOW_PROXY_PERSISTED_SETTINGS, Env:COOK_NOW_L02_AI_CHECKOUT, Env:COOK_NOW_L02_AI_SHA
 ```

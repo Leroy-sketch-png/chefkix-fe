@@ -4,6 +4,7 @@ import { getServerBackendUrl } from '@/lib/server-backend-url'
 import {
 	admitNamedOilPantry,
 	exactNamedOilKey,
+	NAMED_OIL_TECHNIQUE_POLICY,
 } from '@/lib/confirmed-pantry-named-oils'
 
 import {
@@ -519,6 +520,8 @@ async function proxyAiRequest(
 			if (
 				envelope?.success !== true ||
 				envelope.data?.currentStepGrounded !== true ||
+				envelope.data.currentStepTechniquePolicy !==
+					NAMED_OIL_TECHNIQUE_POLICY ||
 				envelope.data.originalIngredient !== ingredient ||
 				envelope.data.reason !== reason ||
 				!Array.isArray(envelope.data.substitutions)

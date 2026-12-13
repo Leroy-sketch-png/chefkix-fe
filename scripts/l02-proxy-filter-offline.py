@@ -2,6 +2,7 @@
 
 import json
 import sys
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -15,7 +16,15 @@ wire = json.load(sys.stdin)
 body = json.loads(wire["body"])
 headers = wire["headers"]
 assert body["reason"] == "unavailable"
-if body["confirmed_available"] in [["Virgin coconut oil"], ["Virgin sunflower oil"]]:
+technique_plan = json.loads(
+    Path(__file__).with_name("fixtures").joinpath("named-oil-peaks-v1.json").read_text(encoding="utf-8")
+)
+technique_case = next((case for case in technique_plan["cases"] if case["step"] == body["current_step"]), None)
+if technique_case:
+    assert body["ingredient"] == technique_case["ingredient"]
+    assert body["allergen_flags"] == []
+    candidate_name = technique_case["pantry"]
+elif body["confirmed_available"] in [["Virgin coconut oil"], ["Virgin sunflower oil"]]:
     candidate_name = body["confirmed_available"][0]
     assert body["current_step"] in ["Fry the garlic in oil.", "Stir the melted butter into the batter."]
     assert body["allergen_flags"] == []
@@ -54,8 +63,11 @@ def record_provider(request):
     assert payload["provider"]["allow_fallbacks"] is False
     provider_calls.append(1)
     candidate = {"name": candidate_name, "stepActionSpan": body["current_step"]}
-    slate = [candidate]
-    if candidate_name.startswith("Virgin "):
+    if technique_case:
+        slate = [{**candidate, "name": name} for name in technique_case["fixed"]]
+    else:
+        slate = [candidate]
+    if not technique_case and candidate_name.startswith("Virgin "):
         slate += [
             {**candidate, "name": "Lard"},
             {**candidate, "name": "Unknown cooking fat"},

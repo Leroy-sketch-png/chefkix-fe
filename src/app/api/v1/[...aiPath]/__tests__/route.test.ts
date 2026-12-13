@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { GET, POST } from '../route'
 import { authenticateAiProxyCaller } from '@/lib/ai-proxy-auth'
 import * as rateLimitSubject from '@/lib/ai-rate-limit-subject'
@@ -267,6 +268,7 @@ describe('compound AI proxy routes', () => {
 										originalIngredient: body.ingredient,
 										reason: body.reason,
 										currentStepGrounded: true,
+										currentStepTechniquePolicy: 'egg-white-peaks-exact-fats-v1',
 										substitutions: [
 											{
 												name: oil,
@@ -460,6 +462,141 @@ describe('compound AI proxy routes', () => {
 		expect(upstream).not.toHaveBeenCalled()
 	})
 
+	const techniqueCheckout = process.env.COOK_NOW_TECHNIQUE_AI_CHECKOUT
+	;(techniqueCheckout ? it : it.skip)(
+		'replays frozen named-oil peak boundaries through actual proxy and ASGI',
+		async () => {
+			const aiRoot = resolve(techniqueCheckout!)
+			const git = (...args: string[]) =>
+				execFileSync('git', ['-C', aiRoot, ...args], {
+					encoding: 'utf8',
+				}).trim()
+			expect(git('rev-parse', 'HEAD')).toBe(
+				process.env.COOK_NOW_TECHNIQUE_AI_SHA,
+			)
+			expect(git('status', '--porcelain')).toBe('')
+			const path = process.env.COOK_NOW_PROXY_PERSISTED_SETTINGS
+			expect(path).toBeTruthy()
+			const persisted = JSON.parse(readFileSync(path!, 'utf8'))
+			const planBytes = readFileSync(
+				resolve('scripts/fixtures/named-oil-peaks-v1.json'),
+			)
+			expect(
+				createHash('sha256')
+					.update(planBytes.toString('utf8').replace(/\r\n/g, '\n'))
+					.digest('hex'),
+			).toBe('95cc930b53a485ebe4da2f3eb2528177aa040f1b4e47669b57590530d401e386')
+			const plan = JSON.parse(planBytes.toString('utf8'))
+			process.env.AI_RATE_LIMIT_SUBJECT_SECRET =
+				'synthetic-l02-rate-limit-signing-value'
+			process.env.AI_RATE_LIMIT_PSEUDONYM_SECRET =
+				'synthetic-l02-rate-limit-pseudonym-value'
+			const actual = jest.requireActual<typeof rateLimitSubject>(
+				'@/lib/ai-rate-limit-subject',
+			)
+			jest
+				.mocked(rateLimitSubject.createAiRateLimitSubject)
+				.mockImplementation(actual.createAiRateLimitSubject)
+			jest
+				.mocked(rateLimitSubject.isAiRateLimitSubjectSecretConfigured)
+				.mockImplementation(actual.isAiRateLimitSubjectSecretConfigured)
+			useActualAuthBoundary()
+			const asgi: unknown[] = []
+			const shown: unknown[] = []
+			const expected = plan.cases.map(
+				(item: { id: string; expected: string[] }) => [item.id, item.expected],
+			)
+			const spy = jest
+				.spyOn(global, 'fetch')
+				.mockImplementation(async (url, init) => {
+					const headers = new Headers(init?.headers)
+					const endpoint = String(url)
+					if (endpoint.endsWith('/auth/me'))
+						return Response.json({
+							data: { userId: headers.get('authorization'), allergenFlags: [] },
+						})
+					if (endpoint.endsWith('/auth/settings/cooking')) {
+						const actor =
+							headers.get('authorization')?.replace('Bearer ', '') ?? ''
+						return Response.json(persisted[actor])
+					}
+					expect(endpoint).toBe(
+						'http://ai.internal:8000/api/v1/suggest_substitutions',
+					)
+					expect(headers.get('x-chefkix-allergen-flags')).toBeNull()
+					const probe = spawnSync(
+						'python',
+						[resolve('scripts/l02-proxy-filter-offline.py')],
+						{
+							input: JSON.stringify({
+								headers: Object.fromEntries(headers),
+								body: init?.body,
+							}),
+							encoding: 'utf8',
+							timeout: 55_000,
+							cwd: aiRoot,
+							env: {
+								...process.env,
+								PYTHONPATH: aiRoot,
+								PYTHONDONTWRITEBYTECODE: '1',
+							},
+						},
+					)
+					if (probe.status !== 0)
+						throw new Error(probe.error?.message ?? probe.stdout + probe.stderr)
+					const line = probe.stdout
+						.split(/\r?\n/)
+						.find(value => value.startsWith('L02_BRIDGE='))
+					if (!line) throw new Error('Missing offline result')
+					const result = JSON.parse(line.slice('L02_BRIDGE='.length))
+					asgi.push([
+						result.filter.before,
+						result.filter.after,
+						result.response.data?.suggestionWithheldReasons ?? [],
+					])
+					return Response.json(result.response, { status: result.status })
+				})
+			for (const item of plan.cases) {
+				const result = await POST(
+					request(
+						'suggest_substitutions',
+						'POST',
+						JSON.stringify({
+							ingredient: item.ingredient,
+							reason: 'unavailable',
+							ingredient_action_state: 'unfinished',
+							current_step: item.step,
+							recipe_context: 'Technique fixture. Nothing has been added yet.',
+							confirmed_available: [item.pantry],
+							allergen_flags: ['soy'],
+							dietary_tags: [],
+						}),
+						{
+							Authorization: `Bearer ${item.settings}`,
+							'X-ChefKix-Allergen-Flags': '["tree_nuts"]',
+						},
+					),
+					context(['suggest_substitutions']),
+				)
+				expect(result.status).toBe(200)
+				const body = await result.json()
+				shown.push([
+					item.id,
+					body.data.substitutions.map((row: { name: string }) => row.name),
+				])
+			}
+			expect(shown).toEqual(expected)
+			expect(asgi).toEqual([
+				[['Virgin sunflower oil'], ['Virgin sunflower oil'], []],
+				[[], [], ['source_defined_technique_conflict']],
+				[[], [], ['source_defined_technique_conflict']],
+				[[], [], []],
+			])
+			expect(spy).toHaveBeenCalledTimes(12)
+		},
+		230_000,
+	)
+
 	it.each([
 		{
 			name: 'unsupported joint diet',
@@ -477,6 +614,12 @@ describe('compound AI proxy routes', () => {
 		{ name: 'missing action state', action: null, tries: 2, status: 200 },
 		{ name: 'missing step', step: '', tries: 2, status: 200 },
 		{ name: 'stale response identity', stale: true, tries: 3, status: 503 },
+		{
+			name: 'old AI without technique capability',
+			legacy: true,
+			tries: 3,
+			status: 503,
+		},
 		{
 			name: 'non-OK success-shaped response',
 			upstream: 502,
@@ -507,6 +650,9 @@ describe('compound AI proxy routes', () => {
 							originalIngredient: fixture.stale ? 'Butter' : 'Oil',
 							reason: 'unavailable',
 							currentStepGrounded: true,
+							...(!fixture.legacy && {
+								currentStepTechniquePolicy: 'egg-white-peaks-exact-fats-v1',
+							}),
 							substitutions: [{ name: 'Virgin coconut oil' }],
 						},
 					},

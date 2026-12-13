@@ -5,6 +5,7 @@ export const NAMED_OIL_ORIGIN_SOURCE =
 
 const names = new Set(['virgin coconut oil', 'virgin sunflower oil'])
 const supportedDiets = new Set(['vegetarian', 'no_pork'])
+export const NAMED_OIL_TECHNIQUE_POLICY = 'egg-white-peaks-exact-fats-v1'
 
 export function exactNamedOilKey(value: unknown): string | undefined {
 	if (typeof value !== 'string') return
