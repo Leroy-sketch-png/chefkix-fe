@@ -15,12 +15,19 @@ import src.routers.pantry as pantry
 wire = json.load(sys.stdin)
 body = json.loads(wire["body"])
 headers = wire["headers"]
-assert body["reason"] == "unavailable"
+mixture_probe = body.get("current_step") == "Whisk the milk into the waffle batter."
+assert body["reason"] in ({"unavailable", "allergy"} if mixture_probe else {"unavailable"})
 technique_plan = json.loads(
     Path(__file__).with_name("fixtures").joinpath("named-oil-peaks-v1.json").read_text(encoding="utf-8")
 )
 technique_case = next((case for case in technique_plan["cases"] if case["step"] == body["current_step"]), None)
-if technique_case:
+if mixture_probe:
+    assert body["ingredient"] == "milk"
+    assert body["allergen_flags"] in [["custom:maple"], []]
+    mixture_slate = ["rice milk", "soy milk", "waffle beverage blend", "vanilla extract", "maple syrup"]
+    assert body["confirmed_available"] == mixture_slate
+    candidate_name = mixture_slate[0]
+elif technique_case:
     assert body["ingredient"] == technique_case["ingredient"]
     assert body["allergen_flags"] == []
     candidate_name = technique_case["pantry"]
@@ -42,7 +49,8 @@ else:
     candidate_name = "Maple syrup"
     assert body["current_step"] == "Add the honey to the oats."
     assert body["allergen_flags"] in [["custom:maple"], ["custom:maple syrup"], []]
-assert body["confirmed_available"] == [candidate_name]
+if not mixture_probe:
+    assert body["confirmed_available"] == [candidate_name]
 assert "x-chefkix-allergen-flags" not in headers
 
 provider_calls = []
@@ -63,7 +71,9 @@ def record_provider(request):
     assert payload["provider"]["allow_fallbacks"] is False
     provider_calls.append(1)
     candidate = {"name": candidate_name, "stepActionSpan": body["current_step"]}
-    if technique_case:
+    if mixture_probe:
+        slate = [{**candidate, "name": name} for name in mixture_slate]
+    elif technique_case:
         slate = [{**candidate, "name": name} for name in technique_case["fixed"]]
     else:
         slate = [candidate]
