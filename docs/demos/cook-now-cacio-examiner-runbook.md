@@ -41,7 +41,7 @@ The application contract sends identical Oil/Lard requests through the real Spri
 From the FE checkout, with Node/Jest and the AI Python dependencies already installed:
 
 ```powershell
-node scripts/run-c3-examiner.cjs '<clean AI checkout at a601c91955fb2be2ffa0726d6c8dc60283533658>'
+node scripts/run-c3-examiner.cjs '<clean AI checkout at 3496ef60c39c93d42e563ec1a23e335900bfb9e9>'
 ```
 
 Success prints `PASS: actual FE proxy → ASGI; 3 fixed responses, 1 unknown profile stopped before AI.`

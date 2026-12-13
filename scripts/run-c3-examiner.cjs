@@ -3,7 +3,7 @@ const { spawnSync, execFileSync } = require('node:child_process')
 const { existsSync, readdirSync, realpathSync } = require('node:fs')
 const { relative, resolve } = require('node:path')
 
-const expectedAI = 'a601c91955fb2be2ffa0726d6c8dc60283533658'
+const expectedAI = '3496ef60c39c93d42e563ec1a23e335900bfb9e9'
 const root = resolve(__dirname, '..')
 const arg = process.argv[2]
 
