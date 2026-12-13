@@ -36,6 +36,29 @@ mvn -o -pl application -am '-Dtest=PantryAccountAuthorityContractTest' '-Dsurefi
 
 The application contract sends identical Oil/Lard requests through the real Spring security filters, controller, identity provider and curated policy. Expect guest 401; no saved settings → sourced match; vegetarian/no-pork → withheld; no profile or malformed list → unavailable. The same account is rechecked after its fixture settings change. The JWT decoder and repositories are fixtures, not live login or database traffic. In the separate FE replay, the actual pantry service and drawer consume corresponding response shapes at a mocked HTTP boundary: match shows the source and vegetarian warning, withheld and unavailable show no candidate/source, and none records a swap. These are complementary offline checks, not one running FE-to-server browser session.
 
+### Portable C3 replay: confirmed-pantry profile, no Mongo
+
+From the FE checkout, with Node/Jest and the AI Python dependencies already installed:
+
+```powershell
+node scripts/run-c3-examiner.cjs '<clean AI checkout at a601c91955fb2be2ffa0726d6c8dc60283533658>'
+```
+
+Success prints `PASS: actual FE proxy → ASGI; 3 fixed responses, 1 unknown profile stopped before AI.`
+Missing input, wrong AI revision, environment files, missing runtime dependencies, and a skipped test are failures.
+Dependencies may require a prior installation; the replay does not download or install anything.
+
+This is the short examiner proof: tracked **synthetic** account/profile HTTP responses, actual signed FE
+proxy and real in-process ASGI, fixed provider responses via MockTransport. The harness rejects unexpected
+FE destinations and disables Python network operations (except the internal asyncio wakeup pair).
+With a synthetic saved maple flag, the same five fixed proposals yield rice milk, soy milk and vanilla extract
+under `unavailable`; the unresolved blend and maple syrup are absent. Strict `allergy` retains only rice milk
+and soy milk, explicit empty settings retain all five, and an unknown profile returns 503 without an AI
+request. No output is evidence of a useful cooking replacement or allergy clearance.
+
+No Mongo, machine-local export, credentials, live request, model inference or rendered UI is needed.
+This does **not** validate persistence. The optional actual disposable Mongo proof below is separate.
+
 ### Replay fresh saved maple allergy from disposable Mongo
 
 Run a disposable MongoDB bound to `127.0.0.1` on a nondefault port. Do not point this test at a shared server. With the local Maven dependencies installed, pass that port explicitly (example uses `27139`):

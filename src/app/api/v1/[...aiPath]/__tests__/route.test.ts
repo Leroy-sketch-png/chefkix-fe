@@ -91,11 +91,18 @@ describe('compound AI proxy routes', () => {
 			.mockImplementation(actual.authenticateAiProxyCaller)
 	}
 
-	;(process.env.COOK_NOW_C3_AI_CHECKOUT ? it : it.skip)(
+	;(process.env.COOK_NOW_C3_AI_CHECKOUT || process.env.COOK_NOW_C3_PORTABLE
+		? it
+		: it.skip)(
 		'replays the frozen unresolved mixture pantry through the saved profile proxy',
 		async () => {
 			useActualAuthBoundary()
-			const ai = process.env.COOK_NOW_C3_AI_CHECKOUT!
+			const ai = process.env.COOK_NOW_C3_AI_CHECKOUT
+			if (!ai)
+				throw new Error(
+					'Missing AI checkout; use the documented examiner command.',
+				)
+			const portable = process.env.COOK_NOW_C3_PORTABLE === '1'
 			process.env.AI_RATE_LIMIT_SUBJECT_SECRET =
 				'synthetic-l02-rate-limit-signing-value'
 			process.env.AI_RATE_LIMIT_PSEUDONYM_SECRET =
@@ -110,7 +117,12 @@ describe('compound AI proxy routes', () => {
 				.mocked(rateLimitSubject.isAiRateLimitSubjectSecretConfigured)
 				.mockImplementation(actual.isAiRateLimitSubjectSecretConfigured)
 			const persisted = JSON.parse(
-				readFileSync(process.env.COOK_NOW_PROXY_PERSISTED_SETTINGS!, 'utf8'),
+				readFileSync(
+					portable
+						? resolve('scripts/fixtures/c3-examiner-accounts.json')
+						: process.env.COOK_NOW_PROXY_PERSISTED_SETTINGS!,
+					'utf8',
+				),
 			)
 			const pantry = [
 				'rice milk',
@@ -133,23 +145,38 @@ describe('compound AI proxy routes', () => {
 			let bridgeFailure: string | undefined
 			let account: string
 			let flags: string[]
+			let aiRequests = 0
+			const profileReads: string[] = []
+			const settingsReads: string[] = []
+			const unexpectedEndpoints: string[] = []
 			jest.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
 				const endpoint = String(url)
 				const headers = new Headers(init?.headers)
 				const saved = persisted[`proxy-${account}`]
 				if (
-					endpoint.endsWith('/auth/me') ||
-					endpoint.endsWith('/auth/settings/cooking')
+					endpoint === 'http://backend.internal:8080/api/v1/auth/me' ||
+					endpoint ===
+						'http://backend.internal:8080/api/v1/auth/settings/cooking'
 				) {
 					expect(headers.get('authorization')).toBe(`Bearer ${account}`)
 					expect(init?.cache).toBe('no-store')
+					const seen = endpoint.endsWith('/auth/me')
+						? profileReads
+						: settingsReads
+					seen.push(account)
 					return Response.json(
 						endpoint.endsWith('/auth/me')
 							? { data: { userId: account, allergenFlags: saved.profileFlags } }
 							: saved.settings,
 					)
 				}
-				expect(endpoint).toMatch(/\/api\/v1\/suggest_substitutions$/)
+				if (
+					endpoint !== 'http://ai.internal:8000/api/v1/suggest_substitutions'
+				) {
+					unexpectedEndpoints.push(endpoint)
+					throw new Error('Unexpected fixture endpoint')
+				}
+				aiRequests++
 				const child = spawnSync(
 					'python',
 					[resolve('scripts/l02-proxy-filter-offline.py')],
@@ -177,9 +204,13 @@ describe('compound AI proxy routes', () => {
 				results.push(receipt.filter.after)
 				return Response.json(receipt.response, { status: receipt.status })
 			})
-			for (const [reason, actor] of tested) {
+			const runs = portable
+				? [...tested, ['unavailable', 'unknown', []] as const]
+				: tested
+			for (const [reason, actor] of runs) {
 				account = actor
 				flags = actor === 'settings-only' ? ['custom:maple'] : []
+				const previousAiRequests = aiRequests
 				const res = await POST(
 					request(
 						'suggest_substitutions',
@@ -200,6 +231,11 @@ describe('compound AI proxy routes', () => {
 					),
 					context(['suggest_substitutions']),
 				)
+				if (actor === 'unknown') {
+					expect(res.status).toBe(503)
+					expect(aiRequests).toBe(previousAiRequests)
+					continue
+				}
 				expect(bridgeFailure).toBeUndefined()
 				expect(res.status).toBe(200)
 				expect(wireReceipts.at(-1)).toMatchObject({
@@ -214,6 +250,10 @@ describe('compound AI proxy routes', () => {
 					),
 				).toEqual(results.at(-1))
 			}
+			expect(aiRequests).toBe(tested.length)
+			expect(unexpectedEndpoints).toEqual([])
+			expect(profileReads).toEqual(runs.map(([, actor]) => actor))
+			expect(settingsReads).toEqual(runs.map(([, actor]) => actor))
 			expect(results).toEqual(tested.map(([, , expected]) => expected))
 		},
 		180_000,
