@@ -15,7 +15,12 @@ wire = json.load(sys.stdin)
 body = json.loads(wire["body"])
 headers = wire["headers"]
 assert body["reason"] == "unavailable"
-if body["ingredient"] == "milk powder":
+if body["ingredient"] == "Oil":
+    candidate_name = "Lard"
+    assert body["current_step"] == "Fry the garlic in oil."
+    assert body["allergen_flags"] == []
+    assert body["dietary_tags"] == []
+elif body["ingredient"] == "milk powder":
     candidate_name = "sodium caseinate"
     assert body["current_step"] == "Whisk the milk powder into the sauce."
     assert body["allergen_flags"] in [["milk"], []]

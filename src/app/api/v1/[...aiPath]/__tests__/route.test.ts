@@ -90,182 +90,262 @@ describe('compound AI proxy routes', () => {
 			.mockImplementation(actual.authenticateAiProxyCaller)
 	}
 
-	it('binds confirmed pantry flags to same-account persisted settings as well as profile', async () => {
-		useActualAuthBoundary()
-		const path = process.env.COOK_NOW_PROXY_PERSISTED_SETTINGS
-		const persisted = path ? JSON.parse(readFileSync(path, 'utf8')) : undefined
-		const aiCheckout = process.env.COOK_NOW_L02_AI_CHECKOUT
-		const filterReceipts: unknown[] = []
-		if (aiCheckout) {
-			expect(path).toBeTruthy()
-			const revision = (ref: string) =>
-				execFileSync('git', ['-C', aiCheckout, 'rev-parse', ref], {
-					encoding: 'utf8',
-				}).trim()
-			expect(revision('HEAD')).toBe(process.env.COOK_NOW_L02_AI_SHA)
-			expect(
-				execFileSync('git', ['-C', aiCheckout, 'status', '--porcelain'], {
-					encoding: 'utf8',
-				}),
-			).toBe('')
-			process.env.AI_RATE_LIMIT_SUBJECT_SECRET =
-				'synthetic-l02-rate-limit-signing-value'
-			process.env.AI_RATE_LIMIT_PSEUDONYM_SECRET =
-				'synthetic-l02-rate-limit-pseudonym-value'
-			const actual = jest.requireActual<typeof rateLimitSubject>(
-				'@/lib/ai-rate-limit-subject',
-			)
-			jest
-				.mocked(rateLimitSubject.createAiRateLimitSubject)
-				.mockImplementation(actual.createAiRateLimitSubject)
-			jest
-				.mocked(rateLimitSubject.isAiRateLimitSubjectSecretConfigured)
-				.mockImplementation(actual.isAiRateLimitSubjectSecretConfigured)
-		}
-		const accounts = {
-			'settings-only': { profile: [], flags: ['custom:maple'], status: 200 },
-			'profile-only': {
-				profile: ['custom:maple syrup'],
-				flags: ['custom:maple syrup'],
-				status: 200,
-			},
-			removed: { profile: [], flags: [], status: 200 },
-			unknown: { profile: [], flags: null, status: 503 },
-		} as const
-		const forwarded: unknown[] = []
-		const observedSettings: string[] = []
-		const upstream = jest
-			.spyOn(global, 'fetch')
-			.mockImplementation(async (url, init) => {
-				const headers = new Headers(init?.headers)
-				const endpoint = String(url)
-				if (
-					endpoint.endsWith('/auth/me') ||
-					endpoint.endsWith('/auth/settings/cooking')
-				) {
-					const id = headers
-						.get('authorization')
-						?.replace('Bearer ', '') as keyof typeof accounts
-					const actor = accounts[id]
-					expect(actor).toBeDefined()
-					expect(init?.cache).toBe('no-store')
-					const saved = persisted?.[`proxy-${id}`]
-					if (path) expect(saved?.settings?.success).toBe(true)
-					if (endpoint.endsWith('/auth/me')) {
-						return Response.json({
-							data: {
-								userId: id,
-								allergenFlags: saved?.profileFlags ?? actor.profile,
-							},
-						})
-					}
-					observedSettings.push(id)
-					return Response.json(
-						saved?.settings ?? {
-							success: true,
-							data: { allergies: actor.flags },
-						},
-					)
-				}
-				expect(endpoint).toBe(
-					'http://ai.internal:8000/api/v1/suggest_substitutions',
-				)
-				expect(headers.get('authorization')).toBeNull()
-				forwarded.push({
-					flags: JSON.parse(String(init?.body)).allergen_flags,
-					header: headers.get('x-chefkix-allergen-flags'),
-				})
-				if (aiCheckout) {
-					const probe = spawnSync(
-						'python',
-						[resolve('scripts/l02-proxy-filter-offline.py')],
-						{
-							input: JSON.stringify({
-								headers: Object.fromEntries(headers),
-								body: init?.body,
-							}),
-							encoding: 'utf8',
-							timeout: 55_000,
-							cwd: aiCheckout,
-							env: {
-								...process.env,
-								PYTHONPATH: aiCheckout,
-								PYTHONDONTWRITEBYTECODE: '1',
-							},
-						},
-					)
-					if (probe.status !== 0)
-						throw new Error(probe.error?.message ?? probe.stdout + probe.stderr)
-					const line = probe.stdout
-						.split(/\r?\n/)
-						.find(value => value.startsWith('L02_BRIDGE='))
-					if (!line) throw new Error('Missing offline filter receipt')
-					const result = JSON.parse(line.slice('L02_BRIDGE='.length))
-					filterReceipts.push({
-						...result.filter,
-						disposition: result.response.data?.suggestionDisposition ?? null,
-					})
-					return Response.json(result.response, { status: result.status })
-				}
-				return Response.json({ success: true })
-			})
-		for (const id of Object.keys(accounts) as (keyof typeof accounts)[]) {
-			const response = await POST(
-				request(
-					'suggest_substitutions',
-					'POST',
-					JSON.stringify({
-						ingredient: 'Honey',
-						reason: 'unavailable',
-						confirmed_available: ['Maple syrup'],
-						current_step: 'Add the honey to the oats.',
-						recipe_context: 'Overnight Oats. Nothing has been added yet.',
-						allergen_flags: ['soy'],
+	it.each(['allergy', 'diet'] as const)(
+		'binds confirmed pantry %s to same-account persisted settings',
+		async lane => {
+			useActualAuthBoundary()
+			const path = process.env.COOK_NOW_PROXY_PERSISTED_SETTINGS
+			const persisted = path
+				? JSON.parse(readFileSync(path, 'utf8'))
+				: undefined
+			const aiCheckout = process.env.COOK_NOW_L02_AI_CHECKOUT
+			const filterReceipts: unknown[] = []
+			if (aiCheckout) {
+				expect(path).toBeTruthy()
+				const revision = (ref: string) =>
+					execFileSync('git', ['-C', aiCheckout, 'rev-parse', ref], {
+						encoding: 'utf8',
+					}).trim()
+				expect(revision('HEAD')).toBe(process.env.COOK_NOW_L02_AI_SHA)
+				expect(
+					execFileSync('git', ['-C', aiCheckout, 'status', '--porcelain'], {
+						encoding: 'utf8',
 					}),
-					{
-						Authorization: `Bearer ${id}`,
-						'X-ChefKix-Allergen-Flags': '["tree_nuts"]',
-					},
-				),
-				context(['suggest_substitutions']),
-			)
-			if (id === 'settings-only') {
-				expect(forwarded).toEqual([{ flags: ['custom:maple'], header: null }])
+				).toBe('')
+				process.env.AI_RATE_LIMIT_SUBJECT_SECRET =
+					'synthetic-l02-rate-limit-signing-value'
+				process.env.AI_RATE_LIMIT_PSEUDONYM_SECRET =
+					'synthetic-l02-rate-limit-pseudonym-value'
+				const actual = jest.requireActual<typeof rateLimitSubject>(
+					'@/lib/ai-rate-limit-subject',
+				)
+				jest
+					.mocked(rateLimitSubject.createAiRateLimitSubject)
+					.mockImplementation(actual.createAiRateLimitSubject)
+				jest
+					.mocked(rateLimitSubject.isAiRateLimitSubjectSecretConfigured)
+					.mockImplementation(actual.isAiRateLimitSubjectSecretConfigured)
 			}
-			expect(response.status).toBe(accounts[id].status)
-		}
-		expect(observedSettings).toEqual(Object.keys(accounts))
-		expect(forwarded).toEqual([
-			{ flags: ['custom:maple'], header: null },
-			{ flags: ['custom:maple syrup'], header: null },
-			{ flags: [], header: null },
-		])
-		expect(upstream).toHaveBeenCalledTimes(11)
-		if (aiCheckout)
-			expect(filterReceipts).toEqual([
-				{
-					wireFlags: ['custom:maple'],
-					flags: ['custom:maple'],
-					before: ['Maple syrup'],
-					after: [],
-					disposition: 'withheld',
-				},
-				{
-					wireFlags: ['custom:maple syrup'],
+			const allergyAccounts = {
+				'settings-only': { profile: [], flags: ['custom:maple'], status: 200 },
+				'profile-only': {
+					profile: ['custom:maple syrup'],
 					flags: ['custom:maple syrup'],
-					before: ['Maple syrup'],
-					after: [],
-					disposition: 'withheld',
+					status: 200,
 				},
-				{
-					wireFlags: [],
-					flags: null,
-					before: ['Maple syrup'],
-					after: ['Maple syrup'],
-					disposition: null,
-				},
+				removed: { profile: [], flags: [], status: 200 },
+				unknown: { profile: [], flags: null, status: 503 },
+			}
+			const dietAccounts = {
+				vegetarian: { profile: [], flags: [], status: 200 },
+				'vegetarian-maple': { profile: [], flags: [], status: 200 },
+				no_pork: { profile: [], flags: [], status: 200 },
+				unsupported: { profile: [], flags: [], status: 200 },
+				missing: { profile: [], flags: [], status: 503 },
+				removed: { profile: [], flags: [], status: 200 },
+			}
+			const accounts: Record<
+				string,
+				{ profile: string[]; flags: string[] | null; status: number }
+			> = lane === 'diet' ? dietAccounts : allergyAccounts
+			const forwarded: unknown[] = []
+			const observedSettings: string[] = []
+			const dietOutcomes: unknown[] = []
+			const upstream = jest
+				.spyOn(global, 'fetch')
+				.mockImplementation(async (url, init) => {
+					const headers = new Headers(init?.headers)
+					const endpoint = String(url)
+					if (
+						endpoint.endsWith('/auth/me') ||
+						endpoint.endsWith('/auth/settings/cooking')
+					) {
+						const id = headers
+							.get('authorization')
+							?.replace('Bearer ', '') as keyof typeof accounts
+						const actor = accounts[id]
+						expect(actor).toBeDefined()
+						expect(init?.cache).toBe('no-store')
+						const saved =
+							lane === 'diet'
+								? {
+										settings:
+											persisted?.[
+												id === 'vegetarian-maple' ? 'vegetarian' : id
+											],
+									}
+								: persisted?.[`proxy-${id}`]
+						if (path && id !== 'unsupported' && id !== 'missing')
+							expect(saved?.settings?.success).toBe(true)
+						if (endpoint.endsWith('/auth/me')) {
+							return Response.json({
+								data: {
+									userId: id,
+									allergenFlags: saved?.profileFlags ?? actor.profile,
+								},
+							})
+						}
+						observedSettings.push(id)
+						return Response.json(
+							saved?.settings ?? {
+								success: true,
+								data: {
+									allergies: actor.flags,
+									...(id === 'missing'
+										? {}
+										: {
+												dietaryRestrictions:
+													lane === 'diet' && id !== 'removed'
+														? [id === 'vegetarian-maple' ? 'vegetarian' : id]
+														: [],
+											}),
+								},
+							},
+						)
+					}
+					expect(endpoint).toBe(
+						'http://ai.internal:8000/api/v1/suggest_substitutions',
+					)
+					expect(headers.get('authorization')).toBeNull()
+					forwarded.push({
+						flags: JSON.parse(String(init?.body)).allergen_flags,
+						header: headers.get('x-chefkix-allergen-flags'),
+					})
+					if (aiCheckout) {
+						const probe = spawnSync(
+							'python',
+							[resolve('scripts/l02-proxy-filter-offline.py')],
+							{
+								input: JSON.stringify({
+									headers: Object.fromEntries(headers),
+									body: init?.body,
+								}),
+								encoding: 'utf8',
+								timeout: 55_000,
+								cwd: aiCheckout,
+								env: {
+									...process.env,
+									PYTHONPATH: aiCheckout,
+									PYTHONDONTWRITEBYTECODE: '1',
+								},
+							},
+						)
+						if (probe.status !== 0)
+							throw new Error(
+								probe.error?.message ?? probe.stdout + probe.stderr,
+							)
+						const line = probe.stdout
+							.split(/\r?\n/)
+							.find(value => value.startsWith('L02_BRIDGE='))
+						if (!line) throw new Error('Missing offline filter receipt')
+						const result = JSON.parse(line.slice('L02_BRIDGE='.length))
+						filterReceipts.push({
+							...result.filter,
+							disposition: result.response.data?.suggestionDisposition ?? null,
+						})
+						return Response.json(result.response, { status: result.status })
+					}
+					return Response.json({ success: true })
+				})
+			for (const id of Object.keys(accounts) as (keyof typeof accounts)[]) {
+				const lard = lane === 'diet' && id !== 'vegetarian-maple'
+				const response = await POST(
+					request(
+						'suggest_substitutions',
+						'POST',
+						JSON.stringify({
+							ingredient: lard ? 'Oil' : 'Honey',
+							reason: 'unavailable',
+							confirmed_available: [lard ? 'Lard' : 'Maple syrup'],
+							current_step: lard
+								? 'Fry the garlic in oil.'
+								: 'Add the honey to the oats.',
+							recipe_context: lard
+								? 'Garlic Fried Rice. Nothing has been added yet.'
+								: 'Overnight Oats. Nothing has been added yet.',
+							allergen_flags: ['soy'],
+							dietary_tags: [],
+						}),
+						{
+							Authorization: `Bearer ${id}`,
+							'X-ChefKix-Allergen-Flags': '["tree_nuts"]',
+						},
+					),
+					context(['suggest_substitutions']),
+				)
+				if (id === 'settings-only') {
+					expect(forwarded).toEqual([{ flags: ['custom:maple'], header: null }])
+				}
+				if (lane === 'diet') {
+					const data = (await response.json()).data
+					dietOutcomes.push([
+						id,
+						response.status,
+						data?.suggestionDisposition ?? null,
+						data?.suggestionAbstentionReason ?? null,
+						(data?.substitutions ?? []).map(
+							(row: { name: string }) => row.name,
+						),
+					])
+				} else expect(response.status).toBe(accounts[id].status)
+			}
+			expect(observedSettings).toEqual(Object.keys(accounts))
+			if (lane === 'diet') {
+				expect(dietOutcomes).toEqual([
+					['vegetarian', 200, 'abstain', 'saved_diet_unverified', []],
+					['vegetarian-maple', 200, 'abstain', 'saved_diet_unverified', []],
+					['no_pork', 200, 'abstain', 'saved_diet_unverified', []],
+					['unsupported', 200, 'abstain', 'saved_diet_unverified', []],
+					['missing', 503, null, null, []],
+					['removed', 200, null, null, aiCheckout ? ['Lard'] : []],
+				])
+				expect(forwarded).toEqual([{ flags: [], header: null }])
+				expect(upstream).toHaveBeenCalledTimes(13)
+				if (aiCheckout)
+					expect(filterReceipts).toEqual([
+						{
+							wireFlags: [],
+							flags: null,
+							before: ['Lard'],
+							after: ['Lard'],
+							disposition: null,
+						},
+					])
+				return
+			}
+			expect(forwarded).toEqual([
+				{ flags: ['custom:maple'], header: null },
+				{ flags: ['custom:maple syrup'], header: null },
+				{ flags: [], header: null },
 			])
-	}, 175_000)
+			expect(upstream).toHaveBeenCalledTimes(11)
+			if (aiCheckout)
+				expect(filterReceipts).toEqual([
+					{
+						wireFlags: ['custom:maple'],
+						flags: ['custom:maple'],
+						before: ['Maple syrup'],
+						after: [],
+						disposition: 'withheld',
+					},
+					{
+						wireFlags: ['custom:maple syrup'],
+						flags: ['custom:maple syrup'],
+						before: ['Maple syrup'],
+						after: [],
+						disposition: 'withheld',
+					},
+					{
+						wireFlags: [],
+						flags: null,
+						before: ['Maple syrup'],
+						after: ['Maple syrup'],
+						disposition: null,
+					},
+				])
+		},
+		175_000,
+	)
 
 	it('stops a fully added ingredient before forwarding to AI', async () => {
 		const upstream = jest.spyOn(global, 'fetch')
@@ -308,7 +388,10 @@ describe('compound AI proxy routes', () => {
 					throw new Error('unexpected account')
 				}
 				if (String(url).endsWith('/auth/settings/cooking')) {
-					return Response.json({ success: true, data: { allergies: [] } })
+					return Response.json({
+						success: true,
+						data: { allergies: [], dietaryRestrictions: [] },
+					})
 				}
 				sent.push({
 					flags: JSON.parse(String(init?.body)).allergen_flags,
@@ -368,7 +451,10 @@ describe('compound AI proxy routes', () => {
 				})
 			})
 			.mockResolvedValueOnce(
-				Response.json({ success: true, data: { allergies: [] } }),
+				Response.json({
+					success: true,
+					data: { allergies: [], dietaryRestrictions: [] },
+				}),
 			)
 			.mockResolvedValueOnce(Response.json({ success: true }))
 		const pending = POST(
@@ -386,13 +472,30 @@ describe('compound AI proxy routes', () => {
 
 	it.each([
 		[503, { success: false }],
-		[200, { success: true, data: { allergies: ['custom:maple', null] } }],
-		[200, { success: true, data: { allergies: [' '] } }],
+		[
+			200,
+			{
+				success: true,
+				data: { dietaryRestrictions: [], allergies: ['custom:maple', null] },
+			},
+		],
+		[
+			200,
+			{ success: true, data: { dietaryRestrictions: [], allergies: [' '] } },
+		],
+		[
+			200,
+			{
+				success: true,
+				data: { dietaryRestrictions: ['vegetarian', null], allergies: [] },
+			},
+		],
 		[
 			200,
 			{
 				success: true,
 				data: {
+					dietaryRestrictions: [],
 					allergies: Array.from(
 						{ length: 100 },
 						(_, index) => `custom:fixture-${index}`,
@@ -487,7 +590,10 @@ describe('compound AI proxy routes', () => {
 					})
 				}
 				if (String(url).endsWith('/auth/settings/cooking')) {
-					return Response.json({ success: true, data: { allergies: [] } })
+					return Response.json({
+						success: true,
+						data: { allergies: [], dietaryRestrictions: [] },
+					})
 				}
 				expect(String(url)).toBe(
 					'http://ai.internal:8000/api/v1/suggest_substitutions',

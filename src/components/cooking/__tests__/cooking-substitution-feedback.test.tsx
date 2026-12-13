@@ -113,7 +113,8 @@ jest.mock('next-intl', () => ({
 				key === 'recipeListedOptionLabel' ||
 				key === 'recipeListedOptionFullAmount' ||
 				key === 'askAiForOtherOptions' ||
-				key.startsWith('recipeStepAlternative')
+				key.startsWith('recipeStepAlternative') ||
+				key === 'substitutionSavedDietUnverified'
 			) {
 				return jest
 					.requireActual(
@@ -2371,6 +2372,77 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				screen.queryByText('Yêu cầu này không trả về lựa chọn thay thế nào.'),
 			).toBeNull()
 			expect(screen.queryByRole('alert')).toBeNull()
+		},
+	)
+
+	it.each([
+		['en', 'No AI suggestion was requested.', false],
+		['vi', 'Chưa gửi yêu cầu gợi ý đến AI', false],
+		['en', 'substitutionSuggestionsUnavailable', true],
+	] as const)(
+		'explains saved-diet abstention without claiming a candidate was filtered (%s)',
+		async (locale, copy, inconsistent) => {
+			mockCookingLocale = locale
+			mockedSuggest.mockResolvedValueOnce({
+				success: true,
+				statusCode: 200,
+				data: {
+					originalIngredient: 'Oil',
+					reason: 'unavailable',
+					substitutions: inconsistent
+						? [
+								{
+									name: 'Lard',
+									ratio: null,
+									notes: '',
+									confidenceScore: null,
+									source: 'llm',
+								},
+							]
+						: [],
+					currentStepGrounded: false,
+					suggestionDisposition: 'abstain',
+					suggestionAbstentionReason: 'saved_diet_unverified',
+				},
+			})
+			const onChoice = jest.fn()
+			render(
+				<CookingSubstitutionButton
+					ingredientName='Oil'
+					recipeIngredients={['Oil']}
+					recipeTitle='Garlic Fried Rice'
+					stepNumber={1}
+					activeStepNumber={1}
+					stepContext='Fry the garlic in oil.'
+					activeStepContext='Fry the garlic in oil.'
+					confirmCookInputs
+					onChoice={onChoice}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', { name: 'findSubstituteForIngredient:Oil' }),
+			)
+			fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+				target: { value: 'Lard' },
+			})
+			fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+				target: { value: 'No fat has been added yet.' },
+			})
+			fireEvent.click(
+				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
+			)
+			expect(mockedSuggest).toHaveBeenCalledTimes(1)
+			expect(
+				await screen.findByText(text => text.startsWith(copy)),
+			).toBeVisible()
+			expect(screen.queryByText('Lard')).toBeNull()
+			expect(
+				screen.queryByRole('button', {
+					name: /retryWithoutContext|Try without recipe context|Thử không dùng ngữ cảnh/,
+				}),
+			).toBeNull()
+			expect(onChoice).not.toHaveBeenCalled()
 		},
 	)
 

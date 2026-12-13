@@ -2191,6 +2191,7 @@
 		"substitutionFeedbackFailed": "We couldn't record that choice. Please try again.",
 		"substitutionSuggestionsUnavailable": "Suggestions are unavailable right now. You can still continue cooking.",
 		"substitutionContextUnsupported": "The AI returned no suggestion for this cooking context. Keep the original ingredient or check a trusted source. This is not a food-safety check.",
+		"substitutionSavedDietUnverified": "No AI suggestion was requested. We can’t verify that AI suggestions fit your saved dietary restrictions.",
 		"substitutionWithheld": "The AI proposed alternatives, but ChefKix withheld them because none passed its checks. This is not a food-safety verdict.",
 		"substitutionEmptyResponse": "No alternative suggestions were returned for this request.",
 		"substitutionMethodFitUnverifiedInStep": "These AI options are not independently verified for this step's technique. Choosing one records your choice for this step; the original instruction and timer stay unchanged.",

@@ -4,7 +4,7 @@ import { getServerBackendUrl } from '@/lib/server-backend-url'
 
 import {
 	authenticateAiProxyCaller,
-	readConfirmedPantryAllergenFlags,
+	readConfirmedPantryRestrictions,
 } from '@/lib/ai-proxy-auth'
 import {
 	AI_RATE_LIMIT_SUBJECT_HEADER,
@@ -408,21 +408,43 @@ async function proxyAiRequest(
 			submission !== null &&
 			'confirmed_available' in submission
 		) {
-			const verifiedFlags = await readConfirmedPantryAllergenFlags(
+			const restrictions = await readConfirmedPantryRestrictions(
 				request.headers.get('authorization'),
 				backendUrl,
 				savedAllergenFlags,
 			)
-			if (verifiedFlags === undefined) {
+			if (!restrictions) {
 				return jsonFailure(
-					'Could not verify your saved allergen settings. Try again before requesting a swap.',
+					'Could not verify your saved cooking restrictions. Try again before requesting a swap.',
 					503,
 				)
+			}
+			if (restrictions.hasSavedDiet) {
+				// This route has no verified dietary policy for arbitrary provider candidates.
+				if (
+					!('ingredient' in submission) ||
+					typeof submission.ingredient !== 'string' ||
+					!('reason' in submission) ||
+					typeof submission.reason !== 'string'
+				)
+					return jsonFailure('Please provide a JSON cooking request.', 400)
+				return NextResponse.json({
+					success: true,
+					statusCode: 200,
+					data: {
+						originalIngredient: submission.ingredient,
+						reason: submission.reason,
+						currentStepGrounded: false,
+						substitutions: [],
+						suggestionDisposition: 'abstain',
+						suggestionAbstentionReason: 'saved_diet_unverified',
+					},
+				})
 			}
 			usesSavedAllergenFlags = true
 			requestBody = JSON.stringify({
 				...submission,
-				allergen_flags: verifiedFlags,
+				allergen_flags: restrictions.allergenFlags,
 			})
 		}
 	}

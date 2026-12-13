@@ -7,7 +7,7 @@ type FetchCaller = (
 	init?: RequestInit,
 ) => Promise<Response>
 
-function isBoundedAllergenList(value: unknown): value is string[] {
+function isBoundedProfileList(value: unknown): value is string[] {
 	return (
 		Array.isArray(value) &&
 		value.length <= 100 &&
@@ -21,17 +21,17 @@ function isBoundedAllergenList(value: unknown): value is string[] {
 }
 
 /** Read consolidated cooking restrictions with the same bearer used for /auth/me. */
-export async function readConfirmedPantryAllergenFlags(
+export async function readConfirmedPantryRestrictions(
 	authorization: string | null,
 	backendUrl: string,
 	profileFlags: string[] | undefined,
 	request: FetchCaller = fetch,
-): Promise<string[] | undefined> {
+): Promise<{ allergenFlags: string[]; hasSavedDiet: boolean } | undefined> {
 	const token = authorization?.trim()
 	if (
 		!token ||
 		!/^Bearer\s+\S+$/i.test(token) ||
-		!isBoundedAllergenList(profileFlags)
+		!isBoundedProfileList(profileFlags)
 	)
 		return
 	try {
@@ -46,12 +46,18 @@ export async function readConfirmedPantryAllergenFlags(
 		const payload = await response.json()
 		if (
 			payload?.success !== true ||
-			!isBoundedAllergenList(payload.data?.allergies)
+			!isBoundedProfileList(payload.data?.allergies) ||
+			!isBoundedProfileList(payload.data?.dietaryRestrictions)
 		)
 			return
 		// Never lose a restriction observed in either read or silently truncate the union.
 		const flags = [...new Set([...profileFlags, ...payload.data.allergies])]
-		return isBoundedAllergenList(flags) ? flags : undefined
+		return isBoundedProfileList(flags)
+			? {
+					allergenFlags: flags,
+					hasSavedDiet: payload.data.dietaryRestrictions.length > 0,
+				}
+			: undefined
 	} catch {
 		return undefined
 	}
@@ -109,7 +115,7 @@ export async function authenticateAiProxyCaller(
 			return AUTH_UNAVAILABLE
 
 		const flags = 'allergenFlags' in profile ? profile.allergenFlags : undefined
-		const validFlags = isBoundedAllergenList(flags)
+		const validFlags = isBoundedProfileList(flags)
 		return {
 			authenticated: true,
 			userId: profile.userId.trim(),

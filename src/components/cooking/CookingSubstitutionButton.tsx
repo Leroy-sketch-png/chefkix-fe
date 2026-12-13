@@ -300,7 +300,10 @@ export function CookingSubstitutionButton({
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[]>([])
 	const [suggestionMessage, setSuggestionMessage] = useState<
-		'substitutionContextUnsupported' | ReturnType<typeof withheldMessage> | null
+		| 'substitutionContextUnsupported'
+		| 'substitutionSavedDietUnverified'
+		| ReturnType<typeof withheldMessage>
+		| null
 	>(null)
 	const [techniqueJobHypothesis, setTechniqueJobHypothesis] =
 		useState<BoundTechniqueJobHypothesis | null>(null)
@@ -637,11 +640,23 @@ export function CookingSubstitutionButton({
 			)
 				return
 			if (response.success && response.data) {
+				const claimsSavedDietAbstention =
+					response.data.suggestionAbstentionReason === 'saved_diet_unverified'
+				const savedDietAbstention =
+					confirmed &&
+					claimsSavedDietAbstention &&
+					response.data.suggestionDisposition === 'abstain' &&
+					response.data.currentStepGrounded === false &&
+					Array.isArray(response.data.substitutions) &&
+					response.data.substitutions.length === 0
 				if (
 					normalizeEvidencePairName(response.data.originalIngredient) !==
 						normalizeEvidencePairName(requestIdentity.ingredientName) ||
 					response.data.reason !== 'unavailable' ||
-					(confirmed && response.data.currentStepGrounded !== true)
+					(claimsSavedDietAbstention && !savedDietAbstention) ||
+					(confirmed &&
+						response.data.currentStepGrounded !== true &&
+						!savedDietAbstention)
 				) {
 					setError(t('substitutionSuggestionsUnavailable'))
 					return
@@ -650,7 +665,9 @@ export function CookingSubstitutionButton({
 				if (disposition === 'abstain' || disposition === 'withheld') {
 					setSuggestionMessage(
 						disposition === 'abstain'
-							? 'substitutionContextUnsupported'
+							? savedDietAbstention
+								? 'substitutionSavedDietUnverified'
+								: 'substitutionContextUnsupported'
 							: withheldMessage(
 									response.data.suggestionWithheldReasons,
 									requestIdentity.ingredientName,
