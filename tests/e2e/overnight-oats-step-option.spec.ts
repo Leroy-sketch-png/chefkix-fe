@@ -126,6 +126,21 @@ async function installRecipeRoutes(
 			})
 			return
 		}
+		if (
+			request.method() === 'GET' &&
+			url.pathname === '/api/v1/auth/settings/cooking'
+		) {
+			await route.fulfill({
+				status: 200,
+				headers: { ...corsHeaders, 'content-type': 'application/json' },
+				body: JSON.stringify({
+					success: true,
+					statusCode: 200,
+					data: { allergies: [], dietaryRestrictions: [] },
+				}),
+			})
+			return
+		}
 		if (request.method() === 'GET' && url.pathname === '/api/v1/auth/me') {
 			await route.fulfill({
 				status: 200,
