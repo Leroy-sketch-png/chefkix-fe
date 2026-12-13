@@ -293,9 +293,10 @@ export function CookingSubstitutionButton({
 	const recipeIngredientsKey = JSON.stringify(recipeIngredients)
 	const [open, setOpen] = useState(false)
 	const [restrictionView, setRestrictionView] = useState(0)
-	const [authoredPreferences, setAuthoredPreferences] = useState<
-		'unverified' | 'restricted' | 'no_saved_restrictions'
-	>('unverified')
+	const [authoredPreferences, setAuthoredPreferences] = useState<{
+		dietaryRestrictions: string[]
+		allergies: string[]
+	} | null>(null)
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[]>([])
 	const [suggestionMessage, setSuggestionMessage] = useState<
@@ -331,16 +332,33 @@ export function CookingSubstitutionButton({
 	const authoredOptionParts = stepOption
 		? stepOption.replace(/\s+(?:to taste|tùy khẩu vị)\.?$/iu, '')
 		: ingredientName
+	const referenceOnly = Boolean(authoredReference && !hasAuthoredRecipeOption)
+	const needsSavedSettings =
+		confirmCookInputs && (hasAuthoredRecipeOption || referenceOnly)
+	const authoredFlags = [
+		...(user?.allergenFlags ?? []),
+		...(authoredPreferences?.allergies ?? []).flatMap(allergy =>
+			allergy.startsWith('custom:')
+				? [allergy]
+				: [allergy, `custom:${allergy}`],
+		),
+	]
+	const authoredSettingsUnverified = needsSavedSettings && !authoredPreferences
 	const authoredOptionConflict =
 		authoredOptionActive &&
 		findRecipeAllergenConflicts(
 			authoredOptionParts.split(/\s+(?:or|hoặc)\s+/iu),
-			user?.allergenFlags,
+			authoredFlags,
 		).length > 0
-	const showAuthoredOption = authoredOptionActive && !authoredOptionConflict
+	const showAuthoredOption =
+		authoredOptionActive &&
+		!authoredOptionConflict &&
+		!authoredSettingsUnverified
 	const showAuthoredActions =
-		showAuthoredOption && authoredPreferences === 'no_saved_restrictions'
-	const referenceOnly = Boolean(authoredReference && !hasAuthoredRecipeOption)
+		showAuthoredOption &&
+		authoredPreferences !== null &&
+		authoredPreferences.dietaryRestrictions.length === 0 &&
+		authoredPreferences.allergies.length === 0
 	const returnWithOption =
 		confirmCookInputs && showAuthoredActions && stepOption
 			? onReturnToStep
@@ -351,7 +369,7 @@ export function CookingSubstitutionButton({
 			authoredReference.quote
 				.replace(/\s+(?:to taste|tùy khẩu vị)\.?$/iu, '')
 				.split(/\s+(?:or|hoặc)\s+/iu),
-			user?.allergenFlags,
+			authoredFlags,
 		).length > 0
 	const cookActionFieldName = useId()
 	const [cookInputSubmitted, setCookInputSubmitted] = useState(false)
@@ -388,7 +406,7 @@ export function CookingSubstitutionButton({
 	useLayoutEffect(() => {
 		if (!open || !confirmCookInputs) return
 		const invalidate = () => {
-			setAuthoredPreferences('unverified')
+			setAuthoredPreferences(null)
 			setRestrictionView(view => view + 1)
 		}
 		window.addEventListener('focus', invalidate)
@@ -400,14 +418,13 @@ export function CookingSubstitutionButton({
 	}, [open, confirmCookInputs])
 
 	useLayoutEffect(() => {
-		setAuthoredPreferences('unverified')
+		setAuthoredPreferences(null)
 		if (
 			!open ||
 			mode !== 'ai' ||
 			!user?.userId ||
-			!confirmCookInputs ||
-			document.visibilityState === 'hidden' ||
-			!stepOption
+			!needsSavedSettings ||
+			document.visibilityState === 'hidden'
 		)
 			return
 		let current = true
@@ -419,14 +436,16 @@ export function CookingSubstitutionButton({
 					!current ||
 					!result?.success ||
 					!Array.isArray(data?.dietaryRestrictions) ||
-					!Array.isArray(data?.allergies)
+					!Array.isArray(data?.allergies) ||
+					!data.dietaryRestrictions.every(
+						value => typeof value === 'string' && value.trim(),
+					) ||
+					!data.allergies.every(
+						value => typeof value === 'string' && value.trim(),
+					)
 				)
 					return
-				setAuthoredPreferences(
-					data.dietaryRestrictions.length || data.allergies.length
-						? 'restricted'
-						: 'no_saved_restrictions',
-				)
+				setAuthoredPreferences(data)
 			})
 			.catch(() => undefined)
 		return () => {
@@ -436,8 +455,10 @@ export function CookingSubstitutionButton({
 		open,
 		mode,
 		user?.userId,
-		confirmCookInputs,
+		needsSavedSettings,
 		stepOption,
+		ingredientName,
+		authoredReference?.quote,
 		allergenFlagsKey,
 		restrictionView,
 	])
@@ -1024,6 +1045,14 @@ export function CookingSubstitutionButton({
 						{t('recipeListedOptionProfileUnverified')}
 					</p>
 				)}
+				{mode === 'ai' &&
+					authoredOptionActive &&
+					!authoredOptionConflict &&
+					authoredSettingsUnverified && (
+						<p className='mb-4 text-sm text-text-secondary'>
+							{t('recipeStepActionsProfileUnverified')}
+						</p>
+					)}
 				{mode === 'ai' && showAuthoredOption && (
 					<section
 						aria-label={t('recipeListedOptionLabel')}
@@ -1047,13 +1076,11 @@ export function CookingSubstitutionButton({
 						<p className='text-xs text-text-secondary'>
 							{t('recipeListedOptionNotPersonalized')}
 						</p>
-						{confirmCookInputs &&
-							stepOption &&
-							authoredPreferences !== 'no_saved_restrictions' && (
-								<p className='text-xs text-text-secondary'>
-									{t('recipeStepActionsProfileUnverified')}
-								</p>
-							)}
+						{confirmCookInputs && stepOption && !showAuthoredActions && (
+							<p className='text-xs text-text-secondary'>
+								{t('recipeStepActionsProfileUnverified')}
+							</p>
+						)}
 						{returnWithOption && (
 							<button
 								type='button'
@@ -1092,6 +1119,8 @@ export function CookingSubstitutionButton({
 						</summary>
 						{referenceConflict ? (
 							<p>{t('recipeListedOptionProfileUnverified')}</p>
+						) : authoredSettingsUnverified ? (
+							<p>{t('recipeStepActionsProfileUnverified')}</p>
 						) : (
 							<>
 								<p>{authoredReference.quote}</p>

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import { CookingSubstitutionButton } from '../CookingSubstitutionButton'
 import { FullIngredientListDialog } from '../FullIngredientListDialog'
 import { getExplicitStepOption } from '@/lib/explicit-recipe-option'
@@ -196,6 +197,102 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		mockCookingAllergenFlags = []
 	})
 
+	it.each([
+		['vegetarian', 'active'],
+		['no_pork', 'active'],
+		['custom:maple', 'active'],
+		['custom:maple syrup', 'active'],
+		['profile-only', 'active'],
+		['custom:maple', 'ingredient'],
+		['custom:maple syrup', 'reference'],
+		['milk', 'ingredient'],
+	] as const)(
+		'checks saved %s with stale auth flags in the %s view',
+		async (setting, mode) => {
+			mockCookingLocale = 'en'
+			const envelopePath = process.env.COOK_NOW_PERSISTED_PREFERENCES
+			const imported =
+				envelopePath && setting !== 'milk'
+					? (JSON.parse(readFileSync(envelopePath, 'utf8'))[setting] as Awaited<
+							ReturnType<typeof getCookingPreferences>
+						>)
+					: undefined
+			if (envelopePath && setting !== 'milk')
+				expect(imported?.success).toBe(true)
+			const diet = setting === 'vegetarian' || setting === 'no_pork'
+			const result = imported ?? {
+				...emptyPreferences,
+				data: {
+					...emptyPreferences.data,
+					dietaryRestrictions: diet ? [setting] : [],
+					allergies: diet
+						? []
+						: [setting === 'profile-only' ? 'custom:maple' : setting],
+				},
+			}
+			const pending =
+				deferred<Awaited<ReturnType<typeof getCookingPreferences>>>()
+			preferences.mockReturnValueOnce(pending.promise)
+			const quote = 'Honey or maple syrup to taste'
+			const ingredient =
+				mode !== 'ingredient'
+					? 'Honey'
+					: setting === 'milk'
+						? 'Oil or butter'
+						: 'Honey or maple syrup'
+			const step = mode === 'active' ? quote : 'Mix the ingredients.'
+			render(
+				<CookingSubstitutionButton
+					ingredientName={ingredient}
+					recipeIngredients={[ingredient]}
+					recipeTitle='Overnight Oats'
+					stepNumber={2}
+					activeStepNumber={2}
+					stepContext={step}
+					activeStepContext={step}
+					confirmCookInputs
+					authoredReference={
+						mode === 'reference' ? { stepNumber: 1, quote } : undefined
+					}
+					onReturnToStep={jest.fn()}
+					onChoice={jest.fn()}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: `findSubstituteForIngredient:${ingredient}`,
+				}),
+			)
+			if (mode === 'reference')
+				fireEvent.click(screen.getByText('otherStepOptionOpen'))
+			expect(screen.queryByTestId('recipe-listed-option')).toBeNull()
+			expect(screen.queryByText(quote)).toBeNull()
+			await act(async () => pending.resolve(result))
+			expect(preferences).toHaveBeenCalledTimes(1)
+			if (diet) {
+				expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
+					quote,
+				)
+				fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+				fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+					target: { value: 'Maple syrup' },
+				})
+				expect(screen.queryByText(/You listed maple syrup/i)).toBeNull()
+				expect(
+					screen.queryByText('recipeListedOptionProfileUnverified'),
+				).toBeNull()
+			} else {
+				expect(
+					screen.getByText('recipeListedOptionProfileUnverified'),
+				).toBeVisible()
+				expect(screen.queryByTestId('recipe-listed-option')).toBeNull()
+				expect(screen.queryByText(quote)).toBeNull()
+			}
+			expect(screen.queryByText('haveOtherStepOption')).toBeNull()
+			expect(mockedSuggest).not.toHaveBeenCalled()
+		},
+	)
+
 	it.each(['vegetarian', 'no_pork'])(
 		'rechecks %s settings on return without treating maple syrup as a conflict',
 		async restriction => {
@@ -301,12 +398,19 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			enter()
 			await act(async () => old.resolve(emptyPreferences))
 			expect(preferences).toHaveBeenCalledTimes(2)
-			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(step)
+			if (restriction === 'unavailable') {
+				expect(screen.queryByTestId('recipe-listed-option')).toBeNull()
+				expect(screen.queryByText(/You listed lard/i)).toBeNull()
+			} else {
+				expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
+					step,
+				)
+				expect(screen.queryByText(/You listed lard/i)).toBeNull()
+			}
 			expect(
 				screen.getByText('recipeStepActionsProfileUnverified'),
 			).toBeVisible()
 			expect(screen.queryByText('haveOtherStepOption')).toBeNull()
-			expect(screen.queryByText(/You listed lard/i)).toBeNull()
 			expect(mockedSuggest).not.toHaveBeenCalled()
 			expect(props.onChoice).not.toHaveBeenCalled()
 		},
@@ -337,9 +441,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					name: 'findSubstituteForIngredient:Honey',
 				}),
 			)
-			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
-				quote,
-			)
+			expect(
+				await screen.findByTestId('recipe-listed-option'),
+			).toHaveTextContent(quote)
 			fireEvent.click(
 				screen.getByRole('radio', { name: 'cookActionUnfinished' }),
 			)
@@ -472,7 +576,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		['Honey', 'Honey or maple syrup to taste', ['milk'], true],
 	] as const)(
 		'checks recipe option tokens for %s / %s',
-		(ingredient, step, flags, visible) => {
+		async (ingredient, step, flags, visible) => {
 			mockCookingAllergenFlags = [...flags]
 			render(
 				<CookingSubstitutionButton
@@ -492,6 +596,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					name: `findSubstituteForIngredient:${ingredient}`,
 				}),
 			)
+			if (visible) await screen.findByTestId('recipe-listed-option')
 			const card = screen.queryByTestId('recipe-listed-option')
 			if (visible) {
 				expect(card).toHaveTextContent('recipeListedOptionNotPersonalized')
@@ -563,6 +668,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					name: 'findSubstituteForIngredient:Honey',
 				}),
 			)
+			if (showsOption) await screen.findByTestId('recipe-listed-option')
 			const card = screen.queryByTestId('recipe-listed-option')
 			if (showsOption) {
 				expect(card).toHaveTextContent(description)
@@ -580,7 +686,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				expect(link.closest('details')).not.toHaveAttribute('open')
 				fireEvent.click(link)
 				expect(
-					screen.getByText('Honey or maple syrup to taste'),
+					await screen.findByText('Honey or maple syrup to taste'),
 				).toBeInTheDocument()
 				expect(screen.queryByText('cookActionFinished')).not.toBeInTheDocument()
 				expect(
@@ -606,7 +712,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		],
 	])(
 		'shows the exact recipe-listed alternative before any request in %s',
-		(locale, amountDisclosure) => {
+		async (locale, amountDisclosure) => {
 			mockCookingLocale = locale
 			const view = render(
 				<CookingSubstitutionButton
@@ -628,9 +734,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				}),
 			)
 
-			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
-				'200 g Tonnarelli or spaghetti',
-			)
+			expect(
+				await screen.findByTestId('recipe-listed-option'),
+			).toHaveTextContent('200 g Tonnarelli or spaghetti')
 			expect(screen.getByText(amountDisclosure)).toBeInTheDocument()
 			expect(mockedSuggest).not.toHaveBeenCalled()
 			fireEvent.click(

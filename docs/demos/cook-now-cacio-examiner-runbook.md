@@ -34,6 +34,24 @@ mvn -o -pl application -am '-Dtest=PantryAccountAuthorityContractTest' '-Dsurefi
 
 The application contract sends identical Oil/Lard requests through the real Spring security filters, controller, identity provider and curated policy. Expect guest 401; no saved settings → sourced match; vegetarian/no-pork → withheld; no profile or malformed list → unavailable. The same account is rechecked after its fixture settings change. The JWT decoder and repositories are fixtures, not live login or database traffic. In the separate FE replay, the actual pantry service and drawer consume corresponding response shapes at a mocked HTTP boundary: match shows the source and vegetarian warning, withheld and unavailable show no candidate/source, and none records a swap. These are complementary offline checks, not one running FE-to-server browser session.
 
+### Replay fresh saved maple allergy from disposable Mongo
+
+Run a disposable MongoDB bound to `127.0.0.1` on a nondefault port. Do not point this test at a shared server. With the local Maven dependencies installed, pass that port explicitly (example uses `27139`):
+
+```powershell
+mvn -o -pl application -am '-Dtest=CookNowSavedSettingsMongoTest' '-Dsurefire.failIfNoSpecifiedTests=false' '-DcookNowTestMongoPort=27139' test
+```
+
+The test writes synthetic preferences through the actual authenticated settings PUT, reads them through GET and verifies the real stored records, including a profile-only maple allergy before a settings document exists. The JWT decoder is a fixture; the test's randomly named database is dropped afterward. Copy the temporary path printed as `COOK_NOW_PERSISTED_PREFERENCES`, then run the real drawer tests from the FE checkout:
+
+```powershell
+$env:COOK_NOW_PERSISTED_PREFERENCES = '<temporary path printed by Maven>'
+npm test -- --runInBand src/components/cooking/__tests__/cooking-substitution-feedback.test.tsx
+Remove-Item Env:COOK_NOW_PERSISTED_PREFERENCES
+```
+
+The drawer tests consume the original settings GET envelopes at the service boundary. Stale empty auth flags cannot hide either saved maple allergy or the profile-only flag. Vegetarian and no-pork still show the Overnight Oats source quote, not personal clearance or an automatic action. Loading or failed settings do not flash the quote; exact known saved allergy also suppresses ingredient-line and prior-step cards. The dairy-family test is a separate synthetic control. No participant, real account, staging or model traffic.
+
 ## Reproduce the three lanes from pinned clean checkouts
 
 Dependency setup may access GitHub, Maven repositories, npm, or Playwright's browser download. Once installed, these focused checks make no provider/model or staging API calls. Use the exact commits below; do not silently substitute a newer default.
