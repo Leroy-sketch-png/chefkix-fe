@@ -157,6 +157,8 @@ function DishPhotoSession() {
 				return t('scanSubstitutionAllergenEvidenceMissing', {
 					count: result.withheldCount,
 				})
+			case 'allergen_profile_unavailable':
+				return t('scanSubstitutionAllergenProfileUnavailable')
 			case 'no_candidates_after_filter':
 				return t('scanSubstitutionNoCandidatesAfterFilter')
 			case 'recommendations':
@@ -427,13 +429,13 @@ function DishPhotoSession() {
 											})}
 										</p>
 										<ul className='space-y-2'>
-							{substitutionResult.candidates.map((candidate, index) => (
-								<PhotoGraphSubstitutionCard
-									key={`${candidate.alternative}-${index}`}
-									sourceIngredient={substitutionResult.sourceIngredient}
-									candidate={candidate}
-								/>
-							))}
+											{substitutionResult.candidates.map((candidate, index) => (
+												<PhotoGraphSubstitutionCard
+													key={`${candidate.alternative}-${index}`}
+													sourceIngredient={substitutionResult.sourceIngredient}
+													candidate={candidate}
+												/>
+											))}
 										</ul>
 									</>
 								)}

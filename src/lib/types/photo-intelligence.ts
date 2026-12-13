@@ -1,7 +1,4 @@
-import type {
-	ProductGraphPairIdentity,
-	Substitution,
-} from '@/services/ai'
+import type { ProductGraphPairIdentity, Substitution } from '@/services/ai'
 
 /** A recipe candidate returned by the ingredient graph or cross-modal index. */
 export interface PhotoRecipeMatch {
@@ -97,6 +94,7 @@ export type PhotoSubstitutionStatus =
 	| 'source_not_in_graph'
 	| 'no_graph_edges'
 	| 'constraint_evidence_incomplete'
+	| 'allergen_profile_unavailable'
 	| 'no_candidates_after_filter'
 	| 'recommendations'
 

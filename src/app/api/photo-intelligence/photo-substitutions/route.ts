@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerBackendUrl } from '@/lib/server-backend-url'
+import { createPhotoUpstreamSignal } from '@/lib/photo-intelligence-proxy'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -77,14 +78,20 @@ export async function POST(request: NextRequest) {
 	}
 
 	const backendUrl = getServerBackendUrl()
+	const authorization = request.headers.get('authorization')
+	const { signal, timeoutSignal } = createPhotoUpstreamSignal(request)
 	try {
 		const upstream = await fetch(
 			`${backendUrl}/api/v1/knowledge/substitutions/from-photo`,
 			{
 				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
+				headers: {
+					'Content-Type': 'application/json',
+					...(authorization ? { Authorization: authorization } : {}),
+				},
 				body,
 				cache: 'no-store',
+				signal,
 			},
 		)
 		const responseBody = await upstream.text()
@@ -97,6 +104,8 @@ export async function POST(request: NextRequest) {
 			},
 		})
 	} catch {
+		if (timeoutSignal.aborted)
+			return jsonFailure('The knowledge graph request timed out.', 504)
 		return jsonFailure('Knowledge graph is unavailable right now.', 503)
 	}
 }

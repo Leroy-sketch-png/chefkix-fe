@@ -15,10 +15,12 @@ export function PhotoIngredientGraphSubstitution({
 	ingredientName,
 	ingredients,
 	allergenConstraints = [],
+	profileRevision = 0,
 }: {
 	ingredientName: string
 	ingredients: string[]
 	allergenConstraints?: string[]
+	profileRevision?: number
 }) {
 	const t = useTranslations('cooking')
 	const controllerRef = useRef<{
@@ -29,6 +31,7 @@ export function PhotoIngredientGraphSubstitution({
 		ingredientName,
 		ingredients,
 		allergenConstraints,
+		profileRevision,
 	])
 	const [queryState, setQueryState] = useState<{
 		contextKey: string
@@ -54,7 +57,13 @@ export function PhotoIngredientGraphSubstitution({
 		setQueryState(current =>
 			current.contextKey === contextKey
 				? current
-				: { contextKey, open: false, loading: false, error: null, result: null },
+				: {
+						contextKey,
+						open: false,
+						loading: false,
+						error: null,
+						result: null,
+					},
 		)
 	}, [contextKey])
 
@@ -75,6 +84,8 @@ export function PhotoIngredientGraphSubstitution({
 				return t('scanSubstitutionAllergenEvidenceMissing', {
 					count: response.withheldCount,
 				})
+			case 'allergen_profile_unavailable':
+				return t('scanSubstitutionAllergenProfileUnavailable')
 			case 'no_candidates_after_filter':
 				return t('scanSubstitutionNoCandidatesAfterFilter')
 		}

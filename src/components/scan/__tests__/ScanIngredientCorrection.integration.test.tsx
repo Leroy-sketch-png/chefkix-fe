@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ScanIngredientWorkspace } from '@/components/scan/ScanIngredientWorkspace'
 import { detectIngredients } from '@/services/ingredient-detection'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
+import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
+import { ALLERGEN_PROFILE_CHANGE_KEY } from '@/lib/allergen-profile-change'
 import { useScanIngredientDraftStore } from '@/store/scanIngredientDraftStore'
 import { useAuthStore } from '@/store/authStore'
 
@@ -45,6 +47,10 @@ jest.mock('@/services/photo-intelligence', () => ({
 	}),
 }))
 
+jest.mock('@/services/photo-substitution', () => ({
+	findIngredientGraphSubstitutions: jest.fn(),
+}))
+
 describe('scan correction through the ingredient workspace', () => {
 	beforeEach(() => {
 		useAuthStore.setState({
@@ -74,6 +80,129 @@ describe('scan correction through the ingredient workspace', () => {
 
 	afterEach(() => {
 		Reflect.set(globalThis, '__scanTestLocale', 'en')
+	})
+
+	it('confirms one unique label, opens graph, and retires the card when Settings changes in another tab', async () => {
+		const graph = jest.mocked(findIngredientGraphSubstitutions)
+		graph.mockResolvedValue({
+			status: 'recommendations',
+			sourceIngredient: 'lemon',
+			dishName: '',
+			allergenConstraints: [],
+			withheldCount: 0,
+			blockedCount: 0,
+			graphScope: 'ingredient_level',
+			candidates: [
+				{
+					alternative: 'Lime',
+					context: 'acidity',
+					ratio: 1,
+					targetResolved: true,
+				},
+			],
+		})
+		jest.mocked(detectIngredients).mockResolvedValue({
+			detections: [0.93, 0.9, 0.85].map((confidence, i) => ({
+				id: String(i),
+				name: 'lemon',
+				confidence,
+				boundingBox: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+			})),
+		})
+		render(<ScanIngredientWorkspace />)
+		fireEvent.click(
+			screen.getByRole('checkbox', { name: 'Scan one ingredient' }),
+		)
+		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+			target: {
+				files: [new File(['fixture'], 'lemon.jpg', { type: 'image/jpeg' })],
+			},
+		})
+		const candidate = await screen.findByRole('checkbox', {
+			name: 'Use lemon in recipe search',
+		})
+		expect(
+			screen.getAllByRole('checkbox', { name: 'Use lemon in recipe search' }),
+		).toHaveLength(1)
+		expect(graph).not.toHaveBeenCalled()
+		fireEvent.click(candidate)
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'Find graph options for lemon',
+			}),
+		)
+		expect(await screen.findByText('Lime')).toBeInTheDocument()
+		fireEvent(
+			window,
+			new StorageEvent('storage', { key: ALLERGEN_PROFILE_CHANGE_KEY }),
+		)
+		expect(screen.queryByText('Lime')).not.toBeInTheDocument()
+
+		graph.mockResolvedValue({
+			status: 'allergen_profile_unavailable',
+			sourceIngredient: 'lemon',
+			dishName: '',
+			allergenConstraints: [],
+			withheldCount: 0,
+			blockedCount: 0,
+			graphScope: 'ingredient_level',
+			candidates: [],
+		})
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Find graph options for lemon' }),
+		)
+		expect(
+			await screen.findByText(/could not verify your saved allergy profile/),
+		).toBeInTheDocument()
+		expect(screen.queryByText('Lime')).not.toBeInTheDocument()
+	})
+
+	it.each<{ caseName: string; predictions: [string, number][] }>([
+		{
+			caseName: 'weak',
+			predictions: [
+				['tofu', 0.41],
+				['mango', 0.4],
+			],
+		},
+		{
+			caseName: 'ambiguous',
+			predictions: [
+				['lemon', 0.8],
+				['onion', 0.75],
+			],
+		},
+		{ caseName: 'empty', predictions: [] },
+	])('abstains on a $caseName result', async ({ predictions }) => {
+		jest.mocked(detectIngredients).mockResolvedValue({
+			detections: predictions.map(([name, confidence], i) => ({
+				id: String(i),
+				name,
+				confidence,
+				boundingBox: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+			})),
+		})
+		render(<ScanIngredientWorkspace />)
+		fireEvent.click(
+			screen.getByRole('checkbox', { name: 'Scan one ingredient' }),
+		)
+		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+			target: {
+				files: [
+					new File(['fixture'], 'ingredient.jpg', { type: 'image/jpeg' }),
+				],
+			},
+		})
+		expect(
+			await screen.findByText(/could not pick one ingredient/),
+		).toBeInTheDocument()
+		expect(
+			screen.queryByRole('checkbox', { name: /in recipe search/ }),
+		).not.toBeInTheDocument()
+		expect(
+			screen.getByRole('textbox', { name: 'Or add ingredients manually' }),
+		).toBeInTheDocument()
+		expect(findIngredientGraphSubstitutions).not.toHaveBeenCalled()
 	})
 
 	it('sends only the cook-confirmed correction to recipe matching, not the model label', async () => {

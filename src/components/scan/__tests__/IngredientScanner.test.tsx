@@ -591,7 +591,9 @@ describe('IngredientScanner camera controls', () => {
 			expect(await screen.findByRole('alert')).toHaveTextContent(
 				'scanDetectionUnavailableManual',
 			)
-			expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+			expect(screen.getAllByRole('checkbox')).toEqual([
+				screen.getByRole('checkbox', { name: 'scanSingleIngredientMode' }),
+			])
 		} finally {
 			cleanup()
 			URL.createObjectURL = create

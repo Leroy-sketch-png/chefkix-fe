@@ -62,6 +62,7 @@ import { Switch } from '@/components/ui/switch'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { getStorageItem, setStorageItem } from '@/lib/storage'
+import { ALLERGEN_PROFILE_CHANGE_KEY } from '@/lib/allergen-profile-change'
 import {
 	TRANSITION_SPRING,
 	BUTTON_HOVER,
@@ -829,6 +830,9 @@ export default function SettingsPage() {
 			try {
 				const response = await updateCookingPreferences(updates)
 				if (response.success) {
+					if (updates.allergies) {
+						setStorageItem(ALLERGEN_PROFILE_CHANGE_KEY, String(Date.now()))
+					}
 					if (updates.allergies && user) {
 						setUser({
 							...user,

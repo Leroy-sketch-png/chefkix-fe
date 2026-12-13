@@ -24,6 +24,10 @@ import {
 } from '@/lib/ingredient-identity'
 import { getUserMediaBounded } from '@/lib/media/get-user-media-bounded'
 import {
+	chooseSingleIngredient,
+	SINGLE_SCAN_DETECTOR_THRESHOLD,
+} from '@/lib/single-ingredient-scan'
+import {
 	detectIngredients,
 	IngredientDetectionUnavailableError,
 } from '@/services/ingredient-detection'
@@ -91,6 +95,7 @@ export function IngredientScanner({
 	const [telemetry, setTelemetry] = useState<DetectionSpeed | null>(null)
 	const [device, setDevice] = useState<string>('unknown')
 	const [confidenceThreshold, setConfidenceThreshold] = useState<number>(0.2)
+	const [singleIngredientMode, setSingleIngredientMode] = useState(false)
 	const [lastImageBlob, setLastImageBlob] = useState<Blob | null>(null)
 	const [isScanning, setIsScanning] = useState(false)
 	const [error, setError] = useState<string | null>(null)
@@ -111,15 +116,22 @@ export function IngredientScanner({
 	const correctionsByDetectionIdRef = useRef(correctionsByDetectionId)
 	correctionsByDetectionIdRef.current = correctionsByDetectionId
 
-	const displayedDetections = useMemo(
-		() =>
-			applyScoreThreshold
-				? detections.filter(
-						detection => detection.confidence >= confidenceThreshold,
-					)
-				: detections,
-		[detections, applyScoreThreshold, confidenceThreshold],
-	)
+	const displayedDetections = useMemo(() => {
+		if (singleIngredientMode) {
+			const candidate = chooseSingleIngredient(detections)
+			return candidate ? [candidate] : []
+		}
+		return applyScoreThreshold
+			? detections.filter(
+					detection => detection.confidence >= confidenceThreshold,
+				)
+			: detections
+	}, [
+		detections,
+		applyScoreThreshold,
+		confidenceThreshold,
+		singleIngredientMode,
+	])
 	const confirmedNames = useMemo(() => {
 		const seen = new Set<string>()
 		return displayedDetections.flatMap(detection => {
@@ -397,7 +409,7 @@ export function IngredientScanner({
 				const result = await detectIngredients(
 					image,
 					controller.signal,
-					threshold,
+					singleIngredientMode ? SINGLE_SCAN_DETECTOR_THRESHOLD : threshold,
 				)
 				if (controller.signal.aborted) return
 				setDetections(result.detections)
@@ -408,9 +420,10 @@ export function IngredientScanner({
 				if (result.device) {
 					setDevice(result.device)
 				}
-				toast.success(
-					t('scanFoundResults', { count: result.detections.length }),
-				)
+				if (!singleIngredientMode)
+					toast.success(
+						t('scanFoundResults', { count: result.detections.length }),
+					)
 			} catch (scanError) {
 				if (!controller.signal.aborted) {
 					setError(
@@ -428,7 +441,14 @@ export function IngredientScanner({
 				}
 			}
 		},
-		[canScan, confidenceThreshold, onConfirmedIngredientsChange, stopCamera, t],
+		[
+			canScan,
+			confidenceThreshold,
+			onConfirmedIngredientsChange,
+			singleIngredientMode,
+			stopCamera,
+			t,
+		],
 	)
 
 	const handleThresholdChange = (newThreshold: number) => {
@@ -474,7 +494,7 @@ export function IngredientScanner({
 		[canScan, scanImage],
 	)
 
-	const resetScan = () => {
+	const clearScan = () => {
 		onConfirmedIngredientsChange?.([])
 		setImageUrl(null)
 		setDetections([])
@@ -486,6 +506,10 @@ export function IngredientScanner({
 		setTelemetry(null)
 		setLastImageBlob(null)
 		setError(null)
+	}
+
+	const resetScan = () => {
+		clearScan()
 		void startCamera()
 	}
 
@@ -500,6 +524,27 @@ export function IngredientScanner({
 			className={cn('space-y-5', className)}
 			aria-label={t('scanKitchenScanner')}
 		>
+			{canScan && (
+				<div>
+					<label className='inline-flex items-center gap-2 text-sm font-semibold text-text-primary'>
+						<input
+							type='checkbox'
+							checked={singleIngredientMode}
+							disabled={isScanning}
+							onChange={event => {
+								if (imageUrl) clearScan()
+								setSingleIngredientMode(event.target.checked)
+							}}
+						/>
+						{t('scanSingleIngredientMode')}
+					</label>
+					{singleIngredientMode && (
+						<p className='mt-1 text-xs text-text-secondary'>
+							{t('scanSingleIngredientHint')}
+						</p>
+					)}
+				</div>
+			)}
 			<div className='relative aspect-[4/3] overflow-hidden rounded-3xl border border-border-subtle bg-gradient-to-br from-bg-elevated via-bg-card to-bg-elevated shadow-warm'>
 				<video
 					ref={videoRef}
@@ -658,262 +703,286 @@ export function IngredientScanner({
 				{t('scanCameraPermissionHint')}
 			</p>
 
-			{imageUrl && detections.length > 0 && !isScanning && (
-				<div className='space-y-4 rounded-2xl border border-success/20 bg-success/5 p-4'>
-					<div className='flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-success'>
-						<div className='flex items-center gap-2'>
-							<Check className='size-4' />
-							<span>
-								{applyScoreThreshold
-									? t('scanDetectionsAboveThreshold')
-									: t('scanReturnedDetections')}
-								:{' '}
-								<strong>
-									{t('scanDetectionCount', {
-										count: displayedDetections.length,
-									})}
-								</strong>
-							</span>
+			{imageUrl &&
+				singleIngredientMode &&
+				!error &&
+				!isScanning &&
+				displayedDetections.length === 0 && (
+					<p
+						role='status'
+						className='rounded-xl border border-border-subtle bg-bg-card p-3 text-sm text-text-secondary'
+					>
+						{t('scanSingleIngredientUncertain')}
+					</p>
+				)}
+			{imageUrl &&
+				!isScanning &&
+				(singleIngredientMode
+					? displayedDetections.length > 0
+					: detections.length > 0) && (
+					<div className='space-y-4 rounded-2xl border border-success/20 bg-success/5 p-4'>
+						<div className='flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-success'>
+							<div className='flex items-center gap-2'>
+								<Check className='size-4' />
+								<span>
+									{singleIngredientMode
+										? t('scanSingleIngredientCandidate')
+										: applyScoreThreshold
+											? t('scanDetectionsAboveThreshold')
+											: t('scanReturnedDetections')}
+									:{' '}
+									<strong>
+										{t('scanDetectionCount', {
+											count: displayedDetections.length,
+										})}
+									</strong>
+								</span>
+							</div>
+							{telemetry && (
+								<div
+									data-testid='telemetry-strip'
+									className='flex flex-wrap items-center gap-2 rounded-xl border border-brand/20 bg-bg-card px-3 py-1 font-mono text-xs text-text-primary shadow-sm'
+								>
+									<span className='flex items-center gap-1 font-bold text-brand'>
+										<Cpu className='size-3.5' />
+										{t('scanModelRuntime', {
+											device: device.toUpperCase(),
+											ms: telemetry.total_ms,
+										})}
+									</span>
+									<span className='text-text-muted'>|</span>
+									<span>
+										{t('scanInferenceTime', { ms: telemetry.inference_ms })}
+									</span>
+									<span>
+										{t('scanPreprocessTime', { ms: telemetry.preprocess_ms })}
+									</span>
+									<span>
+										{t('scanPostprocessTime', { ms: telemetry.postprocess_ms })}
+									</span>
+								</div>
+							)}
 						</div>
-						{telemetry && (
-							<div
-								data-testid='telemetry-strip'
-								className='flex flex-wrap items-center gap-2 rounded-xl border border-brand/20 bg-bg-card px-3 py-1 font-mono text-xs text-text-primary shadow-sm'
-							>
-								<span className='flex items-center gap-1 font-bold text-brand'>
-									<Cpu className='size-3.5' />
-									{t('scanModelRuntime', {
-										device: device.toUpperCase(),
-										ms: telemetry.total_ms,
-									})}
-								</span>
-								<span className='text-text-muted'>|</span>
-								<span>
-									{t('scanInferenceTime', { ms: telemetry.inference_ms })}
-								</span>
-								<span>
-									{t('scanPreprocessTime', { ms: telemetry.preprocess_ms })}
-								</span>
-								<span>
-									{t('scanPostprocessTime', { ms: telemetry.postprocess_ms })}
-								</span>
+
+						{!singleIngredientMode && (
+							<label className='flex items-center gap-2 text-xs text-text-secondary'>
+								<input
+									type='checkbox'
+									checked={applyScoreThreshold}
+									onChange={event =>
+										setApplyScoreThreshold(event.target.checked)
+									}
+								/>
+								{t('scanApplyModelScoreThreshold')}
+							</label>
+						)}
+
+						<div className='flex flex-wrap gap-2.5'>
+							{displayedDetections.map(detection => {
+								const correctedName = correctionsByDetectionId[detection.id]
+								const selected = confirmedDetectionIds.includes(detection.id)
+								const isEditing = editingDetectionId === detection.id
+								const normalizedDraft = ingredientIdentityKey(correctionDraft)
+								const duplicatesSelectedName =
+									isEditing &&
+									normalizedDraft.length > 0 &&
+									displayedDetections.some(other => {
+										if (
+											other.id === detection.id ||
+											!confirmedDetectionIds.includes(other.id)
+										)
+											return false
+										return (
+											ingredientIdentityKey(
+												correctionsByDetectionId[other.id] ?? other.name,
+											) === normalizedDraft
+										)
+									})
+								const selectedName = correctedName ?? detection.name
+
+								return (
+									<div
+										key={detection.id}
+										className='w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-sm shadow-sm'
+									>
+										<div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
+											<label className='inline-flex items-center gap-2'>
+												<input
+													type='checkbox'
+													aria-label={t('scanUseDetection', {
+														ingredient: selectedName,
+													})}
+													checked={selected}
+													disabled={!selected && disableAdditionalConfirmations}
+													onChange={event =>
+														setConfirmedDetectionIds(ids =>
+															event.target.checked
+																? [...ids, detection.id]
+																: ids.filter(id => id !== detection.id),
+														)
+													}
+												/>
+												<span className='font-semibold text-text-primary'>
+													{selectedName}
+												</span>
+											</label>
+											<span className='text-xs text-text-muted'>
+												{t('scanModelDetection', {
+													ingredient: detection.name,
+												})}
+											</span>
+											<span className='text-xs text-text-muted'>
+												{t('scanModelScore', {
+													score: detection.confidence.toFixed(2),
+												})}
+											</span>
+											<Link
+												href={`/explore/graph?q=${encodeURIComponent(cleanIngredientQuery(selectedName))}`}
+												className='inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline'
+												title={t('scanExploreIngredientGraph', {
+													ingredient: selectedName,
+												})}
+											>
+												<Compass className='size-3' />
+												<span>{t('scanExploreGraph')}</span>
+											</Link>
+											<button
+												type='button'
+												aria-expanded={isEditing}
+												aria-controls={`scan-correction-${detection.id}`}
+												onClick={() =>
+													isEditing
+														? cancelCorrection()
+														: openCorrection(detection)
+												}
+												className='min-h-9 rounded-lg px-2 text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+											>
+												{isEditing
+													? t('scanCancelCorrection')
+													: correctedName
+														? t('scanEditCorrection')
+														: t('scanCorrectName')}
+											</button>
+										</div>
+										{correctedName && (
+											<p className='mt-1 text-xs text-text-secondary'>
+												{t('scanCorrectionApplied', {
+													ingredient: correctedName,
+												})}
+											</p>
+										)}
+										{isEditing && (
+											<form
+												id={`scan-correction-${detection.id}`}
+												aria-label={t('scanCorrectionForm', {
+													ingredient: detection.name,
+												})}
+												onSubmit={event => applyCorrection(event, detection)}
+												className='mt-2 flex flex-wrap items-end gap-2'
+											>
+												<div className='min-w-40 flex-1'>
+													<label
+														htmlFor={`scan-correction-input-${detection.id}`}
+														className='mb-1 block text-xs font-medium text-text-secondary'
+													>
+														{t('scanCorrectionInputLabel')}
+													</label>
+													<input
+														id={`scan-correction-input-${detection.id}`}
+														aria-describedby={
+															correctionError
+																? `scan-correction-error-${detection.id}`
+																: undefined
+														}
+														aria-label={t('scanCorrectionInputLabel')}
+														autoComplete='off'
+														maxLength={MAX_SCAN_INGREDIENT_NAME_LENGTH}
+														value={correctionDraft}
+														placeholder={t('scanCorrectionPlaceholder')}
+														onChange={event => {
+															setCorrectionDraft(event.target.value)
+															setCorrectionError(null)
+														}}
+														className='min-h-10 w-full rounded-lg border border-border bg-bg-card px-3 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+													/>
+													{correctionError && (
+														<p
+															id={`scan-correction-error-${detection.id}`}
+															role='alert'
+															className='mt-1 text-xs text-warning-vivid'
+														>
+															{correctionError}
+														</p>
+													)}
+												</div>
+												<div className='flex items-center gap-2'>
+													<button
+														type='submit'
+														className='min-h-10 rounded-lg bg-brand px-3 text-xs font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+													>
+														{t('scanUseCorrectedName')}
+													</button>
+												</div>
+												{duplicatesSelectedName && (
+													<p
+														role='status'
+														className='basis-full text-xs text-text-muted'
+													>
+														{t('scanCorrectionDuplicate')}
+													</p>
+												)}
+											</form>
+										)}
+									</div>
+								)
+							})}
+						</div>
+
+						{/* Model-score controls do not establish precision or recall. */}
+						{!singleIngredientMode && (
+							<div className='mt-2 rounded-xl border border-border-subtle bg-bg-card/70 p-3'>
+								<div className='flex items-center justify-between gap-2 text-xs'>
+									<label
+										htmlFor='threshold-slider'
+										className='flex items-center gap-1.5 font-medium text-text-secondary'
+									>
+										<Gauge className='size-3.5 text-brand' />
+										<span>
+											{t('scanMinimumModelScore')}{' '}
+											<strong>{confidenceThreshold.toFixed(2)}</strong>
+										</span>
+									</label>
+									<span className='text-[11px] text-text-muted'>
+										{t('scanDetectionThreshold')}
+									</span>
+								</div>
+								<div className='mt-2 flex items-center gap-3'>
+									<span className='font-mono text-[11px] text-text-muted'>
+										0.10
+									</span>
+									<input
+										id='threshold-slider'
+										type='range'
+										min='0.10'
+										max='0.90'
+										step='0.05'
+										value={confidenceThreshold}
+										onChange={e =>
+											handleThresholdChange(parseFloat(e.target.value))
+										}
+										className='h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-bg-elevated accent-brand'
+									/>
+									<span className='font-mono text-[11px] text-text-muted'>
+										0.90
+									</span>
+								</div>
+								<p className='mt-1.5 text-[11px] text-text-muted'>
+									{t('scanModelScoreDisclaimer')}
+								</p>
 							</div>
 						)}
 					</div>
-
-					<label className='flex items-center gap-2 text-xs text-text-secondary'>
-						<input
-							type='checkbox'
-							checked={applyScoreThreshold}
-							onChange={event => setApplyScoreThreshold(event.target.checked)}
-						/>
-						{t('scanApplyModelScoreThreshold')}
-					</label>
-
-					<div className='flex flex-wrap gap-2.5'>
-						{displayedDetections.map(detection => {
-							const correctedName = correctionsByDetectionId[detection.id]
-							const selected = confirmedDetectionIds.includes(detection.id)
-							const isEditing = editingDetectionId === detection.id
-							const normalizedDraft = ingredientIdentityKey(correctionDraft)
-							const duplicatesSelectedName =
-								isEditing &&
-								normalizedDraft.length > 0 &&
-								displayedDetections.some(other => {
-									if (
-										other.id === detection.id ||
-										!confirmedDetectionIds.includes(other.id)
-									)
-										return false
-									return (
-										ingredientIdentityKey(
-											correctionsByDetectionId[other.id] ?? other.name,
-										) === normalizedDraft
-									)
-								})
-							const selectedName = correctedName ?? detection.name
-
-							return (
-								<div
-									key={detection.id}
-									className='w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-sm shadow-sm'
-								>
-									<div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-										<label className='inline-flex items-center gap-2'>
-											<input
-												type='checkbox'
-												aria-label={t('scanUseDetection', {
-													ingredient: selectedName,
-												})}
-												checked={selected}
-												disabled={!selected && disableAdditionalConfirmations}
-												onChange={event =>
-													setConfirmedDetectionIds(ids =>
-														event.target.checked
-															? [...ids, detection.id]
-															: ids.filter(id => id !== detection.id),
-													)
-												}
-											/>
-											<span className='font-semibold text-text-primary'>
-												{selectedName}
-											</span>
-										</label>
-										<span className='text-xs text-text-muted'>
-											{t('scanModelDetection', {
-												ingredient: detection.name,
-											})}
-										</span>
-										<span className='text-xs text-text-muted'>
-											{t('scanModelScore', {
-												score: detection.confidence.toFixed(2),
-											})}
-										</span>
-										<Link
-											href={`/explore/graph?q=${encodeURIComponent(cleanIngredientQuery(detection.name))}`}
-											className='inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline'
-											title={t('scanExploreIngredientGraph', {
-												ingredient: detection.name,
-											})}
-										>
-											<Compass className='size-3' />
-											<span>{t('scanExploreGraph')}</span>
-										</Link>
-										<button
-											type='button'
-											aria-expanded={isEditing}
-											aria-controls={`scan-correction-${detection.id}`}
-											onClick={() =>
-												isEditing
-													? cancelCorrection()
-													: openCorrection(detection)
-											}
-											className='min-h-9 rounded-lg px-2 text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
-										>
-											{isEditing
-												? t('scanCancelCorrection')
-												: correctedName
-													? t('scanEditCorrection')
-													: t('scanCorrectName')}
-										</button>
-									</div>
-									{correctedName && (
-										<p className='mt-1 text-xs text-text-secondary'>
-											{t('scanCorrectionApplied', {
-												ingredient: correctedName,
-											})}
-										</p>
-									)}
-									{isEditing && (
-										<form
-											id={`scan-correction-${detection.id}`}
-											aria-label={t('scanCorrectionForm', {
-												ingredient: detection.name,
-											})}
-											onSubmit={event => applyCorrection(event, detection)}
-											className='mt-2 flex flex-wrap items-end gap-2'
-										>
-											<div className='min-w-40 flex-1'>
-												<label
-													htmlFor={`scan-correction-input-${detection.id}`}
-													className='mb-1 block text-xs font-medium text-text-secondary'
-												>
-													{t('scanCorrectionInputLabel')}
-												</label>
-												<input
-													id={`scan-correction-input-${detection.id}`}
-													aria-describedby={
-														correctionError
-															? `scan-correction-error-${detection.id}`
-															: undefined
-													}
-													aria-label={t('scanCorrectionInputLabel')}
-													autoComplete='off'
-													maxLength={MAX_SCAN_INGREDIENT_NAME_LENGTH}
-													value={correctionDraft}
-													placeholder={t('scanCorrectionPlaceholder')}
-													onChange={event => {
-														setCorrectionDraft(event.target.value)
-														setCorrectionError(null)
-													}}
-													className='min-h-10 w-full rounded-lg border border-border bg-bg-card px-3 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
-												/>
-												{correctionError && (
-													<p
-														id={`scan-correction-error-${detection.id}`}
-														role='alert'
-														className='mt-1 text-xs text-warning-vivid'
-													>
-														{correctionError}
-													</p>
-												)}
-											</div>
-											<div className='flex items-center gap-2'>
-												<button
-													type='submit'
-													className='min-h-10 rounded-lg bg-brand px-3 text-xs font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
-												>
-													{t('scanUseCorrectedName')}
-												</button>
-											</div>
-											{duplicatesSelectedName && (
-												<p
-													role='status'
-													className='basis-full text-xs text-text-muted'
-												>
-													{t('scanCorrectionDuplicate')}
-												</p>
-											)}
-										</form>
-									)}
-								</div>
-							)
-						})}
-					</div>
-
-					{/* Model-score controls do not establish precision or recall. */}
-					<div className='mt-2 rounded-xl border border-border-subtle bg-bg-card/70 p-3'>
-						<div className='flex items-center justify-between gap-2 text-xs'>
-							<label
-								htmlFor='threshold-slider'
-								className='flex items-center gap-1.5 font-medium text-text-secondary'
-							>
-								<Gauge className='size-3.5 text-brand' />
-								<span>
-									{t('scanMinimumModelScore')}{' '}
-									<strong>{confidenceThreshold.toFixed(2)}</strong>
-								</span>
-							</label>
-							<span className='text-[11px] text-text-muted'>
-								{t('scanDetectionThreshold')}
-							</span>
-						</div>
-						<div className='mt-2 flex items-center gap-3'>
-							<span className='font-mono text-[11px] text-text-muted'>
-								0.10
-							</span>
-							<input
-								id='threshold-slider'
-								type='range'
-								min='0.10'
-								max='0.90'
-								step='0.05'
-								value={confidenceThreshold}
-								onChange={e =>
-									handleThresholdChange(parseFloat(e.target.value))
-								}
-								className='h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-bg-elevated accent-brand'
-							/>
-							<span className='font-mono text-[11px] text-text-muted'>
-								0.90
-							</span>
-						</div>
-						<p className='mt-1.5 text-[11px] text-text-muted'>
-							{t('scanModelScoreDisclaimer')}
-						</p>
-					</div>
-				</div>
-			)}
+				)}
 		</section>
 	)
 }

@@ -6,11 +6,9 @@ import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import { parseError, type ApiError } from '@/lib/error-utils'
 import type { PhotoRecipeMatch } from '@/lib/types/photo-intelligence'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
-import { useAuthStore } from '@/store/authStore'
+import { ALLERGEN_PROFILE_CHANGE_KEY } from '@/lib/allergen-profile-change'
 import { PhotoIngredientGraphSubstitution } from './PhotoIngredientGraphSubstitution'
 import { PhotoRecipeMatches } from './PhotoRecipeMatches'
-
-const EMPTY_ALLERGENS: string[] = []
 
 interface PhotoIntelligencePanelProps {
 	ingredients: string[]
@@ -35,9 +33,15 @@ export function PhotoIntelligencePanel({
 	const [error, setError] = useState<ApiError | null>(null)
 	const [retryKey, setRetryKey] = useState(0)
 	const loadingRef = useRef(false)
-	const allergenConstraints = useAuthStore(
-		state => state.user?.allergenFlags ?? EMPTY_ALLERGENS,
-	)
+	const [profileRevision, setProfileRevision] = useState(0)
+	useEffect(() => {
+		const onStorage = (event: StorageEvent) => {
+			if (event.key === ALLERGEN_PROFILE_CHANGE_KEY)
+				setProfileRevision(revision => revision + 1)
+		}
+		window.addEventListener('storage', onStorage)
+		return () => window.removeEventListener('storage', onStorage)
+	}, [])
 
 	useEffect(() => {
 		if (ingredients.length === 0) {
@@ -151,10 +155,10 @@ export function PhotoIntelligencePanel({
 													: t('scanSubstitutionSourceManual')}
 											</span>
 										</span>
-						<PhotoIngredientGraphSubstitution
-							ingredientName={ingredient}
-							ingredients={ingredients}
-							allergenConstraints={allergenConstraints}
+										<PhotoIngredientGraphSubstitution
+											ingredientName={ingredient}
+											ingredients={ingredients}
+											profileRevision={profileRevision}
 										/>
 									</li>
 								))}
