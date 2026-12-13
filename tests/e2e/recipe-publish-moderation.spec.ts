@@ -155,7 +155,7 @@ async function prepareRecipePublishPage(page: Page) {
 			await json({
 				success: true,
 				statusCode: 200,
-				data: { isPublished: true, qualityScore: 80, qualityTier: 'Good' },
+				data: { isPublished: true, moderationStatus: 'PUBLISHED', qualityScore: 80, qualityTier: 'Good' },
 			})
 			return
 		}
