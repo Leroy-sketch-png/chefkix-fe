@@ -274,9 +274,11 @@ export async function retrieveRecipesFromDishPhoto(
 export async function analyzeDishPhoto(
 	image: File,
 	signal?: AbortSignal,
+	context?: string,
 ): Promise<FoodImageAnalysis> {
 	const body = new FormData()
 	body.append('image', image, image.name || 'dish-photo.jpg')
+	if (context?.trim()) body.append('context', context.trim())
 	let payload: ApiPayload<FoodImageAnalysis>
 	try {
 		const response = await aiApi.post<ApiPayload<FoodImageAnalysis>>(

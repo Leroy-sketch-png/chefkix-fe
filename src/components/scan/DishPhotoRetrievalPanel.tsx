@@ -26,6 +26,7 @@ export function DishPhotoRetrievalPanel() {
 	const substitutionAbortRef = useRef<AbortController | null>(null)
 	const [analysis, setAnalysis] = useState<FoodImageAnalysis | null>(null)
 	const [loading, setLoading] = useState(false)
+	const [dishContext, setDishContext] = useState('')
 	const [error, setError] = useState<string | null>(null)
 	const [substitutionPrompt, setSubstitutionPrompt] = useState('')
 	const [substitutionLoading, setSubstitutionLoading] = useState(false)
@@ -63,7 +64,11 @@ export function DishPhotoRetrievalPanel() {
 		analysisAbortRef.current = controller
 		setLoading(true)
 		try {
-			const result = await analyzeDishPhoto(file, controller.signal)
+			const result = await analyzeDishPhoto(
+				file,
+				controller.signal,
+				dishContext,
+			)
 			if (!controller.signal.aborted) setAnalysis(result)
 		} catch (analysisError) {
 			if (!controller.signal.aborted) {
@@ -176,6 +181,27 @@ export function DishPhotoRetrievalPanel() {
 					event.target.value = ''
 				}}
 			/>
+			<div className='space-y-2'>
+				<label
+					htmlFor='dish-photo-context'
+					className='text-sm font-medium text-text-primary'
+				>
+					{t('scanDishContextLabel')}
+				</label>
+				<input
+					id='dish-photo-context'
+					value={dishContext}
+					onChange={event => setDishContext(event.target.value)}
+					disabled={loading}
+					maxLength={500}
+					placeholder={t('scanDishContextPlaceholder')}
+					aria-describedby='dish-photo-context-help'
+					className='w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2.5 text-sm text-text-primary'
+				/>
+				<p id='dish-photo-context-help' className='text-xs text-text-secondary'>
+					{t('scanDishContextHelp')}
+				</p>
+			</div>
 			<button
 				type='button'
 				onClick={() => fileInputRef.current?.click()}
@@ -243,7 +269,14 @@ export function DishPhotoRetrievalPanel() {
 										key={`${ingredient.name}-${index}`}
 										className='inline-flex items-center gap-2 rounded-full border border-border-subtle bg-bg-card px-3 py-1.5 text-sm text-text-primary'
 									>
-										<span>{ingredient.name}</span>
+										<span>
+											{ingredient.name}
+											{ingredient.evidence && (
+												<span className='block text-xs font-normal text-text-secondary'>
+													{ingredient.evidence}
+												</span>
+											)}
+										</span>
 										<span className='text-xs text-text-muted'>
 											{ingredient.basis === 'visible'
 												? t('scanFoodVisible')
@@ -257,6 +290,36 @@ export function DishPhotoRetrievalPanel() {
 						<p className='text-sm text-text-secondary'>
 							{t('scanFoodIngredientsUnknown')}
 						</p>
+					)}
+					{analysis.scanMetadata?.lowResolution && (
+						<p className='text-sm text-text-secondary' role='status'>
+							{t('scanDishLowResolution')}
+						</p>
+					)}
+					{analysis.scanMetadata?.reviewStatus === 'unavailable' && (
+						<p className='text-sm text-text-secondary' role='status'>
+							{t('scanDishReviewUnavailable')}
+						</p>
+					)}
+					{!!analysis.uncertainIngredients?.length && (
+						<div className='rounded-xl border border-border-subtle p-3'>
+							<h4 className='text-sm font-semibold'>
+								{t('scanDishUncertainIngredients')}
+							</h4>
+							<ul className='mt-2 space-y-2 text-sm text-text-secondary'>
+								{analysis.uncertainIngredients.map((ingredient, index) => (
+									<li key={`${ingredient.name}-${index}`}>
+										{ingredient.name} —{' '}
+										{ingredient.basis === 'inferred'
+											? t('scanFoodInferred')
+											: t('scanDishNeedsReview')}
+										{ingredient.evidence && (
+											<p className='text-xs'>{ingredient.evidence}</p>
+										)}
+									</li>
+								))}
+							</ul>
+						</div>
 					)}
 					<p className='text-xs leading-5 text-text-muted'>
 						{t('scanFoodAnalysisCaveat')}

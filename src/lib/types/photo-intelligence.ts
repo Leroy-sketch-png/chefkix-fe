@@ -43,6 +43,10 @@ export type FoodImageAnalysisStatus = 'identified' | 'uncertain' | 'not_food'
 export interface FoodImageIngredientGuess {
 	name: string
 	basis: 'visible' | 'inferred'
+	evidence?: string
+	evidence_source?: 'image' | 'context' | 'dish_prior'
+	needs_review?: boolean
+	region?: number[]
 }
 
 export interface FoodImageAnalysis {
@@ -50,6 +54,15 @@ export interface FoodImageAnalysis {
 	dishName: string | null
 	possibleDishes: string[]
 	ingredients: FoodImageIngredientGuess[]
+	uncertainIngredients?: FoodImageIngredientGuess[]
+	scanMetadata?: {
+		pipelineVersion: string
+		reviewStatus: 'not_needed' | 'completed' | 'unavailable'
+		width: number
+		height: number
+		lowResolution: boolean
+		elapsedMs: number
+	}
 	source: PhotoIntelligenceSource
 	model?: string
 }

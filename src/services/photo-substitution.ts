@@ -22,7 +22,15 @@ export async function findPhotoDishSubstitutions(
 	}
 	return findIngredientGraphSubstitutions(
 		intent.ingredientToReplace,
-		analysis.ingredients.map(ingredient => ingredient.name),
+		analysis.ingredients
+			.filter(
+				ingredient =>
+					ingredient.basis === 'visible' &&
+					!ingredient.needs_review &&
+					(!ingredient.evidence_source ||
+						ingredient.evidence_source === 'image'),
+			)
+			.map(ingredient => ingredient.name),
 		{
 			dishName: analysis.dishName ?? '',
 			allergenConstraints: intent.allergenConstraints,

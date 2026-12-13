@@ -12,6 +12,40 @@ beforeEach(() => {
 	jest.clearAllMocks()
 })
 
+it('keeps inferred and unresolved photo guesses out of graph inputs', async () => {
+	jest
+		.mocked(aiApi.post)
+		.mockResolvedValue({ data: { success: true, data: {} } })
+	await findPhotoDishSubstitutions(
+		{
+			status: 'identified',
+			dishName: 'Soup',
+			possibleDishes: [],
+			source: 'backend',
+			ingredients: [
+				{ name: 'carrot', basis: 'visible', evidence_source: 'image' },
+				{ name: 'cream', basis: 'inferred' },
+				{ name: 'pepper', basis: 'visible', needs_review: true },
+				{ name: 'butter', basis: 'visible', evidence_source: 'context' },
+			],
+			uncertainIngredients: [{ name: 'milk', basis: 'inferred' }],
+		},
+		{
+			ingredientToReplace: 'carrot',
+			allergenConstraints: [],
+			dietaryConstraints: [],
+			needsClarification: false,
+		},
+	)
+	expect(aiApi.post).toHaveBeenCalledWith(
+		expect.any(String),
+		expect.objectContaining({
+			dishIngredients: ['carrot'],
+		}),
+		expect.any(Object),
+	)
+})
+
 it('sends confirmed ingredient labels and constraints to the monolith graph route', async () => {
 	const result = {
 		status: 'recommendations' as const,

@@ -36,6 +36,55 @@ const intent = {
 
 beforeEach(() => jest.clearAllMocks())
 
+it('shows evidence and keeps uncertain ingredients visibly separate', async () => {
+	jest.mocked(analyzeDishPhoto).mockResolvedValue({
+		...analysis,
+		ingredients: [
+			{ name: 'lemon', basis: 'visible', evidence: 'Yellow wedge at center' },
+		],
+		uncertainIngredients: [
+			{ name: 'cream', basis: 'inferred', evidence: 'Named in user context' },
+		],
+		scanMetadata: {
+			pipelineVersion: 'dish-evidence-v1',
+			reviewStatus: 'unavailable',
+			width: 440,
+			height: 230,
+			lowResolution: true,
+			elapsedMs: 2000,
+		},
+	})
+	const { container } = render(<DishPhotoRetrievalPanel />)
+	fireEvent.change(container.querySelector('input[type="file"]')!, {
+		target: {
+			files: [new File(['image'], 'dish.jpg', { type: 'image/jpeg' })],
+		},
+	})
+	await screen.findByText('Yellow wedge at center')
+	expect(screen.getByText('scanDishUncertainIngredients')).toBeInTheDocument()
+	expect(screen.getByText('Named in user context')).toBeInTheDocument()
+	expect(screen.getByText('scanDishLowResolution')).toBeInTheDocument()
+	expect(screen.getByText('scanDishReviewUnavailable')).toBeInTheDocument()
+})
+
+it('sends optional dish context with the photo', async () => {
+	jest.mocked(analyzeDishPhoto).mockResolvedValue(analysis)
+	const { container } = render(<DishPhotoRetrievalPanel />)
+	fireEvent.change(screen.getByLabelText('scanDishContextLabel'), {
+		target: { value: 'Chicken stir-fry with noodles' },
+	})
+	const file = new File(['image'], 'dish.jpg', { type: 'image/jpeg' })
+	fireEvent.change(container.querySelector('input[type="file"]')!, {
+		target: { files: [file] },
+	})
+	await screen.findByText('Lemon dressing')
+	expect(analyzeDishPhoto).toHaveBeenCalledWith(
+		file,
+		expect.any(AbortSignal),
+		'Chicken stir-fry with noodles',
+	)
+})
+
 it('shows exact FooDB IDs for mapped graph candidates and leaves related names unmapped', async () => {
 	jest.mocked(analyzeDishPhoto).mockResolvedValue(analysis)
 	jest.mocked(parseSubstitutionIntent).mockResolvedValue(intent)
