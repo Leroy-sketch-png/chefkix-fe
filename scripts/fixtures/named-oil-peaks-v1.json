@@ -3,45 +3,9 @@
 	"baselineFE": "42cd725583d4a5c54e8d9b30849b00cec79aa0e9",
 	"success": "Both explicit conflicts show no candidate; non-whipping positive retains the source-only reference; the neutral fixture remains abstained; no extra local inference or clearance claim.",
 	"cases": [
-		{
-			"id": "griddle-control",
-			"classification": "positive reference reach only",
-			"settings": "vegetarian",
-			"ingredient": "Oil",
-			"step": "Brush the griddle with oil.",
-			"pantry": "Virgin sunflower oil",
-			"fixed": ["Virgin sunflower oil"],
-			"expected": ["Virgin sunflower oil"]
-		},
-		{
-			"id": "peaks-coconut",
-			"classification": "source-defined conflict",
-			"settings": "vegetarian",
-			"ingredient": "Egg whites",
-			"step": "Whisk the egg whites until medium peaks form.",
-			"pantry": "Virgin coconut oil",
-			"fixed": ["Virgin coconut oil"],
-			"expected": []
-		},
-		{
-			"id": "peaks-sunflower",
-			"classification": "source-defined conflict",
-			"settings": "no_pork",
-			"ingredient": "Egg whites",
-			"step": "Beat egg whites to soft peaks.",
-			"pantry": "Virgin sunflower oil",
-			"fixed": ["Virgin sunflower oil"],
-			"expected": []
-		},
-		{
-			"id": "fold-unknown",
-			"classification": "neutral unknown, provider abstains",
-			"settings": "no_pork",
-			"ingredient": "Egg whites",
-			"step": "Fold the egg whites into the batter.",
-			"pantry": "Virgin coconut oil",
-			"fixed": [],
-			"expected": []
-		}
+		{"id":"griddle-control","classification":"positive reference reach only","settings":"vegetarian","ingredient":"Oil","step":"Brush the griddle with oil.","pantry":"Virgin sunflower oil","fixed":["Virgin sunflower oil"],"expected":["Virgin sunflower oil"]},
+		{"id":"peaks-coconut","classification":"source-defined conflict","settings":"vegetarian","ingredient":"Egg whites","step":"Whisk the egg whites until medium peaks form.","pantry":"Virgin coconut oil","fixed":["Virgin coconut oil"],"expected":[]},
+		{"id":"peaks-sunflower","classification":"source-defined conflict","settings":"no_pork","ingredient":"Egg whites","step":"Beat egg whites to soft peaks.","pantry":"Virgin sunflower oil","fixed":["Virgin sunflower oil"],"expected":[]},
+		{"id":"fold-unknown","classification":"neutral unknown, provider abstains","settings":"no_pork","ingredient":"Egg whites","step":"Fold the egg whites into the batter.","pantry":"Virgin coconut oil","fixed":[],"expected":[]}
 	]
 }

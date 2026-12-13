@@ -1,0 +1,2 @@
+# Byte-pinned examiner replay fixture; formatting changes invalidate its freeze hash.
+scripts/fixtures/named-oil-peaks-v1.json
