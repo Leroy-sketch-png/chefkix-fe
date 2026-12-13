@@ -12,6 +12,82 @@
 
 The proposal's broader Smart Substitute acceptance sentence asks for a substitute suitable to dish context. These lanes show bounded behavior and source/evidence plumbing only; they do not satisfy that broader quality claim.
 
+## Offline dietary and lifecycle check (review branch)
+
+Verified replay pins: FE `02c9300a10ab20a5fc316cf828bfaf688c908a23` and monolith `2658f4e35f5bc1cf570d368e5a1ae6d624830c4d` (isolated local review branches, not default or staging). The FE suite passed 83/83 from a clean detached checkout with the unmodified settings envelopes from the Mongo run. The prior Cacio, technique and FooDB lanes below retain their independent pins.
+
+From a clean checkout of this review branch, use Node 22 and the committed npm lockfile. Installation may need registry access; the test itself needs no browser, credentials, model, staging or private data:
+
+```sh
+npm ci --no-audit --no-fund
+npm test -- --runInBand src/components/cooking/__tests__/cooking-substitution-feedback.test.tsx
+```
+
+This renders the actual Cook Now component and ingredient drawer. Read the named tests for: the Overnight Oats source quote with exact Maple syrup vs Plain yogurt vs empty pantry (EN/VI); the synthetic Oil/Lard quote under vegetarian, no-pork, unknown settings and a late reply from another account; and same-account return from another window, when a previous shortcut clears and a pending curated pantry check is discarded. The Overnight Oats quote remains readable after a vegetarian or no-pork setting arrives; the UI does not identify maple syrup as a conflict. Finished or fully added steps remove the actionable cue. No swap is saved in these cases.
+
+The settings and pantry service responses are controlled fixtures. The attributed quote is still readable as recipe text when saved settings do not support an action. An empty settings result permits only the source/pantry cue, not dietary clearance. Focus/visibility revalidation does not guarantee instantaneous updates while the drawer stays continuously focused. This lane does not show live authorization, clinical effectiveness, calibrated coverage, or the proposal's comparative HGAT benefit.
+
+For the paired server check, use JDK 21 and the monolith `codex/cook-now-diet-authority` review branch. With Maven dependencies already installed:
+
+```powershell
+mvn -o -pl identity,culinary -am '-Dtest=ProfileProviderPantryRestrictionsTest,SettingsServiceTest,PantrySubstitutionControllerTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+mvn -o -pl application -am '-Dtest=PantryAccountAuthorityContractTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+```
+
+The application contract sends identical Oil/Lard requests through the real Spring security filters, controller, identity provider and curated policy. Expect guest 401; no saved settings → sourced match; vegetarian/no-pork → withheld; no profile or malformed list → unavailable. The same account is rechecked after its fixture settings change. The JWT decoder and repositories are fixtures, not live login or database traffic. In the separate FE replay, the actual pantry service and drawer consume corresponding response shapes at a mocked HTTP boundary: match shows the source and vegetarian warning, withheld and unavailable show no candidate/source, and none records a swap. These are complementary offline checks, not one running FE-to-server browser session.
+
+### Replay fresh saved maple allergy from disposable Mongo
+
+Run a disposable MongoDB bound to `127.0.0.1` on a nondefault port. Do not point this test at a shared server. With the local Maven dependencies installed, pass that port explicitly (example uses `27139`):
+
+```powershell
+mvn -o -pl application -am '-Dtest=CookNowSavedSettingsMongoTest' '-Dsurefire.failIfNoSpecifiedTests=false' '-DcookNowTestMongoPort=27139' test
+```
+
+The test writes synthetic preferences through the actual authenticated settings PUT, reads them through GET and verifies the real stored records, including a profile-only maple allergy before a settings document exists. A serving-count-only edit preserves the saved allergy; explicit removal clears it in both stores without reverting servings; an unavailable profile yields no effective allergy list, rather than a confirmed empty list. The JWT decoder is a fixture; the test's randomly named database is dropped afterward. Copy the temporary path printed as `COOK_NOW_PERSISTED_PREFERENCES`, then run the real drawer tests from the FE checkout:
+
+```powershell
+$env:COOK_NOW_PERSISTED_PREFERENCES = '<temporary path printed by Maven>'
+npm test -- --runInBand src/components/cooking/__tests__/cooking-substitution-feedback.test.tsx
+Remove-Item Env:COOK_NOW_PERSISTED_PREFERENCES
+```
+
+The drawer tests consume the original settings GET envelopes at the service boundary. Stale empty auth flags cannot hide either saved maple allergy or the profile-only flag, and a stale nonempty auth snapshot cannot undo a verified removal. Vegetarian and no-pork still show the Overnight Oats source quote, not personal clearance or an automatic action. Loading or failed settings do not flash the quote; exact known saved allergy also suppresses ingredient-line and prior-step cards. The dairy-family test is a separate synthetic control. This does not simulate a crash between the two writes. No participant, real account, staging or model traffic.
+
+The Mongo export from monolith `d0ad176c76824c66fd4bd1da3e2a829428e48b19` can also verify the actual Next.js confirmed-pantry proxy before the AI service boundary:
+
+```powershell
+$env:COOK_NOW_PROXY_PERSISTED_SETTINGS = '<temporary path printed by Maven>'
+npm test -- --runInBand --runTestsByPath 'src/app/api/v1/[...aiPath]/__tests__/route.test.ts' -t 'same-account persisted settings'
+Remove-Item Env:COOK_NOW_PROXY_PERSISTED_SETTINGS
+```
+
+The fixture deliberately diverges the two persisted stores in both directions. The test reuses the exact cooking-settings response and persisted profile flags at the mocked backend transport, confirms identical bearer binding and captures the actual outgoing request without contacting AI. Known restrictions from either read survive, a verified removal sends an empty list, and unknown settings stop before the AI request. The two reads are not atomic: a flag observed just before removal stays in that request. This verifies transmission of allergen flags, not saved-diet enforcement or candidate screening effectiveness.
+
+To continue that same replay through the real ASGI parser and filter, keep the Mongo output variable set and use a **clean** local checkout of AI commit `7df25f1676f9b138b8c52feab98d443e3aa06e26` (based on default `edf98d2ca21179bf545781b56c94394d2e0b1801`). With the AI dependencies already installed for the Python executable on PATH:
+
+```powershell
+$env:COOK_NOW_L02_AI_CHECKOUT = '<clean AI checkout>'
+$env:COOK_NOW_L02_AI_SHA = '7df25f1676f9b138b8c52feab98d443e3aa06e26'
+npm test -- --runInBand --runTestsByPath 'src/app/api/v1/[...aiPath]/__tests__/route.test.ts' -t 'same-account persisted settings'
+Remove-Item Env:COOK_NOW_PROXY_PERSISTED_SETTINGS, Env:COOK_NOW_L02_AI_CHECKOUT, Env:COOK_NOW_L02_AI_SHA
+```
+
+The only candidate is Maple syrup from a fixed provider HTTP fixture. The settings-only and profile-only flags each take the same candidate from one before filtering to zero after, with a withheld disposition; explicit clear retains it; unknown never reaches ASGI. Separately, the AI route tests show malformed flags (including a bare custom prefix mixed with a valid flag) return a generic 400 before provider work. This is an exact policy fixture, not a clinical outcome, a model-quality comparison or a claim about every legacy input path.
+
+The same command also runs the saved-diet lane. It reuses the persisted vegetarian and no-pork settings with an explicitly empty client diet and a fixed Lard candidate. Known nonempty saved diets stop before ASGI because this AI route cannot verify dietary compliance; malformed or missing settings return 503. The verified empty saved-diet control still reaches ASGI and retains Lard in the fixture. The vegetarian Maple syrup control also stops at the proxy, documenting the loss of this ordinary AI option while the neutral recipe-author quote remains visible. These are pre-provider abstentions, not candidate-specific dietary judgments. The localized drawer validates the empty abstention envelope and offers no retry without context.
+
+### What the examiner can claim
+
+The signed proposal, _De-cuong-chi-tiet-KLTN-v4.docx_ (SHA-256 `961159f1314740e6557625d3f35cbc2bdfe6641fa33bf2cd5e173a13e042b26e`), calls for a recipe-context substitute and exclusion of options that violate the user's allergen profile. This replay covers an exact, source-backed pantry decision and refusal boundary for selected catalog and fixture cases. It implements part of the reproducibility and refusal work in operative SSoT §3 C5, not §8 calibrated-set validation. The current [LEAD backlog](https://github.com/Leroy-sketch-png/chefkix-monolith/blob/530a6aa8bd053680fe3a83cddbd3757c1b434f70/BACKLOG_LEAD.md) still separates the following decisions:
+
+- L‑01: the locked comparison is descriptive; it does not establish the signed benefit of HGAT gating over concatenation. ARCHITECT owns the scope/power decision; do not rerun the locked cohort.
+- C2/C3: retain the comparator, independent-label and calibration gates. The [existing-output pin receipt](https://github.com/Leroy-sketch-png/chefkix-monolith/blob/530a6aa8bd053680fe3a83cddbd3757c1b434f70/evidence/lead-c2-c3-existing-output-pins-20261211.md) is not unconditional matched-arm acceptance. This pantry demonstration establishes neither clinical safety nor calibrated coverage.
+- C1-G5/L40 and C4/L‑03: the authored case, authorized independent human evidence, and supervisor/source decisions are separate gates. No cohort or participant evidence was accessed here.
+- The signed **under 3 seconds** photo-to-suggestion requirement is separate, with MEMBER's M‑02 as the intake; a text-only drawer, detector-only timer or mocked response cannot prove it.
+
+The bounded offline C5 recipe/pantry handoff is ready for review. A signed-in deployed artifact and a measured integrated photo journey are distinct acceptance evidence, not inferred from this run.
+
 ## Reproduce the three lanes from pinned clean checkouts
 
 Dependency setup may access GitHub, Maven repositories, npm, or Playwright's browser download. Once installed, these focused checks make no provider/model or staging API calls. Use the exact commits below; do not silently substitute a newer default.

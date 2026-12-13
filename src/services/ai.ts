@@ -239,6 +239,7 @@ export interface ProductGraphPairIdentity {
 }
 
 export interface Substitution {
+	namedOilOriginScope?: 'codex_named_oil'
 	name: string
 	ratio: string | null
 	notes: string
@@ -256,6 +257,7 @@ export interface Substitution {
 }
 
 export interface SubstitutionResponse {
+	savedDietOriginScope?: 'codex_named_oil'
 	originalIngredient: string
 	reason: string
 	substitutions: Substitution[]
@@ -263,6 +265,7 @@ export interface SubstitutionResponse {
 	techniqueJobHypothesis?: unknown
 	/** Present when the product route deliberately withheld all candidates. */
 	suggestionDisposition?: 'abstain' | 'withheld'
+	suggestionAbstentionReason?: 'saved_diet_unverified'
 	suggestionWithheldReasons?: string[]
 	currentStepGrounded?: boolean
 	/** Sanitized server explanation; UI copy is localized by disposition. */

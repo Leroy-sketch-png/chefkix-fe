@@ -2,6 +2,7 @@
 
 import json
 import sys
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -15,10 +16,33 @@ wire = json.load(sys.stdin)
 body = json.loads(wire["body"])
 headers = wire["headers"]
 assert body["reason"] == "unavailable"
-assert body["ingredient"] == "milk powder"
-assert body["confirmed_available"] == ["sodium caseinate"]
-assert body["current_step"] == "Whisk the milk powder into the sauce."
-assert body["allergen_flags"] in [["milk"], []]
+technique_plan = json.loads(
+    Path(__file__).with_name("fixtures").joinpath("named-oil-peaks-v1.json").read_text(encoding="utf-8")
+)
+technique_case = next((case for case in technique_plan["cases"] if case["step"] == body["current_step"]), None)
+if technique_case:
+    assert body["ingredient"] == technique_case["ingredient"]
+    assert body["allergen_flags"] == []
+    candidate_name = technique_case["pantry"]
+elif body["confirmed_available"] in [["Virgin coconut oil"], ["Virgin sunflower oil"]]:
+    candidate_name = body["confirmed_available"][0]
+    assert body["current_step"] in ["Fry the garlic in oil.", "Stir the melted butter into the batter."]
+    assert body["allergen_flags"] == []
+elif body["ingredient"] == "Oil":
+    candidate_name = "Lard"
+    assert body["current_step"] == "Fry the garlic in oil."
+    assert body["allergen_flags"] == []
+    assert body["dietary_tags"] == []
+elif body["ingredient"] == "milk powder":
+    candidate_name = "sodium caseinate"
+    assert body["current_step"] == "Whisk the milk powder into the sauce."
+    assert body["allergen_flags"] in [["milk"], []]
+else:
+    assert body["ingredient"] == "Honey"
+    candidate_name = "Maple syrup"
+    assert body["current_step"] == "Add the honey to the oats."
+    assert body["allergen_flags"] in [["custom:maple"], ["custom:maple syrup"], []]
+assert body["confirmed_available"] == [candidate_name]
 assert "x-chefkix-allergen-flags" not in headers
 
 provider_calls = []
@@ -35,15 +59,24 @@ def record_provider(request):
     assert "Nothing has been added yet." in prompt
     assert ("User allergen profile" in prompt) == bool(body["allergen_flags"])
     if body["allergen_flags"]:
-        assert "milk." in prompt.split("User allergen profile", 1)[1]
+        assert f'{body["allergen_flags"][0]}.' in prompt.split("User allergen profile", 1)[1]
     assert payload["provider"]["allow_fallbacks"] is False
     provider_calls.append(1)
-    candidate = {"name": "sodium caseinate", "stepActionSpan": body["current_step"]}
+    candidate = {"name": candidate_name, "stepActionSpan": body["current_step"]}
+    if technique_case:
+        slate = [{**candidate, "name": name} for name in technique_case["fixed"]]
+    else:
+        slate = [candidate]
+    if not technique_case and candidate_name.startswith("Virgin "):
+        slate += [
+            {**candidate, "name": "Lard"},
+            {**candidate, "name": "Unknown cooking fat"},
+        ]
     return httpx.Response(
         200,
         json={
             "choices": [
-                {"message": {"content": json.dumps({"substitutions": [candidate]})}}
+                {"message": {"content": json.dumps({"substitutions": slate})}}
             ]
         },
     )

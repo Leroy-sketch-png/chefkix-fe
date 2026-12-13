@@ -13,6 +13,11 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { PantryCheck } from './PantryCheck'
 import {
+	exactNamedOilKey,
+	NAMED_OIL_ORIGIN_SOURCE,
+} from '@/lib/confirmed-pantry-named-oils'
+import { getCookingPreferences } from '@/services/settings'
+import {
 	suggestSubstitutions,
 	type ProductGraphPairIdentity,
 	type Substitution,
@@ -35,7 +40,7 @@ import {
 } from './SavedTechniqueEvidenceCard'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import {
-	getExplicitStepOption,
+	getExplicitStepChoice,
 	hasExplicitRecipeOption,
 } from '@/lib/explicit-recipe-option'
 import { findRecipeAllergenConflicts } from '@/lib/allergen-safety'
@@ -276,24 +281,33 @@ export function CookingSubstitutionButton({
 }: CookingSubstitutionButtonProps) {
 	const t = useTranslations('cooking')
 	const hasIngredientLineOption = hasExplicitRecipeOption(ingredientName)
-	const stepOption =
+	const stepChoice =
 		stepNumber != null &&
 		stepNumber === activeStepNumber &&
 		stepContext === activeStepContext &&
 		recipeIngredients.some(
 			name => name.trim().toLowerCase() === ingredientName.trim().toLowerCase(),
 		)
-			? getExplicitStepOption(stepContext, ingredientName)
+			? getExplicitStepChoice(stepContext, ingredientName)
 			: undefined
+	const stepOption = stepChoice?.quote
 	const hasAuthoredRecipeOption = hasIngredientLineOption || Boolean(stepOption)
 	const { user } = useAuth()
 	const allergenFlagsKey = (user?.allergenFlags ?? []).join('\u0000')
 	const recipeIngredientsKey = JSON.stringify(recipeIngredients)
 	const [open, setOpen] = useState(false)
+	const [restrictionView, setRestrictionView] = useState(0)
+	const [authoredPreferences, setAuthoredPreferences] = useState<{
+		dietaryRestrictions: string[]
+		allergies: string[]
+	} | null>(null)
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[]>([])
 	const [suggestionMessage, setSuggestionMessage] = useState<
-		'substitutionContextUnsupported' | ReturnType<typeof withheldMessage> | null
+		| 'substitutionContextUnsupported'
+		| 'substitutionSavedDietUnverified'
+		| ReturnType<typeof withheldMessage>
+		| null
 	>(null)
 	const [techniqueJobHypothesis, setTechniqueJobHypothesis] =
 		useState<BoundTechniqueJobHypothesis | null>(null)
@@ -325,16 +339,38 @@ export function CookingSubstitutionButton({
 	const authoredOptionParts = stepOption
 		? stepOption.replace(/\s+(?:to taste|tùy khẩu vị)\.?$/iu, '')
 		: ingredientName
+	const referenceOnly = Boolean(authoredReference && !hasAuthoredRecipeOption)
+	const needsSavedSettings =
+		confirmCookInputs && (hasAuthoredRecipeOption || referenceOnly)
+	const authoredFlags = [
+		// The fresh consolidated read supersedes the login snapshot, including explicit removals.
+		...(needsSavedSettings && authoredPreferences
+			? []
+			: (user?.allergenFlags ?? [])),
+		...(authoredPreferences?.allergies ?? []).flatMap(allergy =>
+			allergy.startsWith('custom:')
+				? [allergy]
+				: [allergy, `custom:${allergy}`],
+		),
+	]
+	const authoredSettingsUnverified = needsSavedSettings && !authoredPreferences
 	const authoredOptionConflict =
 		authoredOptionActive &&
 		findRecipeAllergenConflicts(
 			authoredOptionParts.split(/\s+(?:or|hoặc)\s+/iu),
-			user?.allergenFlags,
+			authoredFlags,
 		).length > 0
-	const showAuthoredOption = authoredOptionActive && !authoredOptionConflict
-	const referenceOnly = Boolean(authoredReference && !hasAuthoredRecipeOption)
+	const showAuthoredOption =
+		authoredOptionActive &&
+		!authoredOptionConflict &&
+		!authoredSettingsUnverified
+	const showAuthoredActions =
+		showAuthoredOption &&
+		authoredPreferences !== null &&
+		authoredPreferences.dietaryRestrictions.length === 0 &&
+		authoredPreferences.allergies.length === 0
 	const returnWithOption =
-		confirmCookInputs && showAuthoredOption && stepOption
+		confirmCookInputs && showAuthoredActions && stepOption
 			? onReturnToStep
 			: undefined
 	const referenceConflict =
@@ -343,7 +379,7 @@ export function CookingSubstitutionButton({
 			authoredReference.quote
 				.replace(/\s+(?:to taste|tùy khẩu vị)\.?$/iu, '')
 				.split(/\s+(?:or|hoặc)\s+/iu),
-			user?.allergenFlags,
+			authoredFlags,
 		).length > 0
 	const cookActionFieldName = useId()
 	const [cookInputSubmitted, setCookInputSubmitted] = useState(false)
@@ -374,6 +410,68 @@ export function CookingSubstitutionButton({
 		setPanStage('')
 		setTechniqueJobHypothesis(null)
 	}, [])
+
+	// A result reflects the account settings at the time it was checked.
+	// Returning from another tab or window must not revive that result.
+	useLayoutEffect(() => {
+		if (!open || !confirmCookInputs) return
+		const invalidate = () => {
+			setAuthoredPreferences(null)
+			setRestrictionView(view => view + 1)
+		}
+		window.addEventListener('focus', invalidate)
+		document.addEventListener('visibilitychange', invalidate)
+		return () => {
+			window.removeEventListener('focus', invalidate)
+			document.removeEventListener('visibilitychange', invalidate)
+		}
+	}, [open, confirmCookInputs])
+
+	useLayoutEffect(() => {
+		setAuthoredPreferences(null)
+		if (
+			!open ||
+			mode !== 'ai' ||
+			!user?.userId ||
+			!needsSavedSettings ||
+			document.visibilityState === 'hidden'
+		)
+			return
+		let current = true
+		void Promise.resolve()
+			.then(() => (current ? getCookingPreferences() : undefined))
+			.then(result => {
+				const data = result?.data
+				if (
+					!current ||
+					!result?.success ||
+					!Array.isArray(data?.dietaryRestrictions) ||
+					!Array.isArray(data?.allergies) ||
+					!data.dietaryRestrictions.every(
+						value => typeof value === 'string' && value.trim(),
+					) ||
+					!data.allergies.every(
+						value => typeof value === 'string' && value.trim(),
+					)
+				)
+					return
+				setAuthoredPreferences(data)
+			})
+			.catch(() => undefined)
+		return () => {
+			current = false
+		}
+	}, [
+		open,
+		mode,
+		user?.userId,
+		needsSavedSettings,
+		stepOption,
+		ingredientName,
+		authoredReference?.quote,
+		allergenFlagsKey,
+		restrictionView,
+	])
 
 	useLayoutEffect(() => {
 		const previous = requestContextRef.current
@@ -546,11 +644,23 @@ export function CookingSubstitutionButton({
 			)
 				return
 			if (response.success && response.data) {
+				const claimsSavedDietAbstention =
+					response.data.suggestionAbstentionReason === 'saved_diet_unverified'
+				const savedDietAbstention =
+					confirmed &&
+					claimsSavedDietAbstention &&
+					response.data.suggestionDisposition === 'abstain' &&
+					response.data.currentStepGrounded === false &&
+					Array.isArray(response.data.substitutions) &&
+					response.data.substitutions.length === 0
 				if (
 					normalizeEvidencePairName(response.data.originalIngredient) !==
 						normalizeEvidencePairName(requestIdentity.ingredientName) ||
 					response.data.reason !== 'unavailable' ||
-					(confirmed && response.data.currentStepGrounded !== true)
+					(claimsSavedDietAbstention && !savedDietAbstention) ||
+					(confirmed &&
+						response.data.currentStepGrounded !== true &&
+						!savedDietAbstention)
 				) {
 					setError(t('substitutionSuggestionsUnavailable'))
 					return
@@ -559,7 +669,9 @@ export function CookingSubstitutionButton({
 				if (disposition === 'abstain' || disposition === 'withheld') {
 					setSuggestionMessage(
 						disposition === 'abstain'
-							? 'substitutionContextUnsupported'
+							? savedDietAbstention
+								? 'substitutionSavedDietUnverified'
+								: 'substitutionContextUnsupported'
 							: withheldMessage(
 									response.data.suggestionWithheldReasons,
 									requestIdentity.ingredientName,
@@ -569,6 +681,30 @@ export function CookingSubstitutionButton({
 					setSubstitutions([])
 				} else {
 					setSuggestionMessage(null)
+					const originOnly =
+						response.data.savedDietOriginScope === 'codex_named_oil'
+					if (originOnly) {
+						const exactPantry = new Set(
+							confirmed?.available.map(exactNamedOilKey),
+						)
+						if (
+							!confirmed ||
+							!Array.isArray(response.data.substitutions) ||
+							!response.data.substitutions.length ||
+							response.data.substitutions.some(item => {
+								const key = exactNamedOilKey(item?.name)
+								return (
+									!key ||
+									!exactPantry.has(key) ||
+									resolveAllergenSafety(item, user?.allergenFlags).status ===
+										'blocked'
+								)
+							})
+						) {
+							setError(t('substitutionSuggestionsUnavailable'))
+							return
+						}
+					}
 					const available =
 						confirmed &&
 						new Map(
@@ -598,10 +734,12 @@ export function CookingSubstitutionButton({
 					}
 					let pairIdentities: ProductGraphPairIdentity[]
 					try {
-						pairIdentities = await resolveProductGraphPairIdentities(
-							requestIdentity.ingredientName,
-							candidates.map(item => item.name),
-						)
+						pairIdentities = originOnly
+							? []
+							: await resolveProductGraphPairIdentities(
+									requestIdentity.ingredientName,
+									candidates.map(item => item.name),
+								)
 					} catch {
 						pairIdentities = candidates.map(() => ({
 							status: 'unavailable',
@@ -619,6 +757,14 @@ export function CookingSubstitutionButton({
 						return
 					const proposedSubstitutions = candidates.map((item, index) => ({
 						...item,
+						...(originOnly && {
+							notes: '',
+							ratio: null,
+							candidateReceipt: undefined,
+						}),
+						namedOilOriginScope: originOnly
+							? ('codex_named_oil' as const)
+							: undefined,
 						productGraphIdentity: pairIdentities[index] ?? {
 							status: 'unavailable' as const,
 							originalFoodId: null,
@@ -820,6 +966,17 @@ export function CookingSubstitutionButton({
 				.filter(Boolean),
 		),
 	]
+	const recipePantryAlternative =
+		showAuthoredActions && cookActionState === 'unfinished' && available.length
+			? stepChoice?.alternative
+			: undefined
+	const pantryForm = (name: string) =>
+		name.normalize('NFC').trim().toLowerCase().replace(/\s+/gu, ' ')
+	const recipeAlternativeListed =
+		recipePantryAlternative !== undefined &&
+		available.some(
+			name => pantryForm(name) === pantryForm(recipePantryAlternative),
+		)
 	const editCookInputs = () => {
 		requestGenerationRef.current += 1
 		setLoading(false)
@@ -946,6 +1103,14 @@ export function CookingSubstitutionButton({
 						{t('recipeListedOptionProfileUnverified')}
 					</p>
 				)}
+				{mode === 'ai' &&
+					authoredOptionActive &&
+					!authoredOptionConflict &&
+					authoredSettingsUnverified && (
+						<p className='mb-4 text-sm text-text-secondary'>
+							{t('recipeStepActionsProfileUnverified')}
+						</p>
+					)}
 				{mode === 'ai' && showAuthoredOption && (
 					<section
 						aria-label={t('recipeListedOptionLabel')}
@@ -969,6 +1134,11 @@ export function CookingSubstitutionButton({
 						<p className='text-xs text-text-secondary'>
 							{t('recipeListedOptionNotPersonalized')}
 						</p>
+						{confirmCookInputs && stepOption && !showAuthoredActions && (
+							<p className='text-xs text-text-secondary'>
+								{t('recipeStepActionsProfileUnverified')}
+							</p>
+						)}
 						{returnWithOption && (
 							<button
 								type='button'
@@ -1007,6 +1177,8 @@ export function CookingSubstitutionButton({
 						</summary>
 						{referenceConflict ? (
 							<p>{t('recipeListedOptionProfileUnverified')}</p>
+						) : authoredSettingsUnverified ? (
+							<p>{t('recipeStepActionsProfileUnverified')}</p>
 						) : (
 							<>
 								<p>{authoredReference.quote}</p>
@@ -1024,10 +1196,9 @@ export function CookingSubstitutionButton({
 								? t('findOtherStepOptions')
 								: t('cookInputsTitle')}
 						</p>
-						{cookStepContext &&
-							!(
-								showAuthoredOption && stepOption === cookStepContext.trim()
-							) && <p className='text-text-secondary'>{cookStepContext}</p>}
+						{cookStepContext && stepOption !== cookStepContext.trim() && (
+							<p className='text-text-secondary'>{cookStepContext}</p>
+						)}
 						<fieldset disabled={submitting} className='space-y-1'>
 							<legend className='font-medium text-text-primary'>
 								{t('cookActionStateLabel')}
@@ -1086,6 +1257,16 @@ export function CookingSubstitutionButton({
 										className='mt-1 min-h-12 w-full rounded-md border border-border-subtle bg-bg-card px-3'
 									/>
 								</label>
+								{recipePantryAlternative && (
+									<p role='status' className='text-text-secondary'>
+										{t(
+											recipeAlternativeListed
+												? 'recipeStepAlternativeListed'
+												: 'recipeStepAlternativeNotListed',
+											{ ingredient: recipePantryAlternative },
+										)}
+									</p>
+								)}
 								{open && pantryEligible && (
 									<>
 										<button
@@ -1107,6 +1288,7 @@ export function CookingSubstitutionButton({
 											<PantryCheck
 												key={JSON.stringify([
 													pantryEligible,
+													restrictionView,
 													sessionId,
 													allergenFlagsKey,
 													stepContext,
@@ -1464,6 +1646,21 @@ export function CookingSubstitutionButton({
 					</div>
 				) : substitutions.length > 0 ? (
 					<div className='space-y-4'>
+						{substitutions.some(
+							item => item.namedOilOriginScope === 'codex_named_oil',
+						) && (
+							<p className='rounded-xl border border-border-subtle bg-bg-elevated p-3 text-sm text-text-primary'>
+								{t('namedOilOriginLimit')}{' '}
+								<a
+									href={NAMED_OIL_ORIGIN_SOURCE}
+									target='_blank'
+									rel='noopener noreferrer'
+									className='underline'
+								>
+									{t('namedOilOriginSource')}
+								</a>
+							</p>
+						)}
 						{confirmCookInputs && substitutions.length > 1 && (
 							<p className='rounded-xl border border-border-subtle bg-bg-elevated p-3 text-sm text-text-primary'>
 								{t('cookOptionsNotRanked')}
@@ -1479,6 +1676,18 @@ export function CookingSubstitutionButton({
 						/>
 						<ul className='space-y-3'>
 							{substitutions.map(substitution => {
+								if (substitution.namedOilOriginScope === 'codex_named_oil') {
+									return (
+										<li
+											key={substitution.name}
+											className='rounded-xl border border-border-subtle p-3'
+										>
+											<p className='font-semibold text-text-primary'>
+												{substitution.name}
+											</p>
+										</li>
+									)
+								}
 								const safety = resolveAllergenSafety(
 									substitution,
 									user?.allergenFlags,
