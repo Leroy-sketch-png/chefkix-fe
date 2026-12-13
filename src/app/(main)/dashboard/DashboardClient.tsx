@@ -31,6 +31,7 @@ import { useTranslations } from '@/i18n/hooks'
 import { useAuth } from '@/hooks/useAuth'
 import { getPendingSessions } from '@/services/cookingSession'
 import { isStreakAtRisk } from '@/lib/streak-status'
+import { refreshCookingBalance } from '@/lib/refresh-cooking-balance'
 
 const RECENT_ACTIVITY_LIMIT = 5
 const RECENT_ACTIVITY_TIMEOUT_MS = 5000
@@ -261,6 +262,10 @@ export default function DashboardPage() {
 	>()
 	const canLoadFriendsCooking =
 		isHydrated && !isLoading && isAuthenticated && Boolean(user?.userId)
+	const balanceOwnerId = canLoadFriendsCooking ? user?.userId : undefined
+	useEffect(() => {
+		if (balanceOwnerId) void refreshCookingBalance(balanceOwnerId, 'entry')
+	}, [balanceOwnerId])
 
 	useEffect(() => {
 		if (!user?.userId) {

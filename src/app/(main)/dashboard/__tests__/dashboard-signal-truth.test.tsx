@@ -4,6 +4,11 @@ import DashboardPage from '@/app/(main)/dashboard/DashboardClient'
 
 const mockGetPendingSessions = jest.fn()
 const mockGetFeedPosts = jest.fn()
+const mockRefreshCookingBalance = jest.fn()
+jest.mock('@/lib/refresh-cooking-balance', () => ({
+	refreshCookingBalance: (...args: unknown[]) =>
+		mockRefreshCookingBalance(...args),
+}))
 let mockAuthUser: {
 	userId: string
 	statistics: {
@@ -118,12 +123,15 @@ describe('dashboard signal truth', () => {
 		const { rerender } = render(<DashboardPage />)
 
 		expect(screen.queryByTestId('friends-cooking-now')).toBeNull()
+		expect(mockRefreshCookingBalance).not.toHaveBeenCalled()
 
 		mockIsHydrated = true
 		mockIsAuthLoading = false
 		rerender(<DashboardPage />)
 
 		expect(screen.getByTestId('friends-cooking-now')).toBeTruthy()
+		expect(mockRefreshCookingBalance).toHaveBeenCalledTimes(1)
+		expect(mockRefreshCookingBalance).toHaveBeenCalledWith('user-1', 'entry')
 		await screen.findByText('recentActivityEmptyTitle')
 
 		mockAuthUser = null
@@ -131,6 +139,7 @@ describe('dashboard signal truth', () => {
 		rerender(<DashboardPage />)
 
 		expect(screen.queryByTestId('friends-cooking-now')).toBeNull()
+		expect(mockRefreshCookingBalance).toHaveBeenCalledTimes(1)
 	})
 
 	it('passes completed sessions and backend streak urgency to the command deck', async () => {

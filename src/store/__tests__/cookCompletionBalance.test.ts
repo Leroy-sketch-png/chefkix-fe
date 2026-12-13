@@ -1,4 +1,5 @@
 import { getTopbarProgress } from '@/components/layout/topbar-progress'
+import { refreshCookingBalance } from '@/lib/refresh-cooking-balance'
 import type { User } from '@/lib/types'
 import { completeSession } from '@/services/cookingSession'
 import { getMyProfileWithAccessToken } from '@/services/profile'
@@ -194,4 +195,95 @@ it('does not trust a wrong-account profile or add queued nominal XP', async () =
 		.mockResolvedValue(profile('cook-b', 901))
 	await complete()
 	expect(progress()).toBe(1607)
+})
+
+it('waits for a delayed authoritative settlement and coalesces dashboard entry', async () => {
+	jest.useFakeTimers()
+	try {
+		jest
+			.mocked(getMyProfileWithAccessToken)
+			.mockResolvedValueOnce(profile('cook-a', 1607))
+			.mockResolvedValueOnce(profile('cook-a', 1607))
+			.mockResolvedValueOnce(profile('cook-a', 1677))
+			.mockResolvedValueOnce(profile('cook-a', 1684))
+		const pending = refreshCookingBalance('cook-a', 'settlement')
+		await refreshCookingBalance('cook-a', 'entry')
+		expect(getMyProfileWithAccessToken).toHaveBeenCalledTimes(1)
+		expect(progress()).toBe(1607)
+		await jest.advanceTimersByTimeAsync(1500)
+		expect(progress()).toBe(1607)
+		await jest.advanceTimersByTimeAsync(3500)
+		await pending
+		expect(progress()).toBe(1677)
+		await refreshCookingBalance('cook-a', 'entry')
+		expect(getMyProfileWithAccessToken).toHaveBeenCalledTimes(3)
+		await jest.advanceTimersByTimeAsync(2001)
+		await refreshCookingBalance('cook-a', 'entry')
+		expect(progress()).toBe(1684)
+		expect(getMyProfileWithAccessToken).toHaveBeenCalledTimes(4)
+	} finally {
+		jest.useRealTimers()
+	}
+})
+
+it('stops scheduled settlement reads on account change', async () => {
+	jest.useFakeTimers()
+	try {
+		jest
+			.mocked(getMyProfileWithAccessToken)
+			.mockResolvedValue(profile('cook-a', 1607))
+		const pending = refreshCookingBalance('cook-a', 'settlement')
+		await jest.advanceTimersByTimeAsync(0)
+		useAuthStore.setState({
+			user: account('cook-b', 901),
+			accessToken: 'offline-b',
+		})
+		await jest.advanceTimersByTimeAsync(5000)
+		await pending
+		expect(getMyProfileWithAccessToken).toHaveBeenCalledTimes(1)
+		expect(progress()).toBe(901)
+	} finally {
+		jest.useRealTimers()
+	}
+})
+
+it('lets a confirmed post supersede a pre-link completion refresh', async () => {
+	jest.useFakeTimers()
+	try {
+		const preLink = deferred<ReturnType<typeof profile>>()
+		jest
+			.mocked(getMyProfileWithAccessToken)
+			.mockReturnValueOnce(preLink.promise)
+			.mockResolvedValueOnce(profile('cook-a', 1637))
+			.mockResolvedValueOnce(profile('cook-a', 1637))
+			.mockResolvedValueOnce(profile('cook-a', 1672))
+		const oldRead = refreshCookingBalance('cook-a')
+		const settlement = refreshCookingBalance('cook-a', 'settlement')
+		await jest.advanceTimersByTimeAsync(0)
+		preLink.resolve(profile('cook-a', 1607))
+		await oldRead
+		expect(progress()).toBe(1637)
+		await jest.advanceTimersByTimeAsync(5000)
+		await settlement
+		expect(progress()).toBe(1672)
+		expect(getMyProfileWithAccessToken).toHaveBeenCalledTimes(4)
+	} finally {
+		jest.useRealTimers()
+	}
+})
+
+it('stops after three reads when settlement cannot be observed', async () => {
+	jest.useFakeTimers()
+	try {
+		jest
+			.mocked(getMyProfileWithAccessToken)
+			.mockResolvedValue({ success: false, statusCode: 503 })
+		const pending = refreshCookingBalance('cook-a', 'settlement')
+		await jest.advanceTimersByTimeAsync(60000)
+		await pending
+		expect(getMyProfileWithAccessToken).toHaveBeenCalledTimes(3)
+		expect(progress()).toBe(1607)
+	} finally {
+		jest.useRealTimers()
+	}
 })

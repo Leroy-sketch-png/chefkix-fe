@@ -19,7 +19,7 @@ import {
 } from '@/services/cookingSession'
 import { Recipe, type RecipeStepVariation } from '@/lib/types/recipe'
 import { getRecipeById } from '@/services/recipe'
-import { getMyProfileWithAccessToken } from '@/services/profile'
+import { refreshCookingBalance } from '@/lib/refresh-cooking-balance'
 import { toast } from 'sonner'
 import messages from '../../messages/en.json'
 import { diag } from '@/lib/diagnostics'
@@ -239,7 +239,6 @@ export const useCookingStore = create<CookingState>()(
 	persist(
 		(set, get) => {
 			let resumeGeneration = 0
-			let completionBalanceRead = 0
 			const completingSessions = new Set<string>()
 			const invalidatePendingResume = () => {
 				resumeGeneration += 1
@@ -1147,50 +1146,7 @@ export const useCookingStore = create<CookingState>()(
 								pendingCookChoice: null,
 								error: null,
 							})
-							// Completion may refresh the token; bind the new read to the
-							// credential active after completion, not the old request token.
-							const atRead = useAuthStore.getState()
-							const { accessToken } = atRead
-							if (accessToken && isSameAccount()) {
-								const read = ++completionBalanceRead
-								void getMyProfileWithAccessToken(accessToken, { fresh: true })
-									.then(profile => {
-										const stats = profile.data?.statistics
-										const auth = useAuthStore.getState()
-										if (
-											read !== completionBalanceRead ||
-											!isSameAccount() ||
-											auth.accessToken !== accessToken ||
-											auth.user?.statistics !== atRead.user?.statistics ||
-											!profile.success ||
-											profile.data?.userId !== ownerId ||
-											!stats ||
-											!Number.isFinite(stats.currentXP) ||
-											stats.currentXP < 0 ||
-											!Number.isFinite(stats.currentXPGoal) ||
-											stats.currentXPGoal <= 0 ||
-											!Number.isInteger(stats.currentLevel) ||
-											stats.currentLevel < 1 ||
-											!Number.isInteger(stats.streakCount) ||
-											stats.streakCount < 0
-										)
-											return
-										if (!auth.user) return
-										auth.setUser({
-											...auth.user,
-											statistics: {
-												...auth.user.statistics,
-												currentXP: stats.currentXP,
-												currentXPGoal: stats.currentXPGoal,
-												currentLevel: stats.currentLevel,
-												streakCount: stats.streakCount,
-											},
-										})
-									})
-									.catch(() => {
-										// Completing a cook remains successful if balance refresh fails.
-									})
-							}
+							void refreshCookingBalance(ownerId)
 							return response.data
 						}
 

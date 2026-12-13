@@ -39,6 +39,7 @@ import { navigateBackOrFallback } from '@/lib/safe-navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 import { hasClaimablePostXp } from '@/lib/cookingXp'
+import { refreshCookingBalance } from '@/lib/refresh-cooking-balance'
 import {
 	exceedsPostDraftPhotoLimit,
 	MAX_POST_DRAFT_PHOTOS,
@@ -436,6 +437,8 @@ function CreatePostContent() {
 							matchingLink.badgesEarned?.length
 						) {
 							toast.warning(t('toastPostXpClaiming'))
+							if (scope.ownerId)
+								void refreshCookingBalance(scope.ownerId, 'settlement')
 						} else {
 							toast.success(t('toastPostShared'))
 						}
@@ -451,6 +454,8 @@ function CreatePostContent() {
 						toast.warning(
 							t(matches ? 'toastPostXpClaiming' : 'toastPostLinkUnverified'),
 						)
+						if (matches && scope.ownerId)
+							void refreshCookingBalance(scope.ownerId, 'settlement')
 					}
 				} else {
 					if (sessionId) {

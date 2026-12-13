@@ -15,6 +15,12 @@ import { toast } from 'sonner'
 
 const mockTranslate = (key: string) => key
 const mockShowPostSuccess = jest.fn()
+const mockRefreshCookingBalance = jest.fn()
+
+jest.mock('@/lib/refresh-cooking-balance', () => ({
+	refreshCookingBalance: (...args: unknown[]) =>
+		mockRefreshCookingBalance(...args),
+}))
 const withData = (data: unknown) => ({
 	data,
 	status: 200,
@@ -235,11 +241,21 @@ describe('CreatePostPage Guest Guard', () => {
 					expect(toast.warning).not.toHaveBeenCalled()
 					expect(toast.success).not.toHaveBeenCalled()
 					expect(mockPush).not.toHaveBeenCalled()
+					expect(mockRefreshCookingBalance).not.toHaveBeenCalled()
 					expect(get).toHaveBeenCalledTimes(1)
 					expect(sessionStorage.getItem('newPost')).toBeNull()
 					return
 				}
 				expect(mockShowPostSuccess).not.toHaveBeenCalled()
+				if (expectedToast === 'toastPostXpClaiming') {
+					expect(mockRefreshCookingBalance).toHaveBeenCalledTimes(1)
+					expect(mockRefreshCookingBalance).toHaveBeenCalledWith(
+						'user-1',
+						'settlement',
+					)
+				} else {
+					expect(mockRefreshCookingBalance).not.toHaveBeenCalled()
+				}
 				const toastMethod =
 					outcome === 'noReward' ? toast.success : toast.warning
 				await waitFor(() =>
