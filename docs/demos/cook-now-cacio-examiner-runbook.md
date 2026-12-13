@@ -45,7 +45,8 @@ node scripts/run-c3-examiner.cjs '<clean AI checkout at a601c91955fb2be2ffa0726d
 ```
 
 Success prints `PASS: actual FE proxy → ASGI; 3 fixed responses, 1 unknown profile stopped before AI.`
-Missing input, wrong AI revision, environment files, missing runtime dependencies, and a skipped test are failures.
+Pass the AI checkout root, not a subdirectory. Missing input, wrong AI revision, dirty FE tracked files,
+environment files, missing runtime dependencies, and a skipped test are failures.
 Dependencies may require a prior installation; the replay does not download or install anything.
 
 This is the short examiner proof: tracked **synthetic** account/profile HTTP responses, actual signed FE

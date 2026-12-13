@@ -1,7 +1,7 @@
 // Run from installed dependencies; never fetch, install, or consult local settings exports.
 const { spawnSync, execFileSync } = require('node:child_process')
-const { existsSync, readdirSync } = require('node:fs')
-const { resolve } = require('node:path')
+const { existsSync, readdirSync, realpathSync } = require('node:fs')
+const { relative, resolve } = require('node:path')
 
 const expectedAI = 'a601c91955fb2be2ffa0726d6c8dc60283533658'
 const root = resolve(__dirname, '..')
@@ -16,11 +16,23 @@ if (!arg || process.argv.length !== 3)
 	fail('Usage: node scripts/run-c3-examiner.cjs <clean AI checkout>')
 const ai = resolve(arg)
 if (!existsSync(ai)) fail('AI checkout directory does not exist.')
-const git = (...args) =>
-	execFileSync('git', ['-C', ai, ...args], { encoding: 'utf8' }).trim()
+const git = (checkout, ...args) =>
+	execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8' }).trim()
 try {
-	if (git('rev-parse', 'HEAD') !== expectedAI || git('status', '--porcelain'))
+	if (
+		relative(
+			realpathSync(ai),
+			realpathSync(git(ai, 'rev-parse', '--show-toplevel')),
+		)
+	)
+		fail('Pass the AI checkout root, not a subdirectory.')
+	if (
+		git(ai, 'rev-parse', 'HEAD') !== expectedAI ||
+		git(ai, 'status', '--porcelain')
+	)
 		fail(`Use a clean AI checkout at ${expectedAI}.`)
+	if (git(root, 'status', '--porcelain', '--untracked-files=no'))
+		fail('Use a FE checkout with no tracked changes.')
 	for (const checkout of [root, ai]) {
 		if (
 			readdirSync(checkout).some(name =>
