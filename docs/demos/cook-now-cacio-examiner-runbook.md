@@ -62,9 +62,9 @@ This does **not** validate persistence. The optional actual disposable Mongo pro
 
 ### Portable liquid-role replay: separate bilingual engineering proof
 
-Use the FE `codex/liquid-role-fe-review` local review checkout and the clean
-AI `codex/lead-liquid-role` checkout at `f5d9b8521271fd35e5e205d6fb56c53058a23d8a`.
-These are local review revisions, not published defaults. With Git, Node.js 20,
+Use a clean FE checkout containing this runner and a clean AI checkout
+at `4a0462a59b01ad323030a0248945252e7325adb2` (not the historical C3 pin).
+With Git, Node.js 20 or 22,
 FE dependencies (`npm ci`), and the AI checkout's supported Python and
 `requirements.txt` dependencies available beforehand, run from the FE checkout:
 
