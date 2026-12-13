@@ -2017,6 +2017,7 @@
 		"pantryWithheld": "No match to show under these restrictions. Check another ingredient you have.",
 		"pantryNone": "The separate pantry check found no match in its limited set of sourced options. This does not rule out alternatives listed by the recipe.",
 		"recipeStepAlternativeListed": "You listed {ingredient}, an alternative named in this recipe step.",
+		"recipeStepActionsProfileUnverified": "This is a quote from the recipe. We can’t confirm that the option fits your saved cooking restrictions.",
 		"recipeStepAlternativeNotListed": "{ingredient} is named in this recipe step, but not in the list you entered.",
 		"pantryUnavailable": "The pantry check is unavailable. Try again later.",
 		"cookAvailableLabel": "Alternatives you actually have (comma-separated)",

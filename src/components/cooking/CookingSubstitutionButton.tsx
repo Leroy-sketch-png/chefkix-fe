@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { useAuth } from '@/hooks/useAuth'
 import { PantryCheck } from './PantryCheck'
+import { getCookingPreferences } from '@/services/settings'
 import {
 	suggestSubstitutions,
 	type ProductGraphPairIdentity,
@@ -291,6 +292,9 @@ export function CookingSubstitutionButton({
 	const allergenFlagsKey = (user?.allergenFlags ?? []).join('\u0000')
 	const recipeIngredientsKey = JSON.stringify(recipeIngredients)
 	const [open, setOpen] = useState(false)
+	const [authoredPreferences, setAuthoredPreferences] = useState<
+		'unverified' | 'restricted' | 'no_saved_restrictions'
+	>('unverified')
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[]>([])
 	const [suggestionMessage, setSuggestionMessage] = useState<
@@ -333,9 +337,11 @@ export function CookingSubstitutionButton({
 			user?.allergenFlags,
 		).length > 0
 	const showAuthoredOption = authoredOptionActive && !authoredOptionConflict
+	const showAuthoredActions =
+		showAuthoredOption && authoredPreferences === 'no_saved_restrictions'
 	const referenceOnly = Boolean(authoredReference && !hasAuthoredRecipeOption)
 	const returnWithOption =
-		confirmCookInputs && showAuthoredOption && stepOption
+		confirmCookInputs && showAuthoredActions && stepOption
 			? onReturnToStep
 			: undefined
 	const referenceConflict =
@@ -375,6 +381,47 @@ export function CookingSubstitutionButton({
 		setPanStage('')
 		setTechniqueJobHypothesis(null)
 	}, [])
+
+	useLayoutEffect(() => {
+		setAuthoredPreferences('unverified')
+		if (
+			!open ||
+			mode !== 'ai' ||
+			!user?.userId ||
+			!confirmCookInputs ||
+			!stepOption
+		)
+			return
+		let current = true
+		void Promise.resolve()
+			.then(() => (current ? getCookingPreferences() : undefined))
+			.then(result => {
+				const data = result?.data
+				if (
+					!current ||
+					!result?.success ||
+					!Array.isArray(data?.dietaryRestrictions) ||
+					!Array.isArray(data?.allergies)
+				)
+					return
+				setAuthoredPreferences(
+					data.dietaryRestrictions.length || data.allergies.length
+						? 'restricted'
+						: 'no_saved_restrictions',
+				)
+			})
+			.catch(() => undefined)
+		return () => {
+			current = false
+		}
+	}, [
+		open,
+		mode,
+		user?.userId,
+		confirmCookInputs,
+		stepOption,
+		allergenFlagsKey,
+	])
 
 	useLayoutEffect(() => {
 		const previous = requestContextRef.current
@@ -822,7 +869,7 @@ export function CookingSubstitutionButton({
 		),
 	]
 	const recipePantryAlternative =
-		showAuthoredOption && cookActionState === 'unfinished' && available.length
+		showAuthoredActions && cookActionState === 'unfinished' && available.length
 			? stepChoice?.alternative
 			: undefined
 	const pantryForm = (name: string) =>
@@ -981,6 +1028,13 @@ export function CookingSubstitutionButton({
 						<p className='text-xs text-text-secondary'>
 							{t('recipeListedOptionNotPersonalized')}
 						</p>
+						{confirmCookInputs &&
+							stepOption &&
+							authoredPreferences !== 'no_saved_restrictions' && (
+								<p className='text-xs text-text-secondary'>
+									{t('recipeStepActionsProfileUnverified')}
+								</p>
+							)}
 						{returnWithOption && (
 							<button
 								type='button'

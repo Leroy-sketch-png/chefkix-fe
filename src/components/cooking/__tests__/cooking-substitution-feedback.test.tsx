@@ -5,6 +5,8 @@ import { getExplicitStepOption } from '@/lib/explicit-recipe-option'
 import { suggestSubstitutions } from '@/services/ai'
 import { api } from '@/lib/axios'
 import { getSubstitutions } from '@/services/search'
+import { getCookingPreferences } from '@/services/settings'
+import { DEFAULT_COOKING_PREFERENCES } from '@/lib/types/settings'
 import {
 	getProductFoodPairEvidence,
 	resolveProductGraphPairIdentities,
@@ -155,6 +157,7 @@ jest.mock('@/services/ai', () => ({
 jest.mock('@/services/search', () => ({
 	getSubstitutions: jest.fn(),
 }))
+jest.mock('@/services/settings', () => ({ getCookingPreferences: jest.fn() }))
 
 jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
 	getProductFoodPairEvidence: jest.fn(),
@@ -179,13 +182,87 @@ function deferred<T>() {
 }
 
 describe('CookingSubstitutionButton engineering contract', () => {
+	const preferences = jest.mocked(getCookingPreferences)
+	const emptyPreferences = {
+		success: true,
+		statusCode: 200,
+		data: DEFAULT_COOKING_PREFERENCES,
+	}
+	beforeEach(() => {
+		preferences.mockReset().mockResolvedValue(emptyPreferences)
+		mockCookingUserId = 'cook-1'
+	})
 	afterEach(() => {
 		mockCookingAllergenFlags = []
 	})
 
+	it.each(['vegetarian', 'no_pork', 'unavailable'] as const)(
+		'keeps authored text reference-only when cooking settings are %s and discards the prior account reply',
+		async restriction => {
+			const old = deferred<Awaited<ReturnType<typeof getCookingPreferences>>>()
+			preferences.mockReturnValueOnce(old.promise).mockResolvedValueOnce(
+				restriction === 'unavailable'
+					? { success: false, statusCode: 503 }
+					: {
+							...emptyPreferences,
+							data: {
+								...emptyPreferences.data,
+								dietaryRestrictions: [restriction],
+							},
+						},
+			)
+			const step = 'Oil or lard to taste'
+			const props = {
+				ingredientName: 'Oil',
+				recipeIngredients: ['Oil'],
+				recipeTitle: 'Test recipe',
+				stepNumber: 1,
+				activeStepNumber: 1,
+				stepContext: step,
+				activeStepContext: step,
+				confirmCookInputs: true,
+				onReturnToStep: jest.fn(),
+				onChoice: jest.fn(),
+			}
+			const view = render(<CookingSubstitutionButton {...props} />)
+			const enter = () => {
+				fireEvent.click(
+					screen.getByRole('button', {
+						name: 'findSubstituteForIngredient:Oil',
+					}),
+				)
+				fireEvent.click(
+					screen.getByRole('radio', { name: 'cookActionUnfinished' }),
+				)
+				fireEvent.change(
+					screen.getByRole('textbox', { name: 'cookAvailableLabel' }),
+					{
+						target: { value: 'Lard' },
+					},
+				)
+			}
+			enter()
+			await waitFor(() => expect(preferences).toHaveBeenCalledTimes(1))
+			expect(screen.queryByText('haveOtherStepOption')).toBeNull()
+			mockCookingUserId = 'new-cook'
+			view.rerender(<CookingSubstitutionButton {...props} />)
+			enter()
+			await act(async () => old.resolve(emptyPreferences))
+			expect(preferences).toHaveBeenCalledTimes(2)
+			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(step)
+			expect(
+				screen.getByText('recipeStepActionsProfileUnverified'),
+			).toBeVisible()
+			expect(screen.queryByText('haveOtherStepOption')).toBeNull()
+			expect(screen.queryByText(/You listed lard/i)).toBeNull()
+			expect(mockedSuggest).not.toHaveBeenCalled()
+			expect(props.onChoice).not.toHaveBeenCalled()
+		},
+	)
+
 	it.each(['en', 'vi'])(
 		'keeps a source quote separate from pantry and hides the repeat when finished or restricted in %s',
-		locale => {
+		async locale => {
 			mockCookingLocale = locale
 			const quote = 'Honey or maple syrup to taste'
 			const onChoice = jest.fn()
@@ -215,6 +292,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				screen.getByRole('radio', { name: 'cookActionUnfinished' }),
 			)
 			const pantry = screen.getByRole('textbox', { name: 'cookAvailableLabel' })
+			await screen.findByRole('button', { name: 'haveOtherStepOption' })
 			expect(pantry.closest('label')?.nextElementSibling).not.toHaveAttribute(
 				'role',
 				'status',
@@ -398,7 +476,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		['en', 2, '', false],
 	] as const)(
 		'keeps the seed step option scoped to the actual ingredient and step (%s %s %s)',
-		(locale, stepNumber, description, showsOption) => {
+		async (locale, stepNumber, description, showsOption) => {
 			mockCookingLocale = locale
 			const onChoice = jest.fn()
 			const onOpenChange = jest.fn()
@@ -438,7 +516,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				expect(card).toHaveTextContent(description)
 				expect(card).not.toHaveTextContent('1 tbsp')
 				fireEvent.click(
-					screen.getByRole('button', { name: 'haveOtherStepOption' }),
+					await screen.findByRole('button', { name: 'haveOtherStepOption' }),
 				)
 				expect(onOpenChange).toHaveBeenCalledWith(false)
 			} else {
@@ -516,7 +594,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		},
 	)
 
-	it('keeps search available and drops the return shortcut on fully added or changed account', () => {
+	it('keeps search available and drops the return shortcut on fully added or changed account', async () => {
 		const step = 'Sugar or honey to taste'
 		const props = {
 			ingredientName: 'Sugar',
@@ -536,7 +614,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		)
 		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
 		expect(screen.getByText('cookFindUsingInputs')).toBeInTheDocument()
-		expect(screen.getByText('haveOtherStepOption')).toBeInTheDocument()
+		expect(await screen.findByText('haveOtherStepOption')).toBeInTheDocument()
 		fireEvent.click(screen.getByLabelText('cookIngredientFullyAdded:Sugar'))
 		expect(screen.queryByText('haveOtherStepOption')).toBeNull()
 		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))

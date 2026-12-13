@@ -1012,6 +1012,7 @@
 		"pantryWithheld": "Không có lựa chọn nào để hiển thị với các yêu cầu này. Hãy thử nguyên liệu khác bạn đang có.",
 		"pantryNone": "Lượt kiểm tra nguyên liệu riêng không tìm thấy lựa chọn trong phạm vi nguồn đã kiểm tra. Điều này không loại trừ các lựa chọn ghi trong công thức.",
 		"recipeStepAlternativeListed": "Bạn đã nhập {ingredient}, một lựa chọn được ghi trong bước này của công thức.",
+		"recipeStepActionsProfileUnverified": "Đây là lời hướng dẫn trong công thức. Chưa thể xác nhận lựa chọn này phù hợp với các hạn chế ăn uống bạn đã lưu.",
 		"recipeStepAlternativeNotListed": "Bước này của công thức có ghi {ingredient}, nhưng bạn chưa nhập nguyên liệu đó vào danh sách.",
 		"pantryUnavailable": "Chưa thể kiểm tra nguyên liệu. Vui lòng thử lại sau.",
 		"cookAvailableLabel": "Nguyên liệu thay thế bạn đang có (ngăn bằng dấu phẩy)",
