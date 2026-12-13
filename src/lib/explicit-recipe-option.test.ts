@@ -21,6 +21,8 @@ describe('hasExplicitRecipeOption', () => {
 		'do not use milk or cream',
 		'milk or no cream',
 		'milk or ｎｏ cream',
+		'no salt added tomatoes or tomatoes',
+		'no sugar added applesauce or applesauce',
 		'đừng dùng sữa hoặc kem',
 		'sữa hoặc không dùng kem',
 	])('does not label an ambiguous or non-alternative line: %s', line => {
