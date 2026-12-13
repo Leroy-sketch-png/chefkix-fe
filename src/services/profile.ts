@@ -179,6 +179,7 @@ export const getMyProfile = async (): Promise<ApiResponse<Profile>> => {
 
 export const getMyProfileWithAccessToken = async (
 	accessToken: string,
+	{ fresh = false }: { fresh?: boolean } = {},
 ): Promise<ApiResponse<Profile>> => {
 	const token = accessToken.trim()
 	if (!token) {
@@ -196,6 +197,7 @@ export const getMyProfileWithAccessToken = async (
 				baseURL: app.API_BASE_URL,
 				timeout: app.AXIOS_TIMEOUT,
 				withCredentials: true,
+				...(fresh ? { params: { _fresh: Date.now() } } : {}),
 				headers: {
 					Authorization: `Bearer ${token}`,
 				},

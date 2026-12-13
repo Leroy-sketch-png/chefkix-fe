@@ -129,6 +129,21 @@ describe('authentication transport failure phases', () => {
 		expect(result.data).toBeUndefined()
 	})
 
+	it('can bypass cached profile reads with the supplied token and no new headers', async () => {
+		mockAxiosGet.mockResolvedValue({
+			status: 200,
+			data: { userId: 'fixture-user' },
+		})
+		await getMyProfileWithAccessToken('fixture-token', { fresh: true })
+		expect(mockAxiosGet).toHaveBeenCalledWith(
+			expect.stringMatching(/\/auth\/me$/),
+			expect.objectContaining({
+				headers: { Authorization: 'Bearer fixture-token' },
+				params: { _fresh: expect.any(Number) },
+			}),
+		)
+	})
+
 	it('does not accept profile lookup data when the response marks itself unsuccessful', async () => {
 		mockApiGet.mockResolvedValue({
 			status: 200,

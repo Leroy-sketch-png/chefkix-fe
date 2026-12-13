@@ -19,6 +19,7 @@ import {
 } from '@/services/cookingSession'
 import { Recipe, type RecipeStepVariation } from '@/lib/types/recipe'
 import { getRecipeById } from '@/services/recipe'
+import { getMyProfileWithAccessToken } from '@/services/profile'
 import { toast } from 'sonner'
 import messages from '../../messages/en.json'
 import { diag } from '@/lib/diagnostics'
@@ -238,6 +239,8 @@ export const useCookingStore = create<CookingState>()(
 	persist(
 		(set, get) => {
 			let resumeGeneration = 0
+			let completionBalanceRead = 0
+			const completingSessions = new Set<string>()
 			const invalidatePendingResume = () => {
 				resumeGeneration += 1
 				return resumeGeneration
@@ -1083,10 +1086,27 @@ export const useCookingStore = create<CookingState>()(
 						hasNotes: !!notes,
 					})
 
-					if (!session) {
-						diag.warn('cooking', 'COMPLETE_COOKING aborted - no session', {})
+					if (
+						session?.status !== 'in_progress' ||
+						completingSessions.has(session.sessionId)
+					) {
 						return null
 					}
+					const atStart = useAuthStore.getState()
+					const ownerId = atStart.user?.userId
+					if (!ownerId || !atStart.isAuthenticated || atStart.isLoggingOut)
+						return null
+					const isSameAccount = () => {
+						const auth = useAuthStore.getState()
+						return (
+							auth.isAuthenticated &&
+							!auth.isLoggingOut &&
+							auth.user?.userId === ownerId
+						)
+					}
+					const isCurrentSession = () =>
+						isSameAccount() && get().session?.sessionId === session.sessionId
+					completingSessions.add(session.sessionId)
 
 					try {
 						diag.request(
@@ -1098,6 +1118,7 @@ export const useCookingStore = create<CookingState>()(
 						if (rating != null) body.rating = rating
 						if (notes) body.notes = notes
 						const response = await apiCompleteSession(session.sessionId, body)
+						if (!isCurrentSession()) return null
 						diag.response(
 							'cooking',
 							`POST /complete`,
@@ -1105,7 +1126,10 @@ export const useCookingStore = create<CookingState>()(
 							response.success,
 						)
 
-						if (response.success && response.data) {
+						if (
+							response.success &&
+							response.data?.sessionId === session.sessionId
+						) {
 							diag.action('cooking', 'COMPLETE_COOKING success', {
 								baseXpAwarded: response.data.baseXpAwarded,
 								pendingXp: response.data.pendingXp,
@@ -1123,6 +1147,50 @@ export const useCookingStore = create<CookingState>()(
 								pendingCookChoice: null,
 								error: null,
 							})
+							// Completion may refresh the token; bind the new read to the
+							// credential active after completion, not the old request token.
+							const atRead = useAuthStore.getState()
+							const { accessToken } = atRead
+							if (accessToken && isSameAccount()) {
+								const read = ++completionBalanceRead
+								void getMyProfileWithAccessToken(accessToken, { fresh: true })
+									.then(profile => {
+										const stats = profile.data?.statistics
+										const auth = useAuthStore.getState()
+										if (
+											read !== completionBalanceRead ||
+											!isSameAccount() ||
+											auth.accessToken !== accessToken ||
+											auth.user?.statistics !== atRead.user?.statistics ||
+											!profile.success ||
+											profile.data?.userId !== ownerId ||
+											!stats ||
+											!Number.isFinite(stats.currentXP) ||
+											stats.currentXP < 0 ||
+											!Number.isFinite(stats.currentXPGoal) ||
+											stats.currentXPGoal <= 0 ||
+											!Number.isInteger(stats.currentLevel) ||
+											stats.currentLevel < 1 ||
+											!Number.isInteger(stats.streakCount) ||
+											stats.streakCount < 0
+										)
+											return
+										if (!auth.user) return
+										auth.setUser({
+											...auth.user,
+											statistics: {
+												...auth.user.statistics,
+												currentXP: stats.currentXP,
+												currentXPGoal: stats.currentXPGoal,
+												currentLevel: stats.currentLevel,
+												streakCount: stats.streakCount,
+											},
+										})
+									})
+									.catch(() => {
+										// Completing a cook remains successful if balance refresh fails.
+									})
+							}
 							return response.data
 						}
 
@@ -1132,11 +1200,14 @@ export const useCookingStore = create<CookingState>()(
 						})
 						return null
 					} catch (error) {
+						if (!isCurrentSession()) return null
 						logDevError('Failed to complete session:', error)
 						set({
 							error: ct('storeNetworkError'),
 						})
 						return null
+					} finally {
+						completingSessions.delete(session.sessionId)
 					}
 				},
 

@@ -1717,6 +1717,7 @@ export const CookingPlayer = () => {
 	)
 
 	const [isCompletingSession, setIsCompletingSession] = useState(false)
+	const completingSessionRef = useRef(false)
 
 	const handleComplete = useCallback(
 		async (rating?: number, notes?: string) => {
@@ -1731,7 +1732,7 @@ export const CookingPlayer = () => {
 			}
 
 			// Guard against double-completion
-			if (isCompletingSession || session?.status === 'completed') {
+			if (completingSessionRef.current || session?.status === 'completed') {
 				diag.warn('cooking', 'COMPLETE_DOUBLE_CLICK_BLOCKED', {
 					isCompletingSession,
 					sessionStatus: session?.status,
@@ -1748,9 +1749,15 @@ export const CookingPlayer = () => {
 				totalSteps,
 			})
 
+			completingSessionRef.current = true
 			setIsCompletingSession(true)
+			const ownerId = useAuthStore.getState().user?.userId
+			const isCurrentCook = () =>
+				useAuthStore.getState().user?.userId === ownerId &&
+				useCookingStore.getState().session?.sessionId === session?.sessionId
 			try {
 				const completionResult = await completeCooking(rating, notes)
+				if (!isCurrentCook()) return
 
 				if (!completionResult) {
 					// Get error from store and show toast
@@ -1764,6 +1771,7 @@ export const CookingPlayer = () => {
 				}
 
 				await submitSessionSubstitutionOutcomes(rating)
+				if (!isCurrentCook()) return
 
 				// Broadcast session completion to co-cooking room
 				if (isInRoom) sendSessionCompleted(rating)
@@ -1797,6 +1805,7 @@ export const CookingPlayer = () => {
 					})
 					// Sequence delay: let level-up celebration animate before showing rewards
 					await new Promise(resolve => setTimeout(resolve, 1000))
+					if (!isCurrentCook()) return
 				}
 
 				diag.modal('cooking', 'REWARDS_MODAL', true, 'session_completed')
@@ -1865,6 +1874,7 @@ export const CookingPlayer = () => {
 				// Clean up session/recipe from store now that UI is closed
 				clearSession()
 			} finally {
+				completingSessionRef.current = false
 				setIsCompletingSession(false)
 			}
 		},
@@ -1950,10 +1960,9 @@ export const CookingPlayer = () => {
 		)
 	}
 
-	// Error state or no session
-	// CRITICAL: Don't show error modal when we're completing the session
-	// (session becomes null after completeCooking succeeds, but we need to show celebrations)
-	if ((error || !session || !recipe) && !isCompletingSession) {
+	// Share/dismiss can clear the cooking store before the overlay has closed.
+	if (isCompletingSession && (!session || !recipe)) return null
+	if (error || !session || !recipe) {
 		return (
 			<Portal>
 				<AnimatePresence mode='wait'>
