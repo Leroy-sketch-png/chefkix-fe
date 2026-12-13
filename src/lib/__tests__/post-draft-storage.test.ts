@@ -267,8 +267,11 @@ describe('post draft storage', () => {
 	})
 
 	it('claims the first-cook celebration against the authenticated account', () => {
+		expect(cookingPlayerSource).toContain(
+			'const ownerId = useAuthStore.getState().user?.userId',
+		)
 		expect(cookingPlayerSource).toMatch(
-			/claimFirstCookCelebration\(\s*stepPhotos\.ownerId,\s*recipesCooked/,
+			/claimFirstCookCelebration\(\s*ownerId,\s*recipesCooked/,
 		)
 		expect(cookingPlayerSource).not.toContain(
 			"localStorage.setItem(firstCookKey, '1')",
@@ -287,8 +290,13 @@ describe('post draft storage', () => {
 	})
 
 	it('binds completion media to its original account through save and navigation', () => {
+		expect(cookingPlayerSource).toContain(
+			'stepPhotos.ownerId === ownerId ? stepPhotos.getFiles() : []',
+		)
 		expect(
-			cookingPlayerSource.match(/ownerId: stepPhotos\.ownerId/g),
+			cookingPlayerSource.match(
+				/show(?:FirstCook|ImmediateRewards)\(\{\s*ownerId,\s*sessionId,/g,
+			),
 		).toHaveLength(2)
 		expect(providerSource).toContain(
 			'useAuthStore.getState().user?.userId === ownerId',
