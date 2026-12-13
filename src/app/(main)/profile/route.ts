@@ -18,10 +18,12 @@ type MeResponse = {
 
 const buildBackendUrl = (path: string) => `${getServerBackendUrl()}${path}`
 
-function createSignInRedirect(request: NextRequest) {
-	return NextResponse.redirect(
-		new URL('/auth/sign-in?returnTo=%2Fprofile', request.url),
-	)
+function redirectWithinApp(path: string) {
+	return new NextResponse(null, { status: 307, headers: { Location: path } })
+}
+
+function createSignInRedirect() {
+	return redirectWithinApp('/auth/sign-in?returnTo=%2Fprofile')
 }
 
 function forwardRefreshCookie(source: Response, target: NextResponse) {
@@ -38,7 +40,7 @@ export async function GET(request: NextRequest) {
 	const cookieHeader = request.headers.get('cookie')
 
 	if (!cookieHeader) {
-		return createSignInRedirect(request)
+		return createSignInRedirect()
 	}
 
 	let refreshResponse: Response
@@ -55,11 +57,11 @@ export async function GET(request: NextRequest) {
 			},
 		)
 	} catch {
-		return createSignInRedirect(request)
+		return createSignInRedirect()
 	}
 
 	if (!refreshResponse.ok) {
-		return forwardRefreshCookie(refreshResponse, createSignInRedirect(request))
+		return forwardRefreshCookie(refreshResponse, createSignInRedirect())
 	}
 
 	const refreshBody = (await refreshResponse
@@ -68,7 +70,7 @@ export async function GET(request: NextRequest) {
 	const accessToken = refreshBody?.data?.accessToken
 
 	if (!accessToken) {
-		return forwardRefreshCookie(refreshResponse, createSignInRedirect(request))
+		return forwardRefreshCookie(refreshResponse, createSignInRedirect())
 	}
 
 	let meResponse: Response
@@ -82,11 +84,11 @@ export async function GET(request: NextRequest) {
 			cache: 'no-store',
 		})
 	} catch {
-		return forwardRefreshCookie(refreshResponse, createSignInRedirect(request))
+		return forwardRefreshCookie(refreshResponse, createSignInRedirect())
 	}
 
 	if (!meResponse.ok) {
-		return forwardRefreshCookie(refreshResponse, createSignInRedirect(request))
+		return forwardRefreshCookie(refreshResponse, createSignInRedirect())
 	}
 
 	const meBody = (await meResponse
@@ -94,13 +96,11 @@ export async function GET(request: NextRequest) {
 		.catch(() => null)) as MeResponse | null
 	const userId = meBody?.data?.userId
 
-	if (!userId) {
-		return forwardRefreshCookie(refreshResponse, createSignInRedirect(request))
+	if (typeof userId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(userId)) {
+		return forwardRefreshCookie(refreshResponse, createSignInRedirect())
 	}
 
-	const redirectResponse = NextResponse.redirect(
-		new URL(`/${userId}`, request.url),
-	)
+	const redirectResponse = redirectWithinApp(`/${encodeURIComponent(userId)}`)
 
 	return forwardRefreshCookie(refreshResponse, redirectResponse)
 }
