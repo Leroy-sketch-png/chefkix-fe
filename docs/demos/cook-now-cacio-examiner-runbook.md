@@ -12,6 +12,19 @@
 
 The proposal's broader Smart Substitute acceptance sentence asks for a substitute suitable to dish context. These lanes show bounded behavior and source/evidence plumbing only; they do not satisfy that broader quality claim.
 
+## Offline dietary and lifecycle check (review branch)
+
+From a clean checkout of this review branch, use Node 22 and the committed npm lockfile. Installation may need registry access; the test itself needs no browser, credentials, model, staging or private data:
+
+```sh
+npm ci --no-audit --no-fund
+npm test -- --runInBand src/components/cooking/__tests__/cooking-substitution-feedback.test.tsx
+```
+
+This renders the actual Cook Now component and ingredient drawer. Read the named tests for: the Overnight Oats source quote with exact Maple syrup vs Plain yogurt vs empty pantry (EN/VI); the synthetic Oil/Lard quote under vegetarian, no-pork, unknown settings and a late reply from another account; and same-account return from another window, when a previous shortcut clears and a pending curated pantry check is discarded. Finished or fully added steps remove the actionable cue. No swap is saved in these cases.
+
+The settings and pantry service responses are controlled fixtures. The attributed quote is still readable as recipe text when saved settings do not support an action. An empty settings result permits only the source/pantry cue, not dietary clearance. Focus/visibility revalidation does not guarantee instantaneous updates while the drawer stays continuously focused. This lane does not show live authorization, clinical effectiveness, calibrated coverage, or the proposal's comparative HGAT benefit.
+
 ## Reproduce the three lanes from pinned clean checkouts
 
 Dependency setup may access GitHub, Maven repositories, npm, or Playwright's browser download. Once installed, these focused checks make no provider/model or staging API calls. Use the exact commits below; do not silently substitute a newer default.

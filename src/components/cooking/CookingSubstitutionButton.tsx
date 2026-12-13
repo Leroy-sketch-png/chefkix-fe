@@ -292,6 +292,7 @@ export function CookingSubstitutionButton({
 	const allergenFlagsKey = (user?.allergenFlags ?? []).join('\u0000')
 	const recipeIngredientsKey = JSON.stringify(recipeIngredients)
 	const [open, setOpen] = useState(false)
+	const [restrictionView, setRestrictionView] = useState(0)
 	const [authoredPreferences, setAuthoredPreferences] = useState<
 		'unverified' | 'restricted' | 'no_saved_restrictions'
 	>('unverified')
@@ -382,6 +383,22 @@ export function CookingSubstitutionButton({
 		setTechniqueJobHypothesis(null)
 	}, [])
 
+	// A result reflects the account settings at the time it was checked.
+	// Returning from another tab or window must not revive that result.
+	useLayoutEffect(() => {
+		if (!open || !confirmCookInputs) return
+		const invalidate = () => {
+			setAuthoredPreferences('unverified')
+			setRestrictionView(view => view + 1)
+		}
+		window.addEventListener('focus', invalidate)
+		document.addEventListener('visibilitychange', invalidate)
+		return () => {
+			window.removeEventListener('focus', invalidate)
+			document.removeEventListener('visibilitychange', invalidate)
+		}
+	}, [open, confirmCookInputs])
+
 	useLayoutEffect(() => {
 		setAuthoredPreferences('unverified')
 		if (
@@ -389,6 +406,7 @@ export function CookingSubstitutionButton({
 			mode !== 'ai' ||
 			!user?.userId ||
 			!confirmCookInputs ||
+			document.visibilityState === 'hidden' ||
 			!stepOption
 		)
 			return
@@ -421,6 +439,7 @@ export function CookingSubstitutionButton({
 		confirmCookInputs,
 		stepOption,
 		allergenFlagsKey,
+		restrictionView,
 	])
 
 	useLayoutEffect(() => {
@@ -1182,6 +1201,7 @@ export function CookingSubstitutionButton({
 											<PantryCheck
 												key={JSON.stringify([
 													pantryEligible,
+													restrictionView,
 													sessionId,
 													allergenFlagsKey,
 													stepContext,

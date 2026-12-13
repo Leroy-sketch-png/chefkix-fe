@@ -196,6 +196,44 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		mockCookingAllergenFlags = []
 	})
 
+	it('rechecks same-account restrictions on return and removes the previously visible shortcut', async () => {
+		const refresh =
+			deferred<Awaited<ReturnType<typeof getCookingPreferences>>>()
+		preferences
+			.mockResolvedValueOnce(emptyPreferences)
+			.mockReturnValueOnce(refresh.promise)
+		const step = 'Oil or lard to taste'
+		render(
+			<CookingSubstitutionButton
+				ingredientName='Oil'
+				recipeIngredients={['Oil']}
+				recipeTitle='Test recipe'
+				stepNumber={1}
+				activeStepNumber={1}
+				stepContext={step}
+				activeStepContext={step}
+				confirmCookInputs
+				onReturnToStep={jest.fn()}
+				onChoice={jest.fn()}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteForIngredient:Oil' }),
+		)
+		expect(await screen.findByText('haveOtherStepOption')).toBeVisible()
+		fireEvent(window, new Event('focus'))
+		expect(screen.queryByText('haveOtherStepOption')).toBeNull()
+		await act(async () =>
+			refresh.resolve({
+				...emptyPreferences,
+				data: { ...emptyPreferences.data, dietaryRestrictions: ['no_pork'] },
+			}),
+		)
+		expect(preferences).toHaveBeenCalledTimes(2)
+		expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(step)
+		expect(screen.queryByText('haveOtherStepOption')).toBeNull()
+	})
+
 	it.each(['vegetarian', 'no_pork', 'unavailable'] as const)(
 		'keeps authored text reference-only when cooking settings are %s and discards the prior account reply',
 		async restriction => {
@@ -1033,6 +1071,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		'closed',
 		'finished',
 		'profile',
+		'focus-return',
 	])('drops delayed pantry results on changed %s', async change => {
 		const pending = deferred<{
 			data: {
@@ -1072,6 +1111,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			fireEvent.change(diet, { target: { value: 'vegetarian' } })
 		if (change === 'account') mockCookingUserId = 'new-cook'
 		if (change === 'profile') mockCookingAllergenFlags = ['milk']
+		if (change === 'focus-return') fireEvent(window, new Event('focus'))
 		if (change === 'available')
 			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
 				target: { value: 'Another' },
