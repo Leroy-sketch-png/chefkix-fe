@@ -12,7 +12,7 @@ const {
 const { tmpdir } = require('node:os')
 const { resolve } = require('node:path')
 
-const aiPin = '4a0462a59b01ad323030a0248945252e7325adb2'
+const aiPin = 'd8209ed04e019bb690d02f1e0e0de0950bfd8996'
 const root = resolve(__dirname, '..')
 
 function requireCondition(condition, message) {

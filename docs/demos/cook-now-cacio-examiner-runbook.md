@@ -63,9 +63,9 @@ This does **not** validate persistence. The optional actual disposable Mongo pro
 ### Portable liquid-role replay: separate bilingual engineering proof
 
 Use a clean FE checkout containing this runner and a clean AI checkout
-at `4a0462a59b01ad323030a0248945252e7325adb2` (not the historical C3 pin).
+at `d8209ed04e019bb690d02f1e0e0de0950bfd8996` (not the historical C3 pin).
 With Git, Node.js 20 or 22,
-FE dependencies (`npm ci`), and the AI checkout's supported Python and
+FE dependencies (`npm ci`), Python 3.11 (production target) and the AI checkout's
 `requirements.txt` dependencies available beforehand, run from the FE checkout:
 
 ```powershell
