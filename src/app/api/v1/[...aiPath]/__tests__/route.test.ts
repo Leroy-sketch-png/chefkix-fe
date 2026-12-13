@@ -204,9 +204,8 @@ describe('compound AI proxy routes', () => {
 				results.push(receipt.filter.after)
 				return Response.json(receipt.response, { status: receipt.status })
 			})
-			const runs = portable
-				? [...tested, ['unavailable', 'unknown', []] as const]
-				: tested
+			const runs: ReadonlyArray<readonly [string, string, readonly string[]]> =
+				portable ? [...tested, ['unavailable', 'unknown', []] as const] : tested
 			for (const [reason, actor] of runs) {
 				account = actor
 				flags = actor === 'settings-only' ? ['custom:maple'] : []
