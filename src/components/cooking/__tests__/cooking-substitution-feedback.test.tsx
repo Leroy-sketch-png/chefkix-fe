@@ -1077,6 +1077,80 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		},
 	)
 
+	it.each(['matched', 'withheld', 'unavailable'] as const)(
+		'renders the curated pantry %s response without treating it as a recorded swap',
+		async status => {
+			const post = jest.mocked(api.post)
+			post.mockResolvedValueOnce({
+				data: {
+					success: true,
+					data:
+						status === 'matched'
+							? {
+									status,
+									candidate: 'Lard',
+									changesVegetarian: true,
+									sourceUrl: 'https://findmerecipe.com/recipe/sinangag/',
+								}
+							: { status },
+				},
+			})
+			const onChoice = jest.fn()
+			const step =
+				'Thinly sliced garlic in oil on medium heat until golden and crispy. Remove half for topping.'
+			render(
+				<CookingSubstitutionButton
+					ingredientName='Oil'
+					recipeIngredients={['Oil']}
+					recipeTitle='Garlic Fried Rice'
+					recipeId='fixture-recipe'
+					stepNumber={1}
+					activeStepNumber={1}
+					stepContext={step}
+					activeStepContext={step}
+					confirmCookInputs
+					onChoice={onChoice}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', { name: 'findSubstituteForIngredient:Oil' }),
+			)
+			fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+				target: { value: 'Lard' },
+			})
+			fireEvent.click(screen.getByText('pantryCheck'))
+			fireEvent.change(screen.getByRole('combobox'), {
+				target: { value: 'pork_allowed' },
+			})
+			fireEvent.click(screen.getByText('pantrySubmit'))
+			expect(post.mock.calls[0][1]).toEqual({
+				recipeId: 'fixture-recipe',
+				ingredient: 'Oil',
+				stepNumber: 1,
+				available: ['Lard'],
+				actionState: 'unfinished',
+				diet: 'pork_allowed',
+			})
+			if (status === 'matched') {
+				expect(await screen.findByText('pantryChangesVegetarian')).toBeVisible()
+				expect(
+					screen.getByRole('link', { name: 'pantrySource' }),
+				).toHaveAttribute('href', 'https://findmerecipe.com/recipe/sinangag/')
+			} else {
+				expect(
+					await screen.findByText(
+						status === 'withheld' ? 'pantryWithheld' : 'pantryUnavailable',
+					),
+				).toBeVisible()
+				expect(screen.queryByText(/^pantryListed/)).toBeNull()
+				expect(screen.queryByRole('link', { name: 'pantrySource' })).toBeNull()
+			}
+			expect(mockedSuggest).not.toHaveBeenCalled()
+			expect(onChoice).not.toHaveBeenCalled()
+		},
+	)
+
 	it.each([
 		'diet',
 		'account',

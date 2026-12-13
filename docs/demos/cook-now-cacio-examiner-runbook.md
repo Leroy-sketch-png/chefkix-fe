@@ -29,9 +29,10 @@ For the paired server check, use JDK 21 and the monolith `codex/cook-now-diet-au
 
 ```powershell
 mvn -o -pl identity,culinary -am '-Dtest=ProfileProviderPantryRestrictionsTest,SettingsServiceTest,PantrySubstitutionControllerTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+mvn -o -pl application -am '-Dtest=PantryAccountAuthorityContractTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
 ```
 
-The checks cover account-specific settings and profile flags with controlled repository inputs, an intentional no-settings default, malformed saved values, and the independent curated pantry controller's handling of the resolved restrictions. This is not a live database, authentication, or browser replay.
+The application contract sends identical Oil/Lard requests through the real Spring security filters, controller, identity provider and curated policy. Expect guest 401; no saved settings → sourced match; vegetarian/no-pork → withheld; no profile or malformed list → unavailable. The same account is rechecked after its fixture settings change. The JWT decoder and repositories are fixtures, not live login or database traffic. In the separate FE replay, the actual pantry service and drawer consume corresponding response shapes at a mocked HTTP boundary: match shows the source and vegetarian warning, withheld and unavailable show no candidate/source, and none records a swap. These are complementary offline checks, not one running FE-to-server browser session.
 
 ## Reproduce the three lanes from pinned clean checkouts
 
