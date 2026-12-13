@@ -21,9 +21,17 @@ npm ci --no-audit --no-fund
 npm test -- --runInBand src/components/cooking/__tests__/cooking-substitution-feedback.test.tsx
 ```
 
-This renders the actual Cook Now component and ingredient drawer. Read the named tests for: the Overnight Oats source quote with exact Maple syrup vs Plain yogurt vs empty pantry (EN/VI); the synthetic Oil/Lard quote under vegetarian, no-pork, unknown settings and a late reply from another account; and same-account return from another window, when a previous shortcut clears and a pending curated pantry check is discarded. Finished or fully added steps remove the actionable cue. No swap is saved in these cases.
+This renders the actual Cook Now component and ingredient drawer. Read the named tests for: the Overnight Oats source quote with exact Maple syrup vs Plain yogurt vs empty pantry (EN/VI); the synthetic Oil/Lard quote under vegetarian, no-pork, unknown settings and a late reply from another account; and same-account return from another window, when a previous shortcut clears and a pending curated pantry check is discarded. The Overnight Oats quote remains readable after a vegetarian or no-pork setting arrives; the UI does not identify maple syrup as a conflict. Finished or fully added steps remove the actionable cue. No swap is saved in these cases.
 
 The settings and pantry service responses are controlled fixtures. The attributed quote is still readable as recipe text when saved settings do not support an action. An empty settings result permits only the source/pantry cue, not dietary clearance. Focus/visibility revalidation does not guarantee instantaneous updates while the drawer stays continuously focused. This lane does not show live authorization, clinical effectiveness, calibrated coverage, or the proposal's comparative HGAT benefit.
+
+For the paired server check, use JDK 21 and the monolith `codex/cook-now-diet-authority` review branch. With Maven dependencies already installed:
+
+```powershell
+mvn -o -pl identity,culinary -am '-Dtest=ProfileProviderPantryRestrictionsTest,SettingsServiceTest,PantrySubstitutionControllerTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+```
+
+The checks cover account-specific settings and profile flags with controlled repository inputs, an intentional no-settings default, malformed saved values, and the independent curated pantry controller's handling of the resolved restrictions. This is not a live database, authentication, or browser replay.
 
 ## Reproduce the three lanes from pinned clean checkouts
 

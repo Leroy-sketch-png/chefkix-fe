@@ -196,43 +196,57 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		mockCookingAllergenFlags = []
 	})
 
-	it('rechecks same-account restrictions on return and removes the previously visible shortcut', async () => {
-		const refresh =
-			deferred<Awaited<ReturnType<typeof getCookingPreferences>>>()
-		preferences
-			.mockResolvedValueOnce(emptyPreferences)
-			.mockReturnValueOnce(refresh.promise)
-		const step = 'Oil or lard to taste'
-		render(
-			<CookingSubstitutionButton
-				ingredientName='Oil'
-				recipeIngredients={['Oil']}
-				recipeTitle='Test recipe'
-				stepNumber={1}
-				activeStepNumber={1}
-				stepContext={step}
-				activeStepContext={step}
-				confirmCookInputs
-				onReturnToStep={jest.fn()}
-				onChoice={jest.fn()}
-			/>,
-		)
-		fireEvent.click(
-			screen.getByRole('button', { name: 'findSubstituteForIngredient:Oil' }),
-		)
-		expect(await screen.findByText('haveOtherStepOption')).toBeVisible()
-		fireEvent(window, new Event('focus'))
-		expect(screen.queryByText('haveOtherStepOption')).toBeNull()
-		await act(async () =>
-			refresh.resolve({
-				...emptyPreferences,
-				data: { ...emptyPreferences.data, dietaryRestrictions: ['no_pork'] },
-			}),
-		)
-		expect(preferences).toHaveBeenCalledTimes(2)
-		expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(step)
-		expect(screen.queryByText('haveOtherStepOption')).toBeNull()
-	})
+	it.each(['vegetarian', 'no_pork'])(
+		'rechecks %s settings on return without treating maple syrup as a conflict',
+		async restriction => {
+			const refresh =
+				deferred<Awaited<ReturnType<typeof getCookingPreferences>>>()
+			preferences
+				.mockResolvedValueOnce(emptyPreferences)
+				.mockReturnValueOnce(refresh.promise)
+			const step = 'Honey or maple syrup to taste'
+			render(
+				<CookingSubstitutionButton
+					ingredientName='Honey'
+					recipeIngredients={['Honey']}
+					recipeTitle='Overnight Oats'
+					stepNumber={1}
+					activeStepNumber={1}
+					stepContext={step}
+					activeStepContext={step}
+					confirmCookInputs
+					onReturnToStep={jest.fn()}
+					onChoice={jest.fn()}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'findSubstituteForIngredient:Honey',
+				}),
+			)
+			expect(await screen.findByText('haveOtherStepOption')).toBeVisible()
+			fireEvent(window, new Event('focus'))
+			expect(screen.queryByText('haveOtherStepOption')).toBeNull()
+			await act(async () =>
+				refresh.resolve({
+					...emptyPreferences,
+					data: {
+						...emptyPreferences.data,
+						dietaryRestrictions: [restriction],
+					},
+				}),
+			)
+			expect(preferences).toHaveBeenCalledTimes(2)
+			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(step)
+			expect(
+				screen.getByText('recipeStepActionsProfileUnverified'),
+			).toBeVisible()
+			expect(
+				screen.queryByText('recipeListedOptionProfileUnverified'),
+			).toBeNull()
+			expect(screen.queryByText('haveOtherStepOption')).toBeNull()
+		},
+	)
 
 	it.each(['vegetarian', 'no_pork', 'unavailable'] as const)(
 		'keeps authored text reference-only when cooking settings are %s and discards the prior account reply',
