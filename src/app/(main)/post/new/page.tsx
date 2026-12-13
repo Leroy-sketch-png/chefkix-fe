@@ -52,7 +52,6 @@ import {
 } from '@/lib/motion'
 import { logDevError } from '@/lib/dev-log'
 import { PremiumSurface } from '@/components/layout/PremiumSurface'
-import { useCelebration } from '@/components/providers/CelebrationProvider'
 import { postDraftRepository } from '@/lib/post-draft-storage'
 import {
 	usePostDraftAutosave,
@@ -80,14 +79,6 @@ interface SessionInfo {
 	completedAt: string
 	postDeadline: string
 }
-
-interface PendingPostLink {
-	sessionId: string
-	postId: string
-	createdAt: string
-}
-
-const PENDING_POST_LINK_KEY = 'pendingPostLink'
 
 function CreatePostContent() {
 	const router = useRouter()
@@ -124,9 +115,21 @@ function CreatePostContent() {
 	draftRecoveryKeyRef.current = draftRecoveryKey
 	const translationRef = useRef(t)
 	translationRef.current = t
-	const { showPostSuccess } = useCelebration()
 	const sessionRequestKey =
 		sessionId && ownerId ? JSON.stringify([ownerId ?? null, sessionId]) : null
+	const composerScope = useMemo(
+		() => ({ ownerId, sessionId }),
+		[ownerId, sessionId],
+	)
+	const composerScopeRef = useRef(composerScope)
+	composerScopeRef.current = composerScope
+	const submitLock = useRef<typeof composerScope | null>(null)
+	useEffect(
+		() => () => {
+			if (submitLock.current === composerScope) submitLock.current = null
+		},
+		[composerScope],
+	)
 	const [loadedSession, setLoadedSession] = useState<{
 		key: string
 		session: SessionInfo | null
@@ -140,7 +143,10 @@ function CreatePostContent() {
 
 	const [content, setContent] = useState('')
 	const [photos, setPhotos] = useState<LocalImagePreview[]>([])
-	const [isSubmitting, setIsSubmitting] = useState(false)
+	const [submittingScope, setSubmittingScope] = useState<
+		typeof composerScope | null
+	>(null)
+	const isSubmitting = submittingScope === composerScope
 	const [reviewRating, setReviewRating] = useState<number>(0)
 	const [isDraftHydrated, setIsDraftHydrated] = useState(false)
 	const [hydratedDraftKey, setHydratedDraftKey] = useState<string | null>(null)
@@ -167,24 +173,6 @@ function CreatePostContent() {
 			logDevError('Failed to create post photo preview:', error)
 			return { id, file, previewStatus: 'error', previewUrl: null }
 		}
-	}
-
-	const claimPendingXp = async (currentSessionId: string, postId: string) => {
-		let lastResponse: Awaited<ReturnType<typeof linkPostToSession>> | null =
-			null
-
-		for (let attempt = 1; attempt <= 3; attempt++) {
-			lastResponse = await linkPostToSession(currentSessionId, postId)
-			if (lastResponse.success && lastResponse.data) {
-				return lastResponse
-			}
-
-			if (attempt < 3) {
-				await new Promise(resolve => setTimeout(resolve, attempt * 1000))
-			}
-		}
-
-		return lastResponse
 	}
 
 	// Load session info if sessionId is provided
@@ -355,7 +343,7 @@ function CreatePostContent() {
 	}
 
 	const handleSubmit = async () => {
-		if (isSubmitting) return
+		if (submitLock.current === composerScope || isLoadingSession) return
 
 		if (!content.trim() && photoFiles.length === 0) {
 			toast.error(t('toastAddContent'))
@@ -366,13 +354,24 @@ function CreatePostContent() {
 			return
 		}
 
-		setIsSubmitting(true)
+		const scope = composerScope
+		submitLock.current = scope
+		setSubmittingScope(scope)
+		const isCurrent = () =>
+			composerScopeRef.current === scope && submitLock.current === scope
+		const unlock = () => {
+			if (isCurrent()) {
+				submitLock.current = null
+				setSubmittingScope(null)
+			}
+		}
 
 		// Require an explicit approval before publishing a cook post.
 		if (content.trim()) {
 			const guardResult = await guardContent(content.trim(), 'post').catch(
 				() => null,
 			)
+			if (!isCurrent()) return
 			if (!guardResult?.success || guardResult.data?.action !== 'approve') {
 				if (guardResult?.data?.action === 'block') {
 					toast.error(t('contentGuardBlocked'), {
@@ -384,7 +383,7 @@ function CreatePostContent() {
 				} else {
 					toast.error(t('moderationVerifyFailedPost'))
 				}
-				setIsSubmitting(false)
+				unlock()
 				return
 			}
 		}
@@ -404,6 +403,7 @@ function CreatePostContent() {
 				}),
 			})
 
+			if (!isCurrent()) return
 			if (response.success && response.data) {
 				if (user?.userId) {
 					await postDraftRepository
@@ -414,93 +414,64 @@ function CreatePostContent() {
 				}
 				const createdPost = response.data
 				const postId = createdPost.id
+				if (!isCurrent()) return
 				trackEvent('POST_CREATED', postId, 'post', {
 					hasSession: !!session?.id,
 				})
-
-				// CRITICAL: Social module only stores the reference, XP is awarded
-				// by culinary module via the link-post endpoint.
-				// See PostService.java: "XP is awarded when FE calls
-				// culinary module's POST /{sessionId}/link-post endpoint."
-				let xpAwarded = 0
-				let badgesEarned: string[] = []
 				if (session?.id && postId) {
-					const linkResponse = await claimPendingXp(session.id, postId)
-
-					if (linkResponse?.success && linkResponse.data) {
-						xpAwarded = linkResponse.data.xpAwarded ?? 0
-						badgesEarned = linkResponse.data.badgesEarned ?? []
-
-						// OPTIMISTIC UPDATE: Store the post with XP in sessionStorage
-						// so dashboard can display it immediately without waiting for
-						// the Kafka consumer to update the Post entity in social module.
-						// This solves the "Two Truths" problem where FE has the XP but
-						// the DB hasn't been updated yet by the async Kafka consumer.
-						const postWithXp = {
-							...createdPost,
-							xpEarned: xpAwarded,
-							badgesEarned: badgesEarned,
+					const response = await linkPostToSession(session.id, postId).catch(
+						() => null,
+					)
+					if (!isCurrent()) return
+					const matchingLink =
+						response?.success &&
+						response.data?.sessionId === session.id &&
+						response.data.postId === postId
+							? response.data
+							: null
+					if (matchingLink) {
+						// Link data describes the reward request, not applied account XP.
+						if (
+							matchingLink.xpAwarded > 0 ||
+							matchingLink.badgesEarned?.length
+						) {
+							toast.warning(t('toastPostXpClaiming'))
+						} else {
+							toast.success(t('toastPostShared'))
 						}
-						sessionStorage.setItem('newPost', JSON.stringify(postWithXp))
 					} else {
-						const pendingLink: PendingPostLink = {
-							sessionId: session.id,
-							postId,
-							createdAt: new Date().toISOString(),
-						}
-						sessionStorage.setItem(
-							PENDING_POST_LINK_KEY,
-							JSON.stringify(pendingLink),
+						// The write may have committed before a timeout. Observe once; never replay the write.
+						const latest = await getSessionById(session.id).catch(() => null)
+						if (!isCurrent()) return
+						const matches =
+							latest?.success &&
+							latest.data?.sessionId === session.id &&
+							latest.data.status === 'posted' &&
+							latest.data.postId === postId
+						toast.warning(
+							t(matches ? 'toastPostXpClaiming' : 'toastPostLinkUnverified'),
 						)
-						sessionStorage.setItem('newPost', JSON.stringify(createdPost))
-
-						// Post succeeded but XP claim still needs recovery
-						logDevError('Failed to claim XP:', linkResponse?.message)
-						toast.warning(t('toastPostXpClaiming'), {
-							description:
-								linkResponse?.message ||
-								'We will retry the XP award on the dashboard.',
-						})
-						router.push('/dashboard')
-						return
 					}
 				} else {
-					// No session - just store the post without XP
-					sessionStorage.setItem('newPost', JSON.stringify(createdPost))
+					if (sessionId) {
+						toast.warning(t('toastPostLinkNotAttempted'))
+					} else {
+						toast.success(t('toastPostShared'))
+					}
 				}
-
-				// Show celebration modal with XP breakdown
-				if (xpAwarded > 0) {
-					const level = user?.statistics?.currentLevel ?? 1
-					const xpGoal = user?.statistics?.currentXPGoal ?? 1000
-					const currentXp = user?.statistics?.currentXP ?? 0
-					showPostSuccess({
-						recipeName: session?.recipeTitle || 'Your creation',
-						recipeImageUrl: session?.recipeImage || '',
-						postId,
-						// The link endpoint returns an authoritative total, not an attribution breakdown.
-						xpRows: [],
-						totalXp: xpAwarded,
-						currentLevel: level,
-						xpToNextLevel: xpGoal,
-						levelProgressPercent: Math.round((currentXp / xpGoal) * 100),
-						levelGainedPercent: Math.round((xpAwarded / xpGoal) * 100),
-					})
-				} else {
-					toast.success(t('toastPostShared'))
-					router.push('/dashboard')
-				}
+				router.push('/dashboard')
 			} else {
 				toast.error(t('toastPostFailed'))
-				setIsSubmitting(false)
+				unlock()
 				return
 			}
 		} catch (error) {
+			if (!isCurrent()) return
 			logDevError('Post creation error:', error)
 			toast.error(t('toastPostFailed'))
-			setIsSubmitting(false)
+			unlock()
 		}
-		// NOTE: Do NOT reset isSubmitting on success — router.push() is async.
+		// NOTE: Do NOT release the submit lock on success — router.push() is async.
 		// Re-enabling the button before navigation completes allows double-submit.
 		// Component unmount on navigation handles cleanup.
 	}
@@ -919,6 +890,7 @@ function CreatePostContent() {
 									onClick={handleSubmit}
 									disabled={
 										isSubmitting ||
+										isLoadingSession ||
 										exceedsPostDraftPhotoLimit(photoFiles.length) ||
 										(!content.trim() && photoFiles.length === 0)
 									}

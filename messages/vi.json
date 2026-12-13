@@ -1,4 +1,9 @@
 {
+	"post": {
+		"toastPostXpClaiming": "Đã đăng và liên kết bài viết. Chưa xác nhận được điểm XP nấu ăn.",
+		"toastPostLinkUnverified": "Đã đăng bài, nhưng chưa xác nhận được liên kết với buổi nấu. Hãy xem bài đã đăng thay vì đăng lại.",
+		"toastPostLinkNotAttempted": "Đã đăng bài mà không liên kết với buổi nấu."
+	},
 	"common": {
 		"explore": "Khám phá",
 		"signIn": "Đăng nhập",
