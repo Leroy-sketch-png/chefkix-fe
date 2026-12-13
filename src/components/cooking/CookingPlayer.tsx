@@ -1752,14 +1752,35 @@ export const CookingPlayer = () => {
 			completingSessionRef.current = true
 			setIsCompletingSession(true)
 			const ownerId = useAuthStore.getState().user?.userId
-			const isCurrentCook = () =>
-				useAuthStore.getState().user?.userId === ownerId &&
-				useCookingStore.getState().session?.sessionId === session?.sessionId
+			const sessionId = session?.sessionId
+			const capturedStepPhotos =
+				stepPhotos.ownerId === ownerId ? stepPhotos.getFiles() : []
+			const isCurrentOwner = () => {
+				const auth = useAuthStore.getState()
+				return (
+					!!ownerId &&
+					auth.isAuthenticated &&
+					!auth.isLoggingOut &&
+					auth.user?.userId === ownerId
+				)
+			}
+			const isCurrentCook = () => {
+				const current = useCookingStore.getState().session
+				return (
+					isCurrentOwner() && !!sessionId && current?.sessionId === sessionId
+				)
+			}
+			const canPresentReceipt = () => {
+				const current = useCookingStore.getState().session
+				// Timer cleanup can erase the terminal session before this consumer
+				// resumes. Only an exact successful receipt may outlive that cleanup.
+				return isCurrentOwner() && (!current || current.sessionId === sessionId)
+			}
 			try {
 				const completionResult = await completeCooking(rating, notes)
-				if (!isCurrentCook()) return
 
 				if (!completionResult) {
+					if (!isCurrentCook()) return
 					// Get error from store and show toast
 					const errorMsg = useCookingStore.getState().error
 					diag.error('cooking', 'COMPLETE_SESSION_FAILED', {
@@ -1769,9 +1790,16 @@ export const CookingPlayer = () => {
 					toast.error(errorMsg || t('failedComplete'))
 					return
 				}
+				if (
+					!ownerId ||
+					!sessionId ||
+					completionResult.sessionId !== sessionId ||
+					!canPresentReceipt()
+				)
+					return
 
 				await submitSessionSubstitutionOutcomes(rating)
-				if (!isCurrentCook()) return
+				if (!canPresentReceipt()) return
 
 				// Broadcast session completion to co-cooking room
 				if (isInRoom) sendSessionCompleted(rating)
@@ -1805,7 +1833,7 @@ export const CookingPlayer = () => {
 					})
 					// Sequence delay: let level-up celebration animate before showing rewards
 					await new Promise(resolve => setTimeout(resolve, 1000))
-					if (!isCurrentCook()) return
+					if (!canPresentReceipt()) return
 				}
 
 				diag.modal('cooking', 'REWARDS_MODAL', true, 'session_completed')
@@ -1815,7 +1843,6 @@ export const CookingPlayer = () => {
 					completionResult.recipeXpAwarded ?? completionResult.baseXpAwarded
 				const completedChallengeRewards =
 					completionResult.completedChallengeRewards ?? []
-				const capturedStepPhotos = stepPhotos.getFiles()
 
 				// First cook gets the richer journey modal. The account-scoped gate also
 				// protects against stale stats without coupling shared-device accounts.
@@ -1824,15 +1851,12 @@ export const CookingPlayer = () => {
 				// completionCount (same pattern as UserProfile.tsx)
 				const recipesCooked =
 					stats?.recipesCooked ?? stats?.completionCount ?? 0
-				const isFirstCook = claimFirstCookCelebration(
-					stepPhotos.ownerId,
-					recipesCooked,
-				)
+				const isFirstCook = claimFirstCookCelebration(ownerId, recipesCooked)
 
 				if (isFirstCook) {
 					showFirstCook({
-						ownerId: stepPhotos.ownerId,
-						sessionId: session?.sessionId ?? '',
+						ownerId,
+						sessionId,
 						recipeName: recipe?.title ?? t('recipeFallback'),
 						recipeImageUrl: recipe?.coverImageUrl?.[0] ?? '',
 						xpEarned: completionResult.baseXpAwarded,
@@ -1846,8 +1870,8 @@ export const CookingPlayer = () => {
 					})
 				} else {
 					showImmediateRewards({
-						ownerId: stepPhotos.ownerId,
-						sessionId: session?.sessionId ?? '',
+						ownerId,
+						sessionId,
 						recipeName: recipe?.title ?? t('recipeFallback'),
 						recipeImageUrl: recipe?.coverImageUrl?.[0],
 						immediateXp: completionResult.baseXpAwarded,
@@ -1874,6 +1898,10 @@ export const CookingPlayer = () => {
 				// Clean up session/recipe from store now that UI is closed
 				clearSession()
 			} finally {
+				if (!isCurrentCook()) {
+					setShowCompletion(false)
+					setCompletionPhotoCaptureEnabled(false)
+				}
 				completingSessionRef.current = false
 				setIsCompletingSession(false)
 			}
@@ -1926,6 +1954,9 @@ export const CookingPlayer = () => {
 	])
 
 	if (!isOpen) return null
+	// A successful completion may be handing its receipt to the share dialog
+	// while the timer provider clears the old session or starts a restore.
+	if (isCompletingSession && (!session || !recipe)) return null
 
 	// Loading state - no session yet
 	if (isLoading) {
@@ -1960,8 +1991,6 @@ export const CookingPlayer = () => {
 		)
 	}
 
-	// Share/dismiss can clear the cooking store before the overlay has closed.
-	if (isCompletingSession && (!session || !recipe)) return null
 	if (error || !session || !recipe) {
 		return (
 			<Portal>
