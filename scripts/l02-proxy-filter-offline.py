@@ -15,7 +15,11 @@ wire = json.load(sys.stdin)
 body = json.loads(wire["body"])
 headers = wire["headers"]
 assert body["reason"] == "unavailable"
-if body["ingredient"] == "Oil":
+if body["confirmed_available"] in [["Virgin coconut oil"], ["Virgin sunflower oil"]]:
+    candidate_name = body["confirmed_available"][0]
+    assert body["current_step"] in ["Fry the garlic in oil.", "Stir the melted butter into the batter."]
+    assert body["allergen_flags"] == []
+elif body["ingredient"] == "Oil":
     candidate_name = "Lard"
     assert body["current_step"] == "Fry the garlic in oil."
     assert body["allergen_flags"] == []
@@ -50,11 +54,17 @@ def record_provider(request):
     assert payload["provider"]["allow_fallbacks"] is False
     provider_calls.append(1)
     candidate = {"name": candidate_name, "stepActionSpan": body["current_step"]}
+    slate = [candidate]
+    if candidate_name.startswith("Virgin "):
+        slate += [
+            {**candidate, "name": "Lard"},
+            {**candidate, "name": "Unknown cooking fat"},
+        ]
     return httpx.Response(
         200,
         json={
             "choices": [
-                {"message": {"content": json.dumps({"substitutions": [candidate]})}}
+                {"message": {"content": json.dumps({"substitutions": slate})}}
             ]
         },
     )

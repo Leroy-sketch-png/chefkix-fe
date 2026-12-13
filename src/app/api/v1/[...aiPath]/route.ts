@@ -1,6 +1,10 @@
 import { isIP } from 'node:net'
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerBackendUrl } from '@/lib/server-backend-url'
+import {
+	admitNamedOilPantry,
+	exactNamedOilKey,
+} from '@/lib/confirmed-pantry-named-oils'
 
 import {
 	authenticateAiProxyCaller,
@@ -380,6 +384,25 @@ async function proxyAiRequest(
 		return jsonFailure('The request is too long.', 413)
 	}
 	let usesSavedAllergenFlags = false
+	let namedOilScope:
+		| { admitted: Map<string, string>; ingredient: string; reason: string }
+		| undefined
+	const savedDietAbstention = (ingredient: string, reason: string) =>
+		NextResponse.json(
+			{
+				success: true,
+				statusCode: 200,
+				data: {
+					originalIngredient: ingredient,
+					reason,
+					currentStepGrounded: false,
+					substitutions: [],
+					suggestionDisposition: 'abstain',
+					suggestionAbstentionReason: 'saved_diet_unverified',
+				},
+			},
+			{ headers: { 'Cache-Control': 'no-store' } },
+		)
 	if (
 		!researchRoute &&
 		method === 'POST' &&
@@ -419,8 +442,7 @@ async function proxyAiRequest(
 					503,
 				)
 			}
-			if (restrictions.hasSavedDiet) {
-				// This route has no verified dietary policy for arbitrary provider candidates.
+			if (restrictions.dietaryRestrictions.length) {
 				if (
 					!('ingredient' in submission) ||
 					typeof submission.ingredient !== 'string' ||
@@ -428,22 +450,35 @@ async function proxyAiRequest(
 					typeof submission.reason !== 'string'
 				)
 					return jsonFailure('Please provide a JSON cooking request.', 400)
-				return NextResponse.json({
-					success: true,
-					statusCode: 200,
-					data: {
-						originalIngredient: submission.ingredient,
-						reason: submission.reason,
-						currentStepGrounded: false,
-						substitutions: [],
-						suggestionDisposition: 'abstain',
-						suggestionAbstentionReason: 'saved_diet_unverified',
-					},
-				})
+				if (
+					submission.reason !== 'unavailable' ||
+					!('ingredient_action_state' in submission) ||
+					submission.ingredient_action_state !== 'unfinished' ||
+					!('current_step' in submission) ||
+					typeof submission.current_step !== 'string' ||
+					!submission.current_step.trim()
+				)
+					return savedDietAbstention(submission.ingredient, submission.reason)
+				const admitted = admitNamedOilPantry(
+					restrictions.dietaryRestrictions,
+					restrictions.allergenFlags,
+					submission.confirmed_available,
+					submission.ingredient,
+				)
+				if (!admitted.size)
+					return savedDietAbstention(submission.ingredient, submission.reason)
+				namedOilScope = {
+					admitted,
+					ingredient: submission.ingredient,
+					reason: submission.reason,
+				}
 			}
 			usesSavedAllergenFlags = true
 			requestBody = JSON.stringify({
 				...submission,
+				...(namedOilScope && {
+					confirmed_available: [...namedOilScope.admitted.values()],
+				}),
 				allergen_flags: restrictions.allergenFlags,
 			})
 		}
@@ -477,6 +512,48 @@ async function proxyAiRequest(
 		})
 
 		const responseText = await upstreamResponse.text()
+		if (namedOilScope) {
+			const { admitted, ingredient, reason } = namedOilScope
+			if (!upstreamResponse.ok) return jsonFailure(AI_PROXY_ERROR, 503)
+			const envelope = JSON.parse(responseText)
+			if (
+				envelope?.success !== true ||
+				envelope.data?.currentStepGrounded !== true ||
+				envelope.data.originalIngredient !== ingredient ||
+				envelope.data.reason !== reason ||
+				!Array.isArray(envelope.data.substitutions)
+			)
+				return jsonFailure(AI_PROXY_ERROR, 503)
+			const returned = new Set<string>()
+			if (envelope.data.suggestionDisposition == null) {
+				for (const candidate of envelope.data.substitutions) {
+					const key = exactNamedOilKey(candidate?.name)
+					if (key && admitted.has(key)) returned.add(key)
+				}
+			}
+			return NextResponse.json(
+				{
+					success: true,
+					statusCode: 200,
+					data: {
+						originalIngredient: ingredient,
+						reason,
+						currentStepGrounded: true,
+						...(returned.size
+							? { savedDietOriginScope: 'codex_named_oil' }
+							: { suggestionDisposition: 'abstain' }),
+						substitutions: [...returned].map(key => ({
+							name: admitted.get(key),
+							notes: '',
+							ratio: null,
+							confidenceScore: null,
+							source: 'llm',
+						})),
+					},
+				},
+				{ headers: { 'Cache-Control': 'no-store' } },
+			)
+		}
 
 		return new NextResponse(responseText, {
 			status: upstreamResponse.status,

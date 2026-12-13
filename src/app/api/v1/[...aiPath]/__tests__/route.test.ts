@@ -143,6 +143,8 @@ describe('compound AI proxy routes', () => {
 				unsupported: { profile: [], flags: [], status: 200 },
 				missing: { profile: [], flags: [], status: 503 },
 				removed: { profile: [], flags: [], status: 200 },
+				'vegetarian-oil': { profile: [], flags: [], status: 200 },
+				'no_pork-oil': { profile: [], flags: [], status: 200 },
 			}
 			const accounts: Record<
 				string,
@@ -151,6 +153,7 @@ describe('compound AI proxy routes', () => {
 			const forwarded: unknown[] = []
 			const observedSettings: string[] = []
 			const dietOutcomes: unknown[] = []
+			const namedOilPantries: string[][] = []
 			const upstream = jest
 				.spyOn(global, 'fetch')
 				.mockImplementation(async (url, init) => {
@@ -171,7 +174,9 @@ describe('compound AI proxy routes', () => {
 								? {
 										settings:
 											persisted?.[
-												id === 'vegetarian-maple' ? 'vegetarian' : id
+												id === 'vegetarian-maple'
+													? 'vegetarian'
+													: id.replace(/-oil$/, '')
 											],
 									}
 								: persisted?.[`proxy-${id}`]
@@ -196,7 +201,11 @@ describe('compound AI proxy routes', () => {
 										: {
 												dietaryRestrictions:
 													lane === 'diet' && id !== 'removed'
-														? [id === 'vegetarian-maple' ? 'vegetarian' : id]
+														? [
+																id === 'vegetarian-maple'
+																	? 'vegetarian'
+																	: id.replace(/-oil$/, ''),
+															]
 														: [],
 											}),
 								},
@@ -207,8 +216,13 @@ describe('compound AI proxy routes', () => {
 						'http://ai.internal:8000/api/v1/suggest_substitutions',
 					)
 					expect(headers.get('authorization')).toBeNull()
+					const body = JSON.parse(String(init?.body))
+					const oil = (body.confirmed_available as string[]).find(name =>
+						name.startsWith('Virgin '),
+					)
+					if (oil) namedOilPantries.push(body.confirmed_available)
 					forwarded.push({
-						flags: JSON.parse(String(init?.body)).allergen_flags,
+						flags: body.allergen_flags,
 						header: headers.get('x-chefkix-allergen-flags'),
 					})
 					if (aiCheckout) {
@@ -245,24 +259,70 @@ describe('compound AI proxy routes', () => {
 						})
 						return Response.json(result.response, { status: result.status })
 					}
-					return Response.json({ success: true })
+					return Response.json(
+						oil
+							? {
+									success: true,
+									data: {
+										originalIngredient: body.ingredient,
+										reason: body.reason,
+										currentStepGrounded: true,
+										substitutions: [
+											{
+												name: oil,
+												notes: 'Unverified instruction',
+												ratio: '2:1',
+												allergenSafe: true,
+											},
+											{ name: 'Lard' },
+											{ name: 'Unknown cooking fat' },
+											{
+												name:
+													oil === 'Virgin coconut oil'
+														? 'Virgin sunflower oil'
+														: 'Virgin coconut oil',
+											},
+										],
+									},
+								}
+							: { success: true },
+					)
 				})
 			for (const id of Object.keys(accounts) as (keyof typeof accounts)[]) {
 				const lard = lane === 'diet' && id !== 'vegetarian-maple'
+				const oil =
+					id === 'vegetarian-oil'
+						? 'Virgin coconut oil'
+						: id === 'no_pork-oil'
+							? 'Virgin sunflower oil'
+							: null
+				const transfer = oil === 'Virgin sunflower oil'
 				const response = await POST(
 					request(
 						'suggest_substitutions',
 						'POST',
 						JSON.stringify({
-							ingredient: lard ? 'Oil' : 'Honey',
+							ingredient: transfer ? 'Butter' : lard ? 'Oil' : 'Honey',
 							reason: 'unavailable',
-							confirmed_available: [lard ? 'Lard' : 'Maple syrup'],
-							current_step: lard
-								? 'Fry the garlic in oil.'
-								: 'Add the honey to the oats.',
-							recipe_context: lard
-								? 'Garlic Fried Rice. Nothing has been added yet.'
-								: 'Overnight Oats. Nothing has been added yet.',
+							ingredient_action_state: 'unfinished',
+							confirmed_available: oil
+								? [
+										'Lard',
+										oil,
+										'Unknown cooking fat',
+										'Virgin coconut oil blend',
+									]
+								: [lard ? 'Lard' : 'Maple syrup'],
+							current_step: transfer
+								? 'Stir the melted butter into the batter.'
+								: lard
+									? 'Fry the garlic in oil.'
+									: 'Add the honey to the oats.',
+							recipe_context: transfer
+								? 'Cornbread. Nothing has been added yet.'
+								: lard
+									? 'Garlic Fried Rice. Nothing has been added yet.'
+									: 'Overnight Oats. Nothing has been added yet.',
 							allergen_flags: ['soy'],
 							dietary_tags: [],
 						}),
@@ -278,6 +338,18 @@ describe('compound AI proxy routes', () => {
 				}
 				if (lane === 'diet') {
 					const data = (await response.json()).data
+					if (oil) {
+						expect(data?.savedDietOriginScope).toBe('codex_named_oil')
+						expect(data?.substitutions).toEqual([
+							{
+								name: oil,
+								notes: '',
+								ratio: null,
+								confidenceScore: null,
+								source: 'llm',
+							},
+						])
+					}
 					dietOutcomes.push([
 						id,
 						response.status,
@@ -298,9 +370,17 @@ describe('compound AI proxy routes', () => {
 					['unsupported', 200, 'abstain', 'saved_diet_unverified', []],
 					['missing', 503, null, null, []],
 					['removed', 200, null, null, aiCheckout ? ['Lard'] : []],
+					['vegetarian-oil', 200, null, null, ['Virgin coconut oil']],
+					['no_pork-oil', 200, null, null, ['Virgin sunflower oil']],
 				])
-				expect(forwarded).toEqual([{ flags: [], header: null }])
-				expect(upstream).toHaveBeenCalledTimes(13)
+				expect(namedOilPantries).toEqual([
+					['Virgin coconut oil'],
+					['Virgin sunflower oil'],
+				])
+				expect(forwarded).toEqual(
+					Array.from({ length: 3 }, () => ({ flags: [], header: null })),
+				)
+				expect(upstream).toHaveBeenCalledTimes(19)
 				if (aiCheckout)
 					expect(filterReceipts).toEqual([
 						{
@@ -308,6 +388,20 @@ describe('compound AI proxy routes', () => {
 							flags: null,
 							before: ['Lard'],
 							after: ['Lard'],
+							disposition: null,
+						},
+						{
+							wireFlags: [],
+							flags: null,
+							before: ['Virgin coconut oil'],
+							after: ['Virgin coconut oil'],
+							disposition: null,
+						},
+						{
+							wireFlags: [],
+							flags: null,
+							before: ['Virgin sunflower oil'],
+							after: ['Virgin sunflower oil'],
 							disposition: null,
 						},
 					])
@@ -364,6 +458,81 @@ describe('compound AI proxy routes', () => {
 		)
 		expect(response.status).toBe(409)
 		expect(upstream).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		{
+			name: 'unsupported joint diet',
+			diet: ['vegetarian', 'halal'],
+			tries: 2,
+			status: 200,
+		},
+		{ name: 'saved allergy', allergy: ['milk'], tries: 2, status: 200 },
+		{
+			name: 'unknown form',
+			pantry: ['Coconut oil', 'Virgin coconut oil blend'],
+			tries: 2,
+			status: 200,
+		},
+		{ name: 'missing action state', action: null, tries: 2, status: 200 },
+		{ name: 'missing step', step: '', tries: 2, status: 200 },
+		{ name: 'stale response identity', stale: true, tries: 3, status: 503 },
+		{
+			name: 'non-OK success-shaped response',
+			upstream: 502,
+			tries: 3,
+			status: 503,
+		},
+	])('does not surface a scoped candidate for $name', async fixture => {
+		useActualAuthBoundary()
+		const spy = jest
+			.spyOn(global, 'fetch')
+			.mockResolvedValueOnce(
+				Response.json({ data: { userId: 'cook', allergenFlags: [] } }),
+			)
+			.mockResolvedValueOnce(
+				Response.json({
+					success: true,
+					data: {
+						allergies: fixture.allergy ?? [],
+						dietaryRestrictions: fixture.diet ?? ['vegetarian'],
+					},
+				}),
+			)
+			.mockResolvedValueOnce(
+				Response.json(
+					{
+						success: true,
+						data: {
+							originalIngredient: fixture.stale ? 'Butter' : 'Oil',
+							reason: 'unavailable',
+							currentStepGrounded: true,
+							substitutions: [{ name: 'Virgin coconut oil' }],
+						},
+					},
+					{ status: fixture.upstream ?? 200 },
+				),
+			)
+		const result = await POST(
+			request(
+				'suggest_substitutions',
+				'POST',
+				JSON.stringify({
+					ingredient: 'Oil',
+					reason: 'unavailable',
+					ingredient_action_state:
+						fixture.action === null ? undefined : 'unfinished',
+					current_step: fixture.step ?? 'Fry the garlic in oil.',
+					confirmed_available: fixture.pantry ?? ['Virgin coconut oil'],
+				}),
+			),
+			context(['suggest_substitutions']),
+		)
+		expect(result.status).toBe(fixture.status)
+		expect(spy).toHaveBeenCalledTimes(fixture.tries)
+		const body = await result.json()
+		expect(body.data?.substitutions ?? []).toEqual([])
+		expect(body.data?.savedDietOriginScope).toBeUndefined()
 	})
 
 	it('binds the Cook Now request to the authenticated account profile, not stale browser flags', async () => {

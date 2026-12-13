@@ -12,6 +12,10 @@ import {
 } from '@/components/ui/dialog'
 import { useAuth } from '@/hooks/useAuth'
 import { PantryCheck } from './PantryCheck'
+import {
+	exactNamedOilKey,
+	NAMED_OIL_ORIGIN_SOURCE,
+} from '@/lib/confirmed-pantry-named-oils'
 import { getCookingPreferences } from '@/services/settings'
 import {
 	suggestSubstitutions,
@@ -677,6 +681,30 @@ export function CookingSubstitutionButton({
 					setSubstitutions([])
 				} else {
 					setSuggestionMessage(null)
+					const originOnly =
+						response.data.savedDietOriginScope === 'codex_named_oil'
+					if (originOnly) {
+						const exactPantry = new Set(
+							confirmed?.available.map(exactNamedOilKey),
+						)
+						if (
+							!confirmed ||
+							!Array.isArray(response.data.substitutions) ||
+							!response.data.substitutions.length ||
+							response.data.substitutions.some(item => {
+								const key = exactNamedOilKey(item?.name)
+								return (
+									!key ||
+									!exactPantry.has(key) ||
+									resolveAllergenSafety(item, user?.allergenFlags).status ===
+										'blocked'
+								)
+							})
+						) {
+							setError(t('substitutionSuggestionsUnavailable'))
+							return
+						}
+					}
 					const available =
 						confirmed &&
 						new Map(
@@ -706,10 +734,12 @@ export function CookingSubstitutionButton({
 					}
 					let pairIdentities: ProductGraphPairIdentity[]
 					try {
-						pairIdentities = await resolveProductGraphPairIdentities(
-							requestIdentity.ingredientName,
-							candidates.map(item => item.name),
-						)
+						pairIdentities = originOnly
+							? []
+							: await resolveProductGraphPairIdentities(
+									requestIdentity.ingredientName,
+									candidates.map(item => item.name),
+								)
 					} catch {
 						pairIdentities = candidates.map(() => ({
 							status: 'unavailable',
@@ -727,6 +757,14 @@ export function CookingSubstitutionButton({
 						return
 					const proposedSubstitutions = candidates.map((item, index) => ({
 						...item,
+						...(originOnly && {
+							notes: '',
+							ratio: null,
+							candidateReceipt: undefined,
+						}),
+						namedOilOriginScope: originOnly
+							? ('codex_named_oil' as const)
+							: undefined,
 						productGraphIdentity: pairIdentities[index] ?? {
 							status: 'unavailable' as const,
 							originalFoodId: null,
@@ -1608,6 +1646,21 @@ export function CookingSubstitutionButton({
 					</div>
 				) : substitutions.length > 0 ? (
 					<div className='space-y-4'>
+						{substitutions.some(
+							item => item.namedOilOriginScope === 'codex_named_oil',
+						) && (
+							<p className='rounded-xl border border-border-subtle bg-bg-elevated p-3 text-sm text-text-primary'>
+								{t('namedOilOriginLimit')}{' '}
+								<a
+									href={NAMED_OIL_ORIGIN_SOURCE}
+									target='_blank'
+									rel='noopener noreferrer'
+									className='underline'
+								>
+									{t('namedOilOriginSource')}
+								</a>
+							</p>
+						)}
 						{confirmCookInputs && substitutions.length > 1 && (
 							<p className='rounded-xl border border-border-subtle bg-bg-elevated p-3 text-sm text-text-primary'>
 								{t('cookOptionsNotRanked')}
@@ -1623,6 +1676,18 @@ export function CookingSubstitutionButton({
 						/>
 						<ul className='space-y-3'>
 							{substitutions.map(substitution => {
+								if (substitution.namedOilOriginScope === 'codex_named_oil') {
+									return (
+										<li
+											key={substitution.name}
+											className='rounded-xl border border-border-subtle p-3'
+										>
+											<p className='font-semibold text-text-primary'>
+												{substitution.name}
+											</p>
+										</li>
+									)
+								}
 								const safety = resolveAllergenSafety(
 									substitution,
 									user?.allergenFlags,

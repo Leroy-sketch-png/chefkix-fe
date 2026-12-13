@@ -26,7 +26,9 @@ export async function readConfirmedPantryRestrictions(
 	backendUrl: string,
 	profileFlags: string[] | undefined,
 	request: FetchCaller = fetch,
-): Promise<{ allergenFlags: string[]; hasSavedDiet: boolean } | undefined> {
+): Promise<
+	{ allergenFlags: string[]; dietaryRestrictions: string[] } | undefined
+> {
 	const token = authorization?.trim()
 	if (
 		!token ||
@@ -55,7 +57,7 @@ export async function readConfirmedPantryRestrictions(
 		return isBoundedProfileList(flags)
 			? {
 					allergenFlags: flags,
-					hasSavedDiet: payload.data.dietaryRestrictions.length > 0,
+					dietaryRestrictions: payload.data.dietaryRestrictions,
 				}
 			: undefined
 	} catch {

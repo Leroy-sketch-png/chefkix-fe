@@ -114,7 +114,8 @@ jest.mock('next-intl', () => ({
 				key === 'recipeListedOptionFullAmount' ||
 				key === 'askAiForOtherOptions' ||
 				key.startsWith('recipeStepAlternative') ||
-				key === 'substitutionSavedDietUnverified'
+				key === 'substitutionSavedDietUnverified' ||
+				key.startsWith('namedOilOrigin')
 			) {
 				return jest
 					.requireActual(
@@ -2442,6 +2443,78 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					name: /retryWithoutContext|Try without recipe context|Thử không dùng ngữ cảnh/,
 				}),
 			).toBeNull()
+			expect(onChoice).not.toHaveBeenCalled()
+		},
+	)
+
+	it.each(['valid', 'contradictory', 'blocked'] as const)(
+		'keeps named-oil origin output read-only and fail closed (%s)',
+		async variant => {
+			mockCookingLocale = 'en'
+			if (variant === 'blocked') mockCookingAllergenFlags = ['custom:coconut']
+			const response: Awaited<ReturnType<typeof suggestSubstitutions>> = {
+				success: true,
+				statusCode: 200,
+				data: {
+					originalIngredient: 'Oil',
+					reason: 'unavailable',
+					currentStepGrounded: true,
+					savedDietOriginScope: 'codex_named_oil',
+					substitutions: [
+						{
+							name: variant === 'contradictory' ? 'Lard' : 'Virgin coconut oil',
+							notes: 'Invented method',
+							ratio: '2:1',
+							confidenceScore: null,
+							source: 'llm',
+						},
+					],
+				},
+			}
+			mockedSuggest.mockResolvedValueOnce(response)
+			const onChoice = jest.fn()
+			render(
+				<CookingSubstitutionButton
+					ingredientName='Oil'
+					recipeIngredients={['Oil']}
+					recipeTitle='Garlic Fried Rice'
+					stepNumber={1}
+					activeStepNumber={1}
+					stepContext='Fry the garlic in oil.'
+					activeStepContext='Fry the garlic in oil.'
+					confirmCookInputs
+					onChoice={onChoice}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', { name: 'findSubstituteForIngredient:Oil' }),
+			)
+			fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+				target: { value: 'Lard, Virgin coconut oil' },
+			})
+			fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+				target: { value: 'No fat has been added yet.' },
+			})
+			fireEvent.click(
+				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
+			)
+			if (variant === 'valid') {
+				expect(await screen.findByText('Virgin coconut oil')).toBeVisible()
+				expect(
+					screen.getByRole('link', { name: 'Codex named-oil standard' }),
+				).toHaveAttribute('href', expect.stringContaining('fao.org'))
+				expect(screen.getByText(/does not verify your product/)).toBeVisible()
+			} else {
+				expect(
+					await screen.findByText('substitutionSuggestionsUnavailable'),
+				).toBeVisible()
+				expect(screen.queryByText('Virgin coconut oil')).toBeNull()
+			}
+			expect(screen.queryByText('Lard')).toBeNull()
+			expect(screen.queryByText('Invented method')).toBeNull()
+			expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+			expect(mockedResolvePairIdentities).not.toHaveBeenCalled()
 			expect(onChoice).not.toHaveBeenCalled()
 		},
 	)
