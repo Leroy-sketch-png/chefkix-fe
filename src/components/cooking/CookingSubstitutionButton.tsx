@@ -336,7 +336,10 @@ export function CookingSubstitutionButton({
 	const needsSavedSettings =
 		confirmCookInputs && (hasAuthoredRecipeOption || referenceOnly)
 	const authoredFlags = [
-		...(user?.allergenFlags ?? []),
+		// The fresh consolidated read supersedes the login snapshot, including explicit removals.
+		...(needsSavedSettings && authoredPreferences
+			? []
+			: (user?.allergenFlags ?? [])),
 		...(authoredPreferences?.allergies ?? []).flatMap(allergy =>
 			allergy.startsWith('custom:')
 				? [allergy]

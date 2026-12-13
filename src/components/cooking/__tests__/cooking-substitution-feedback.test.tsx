@@ -190,7 +190,10 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		data: DEFAULT_COOKING_PREFERENCES,
 	}
 	beforeEach(() => {
-		preferences.mockReset().mockResolvedValue(emptyPreferences)
+		preferences.mockReset().mockImplementation(async () => ({
+			...emptyPreferences,
+			data: { ...emptyPreferences.data, allergies: mockCookingAllergenFlags },
+		}))
 		mockCookingUserId = 'cook-1'
 	})
 	afterEach(() => {
@@ -203,6 +206,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		['custom:maple', 'active'],
 		['custom:maple syrup', 'active'],
 		['profile-only', 'active'],
+		['removed', 'active'],
 		['custom:maple', 'ingredient'],
 		['custom:maple syrup', 'reference'],
 		['milk', 'ingredient'],
@@ -210,6 +214,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		'checks saved %s with stale auth flags in the %s view',
 		async (setting, mode) => {
 			mockCookingLocale = 'en'
+			if (setting === 'removed') mockCookingAllergenFlags = ['custom:maple']
 			const envelopePath = process.env.COOK_NOW_PERSISTED_PREFERENCES
 			const imported =
 				envelopePath && setting !== 'milk'
@@ -225,9 +230,10 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				data: {
 					...emptyPreferences.data,
 					dietaryRestrictions: diet ? [setting] : [],
-					allergies: diet
-						? []
-						: [setting === 'profile-only' ? 'custom:maple' : setting],
+					allergies:
+						diet || setting === 'removed'
+							? []
+							: [setting === 'profile-only' ? 'custom:maple' : setting],
 				},
 			}
 			const pending =
@@ -269,6 +275,14 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			expect(screen.queryByText(quote)).toBeNull()
 			await act(async () => pending.resolve(result))
 			expect(preferences).toHaveBeenCalledTimes(1)
+			if (setting === 'removed') {
+				expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
+					quote,
+				)
+				expect(screen.getByText('haveOtherStepOption')).toBeVisible()
+				expect(mockedSuggest).not.toHaveBeenCalled()
+				return
+			}
 			if (diet) {
 				expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
 					quote,

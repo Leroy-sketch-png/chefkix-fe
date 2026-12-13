@@ -42,7 +42,7 @@ Run a disposable MongoDB bound to `127.0.0.1` on a nondefault port. Do not point
 mvn -o -pl application -am '-Dtest=CookNowSavedSettingsMongoTest' '-Dsurefire.failIfNoSpecifiedTests=false' '-DcookNowTestMongoPort=27139' test
 ```
 
-The test writes synthetic preferences through the actual authenticated settings PUT, reads them through GET and verifies the real stored records, including a profile-only maple allergy before a settings document exists. The JWT decoder is a fixture; the test's randomly named database is dropped afterward. Copy the temporary path printed as `COOK_NOW_PERSISTED_PREFERENCES`, then run the real drawer tests from the FE checkout:
+The test writes synthetic preferences through the actual authenticated settings PUT, reads them through GET and verifies the real stored records, including a profile-only maple allergy before a settings document exists. A serving-count-only edit preserves the saved allergy; explicit removal clears it in both stores without reverting servings; an unavailable profile yields no effective allergy list, rather than a confirmed empty list. The JWT decoder is a fixture; the test's randomly named database is dropped afterward. Copy the temporary path printed as `COOK_NOW_PERSISTED_PREFERENCES`, then run the real drawer tests from the FE checkout:
 
 ```powershell
 $env:COOK_NOW_PERSISTED_PREFERENCES = '<temporary path printed by Maven>'
@@ -50,7 +50,7 @@ npm test -- --runInBand src/components/cooking/__tests__/cooking-substitution-fe
 Remove-Item Env:COOK_NOW_PERSISTED_PREFERENCES
 ```
 
-The drawer tests consume the original settings GET envelopes at the service boundary. Stale empty auth flags cannot hide either saved maple allergy or the profile-only flag. Vegetarian and no-pork still show the Overnight Oats source quote, not personal clearance or an automatic action. Loading or failed settings do not flash the quote; exact known saved allergy also suppresses ingredient-line and prior-step cards. The dairy-family test is a separate synthetic control. No participant, real account, staging or model traffic.
+The drawer tests consume the original settings GET envelopes at the service boundary. Stale empty auth flags cannot hide either saved maple allergy or the profile-only flag, and a stale nonempty auth snapshot cannot undo a verified removal. Vegetarian and no-pork still show the Overnight Oats source quote, not personal clearance or an automatic action. Loading or failed settings do not flash the quote; exact known saved allergy also suppresses ingredient-line and prior-step cards. The dairy-family test is a separate synthetic control. This does not simulate a crash between the two writes. No participant, real account, staging or model traffic.
 
 ## Reproduce the three lanes from pinned clean checkouts
 
