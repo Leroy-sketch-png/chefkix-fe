@@ -14,6 +14,8 @@ The proposal's broader Smart Substitute acceptance sentence asks for a substitut
 
 ## Offline dietary and lifecycle check (review branch)
 
+Verified replay pins: FE `02c9300a10ab20a5fc316cf828bfaf688c908a23` and monolith `2658f4e35f5bc1cf570d368e5a1ae6d624830c4d` (isolated local review branches, not default or staging). The FE suite passed 83/83 from a clean detached checkout with the unmodified settings envelopes from the Mongo run. The prior Cacio, technique and FooDB lanes below retain their independent pins.
+
 From a clean checkout of this review branch, use Node 22 and the committed npm lockfile. Installation may need registry access; the test itself needs no browser, credentials, model, staging or private data:
 
 ```sh
@@ -51,6 +53,17 @@ Remove-Item Env:COOK_NOW_PERSISTED_PREFERENCES
 ```
 
 The drawer tests consume the original settings GET envelopes at the service boundary. Stale empty auth flags cannot hide either saved maple allergy or the profile-only flag, and a stale nonempty auth snapshot cannot undo a verified removal. Vegetarian and no-pork still show the Overnight Oats source quote, not personal clearance or an automatic action. Loading or failed settings do not flash the quote; exact known saved allergy also suppresses ingredient-line and prior-step cards. The dairy-family test is a separate synthetic control. This does not simulate a crash between the two writes. No participant, real account, staging or model traffic.
+
+### What the examiner can claim
+
+The signed proposal, _De-cuong-chi-tiet-KLTN-v4.docx_ (SHA-256 `961159f1314740e6557625d3f35cbc2bdfe6641fa33bf2cd5e173a13e042b26e`), calls for a recipe-context substitute and exclusion of options that violate the user's allergen profile. This replay covers an exact, source-backed pantry decision and refusal boundary for selected catalog and fixture cases. It implements part of the reproducibility and refusal work in operative SSoT §3 C5, not §8 calibrated-set validation. The current [LEAD backlog](https://github.com/Leroy-sketch-png/chefkix-monolith/blob/530a6aa8bd053680fe3a83cddbd3757c1b434f70/BACKLOG_LEAD.md) still separates the following decisions:
+
+- L‑01: the locked comparison is descriptive; it does not establish the signed benefit of HGAT gating over concatenation. ARCHITECT owns the scope/power decision; do not rerun the locked cohort.
+- C2/C3: retain the comparator, independent-label and calibration gates. The [existing-output pin receipt](https://github.com/Leroy-sketch-png/chefkix-monolith/blob/530a6aa8bd053680fe3a83cddbd3757c1b434f70/evidence/lead-c2-c3-existing-output-pins-20261211.md) is not unconditional matched-arm acceptance. This pantry demonstration establishes neither clinical safety nor calibrated coverage.
+- C1-G5/L40 and C4/L‑03: the authored case, authorized independent human evidence, and supervisor/source decisions are separate gates. No cohort or participant evidence was accessed here.
+- The signed **under 3 seconds** photo-to-suggestion requirement is separate, with MEMBER's M‑02 as the intake; a text-only drawer, detector-only timer or mocked response cannot prove it.
+
+The bounded offline C5 recipe/pantry handoff is ready for review. A signed-in deployed artifact and a measured integrated photo journey are distinct acceptance evidence, not inferred from this run.
 
 ## Reproduce the three lanes from pinned clean checkouts
 
