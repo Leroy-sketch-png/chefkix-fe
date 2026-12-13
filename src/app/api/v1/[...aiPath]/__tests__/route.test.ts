@@ -3,7 +3,7 @@
 import { NextRequest } from 'next/server'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { GET, POST } from '../route'
 import { authenticateAiProxyCaller } from '@/lib/ai-proxy-auth'
@@ -91,6 +91,136 @@ describe('compound AI proxy routes', () => {
 			.mockImplementation(actual.authenticateAiProxyCaller)
 	}
 
+	;(process.env.LIQUID_WIRE ? it : it.skip)(
+		'fresh liquid role proxy bridge',
+		async () => {
+			const ai = process.env.LIQUID_AI!
+			expect(ai).toBeTruthy()
+			useActualAuthBoundary()
+			process.env.AI_RATE_LIMIT_SUBJECT_SECRET =
+				'synthetic-l02-rate-limit-signing-value'
+			process.env.AI_RATE_LIMIT_PSEUDONYM_SECRET =
+				'synthetic-l02-rate-limit-pseudonym-value'
+			const limiter = jest.requireActual<typeof rateLimitSubject>(
+				'@/lib/ai-rate-limit-subject',
+			)
+			jest
+				.mocked(rateLimitSubject.createAiRateLimitSubject)
+				.mockImplementation(limiter.createAiRateLimitSubject)
+			jest
+				.mocked(rateLimitSubject.isAiRateLimitSubjectSecretConfigured)
+				.mockImplementation(limiter.isAiRateLimitSubjectSecretConfigured)
+			const receipts = []
+			let bridgeError = ''
+			jest.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+				switch (String(url)) {
+					case 'http://backend.internal:8080/api/v1/auth/me':
+						return Response.json({
+							data: { userId: 'user-123', allergenFlags: [] },
+						})
+					case 'http://backend.internal:8080/api/v1/auth/settings/cooking':
+						return Response.json({
+							success: true,
+							data: { allergies: [], dietaryRestrictions: [] },
+						})
+					case 'http://ai.internal:8000/api/v1/suggest_substitutions': {
+						const child = spawnSync(
+							'python',
+							[resolve('scripts/l02-proxy-filter-offline.py')],
+							{
+								cwd: ai,
+								env: {
+									...process.env,
+									PYTHONPATH: ai,
+									PYTHONUTF8: '1',
+									COOK_NOW_C3_PORTABLE: '1',
+								},
+								input: JSON.stringify({
+									body: init?.body,
+									headers: Object.fromEntries(new Headers(init?.headers)),
+									liquid_review: true,
+								}),
+								encoding: 'utf8',
+								timeout: 55_000,
+							},
+						)
+						if (child.status !== 0) {
+							bridgeError = child.stderr || String(child.error)
+							throw new Error('Offline bridge failed')
+						}
+						const line = child.stdout
+							.split(/\r?\n/)
+							.find(row => row.startsWith('L02_BRIDGE='))!
+						const receipt = JSON.parse(line.slice('L02_BRIDGE='.length))
+						return Response.json(receipt.response, { status: receipt.status })
+					}
+					default:
+						throw new Error('Unexpected network endpoint')
+				}
+			})
+			const extract = 'pure vanilla extract'
+			const pancake =
+				'Sift the flour. Whisk 1.5 cups of milk into the pancake batter; rest.'
+			const viExtract = 'chiết xuất vani nguyên chất'
+			const viPancake =
+				'Rây bột. Cho 125 ml sữa tươi vào tô bột, khuấy đều. Để bột nghỉ.'
+			for (const [ingredient, step, pantry, expected] of [
+				[
+					'milk',
+					pancake,
+					[extract, 'soy milk', 'rice milk'],
+					['soy milk', 'rice milk'],
+				],
+				['milk', pancake, [extract], []],
+				[
+					'sữa tươi',
+					viPancake,
+					[viExtract, 'sữa đậu nành', 'sữa gạo'],
+					['sữa đậu nành', 'sữa gạo'],
+				],
+				['sữa tươi', viPancake, [viExtract], []],
+				['vani', 'Cho vani vào bột để tạo mùi.', [viExtract], [viExtract]],
+				[
+					'vanilla',
+					'Add the vanilla to perfume the batter.',
+					[extract],
+					[extract],
+				],
+			] as const) {
+				const path = 'suggest_substitutions'
+				const res = await POST(
+					request(
+						path,
+						'POST',
+						JSON.stringify({
+							ingredient,
+							reason: 'unavailable',
+							current_step: step,
+							confirmed_available: pantry,
+							recipe_context: 'Nothing has been added yet.',
+							ingredient_action_state: 'unfinished',
+						}),
+					),
+					context([path]),
+				)
+				const response = await res.json()
+				if (bridgeError) throw new Error(bridgeError)
+				expect(response).toEqual(expect.objectContaining({ success: true }))
+				expect(
+					response.data.substitutions
+						.map((row: { name: string }) => row.name)
+						.sort(),
+				).toEqual([...expected].sort())
+				if (!expected.length)
+					expect(response.data.suggestionWithheldReasons).toEqual([
+						'batter_liquid_role_conflict',
+					])
+				receipts.push({ ingredient, step, pantry, expected, response })
+			}
+			writeFileSync(process.env.LIQUID_WIRE!, JSON.stringify(receipts))
+		},
+		180_000,
+	)
 	;(process.env.COOK_NOW_C3_AI_CHECKOUT || process.env.COOK_NOW_C3_PORTABLE
 		? it
 		: it.skip)(

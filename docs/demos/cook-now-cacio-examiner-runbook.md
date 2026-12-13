@@ -60,6 +60,42 @@ request. No output is evidence of a useful cooking replacement or allergy cleara
 No Mongo, machine-local export, credentials, live request, model inference or rendered UI is needed.
 This does **not** validate persistence. The optional actual disposable Mongo proof below is separate.
 
+### Portable liquid-role replay: separate bilingual engineering proof
+
+Use the FE `codex/liquid-role-fe-review` local review checkout and the clean
+AI `codex/lead-liquid-role` checkout at `f5d9b8521271fd35e5e205d6fb56c53058a23d8a`.
+These are local review revisions, not published defaults. With Git, Node.js 20,
+FE dependencies (`npm ci`), and the AI checkout's supported Python and
+`requirements.txt` dependencies available beforehand, run from the FE checkout:
+
+```powershell
+node scripts/run-liquid-role-examiner.cjs '<clean AI checkout root>'
+```
+
+Expected: `PASS: 6 fresh FE proxy/ASGI cases; 12 drawer renders (6 each in EN and VI).`
+No environment variables, credentials, local data exports, database, staging, or
+browser are needed. The command checks the exact AI commit and both clean checkout
+roots; missing inputs, wrong pins, missing dependencies, or skipped tests fail.
+It creates and cleans its own synthetic response handoff. Installation can require
+network access; the replay does not install or download anything.
+
+The actual FE proxy consumes synthetic auth/settings HTTP responses; the actual
+in-process ASGI route sees fixed provider payloads via MockTransport, with outbound
+network blocked in the Python harness. Jest renders the actual Cook Now drawer
+from those exact generated envelopes. This is not a live or browser test:
+
+- English decimal-amount and Vietnamese ml milk-to-batter instructions with adjacent instructions:
+  soy and rice milk stay selectable, and pure vanilla extract is absent.
+- Same step, extract-only pantry: zero suggested swaps, generic localized withholding,
+  no allergy/whipping warning, and the existing “cooked without substitute” action.
+- Separate vanilla flavoring step: the same extract remains selectable.
+
+No swap is saved. These fixtures establish behavior for a bounded text rule, not that
+the retained candidates work in every recipe or that all negation, quantities, or
+instructions are recognized. The historical C3 replay above stays pinned to
+`3496ef60` and retains its historical waffle expectation; do not run it against the
+new role revision and interpret the changed expectation as a failed replication.
+
 ### Replay fresh saved maple allergy from disposable Mongo
 
 Run a disposable MongoDB bound to `127.0.0.1` on a nondefault port. Do not point this test at a shared server. With the local Maven dependencies installed, pass that port explicitly (example uses `27139`):

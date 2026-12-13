@@ -33,7 +33,23 @@ technique_case = next(
     (case for case in technique_plan["cases"] if case["step"] == body["current_step"]),
     None,
 )
-if mixture_probe:
+liquid_review = wire.get("liquid_review") is True
+if liquid_review:
+    candidate_name = body["confirmed_available"][0]
+    assert candidate_name in {"pure vanilla extract", "chiết xuất vani nguyên chất"}
+    assert body["allergen_flags"] == []
+    assert body["confirmed_available"] in [
+        [candidate_name],
+        [candidate_name, "soy milk", "rice milk"],
+        [candidate_name, "sữa đậu nành", "sữa gạo"],
+    ]
+    assert (body["ingredient"], body["current_step"]) in {
+        ("milk", "Sift the flour. Whisk 1.5 cups of milk into the pancake batter; rest."),
+        ("vanilla", "Add the vanilla to perfume the batter."),
+        ("sữa tươi", "Rây bột. Cho 125 ml sữa tươi vào tô bột, khuấy đều. Để bột nghỉ."),
+        ("vani", "Cho vani vào bột để tạo mùi."),
+    }
+elif mixture_probe:
     assert body["ingredient"] == "milk"
     assert body["allergen_flags"] in [["custom:maple"], []]
     mixture_slate = [
@@ -70,7 +86,7 @@ else:
     candidate_name = "Maple syrup"
     assert body["current_step"] == "Add the honey to the oats."
     assert body["allergen_flags"] in [["custom:maple"], ["custom:maple syrup"], []]
-if not mixture_probe:
+if not mixture_probe and not liquid_review:
     assert body["confirmed_available"] == [candidate_name]
 assert "x-chefkix-allergen-flags" not in headers
 
@@ -130,7 +146,9 @@ def record_provider(request):
     assert payload["provider"]["allow_fallbacks"] is False
     provider_calls.append(1)
     candidate = {"name": candidate_name, "stepActionSpan": body["current_step"]}
-    if mixture_probe:
+    if liquid_review:
+        slate = [{**candidate, "name": name} for name in body["confirmed_available"]]
+    elif mixture_probe:
         slate = [{**candidate, "name": name} for name in mixture_slate]
     elif technique_case:
         slate = [{**candidate, "name": name} for name in technique_case["fixed"]]

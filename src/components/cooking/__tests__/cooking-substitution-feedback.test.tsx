@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { CookingSubstitutionButton } from '../CookingSubstitutionButton'
 import { FullIngredientListDialog } from '../FullIngredientListDialog'
@@ -1170,6 +1177,68 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			},
 		}
 	}
+
+	;(process.env.LIQUID_WIRE
+		? it.each(['en', 'vi'])
+		: it.skip.each(['en', 'vi']))(
+		'fresh liquid role drawer in %s',
+		async locale => {
+			mockCookingLocale = locale
+			const messages = (
+				locale === 'vi'
+					? jest.requireActual('../../../../messages/vi.json')
+					: jest.requireActual('../../../../messages/en.json')
+			).cooking
+			const rows = JSON.parse(
+				readFileSync(process.env.LIQUID_WIRE!, 'utf8'),
+			) as {
+				ingredient: string
+				step: string
+				pantry: string[]
+				expected: string[]
+				response: Awaited<ReturnType<typeof suggestSubstitutions>>
+			}[]
+			expect(rows).toHaveLength(6)
+			for (const { ingredient, step, pantry, expected, response } of rows) {
+				mockedSuggest.mockResolvedValueOnce(response)
+				const search = openWhipping(step, pantry.join(', '), ingredient)
+				fireEvent.click(search)
+				if (!expected.length) {
+					await screen.findByText(messages.substitutionWithheld)
+					expect(screen.queryByLabelText('usedSomethingElse')).toBeNull()
+					expect(
+						screen.queryByRole('button', { name: 'saveMyStepChoice' }),
+					).toBeNull()
+					expect(
+						screen.getByRole('button', { name: 'cookedWithoutSubstitute' }),
+					).toBeEnabled()
+				}
+				expect(mockedSuggest).toHaveBeenLastCalledWith(
+					ingredient,
+					'unavailable',
+					expect.any(String),
+					undefined,
+					[],
+					undefined,
+					step,
+					pantry,
+					'unfinished',
+				)
+				for (const candidate of expected) await screen.findByText(candidate)
+				for (const candidate of pantry.filter(
+					name => !expected.includes(name),
+				)) {
+					expect(screen.queryByText(candidate)).toBeNull()
+				}
+				expect(
+					screen.queryAllByRole('button', { name: 'useSubstitute' }),
+				).toHaveLength(expected.length)
+				expect(screen.queryByText(messages.cookWithheldWhipping)).toBeNull()
+				expect(screen.queryByText(messages.cookWithheldIngredient)).toBeNull()
+				cleanup()
+			}
+		},
+	)
 
 	const conflict = 'source_defined_technique_conflict'
 	it.each(['en', 'vi'])(
