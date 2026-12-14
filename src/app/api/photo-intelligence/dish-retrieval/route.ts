@@ -12,6 +12,54 @@ import {
 
 const getEndpoint = () => process.env.CROSS_MODAL_RETRIEVAL_BACKEND_URL?.trim()
 
+export function GET() {
+	const base = process.env.AI_SERVICE_URL?.trim().replace(/\/+$/, '')
+	const enabled = Boolean(
+		base &&
+			getEndpoint() === base + '/api/v1/cross-modal/search-image' &&
+			process.env.AI_SERVICE_API_KEY?.trim(),
+	)
+	return NextResponse.json(
+		{ enabled },
+		{ headers: { 'Cache-Control': 'no-store' } },
+	)
+}
+
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+	value && typeof value === 'object' ? (value as Record<string, unknown>) : null
+
+const rawMatchesFrom = (payload: unknown): unknown[] | null => {
+	const root = asRecord(payload)
+	const data = asRecord(root?.data) ?? root
+	const raw = data?.matches ?? data?.results ?? data?.recipes
+	return Array.isArray(raw) ? raw : null
+}
+
+const isExplicitFailure = (payload: unknown) => {
+	const root = asRecord(payload)
+	const data = asRecord(root?.data)
+	const failedStatus = (value: Record<string, unknown> | null) =>
+		typeof value?.status === 'string' &&
+		['error', 'failed', 'failure', 'unavailable'].includes(
+			value.status.toLowerCase(),
+		)
+	const hasFailureDetail = (value: Record<string, unknown> | null) =>
+		(value?.error !== undefined &&
+			value.error !== null &&
+			value.error !== '') ||
+		(typeof value?.detail === 'string' && value.detail.trim().length > 0)
+	return (
+		root?.success === false ||
+		root?.ok === false ||
+		failedStatus(root) ||
+		hasFailureDetail(root) ||
+		data?.success === false ||
+		data?.ok === false ||
+		failedStatus(data) ||
+		hasFailureDetail(data)
+	)
+}
+
 /** Proxy the stable FE contract to the Lead's CLIP/cross-modal retrieval endpoint. */
 export async function POST(request: Request) {
 	const authFailure = await getPhotoProxyAuthFailure(request)
@@ -25,7 +73,11 @@ export async function POST(request: Request) {
 	}
 
 	const endpoint = getEndpoint()
-	if (!endpoint) {
+	const aiBase = process.env.AI_SERVICE_URL?.trim().replace(/\/+$/, '')
+	const internal =
+		!!aiBase && endpoint === aiBase + '/api/v1/cross-modal/search-image'
+	const key = internal ? process.env.AI_SERVICE_API_KEY?.trim() : undefined
+	if (!endpoint || (internal && !key)) {
 		return photoProxyError(
 			'Dish photo retrieval is waiting for the CLIP endpoint.',
 			503,
@@ -68,7 +120,11 @@ export async function POST(request: Request) {
 		const upstreamResponse = await fetch(endpoint, {
 			method: 'POST',
 			body,
-			headers: { Accept: 'application/json' },
+			headers: {
+				Accept: 'application/json',
+				...(key ? { 'X-AI-Service-Key': key } : {}),
+			},
+			redirect: 'error',
 			cache: 'no-store',
 			signal,
 		})
@@ -81,8 +137,20 @@ export async function POST(request: Request) {
 				'UPSTREAM_UNAVAILABLE',
 			)
 		}
+		if (isExplicitFailure(upstreamPayload)) {
+			return photoProxyError(
+				'Cross-modal retrieval is unavailable.',
+				502,
+				'INVALID_UPSTREAM_RESPONSE',
+			)
+		}
+		const rawMatches = rawMatchesFrom(upstreamPayload)
 		const matches = normalizePhotoRecipeMatches(upstreamPayload)
-		if (!matches) {
+		if (
+			!matches ||
+			!rawMatches ||
+			(rawMatches.length > 0 && matches.length === 0)
+		) {
 			return photoProxyError(
 				'CLIP returned an invalid recipe match response.',
 				502,

@@ -74,6 +74,7 @@ import { toast } from 'sonner'
 import { useAuthActionGuard } from '@/hooks/useAuthActionGuard'
 import { useAuth } from '@/hooks/useAuth'
 import { SearchCommandDeck } from '@/components/search/SearchCommandDeck'
+import { DishPhotoRecipeSearch } from '@/components/search/DishPhotoRecipeSearch'
 import {
 	formatPositiveSocialCount,
 	isPositiveSocialMetric,
@@ -454,6 +455,7 @@ const transformUserDoc = (doc: UserSearchDoc): PersonResult => ({
 })
 
 function SearchContent() {
+	const [photoEnabled, setPhotoEnabled] = useState(false)
 	const router = useRouter()
 	const searchParams = useSearchParams()
 	const t = useTranslations('search')
@@ -470,6 +472,22 @@ function SearchContent() {
 		t('suggestionBaking'),
 	]
 	const { isAuthenticated } = useAuth()
+	useEffect(() => {
+		if (!isAuthenticated) return
+		const controller = new AbortController()
+		void fetch('/api/photo-intelligence/dish-retrieval', {
+			signal: controller.signal,
+			cache: 'no-store',
+		})
+			.then(response => (response.ok ? response.json() : null))
+			.then(data => {
+				if (!controller.signal.aborted) setPhotoEnabled(data?.enabled === true)
+			})
+			.catch(() => {
+				if (!controller.signal.aborted) setPhotoEnabled(false)
+			})
+		return () => controller.abort()
+	}, [isAuthenticated])
 	const query = searchParams.get('q') || ''
 	const [searchInput, setSearchInput] = useState(query)
 	const isInternalNav = useRef(false)
@@ -866,6 +884,9 @@ function SearchContent() {
 									trendingLabel={t('trendingSearches')}
 									trendingTerms={trendingTermsForDeck}
 								/>
+								{isAuthenticated && photoEnabled && (
+									<DishPhotoRecipeSearch onManualSearch={submitSearchTerm} />
+								)}
 
 								{/* Bottom breathing room for MobileBottomNav */}
 								<div className='pb-4 md:pb-8' />
