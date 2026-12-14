@@ -15,11 +15,18 @@ import type {
 } from '@/lib/types/photo-intelligence'
 
 import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
+import { DishRecipeLookup } from './DishRecipeLookup'
+import { useAuthStore } from '@/store/authStore'
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 /** Upload a finished dish photo and show its likely dish and ingredient guesses. */
 export function DishPhotoRetrievalPanel() {
+	const owner = useAuthStore(state => state.user?.userId)
+	return <DishPhotoSession key={owner ?? 'guest'} />
+}
+
+function DishPhotoSession() {
 	const t = useTranslations('cooking')
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const analysisAbortRef = useRef<AbortController | null>(null)
@@ -257,6 +264,10 @@ export function DishPhotoRetrievalPanel() {
 							</p>
 						)}
 					</div>
+
+					{analysis.status !== 'not_food' && (
+						<DishRecipeLookup initialName={analysis.status === 'identified' ? analysis.dishName : null} />
+					)}
 
 					{analysis.ingredients.length > 0 ? (
 						<div>
