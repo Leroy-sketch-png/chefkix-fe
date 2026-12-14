@@ -1008,10 +1008,14 @@ export function CookingSubstitutionButton({
 				.filter(Boolean),
 		),
 	]
+	const targetIdentity = ingredientIdentityKey(ingredientName)
+	const typedTargetIncluded = typed.some(
+		name => ingredientIdentityKey(name) === targetIdentity,
+	)
 	const scanOptions = (scan ?? []).filter(
 		name =>
 			!/[,;\n]/u.test(name) &&
-			ingredientIdentityKey(name) !== ingredientIdentityKey(ingredientName) &&
+			ingredientIdentityKey(name) !== targetIdentity &&
 			!typed.some(
 				item => ingredientIdentityKey(item) === ingredientIdentityKey(name),
 			),
@@ -1019,7 +1023,7 @@ export function CookingSubstitutionButton({
 	const manualOptions = (manual ?? []).filter(
 		name =>
 			!/[,;\n]/u.test(name) &&
-			ingredientIdentityKey(name) !== ingredientIdentityKey(ingredientName) &&
+			ingredientIdentityKey(name) !== targetIdentity &&
 			!scanOptions.some(
 				scanned =>
 					ingredientIdentityKey(scanned) === ingredientIdentityKey(name),
@@ -1030,7 +1034,7 @@ export function CookingSubstitutionButton({
 	)
 	const pickedOptions = [...scanOptions, ...manualOptions]
 	const availableValues = [
-		...typed,
+		...typed.filter(name => ingredientIdentityKey(name) !== targetIdentity),
 		...picked.filter(name => pickedOptions.includes(name)),
 	]
 	const available = [
@@ -1418,6 +1422,13 @@ export function CookingSubstitutionButton({
 										className='mt-1 min-h-12 w-full rounded-md border border-border-subtle bg-bg-card px-3'
 									/>
 								</label>
+								{typedTargetIncluded && (
+									<p role='status' className='text-text-secondary'>
+										{t('cookTypedTargetNotAlternative', {
+											ingredient: ingredientName,
+										})}
+									</p>
+								)}
 								{recipePantryAlternative && (
 									<p role='status' className='text-text-secondary'>
 										{t(

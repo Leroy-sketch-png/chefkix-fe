@@ -1058,6 +1058,7 @@
 		"cookManualAvailable": "Trong danh sách bạn tự thêm (chỉ chọn nguyên liệu bạn hiện còn)",
 		"cookManualSource": "Bạn tự thêm",
 		"cookAvailableLabel": "Nguyên liệu thay thế bạn đang có (ngăn bằng dấu phẩy)",
+		"cookTypedTargetNotAlternative": "{ingredient} là nguyên liệu đang thiếu nên không được tính là phương án thay thế. Bạn vẫn có thể sửa danh sách.",
 		"cookOptionsNotRanked": "Chưa đủ thông tin để biết lựa chọn nào hợp hơn với bước này. Các lựa chọn hiện theo thứ tự bạn nhập.",
 		"cookAvailablePlaceholder": "Ví dụ: dầu ăn vị nhẹ, sữa chua",
 		"cookBowlLabel": "Bạn đã trộn, làm nóng hoặc cho gì vào?",

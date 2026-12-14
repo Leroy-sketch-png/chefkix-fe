@@ -2040,6 +2040,7 @@
 		"cookManualAvailable": "From your manually added list (select only what you still have)",
 		"cookManualSource": "Added by you",
 		"cookAvailableLabel": "Alternatives you actually have (comma-separated)",
+		"cookTypedTargetNotAlternative": "{ingredient} is the missing ingredient, so it isn’t counted as an alternative. You can keep editing the list.",
 		"cookOptionsNotRanked": "We can’t tell which option works better for this step. They’re shown in the order you entered them.",
 		"cookAvailablePlaceholder": "For example: neutral oil, yogurt",
 		"cookBowlLabel": "What’s already mixed, heated, or added?",

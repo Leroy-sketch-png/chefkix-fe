@@ -45,12 +45,19 @@ const { POST: aiProxyPost } =
 
 jest.mock('next-intl', () => {
 	const translate = (key: string, values?: Record<string, string>) => {
-		if (key === 'cookManualAvailable' || key === 'cookManualSource') {
+		if (
+			key === 'cookManualAvailable' ||
+			key === 'cookManualSource' ||
+			key === 'cookTypedTargetNotAlternative'
+		) {
 			const messages =
 				process.env.TEST_LOCALE === 'vi'
 					? require('../../../../messages/vi.json').cooking
 					: require('../../../../messages/en.json').cooking
-			return messages[key]
+			return messages[key].replace(
+				'{ingredient}',
+				values?.ingredient ?? '{ingredient}',
+			)
 		}
 		if (key === 'scanUseDetection') {
 			return `Use ${values?.ingredient ?? ''} in recipe search`
@@ -448,6 +455,91 @@ it('does not offer a duplicate manual checkbox when the cook already typed the s
 		target: { value: 'lemon' },
 	})
 	expect(screen.queryByRole('checkbox', { name: /Lemon/ })).toBeNull()
+	fireEvent.click(submit)
+	await waitFor(() => expect(upstream).toHaveBeenCalledTimes(1))
+	expect(lastProxyStatus).toBe(200)
+})
+
+it.each([
+	[
+		'en',
+		'Lime is the missing ingredient, so it isn’t counted as an alternative. You can keep editing the list.',
+	],
+	[
+		'vi',
+		'Lime là nguyên liệu đang thiếu nên không được tính là phương án thay thế. Bạn vẫn có thể sửa danh sách.',
+	],
+])(
+	'keeps a typed missing target editable but excludes it (%s)',
+	async (locale, expectedCopy) => {
+		process.env.TEST_LOCALE = locale
+		const upstream = connectActualServiceToActualProxy()
+		const submit = openLimeDrawer(false)
+		const availableInput = screen.getByLabelText('cookAvailableLabel')
+		fireEvent.change(availableInput, { target: { value: ' Lime ' } })
+
+		// The text remains editable, but an exact identity match for the missing
+		// target cannot make the request eligible on its own.
+		expect(availableInput).toHaveValue(' Lime ')
+		expect(submit).toBeDisabled()
+		expect(screen.getByRole('status')).toHaveTextContent(expectedCopy)
+		expect(upstream).not.toHaveBeenCalled()
+	},
+)
+
+it('removes only the typed missing target from the shared request pantry', async () => {
+	await addManualLemon()
+	const upstream = connectActualServiceToActualProxy()
+	upstream.mockImplementationOnce(async (_input, init) => {
+		expect(JSON.parse(String(init?.body))).toMatchObject({
+			confirmed_available: ['Lemon'],
+		})
+		return Response.json({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'Lime',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				substitutions: [
+					{ name: 'Lemon', ratio: null, notes: '', confidenceScore: 0.5 },
+				],
+			},
+		})
+	})
+	const submit = openLimeDrawer(false)
+	fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+		target: { value: 'lime' },
+	})
+	fireEvent.click(screen.getByRole('checkbox', { name: /Lemon/ }))
+	expect(submit).toBeEnabled()
+	fireEvent.click(submit)
+	await waitFor(() => expect(upstream).toHaveBeenCalledTimes(1))
+	expect(lastProxyStatus).toBe(200)
+})
+
+it('keeps a distinct form such as Lime juice in the submitted pantry', async () => {
+	const upstream = connectActualServiceToActualProxy()
+	upstream.mockImplementationOnce(async (_input, init) => {
+		expect(JSON.parse(String(init?.body))).toMatchObject({
+			confirmed_available: ['Lime juice'],
+		})
+		return Response.json({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'Lime',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				substitutions: [],
+			},
+		})
+	})
+	const submit = openLimeDrawer(false)
+	fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+		target: { value: 'Lime juice' },
+	})
+	expect(submit).toBeEnabled()
 	fireEvent.click(submit)
 	await waitFor(() => expect(upstream).toHaveBeenCalledTimes(1))
 	expect(lastProxyStatus).toBe(200)
