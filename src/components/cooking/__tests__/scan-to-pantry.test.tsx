@@ -194,15 +194,18 @@ it('offers only the confirmed scan after navigation, preserving the missing targ
 	expect(submit).toBeDisabled()
 })
 
-it('excludes the target, manual entries, delimiter injection and a switched account', () => {
+it('keeps manual entries visibly separate, excludes target/delimiters, and clears on account switch', () => {
 	scans
 		.getState()
 		.setConfirmedScanIngredients(owner, ['lime', 'Lemon', 'Salt, pepper'])
 	scans.getState().addManualIngredient(owner, 'Carrot')
 	const submit = openDrawer()
-	expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+	expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+	expect(screen.getByText(copy.cookManualSource)).toBeInTheDocument()
+	expect(screen.getByRole('checkbox', { name: /Carrot/ })).not.toBeChecked()
 	fireEvent.click(screen.getByLabelText('Lemon'))
 	act(() => scans.getState().setOwnerId('other'))
 	expect(screen.queryByLabelText('Lemon')).toBeNull()
+	expect(screen.queryByRole('checkbox', { name: /Carrot/ })).toBeNull()
 	expect(submit).toBeDisabled()
 })

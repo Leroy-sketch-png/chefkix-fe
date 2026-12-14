@@ -336,6 +336,11 @@ export function CookingSubstitutionButton({
 			? state.confirmedScanIngredients
 			: null,
 	)
+	const manual = useScanIngredientDraftStore(state =>
+		open && confirmCookInputs && user?.userId && user.userId === state.ownerId
+			? state.manualIngredients
+			: null,
+	)
 	const [picked, setPicked] = useState<string[]>([])
 	const [pantryOpen, setPantryOpen] = useState(false)
 	const [bowlDraft, setBowlDraft] = useState('')
@@ -1011,9 +1016,27 @@ export function CookingSubstitutionButton({
 				item => ingredientIdentityKey(item) === ingredientIdentityKey(name),
 			),
 	)
-	const available = [
+	const manualOptions = (manual ?? []).filter(
+		name =>
+			!/[,;\n]/u.test(name) &&
+			ingredientIdentityKey(name) !== ingredientIdentityKey(ingredientName) &&
+			!scanOptions.some(
+				scanned =>
+					ingredientIdentityKey(scanned) === ingredientIdentityKey(name),
+			) &&
+			!typed.some(
+				item => ingredientIdentityKey(item) === ingredientIdentityKey(name),
+			),
+	)
+	const pickedOptions = [...scanOptions, ...manualOptions]
+	const availableValues = [
 		...typed,
-		...picked.filter(name => scanOptions.includes(name)),
+		...picked.filter(name => pickedOptions.includes(name)),
+	]
+	const available = [
+		...new Map(
+			availableValues.map(name => [ingredientIdentityKey(name), name] as const),
+		).values(),
 	]
 	const recipePantryAlternative =
 		showAuthoredActions && cookActionState === 'unfinished' && available.length
@@ -1037,15 +1060,19 @@ export function CookingSubstitutionButton({
 		setCookInputSubmitted(false)
 		setPanStage('')
 	}, [])
-	const previousScan = useRef(scan)
+	const previousPantrySources = useRef({ scan, manual })
 	useLayoutEffect(() => {
-		if (previousScan.current !== scan && picked.length) {
+		const previous = previousPantrySources.current
+		if (
+			(previous.scan !== scan || previous.manual !== manual) &&
+			picked.length
+		) {
 			setPicked([])
 			editCookInputs()
 			setPantryOpen(false)
 		}
-		previousScan.current = scan
-	}, [scan, picked, editCookInputs])
+		previousPantrySources.current = { scan, manual }
+	}, [scan, manual, picked, editCookInputs])
 
 	const pantryEligible =
 		recipeId &&
@@ -1329,6 +1356,39 @@ export function CookingSubstitutionButton({
 													}}
 												/>
 												{name}
+											</label>
+										))}
+									</fieldset>
+								)}
+								{manualOptions.length > 0 && (
+									<fieldset>
+										<legend>{t('cookManualAvailable')}</legend>
+										{manualOptions.map(name => (
+											<label
+												key={`manual:${ingredientIdentityKey(name)}`}
+												className='flex min-h-12 items-center gap-2 break-all'
+											>
+												<input
+													type='checkbox'
+													checked={picked.includes(name)}
+													disabled={
+														!picked.includes(name) &&
+														[...available, name].join(', ').length > 120
+													}
+													onChange={event => {
+														editCookInputs()
+														setPantryOpen(false)
+														setPicked(
+															event.target.checked
+																? [...picked, name]
+																: picked.filter(item => item !== name),
+														)
+													}}
+												/>
+												{name}
+												<span className='text-xs text-text-muted'>
+													{t('cookManualSource')}
+												</span>
 											</label>
 										))}
 									</fieldset>

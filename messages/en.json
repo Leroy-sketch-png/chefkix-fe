@@ -2037,6 +2037,8 @@
 		"recipeStepAlternativeNotListed": "{ingredient} is named in this recipe step, but not in the list you entered.",
 		"pantryUnavailable": "The pantry check is unavailable. Try again later.",
 		"cookScanAvailable": "From your scan: what do you still have?",
+		"cookManualAvailable": "From your manually added list (select only what you still have)",
+		"cookManualSource": "Added by you",
 		"cookAvailableLabel": "Alternatives you actually have (comma-separated)",
 		"cookOptionsNotRanked": "We can’t tell which option works better for this step. They’re shown in the order you entered them.",
 		"cookAvailablePlaceholder": "For example: neutral oil, yogurt",

@@ -8,14 +8,18 @@ import { aiApi } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { useScanIngredientDraftStore as scans } from '@/store/scanIngredientDraftStore'
 import { DEFAULT_COOKING_PREFERENCES } from '@/lib/types/settings'
-import { authenticateAiProxyCaller, readConfirmedPantryRestrictions } from '@/lib/ai-proxy-auth'
+import {
+	authenticateAiProxyCaller,
+	readConfirmedPantryRestrictions,
+} from '@/lib/ai-proxy-auth'
 import {
 	createAiRateLimitSubject,
 	isAiRateLimitSubjectSecretConfigured,
 } from '@/lib/ai-rate-limit-subject'
 
 const { TextDecoder, TextEncoder } = require('util') as typeof import('util')
-const { ReadableStream, TransformStream, WritableStream } = require('stream/web') as typeof import('stream/web')
+const { ReadableStream, TransformStream, WritableStream } =
+	require('stream/web') as typeof import('stream/web')
 Object.assign(globalThis, {
 	TextDecoder,
 	TextEncoder,
@@ -36,10 +40,18 @@ Object.assign(globalThis, {
 	fetch: edgeFetch,
 })
 const { NextRequest } = require('next/server') as typeof import('next/server')
-const { POST: aiProxyPost } = require('@/app/api/v1/[...aiPath]/route') as typeof import('@/app/api/v1/[...aiPath]/route')
+const { POST: aiProxyPost } =
+	require('@/app/api/v1/[...aiPath]/route') as typeof import('@/app/api/v1/[...aiPath]/route')
 
 jest.mock('next-intl', () => {
 	const translate = (key: string, values?: Record<string, string>) => {
+		if (key === 'cookManualAvailable' || key === 'cookManualSource') {
+			const messages =
+				process.env.TEST_LOCALE === 'vi'
+					? require('../../../../messages/vi.json').cooking
+					: require('../../../../messages/en.json').cooking
+			return messages[key]
+		}
 		if (key === 'scanUseDetection') {
 			return `Use ${values?.ingredient ?? ''} in recipe search`
 		}
@@ -84,6 +96,10 @@ jest.mock('@/lib/ai-rate-limit-subject', () => ({
 }))
 
 const owner = 'scan-proxy-cook'
+const manualCopy = {
+	en: jest.requireActual('../../../../messages/en.json').cooking,
+	vi: jest.requireActual('../../../../messages/vi.json').cooking,
+}
 const futureToken = `e30.${Buffer.from(
 	JSON.stringify({
 		exp: Math.floor(Date.now() / 1000) + 3600,
@@ -120,7 +136,9 @@ async function confirmScannedLemon() {
 	})
 	const scan = render(<ScanIngredientWorkspace />)
 	fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
-		target: { files: [new File(['fixture'], 'food.jpg', { type: 'image/jpeg' })] },
+		target: {
+			files: [new File(['fixture'], 'food.jpg', { type: 'image/jpeg' })],
+		},
 	})
 	fireEvent.click(await screen.findByRole('checkbox', { name: /use lemon/i }))
 	await waitFor(() =>
@@ -129,7 +147,19 @@ async function confirmScannedLemon() {
 	scan.unmount()
 }
 
-function openLimeDrawer() {
+async function addManualLemon() {
+	const scan = render(<ScanIngredientWorkspace />)
+	fireEvent.change(screen.getByLabelText('scanManualIngredientLabel'), {
+		target: { value: 'Lemon' },
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'scanAddIngredient' }))
+	await waitFor(() =>
+		expect(scans.getState().manualIngredients).toEqual(['Lemon']),
+	)
+	scan.unmount()
+}
+
+function openLimeDrawer(withScannedLemon = true) {
 	render(
 		<CookingSubstitutionButton
 			ingredientName='Lime'
@@ -143,14 +173,17 @@ function openLimeDrawer() {
 			confirmCookInputs
 		/>,
 	)
-	fireEvent.click(screen.getByRole('button', { name: 'findSubstituteForIngredient' }))
+	fireEvent.click(
+		screen.getByRole('button', { name: 'findSubstituteForIngredient' }),
+	)
 	fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
-	fireEvent.click(screen.getByLabelText('Lemon'))
+	if (withScannedLemon) fireEvent.click(screen.getByLabelText('Lemon'))
 	fireEvent.change(screen.getByPlaceholderText('cookBowlPlaceholder'), {
 		target: { value: 'The dressing is not mixed yet.' },
 	})
 	const submit = screen.getByRole('button', { name: 'cookFindUsingInputs' })
-	expect(submit).toBeEnabled()
+	if (withScannedLemon) expect(submit).toBeEnabled()
+	else expect(submit).toBeDisabled()
 	return submit
 }
 
@@ -162,9 +195,9 @@ function connectActualServiceToActualProxy() {
 			const request = new NextRequest(`http://localhost${config.url}`, {
 				method: config.method?.toUpperCase(),
 				headers: Object.fromEntries(
-					Object.entries(config.headers?.toJSON?.() ?? config.headers ?? {}).map(
-						([key, value]) => [key, String(value)],
-					),
+					Object.entries(
+						config.headers?.toJSON?.() ?? config.headers ?? {},
+					).map(([key, value]) => [key, String(value)]),
 				),
 				body: typeof config.data === 'string' ? config.data : undefined,
 			})
@@ -204,6 +237,7 @@ function resetAuth() {
 
 beforeEach(() => {
 	jest.clearAllMocks()
+	process.env.TEST_LOCALE = 'en'
 	lastProxyStatus = null
 	lastProxyBody = null
 	adapterStarted = false
@@ -274,10 +308,149 @@ it('sends confirmed Lemon for missing Lime through the real FE service and proxy
 	fireEvent.click(submit)
 	await waitFor(() => expect(adapterStarted).toBe(true))
 	expect(adapterFailure).toBeNull()
-	expect({ status: lastProxyStatus, body: lastProxyBody }).toMatchObject({ status: 200 })
+	expect({ status: lastProxyStatus, body: lastProxyBody }).toMatchObject({
+		status: 200,
+	})
 	expect(upstream).toHaveBeenCalledTimes(1)
 	await screen.findByRole('button', { name: 'useSubstitute' })
 	expect(findRecipesFromIngredients).toHaveBeenCalled()
+})
+
+it.each(['en', 'vi'] as const)(
+	'offers manually added Lemon as an opt-in in %s and sends it through the real FE proxy',
+	async locale => {
+		process.env.TEST_LOCALE = locale
+		await addManualLemon()
+		const upstream = connectActualServiceToActualProxy()
+		upstream.mockImplementationOnce(async (input, init) => {
+			expect(String(input)).toBe('http://ai.test/api/v1/suggest_substitutions')
+			const body = JSON.parse(String(init?.body))
+			expect(body).toMatchObject({
+				ingredient: 'Lime',
+				reason: 'unavailable',
+				current_step: step,
+				ingredient_action_state: 'unfinished',
+				confirmed_available: ['Lemon'],
+			})
+			return Response.json({
+				success: true,
+				statusCode: 200,
+				data: {
+					originalIngredient: 'Lime',
+					reason: 'unavailable',
+					currentStepGrounded: true,
+					substitutions: [
+						{ name: 'Lemon', ratio: null, notes: '', confidenceScore: 0.5 },
+					],
+				},
+			})
+		})
+
+		const submit = openLimeDrawer(false)
+		expect(
+			screen.getByText(manualCopy[locale].cookManualSource),
+		).toBeInTheDocument()
+		const manualLemon = screen.getByRole('checkbox', { name: /Lemon/ })
+		expect(manualLemon).not.toBeChecked()
+		expect(upstream).not.toHaveBeenCalled()
+		fireEvent.click(manualLemon)
+		expect(submit).toBeEnabled()
+		fireEvent.click(submit)
+		await waitFor(() => expect(adapterStarted).toBe(true))
+		expect(adapterFailure).toBeNull()
+		expect({ status: lastProxyStatus, body: lastProxyBody }).toMatchObject({
+			status: 200,
+		})
+		expect(upstream).toHaveBeenCalledTimes(1)
+		await screen.findByRole('button', { name: 'useSubstitute' })
+	},
+)
+
+it('keeps the saved-allergy gate for an explicitly selected manual item', async () => {
+	await addManualLemon()
+	jest.mocked(readConfirmedPantryRestrictions).mockResolvedValueOnce({
+		allergenFlags: ['custom:lemon'],
+		dietaryRestrictions: [],
+	})
+	const upstream = connectActualServiceToActualProxy()
+	upstream.mockImplementationOnce(async (_input, init) => {
+		const body = JSON.parse(String(init?.body))
+		expect(body.allergen_flags).toEqual(['custom:lemon'])
+		expect(body.confirmed_available).toEqual(['Lemon'])
+		return Response.json({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'Lime',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				suggestionDisposition: 'withheld',
+				suggestionWithheldReasons: ['bounded_ingredient_policy'],
+				substitutions: [],
+			},
+		})
+	})
+	fireEvent.click(openLimeDrawer(false))
+	fireEvent.click(screen.getByRole('checkbox', { name: /Lemon/ }))
+	fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+	await waitFor(() => expect(lastProxyStatus).toBe(200))
+	expect(upstream).toHaveBeenCalledTimes(1)
+	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.getByRole('status')).toHaveTextContent('cookWithheldIngredient')
+})
+
+it('fails closed when saved restrictions are unknown for a manual pantry item', async () => {
+	await addManualLemon()
+	jest.mocked(readConfirmedPantryRestrictions).mockResolvedValueOnce(undefined)
+	const upstream = connectActualServiceToActualProxy()
+	const submit = openLimeDrawer(false)
+	fireEvent.click(screen.getByRole('checkbox', { name: /Lemon/ }))
+	fireEvent.click(submit)
+	await waitFor(() => expect(lastProxyStatus).toBe(503))
+	expect(upstream).not.toHaveBeenCalled()
+	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.getByRole('alert')).toHaveTextContent(
+		'Could not verify your saved cooking restrictions',
+	)
+})
+
+it('excludes the missing target and delimiter-bearing manual names from selectable options', async () => {
+	await addManualLemon()
+	scans.getState().addManualIngredient(owner, 'Lime')
+	scans.getState().addManualIngredient(owner, 'Salt, pepper')
+	openLimeDrawer(false)
+	expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+	expect(screen.getByRole('checkbox', { name: /Lemon/ })).toBeInTheDocument()
+})
+
+it('does not offer a duplicate manual checkbox when the cook already typed the same item', async () => {
+	await addManualLemon()
+	const upstream = connectActualServiceToActualProxy()
+	upstream.mockImplementationOnce(async (_input, init) => {
+		expect(JSON.parse(String(init?.body))).toMatchObject({
+			confirmed_available: ['lemon'],
+		})
+		return Response.json({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'Lime',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				substitutions: [
+					{ name: 'Lemon', ratio: null, notes: '', confidenceScore: 0.5 },
+				],
+			},
+		})
+	})
+	const submit = openLimeDrawer(false)
+	fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+		target: { value: 'lemon' },
+	})
+	expect(screen.queryByRole('checkbox', { name: /Lemon/ })).toBeNull()
+	fireEvent.click(submit)
+	await waitFor(() => expect(upstream).toHaveBeenCalledTimes(1))
+	expect(lastProxyStatus).toBe(200)
 })
 
 it('forwards the saved custom allergy and renders the proxy-filtered withholding', async () => {
@@ -405,4 +578,52 @@ it.each(['remove', 'account switch'] as const)(
 		await waitFor(() => expect(submit).toBeDisabled())
 		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
 		expect(screen.queryByTestId(/foodb|compound/i)).toBeNull()
-	})
+	},
+)
+
+it.each(['remove', 'account switch'] as const)(
+	'discards a pending response after manual pantry %s',
+	async transition => {
+		await addManualLemon()
+		const pending = deferred<Response>()
+		const upstream = connectActualServiceToActualProxy()
+		upstream.mockReturnValueOnce(pending.promise)
+		const submit = openLimeDrawer(false)
+		fireEvent.click(screen.getByRole('checkbox', { name: /Lemon/ }))
+		fireEvent.click(submit)
+		await waitFor(() => expect(upstream).toHaveBeenCalledTimes(1))
+		expect(JSON.parse(String(upstream.mock.calls[0][1]?.body))).toMatchObject({
+			confirmed_available: ['Lemon'],
+		})
+
+		if (transition === 'remove') {
+			act(() => scans.getState().removeManualIngredient(owner, 'Lemon'))
+		} else {
+			act(() => {
+				useAuthStore.setState({
+					user: { userId: 'other-cook', allergenFlags: [] } as ReturnType<
+						typeof useAuthStore.getState
+					>['user'],
+				})
+				scans.getState().setOwnerId('other-cook')
+			})
+		}
+		pending.resolve(
+			Response.json({
+				success: true,
+				statusCode: 200,
+				data: {
+					originalIngredient: 'Lime',
+					reason: 'unavailable',
+					currentStepGrounded: true,
+					substitutions: [
+						{ name: 'Lemon', ratio: null, notes: '', confidenceScore: 0.5 },
+					],
+				},
+			}),
+		)
+		await waitFor(() => expect(submit).toBeDisabled())
+		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+		expect(screen.queryByTestId(/foodb|compound/i)).toBeNull()
+	},
+)
