@@ -1,0 +1,408 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { CookingSubstitutionButton } from '../CookingSubstitutionButton'
+import { ScanIngredientWorkspace } from '@/components/scan/ScanIngredientWorkspace'
+import { detectIngredients } from '@/services/ingredient-detection'
+import { findRecipesFromIngredients } from '@/services/photo-intelligence'
+import { getCookingPreferences } from '@/services/settings'
+import { aiApi } from '@/lib/axios'
+import { useAuthStore } from '@/store/authStore'
+import { useScanIngredientDraftStore as scans } from '@/store/scanIngredientDraftStore'
+import { DEFAULT_COOKING_PREFERENCES } from '@/lib/types/settings'
+import { authenticateAiProxyCaller, readConfirmedPantryRestrictions } from '@/lib/ai-proxy-auth'
+import {
+	createAiRateLimitSubject,
+	isAiRateLimitSubjectSecretConfigured,
+} from '@/lib/ai-rate-limit-subject'
+
+const { TextDecoder, TextEncoder } = require('util') as typeof import('util')
+const { ReadableStream, TransformStream, WritableStream } = require('stream/web') as typeof import('stream/web')
+Object.assign(globalThis, {
+	TextDecoder,
+	TextEncoder,
+	ReadableStream,
+	TransformStream,
+	WritableStream,
+})
+const {
+	Headers: EdgeHeaders,
+	Request: EdgeRequest,
+	Response: EdgeResponse,
+	fetch: edgeFetch,
+} = require('next/dist/compiled/@edge-runtime/primitives/fetch') as typeof import('next/dist/compiled/@edge-runtime/primitives/fetch')
+Object.assign(globalThis, {
+	Headers: EdgeHeaders,
+	Request: EdgeRequest,
+	Response: EdgeResponse,
+	fetch: edgeFetch,
+})
+const { NextRequest } = require('next/server') as typeof import('next/server')
+const { POST: aiProxyPost } = require('@/app/api/v1/[...aiPath]/route') as typeof import('@/app/api/v1/[...aiPath]/route')
+
+jest.mock('next-intl', () => {
+	const translate = (key: string, values?: Record<string, string>) => {
+		if (key === 'scanUseDetection') {
+			return `Use ${values?.ingredient ?? ''} in recipe search`
+		}
+		return values ? key.replace('{ingredient}', values.ingredient ?? '') : key
+	}
+	return {
+		useLocale: () => 'en',
+		useTranslations: () => translate,
+	}
+})
+jest.mock('@/services/ingredient-detection', () => ({
+	...jest.requireActual('@/services/ingredient-detection'),
+	detectIngredients: jest.fn(),
+}))
+jest.mock('@/services/photo-intelligence', () => ({
+	findRecipesFromIngredients: jest.fn().mockResolvedValue({
+		matches: [],
+		queryIngredients: [],
+		source: 'backend',
+	}),
+}))
+jest.mock('@/services/settings', () => ({
+	getCookingPreferences: jest.fn(),
+}))
+jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
+	resolveProductGraphPairIdentities: jest.fn().mockResolvedValue([]),
+	getProductFoodPairEvidence: jest.fn().mockResolvedValue({
+		status: 'unresolved',
+		originalFoodId: null,
+		candidateFoodId: null,
+		sharedCompounds: [],
+	}),
+}))
+jest.mock('@/lib/ai-proxy-auth', () => ({
+	authenticateAiProxyCaller: jest.fn(),
+	readConfirmedPantryRestrictions: jest.fn(),
+}))
+jest.mock('@/lib/ai-rate-limit-subject', () => ({
+	AI_RATE_LIMIT_SUBJECT_HEADER: 'X-ChefKix-Rate-Limit-Subject',
+	createAiRateLimitSubject: jest.fn(() => 'synthetic-subject'),
+	isAiRateLimitSubjectSecretConfigured: jest.fn(() => true),
+}))
+
+const owner = 'scan-proxy-cook'
+const futureToken = `e30.${Buffer.from(
+	JSON.stringify({
+		exp: Math.floor(Date.now() / 1000) + 3600,
+		sub: owner,
+	}),
+).toString('base64url')}.synthetic-signature`
+const step = 'Squeeze lime into the dressing.'
+const originalEnvironment = { ...process.env }
+const originalAdapter = aiApi.defaults.adapter
+let lastProxyStatus: number | null = null
+let lastProxyBody: unknown = null
+let adapterStarted = false
+let adapterFailure: string | null = null
+const deferred = <T,>() => {
+	let resolve!: (value: T) => void
+	const promise = new Promise<T>(resolvePromise => {
+		resolve = resolvePromise
+	})
+	return { promise, resolve }
+}
+
+async function confirmScannedLemon() {
+	URL.createObjectURL = jest.fn(() => 'blob:scan-proxy-fixture')
+	URL.revokeObjectURL = jest.fn()
+	jest.mocked(detectIngredients).mockResolvedValue({
+		source: 'backend',
+		model: 'offline-fixture',
+		detections: ['Lemon', 'Carrot'].map(name => ({
+			id: name,
+			name,
+			confidence: 0.91,
+			boundingBox: { x: 0.1, y: 0.2, width: 0.2, height: 0.3 },
+		})),
+	})
+	const scan = render(<ScanIngredientWorkspace />)
+	fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+		target: { files: [new File(['fixture'], 'food.jpg', { type: 'image/jpeg' })] },
+	})
+	fireEvent.click(await screen.findByRole('checkbox', { name: /use lemon/i }))
+	await waitFor(() =>
+		expect(scans.getState().confirmedScanIngredients).toEqual(['Lemon']),
+	)
+	scan.unmount()
+}
+
+function openLimeDrawer() {
+	render(
+		<CookingSubstitutionButton
+			ingredientName='Lime'
+			recipeTitle='Salad'
+			recipeIngredients={['Lime']}
+			stepNumber={1}
+			activeStepNumber={1}
+			stepContext={step}
+			activeStepContext={step}
+			onChoice={jest.fn()}
+			confirmCookInputs
+		/>,
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'findSubstituteForIngredient' }))
+	fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+	fireEvent.click(screen.getByLabelText('Lemon'))
+	fireEvent.change(screen.getByPlaceholderText('cookBowlPlaceholder'), {
+		target: { value: 'The dressing is not mixed yet.' },
+	})
+	const submit = screen.getByRole('button', { name: 'cookFindUsingInputs' })
+	expect(submit).toBeEnabled()
+	return submit
+}
+
+function connectActualServiceToActualProxy() {
+	const upstream = jest.spyOn(global, 'fetch')
+	aiApi.defaults.adapter = async config => {
+		adapterStarted = true
+		try {
+			const request = new NextRequest(`http://localhost${config.url}`, {
+				method: config.method?.toUpperCase(),
+				headers: Object.fromEntries(
+					Object.entries(config.headers?.toJSON?.() ?? config.headers ?? {}).map(
+						([key, value]) => [key, String(value)],
+					),
+				),
+				body: typeof config.data === 'string' ? config.data : undefined,
+			})
+			const response = await aiProxyPost(request, {
+				params: Promise.resolve({ aiPath: ['suggest_substitutions'] }),
+			})
+			const data = await response.json()
+			lastProxyStatus = response.status
+			lastProxyBody = data
+			return {
+				data,
+				status: response.status,
+				statusText: response.statusText,
+				headers: Object.fromEntries(response.headers.entries()),
+				config,
+			}
+		} catch (error) {
+			adapterFailure = String(error)
+			throw error
+		}
+	}
+	return upstream
+}
+
+function resetAuth() {
+	useAuthStore.setState({
+		isAuthenticated: true,
+		isHydrated: true,
+		isLoading: false,
+		accessToken: futureToken,
+		user: { userId: owner, allergenFlags: [] } as ReturnType<
+			typeof useAuthStore.getState
+		>['user'],
+	})
+	scans.getState().setOwnerId(owner)
+}
+
+beforeEach(() => {
+	jest.clearAllMocks()
+	lastProxyStatus = null
+	lastProxyBody = null
+	adapterStarted = false
+	adapterFailure = null
+	resetAuth()
+	process.env.AI_SERVICE_API_KEY = 'synthetic-server-key'
+	process.env.AI_SERVICE_URL = 'http://ai.test'
+	process.env.BACKEND_URL = 'http://backend.test'
+	process.env.AI_RATE_LIMIT_SUBJECT_SECRET = 'synthetic-rate-secret'
+	process.env.AI_RATE_LIMIT_PSEUDONYM_SECRET = 'synthetic-pseudonym-secret'
+	delete process.env.IRON_CHEF_RESEARCH_ROUTE_ENABLED
+	delete process.env.IRON_CHEF_RESEARCH_API_KEY
+	jest.mocked(authenticateAiProxyCaller).mockResolvedValue({
+		authenticated: true,
+		userId: owner,
+		allergenFlags: [],
+	})
+	jest.mocked(readConfirmedPantryRestrictions).mockResolvedValue({
+		allergenFlags: [],
+		dietaryRestrictions: [],
+	})
+	jest.mocked(createAiRateLimitSubject).mockReturnValue('synthetic-subject')
+	jest.mocked(isAiRateLimitSubjectSecretConfigured).mockReturnValue(true)
+	jest.mocked(getCookingPreferences).mockResolvedValue({
+		success: true,
+		statusCode: 200,
+		data: DEFAULT_COOKING_PREFERENCES,
+	})
+})
+
+afterEach(() => {
+	act(() => scans.getState().clear())
+	scans.getState().setOwnerId(null)
+	aiApi.defaults.adapter = originalAdapter
+	process.env = { ...originalEnvironment }
+	jest.restoreAllMocks()
+})
+
+it('sends confirmed Lemon for missing Lime through the real FE service and proxy', async () => {
+	await confirmScannedLemon()
+	const upstream = connectActualServiceToActualProxy()
+	upstream.mockImplementationOnce(async (input, init) => {
+		expect(String(input)).toBe('http://ai.test/api/v1/suggest_substitutions')
+		const body = JSON.parse(String(init?.body))
+		expect(body).toMatchObject({
+			ingredient: 'Lime',
+			reason: 'unavailable',
+			current_step: step,
+			ingredient_action_state: 'unfinished',
+			confirmed_available: ['Lemon'],
+		})
+		expect(body.confirmed_available).not.toContain('Carrot')
+		return Response.json({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'Lime',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				substitutions: [
+					{ name: 'Lemon', ratio: null, notes: '', confidenceScore: 0.5 },
+				],
+			},
+		})
+	})
+
+	const submit = openLimeDrawer()
+	fireEvent.click(submit)
+	await waitFor(() => expect(adapterStarted).toBe(true))
+	expect(adapterFailure).toBeNull()
+	expect({ status: lastProxyStatus, body: lastProxyBody }).toMatchObject({ status: 200 })
+	expect(upstream).toHaveBeenCalledTimes(1)
+	await screen.findByRole('button', { name: 'useSubstitute' })
+	expect(findRecipesFromIngredients).toHaveBeenCalled()
+})
+
+it('forwards the saved custom allergy and renders the proxy-filtered withholding', async () => {
+	await confirmScannedLemon()
+	jest.mocked(readConfirmedPantryRestrictions).mockResolvedValueOnce({
+		allergenFlags: ['custom:lemon'],
+		dietaryRestrictions: [],
+	})
+	const upstream = connectActualServiceToActualProxy()
+	upstream.mockImplementationOnce(async (_input, init) => {
+		const body = JSON.parse(String(init?.body))
+		expect(body.allergen_flags).toEqual(['custom:lemon'])
+		expect(body.confirmed_available).toEqual(['Lemon'])
+		return Response.json({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'Lime',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				suggestionDisposition: 'withheld',
+				suggestionWithheldReasons: ['bounded_ingredient_policy'],
+				substitutions: [],
+			},
+		})
+	})
+	fireEvent.click(openLimeDrawer())
+	await waitFor(() => expect(lastProxyStatus).toBe(200))
+	expect(readConfirmedPantryRestrictions).toHaveBeenCalledWith(
+		expect.stringMatching(/^Bearer\s/),
+		'http://backend.test',
+		[],
+	)
+	expect(upstream).toHaveBeenCalledTimes(1)
+	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.getByRole('status')).toHaveTextContent('cookWithheldIngredient')
+})
+
+it('fails closed when the saved restrictions are unknown', async () => {
+	await confirmScannedLemon()
+	jest.mocked(readConfirmedPantryRestrictions).mockResolvedValueOnce(undefined)
+	const upstream = connectActualServiceToActualProxy()
+	fireEvent.click(openLimeDrawer())
+	await waitFor(() => expect(lastProxyStatus).toBe(503))
+	expect(upstream).not.toHaveBeenCalled()
+	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.getByRole('alert')).toHaveTextContent(
+		'Could not verify your saved cooking restrictions',
+	)
+})
+
+it('keeps the cleared-profile control usable', async () => {
+	await confirmScannedLemon()
+	const upstream = connectActualServiceToActualProxy()
+	upstream.mockImplementationOnce(async (_input, init) => {
+		const body = JSON.parse(String(init?.body))
+		expect(body.allergen_flags).toEqual([])
+		expect(body.confirmed_available).toEqual(['Lemon'])
+		return Response.json({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'Lime',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				substitutions: [
+					{ name: 'Lemon', ratio: null, notes: '', confidenceScore: 0.5 },
+				],
+			},
+		})
+	})
+	fireEvent.click(openLimeDrawer())
+	await waitFor(() => expect(upstream).toHaveBeenCalledTimes(1))
+	await screen.findByRole('button', { name: 'useSubstitute' })
+	expect(lastProxyStatus).toBe(200)
+})
+
+it.each(['remove', 'account switch'] as const)(
+	'discards a pending proxy response after pantry %s',
+	async transition => {
+		await confirmScannedLemon()
+		jest.mocked(readConfirmedPantryRestrictions).mockResolvedValueOnce({
+			allergenFlags: ['custom:lemon'],
+			dietaryRestrictions: [],
+		})
+		const pending = deferred<Response>()
+		const upstream = connectActualServiceToActualProxy()
+		upstream.mockReturnValueOnce(pending.promise)
+		const submit = openLimeDrawer()
+		fireEvent.click(submit)
+		await waitFor(() => expect(upstream).toHaveBeenCalledTimes(1))
+		const forwardedBody = JSON.parse(String(upstream.mock.calls[0][1]?.body))
+		expect(forwardedBody).toMatchObject({
+			allergen_flags: ['custom:lemon'],
+			confirmed_available: ['Lemon'],
+		})
+
+		if (transition === 'remove') {
+			act(() => scans.getState().clearSelection(owner))
+		} else {
+			act(() => {
+				useAuthStore.setState({
+					user: { userId: 'other-cook', allergenFlags: [] } as ReturnType<
+						typeof useAuthStore.getState
+					>['user'],
+				})
+				scans.getState().setOwnerId('other-cook')
+			})
+		}
+		pending.resolve(
+			Response.json({
+				success: true,
+				statusCode: 200,
+				data: {
+					originalIngredient: 'Lime',
+					reason: 'unavailable',
+					currentStepGrounded: true,
+					substitutions: [
+						{ name: 'Lemon', ratio: null, notes: '', confidenceScore: 0.5 },
+					],
+				},
+			}),
+		)
+
+		await waitFor(() => expect(submit).toBeDisabled())
+		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+		expect(screen.queryByTestId(/foodb|compound/i)).toBeNull()
+	})

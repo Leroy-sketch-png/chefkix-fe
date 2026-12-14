@@ -56,6 +56,8 @@ function DishPhotoSession() {
 	const handlePhoto = async (file: File) => {
 		analysisAbortRef.current?.abort()
 		substitutionAbortRef.current?.abort()
+		substitutionAbortRef.current = null
+		setSubstitutionLoading(false)
 		setAnalysis(null)
 		setError(null)
 		setSubstitutionPrompt('')
