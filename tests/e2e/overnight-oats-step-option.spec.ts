@@ -237,6 +237,86 @@ async function installRecipeRoutes(
 	})
 }
 
+test('timed first step cannot intercept the mobile prep button', async ({
+	page,
+}, info) => {
+	await page.setViewportSize({ width: 390, height: 844 })
+	const title = 'Bibimbap'
+	const first = 'Prepare namul (vegetables)'
+	await installRecipeRoutes(page, [], {
+		...recipe,
+		title,
+		recipeStatus: 'PUBLISHED',
+		xpReward: 250,
+		fullIngredientList: [
+			{ name: 'Short grain rice', quantity: '300', unit: 'g' },
+			{ name: 'Bulgogi beef', quantity: '200', unit: 'g' },
+			{ name: 'Spinach', quantity: '200', unit: 'g' },
+			{ name: 'Bean sprouts', quantity: '200', unit: 'g' },
+			{ name: 'Carrot', quantity: '1', unit: 'whole' },
+			{ name: 'Gochujang', quantity: '3', unit: 'tbsp' },
+			{ name: 'Eggs', quantity: '2', unit: 'whole' },
+			{ name: 'Sesame oil', quantity: '2', unit: 'tbsp' },
+		],
+		steps: [
+			{
+				...recipe.steps[0],
+				title: first,
+				description:
+					'Blanch spinach, season with sesame oil and garlic. Saute bean sprouts. Julienne and saute carrots. Each veggie seasoned separately.',
+				timerSeconds: 1200,
+			},
+			...recipe.steps.slice(1),
+		],
+	})
+	let starts = 0
+	await page.route('**/api/v1/cooking-sessions', async route => {
+		if (route.request().method() !== 'POST') return route.fallback()
+		expect(route.request().postDataJSON().recipeId).toBe(recipeId)
+		starts++
+		await route.fulfill({
+			json: {
+				success: true,
+				statusCode: 200,
+				data: {
+					sessionId: 'prep-test',
+					recipeId,
+					status: 'in_progress',
+					currentStep: 1,
+					totalSteps: 4,
+					activeTimers: [],
+					startedAt: new Date().toISOString(),
+					recipe: { id: recipeId, title, xpReward: 250, cookTimeMinutes: 20 },
+				},
+			},
+		})
+	})
+	await page.goto(
+		'/auth/sign-in?returnTo=' +
+			encodeURIComponent('/recipes/' + recipeId + '?from=photo-search'),
+	)
+	await page.getByTestId('signin-username').fill('mobile-fixture@example.test')
+	await page.getByTestId('signin-password').fill('synthetic-only-password')
+	await page.getByTestId('signin-submit').click()
+	await page.getByRole('button', { name: /Start Cooking/i }).click()
+	await page.getByRole('button', { name: 'Stay quiet' }).click()
+	const begin = page.getByRole('button', { name: "Let's Cook!" })
+	await expect(begin).toBeInViewport()
+	await expect(page.getByText('20:00', { exact: true })).not.toBeVisible()
+	await page.screenshot({ path: info.outputPath('prep.png') })
+	await page.setViewportSize({ width: 844, height: 390 })
+	await begin.scrollIntoViewIfNeeded()
+	await expect(begin).toBeInViewport()
+	await begin.click({ trial: true })
+	await page.setViewportSize({ width: 390, height: 844 })
+	if (info.project.use.hasTouch) await begin.tap()
+	else await begin.click()
+	await expect(begin).not.toBeVisible()
+	await expect(page.getByText(first, { exact: true }).first()).toBeVisible()
+	await expect(page.getByText('20:00', { exact: true })).toBeVisible()
+	expect(starts).toBe(1)
+})
+
 for (const locale of ['en', 'vi'] as const) {
 	test(`pantry is opt-in and clears the previous diet result in ${locale}`, async ({
 		page,
