@@ -2,7 +2,11 @@ import fs from 'fs'
 import path from 'path'
 import { useCookingStore } from '@/store/cookingStore'
 import { useAuthStore } from '@/store/authStore'
-import { abandonSession, getCurrentSession } from '@/services/cookingSession'
+import {
+	abandonSession,
+	getCurrentSession,
+	startSession,
+} from '@/services/cookingSession'
 import { getRecipeById } from '@/services/recipe'
 import type { Recipe } from '@/lib/types/recipe'
 
@@ -30,6 +34,7 @@ jest.mock('sonner', () => ({ toast: { error: jest.fn() } }))
 
 const mockCurrentSession = getCurrentSession as jest.Mock
 const mockAbandonSession = abandonSession as jest.Mock
+const mockStartSession = startSession as jest.Mock
 const mockRecipe = getRecipeById as jest.Mock
 const partialSession = {
 	sessionId: 'session-1',
@@ -45,6 +50,20 @@ const restoredSession = {
 	activeTimers: [],
 }
 const recipe = { id: 'recipe-1', title: 'Pho', steps: [] } as Recipe
+const startedSessionResponse = {
+	success: true,
+	statusCode: 200,
+	data: {
+		sessionId: 'started-session-1',
+		recipeId: 'recipe-1',
+		startedAt: '2026-12-14T00:00:00Z',
+		status: 'in_progress',
+		currentStep: 1,
+		totalSteps: 1,
+		activeTimers: [],
+		recipe: { id: 'recipe-1', title: 'Pho', xpReward: 0, cookTimeMinutes: 1 },
+	},
+}
 
 function deferred<T>() {
 	let resolve!: (value: T) => void
@@ -74,6 +93,316 @@ describe('cooking session restoration', () => {
 			user: null,
 			accessToken: null,
 			isAuthenticated: false,
+		})
+	})
+
+	it('uses the already loaded exact recipe after a successful start instead of stranding the session on a failed refetch', async () => {
+		useAuthStore.setState({
+			user: { userId: 'owner-a' } as never,
+			accessToken: 'offline-a',
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: null, recipe: null })
+		mockStartSession.mockResolvedValue(startedSessionResponse)
+		mockRecipe.mockResolvedValue({
+			success: false,
+			statusCode: 503,
+			message: 'Recipe read temporarily unavailable',
+		})
+
+		const startWithLoadedRecipe = useCookingStore.getState()
+			.startCooking as unknown as (
+			recipeId: string,
+			loadedRecipe?: Recipe,
+		) => Promise<boolean>
+
+		await expect(startWithLoadedRecipe('recipe-1', recipe)).resolves.toBe(true)
+		expect(mockStartSession).toHaveBeenCalledTimes(1)
+		expect(mockStartSession).toHaveBeenCalledWith('recipe-1')
+		expect(mockRecipe).not.toHaveBeenCalled()
+		expect(useCookingStore.getState()).toMatchObject({
+			session: expect.objectContaining({
+				sessionId: 'started-session-1',
+				recipeId: 'recipe-1',
+				status: 'in_progress',
+				completedSteps: [],
+			}),
+			recipe,
+			interactionMode: 'PREP',
+			isLoading: false,
+		})
+	})
+
+	it.each([
+		['missing', undefined],
+		['wrong id', { ...recipe, id: 'other-recipe' } as Recipe],
+	])(
+		'does not trust a %s preloaded recipe for the requested session',
+		async (_label, loadedRecipe) => {
+			useAuthStore.setState({
+				user: { userId: 'owner-a' } as never,
+				accessToken: 'offline-a',
+				isAuthenticated: true,
+			})
+			useCookingStore.setState({ session: null, recipe: null })
+			mockStartSession.mockResolvedValue(startedSessionResponse)
+			mockRecipe.mockResolvedValue({
+				success: true,
+				statusCode: 200,
+				data: recipe,
+			})
+
+			const start = useCookingStore.getState().startCooking
+			await expect(start('recipe-1', loadedRecipe)).resolves.toBe(true)
+
+			expect(mockStartSession).toHaveBeenCalledTimes(1)
+			expect(mockRecipe).toHaveBeenCalledWith('recipe-1')
+			expect(useCookingStore.getState().recipe).toBe(recipe)
+		},
+	)
+
+	it.each([
+		['missing session id', { sessionId: '' }],
+		['missing recipe id', { recipeId: undefined }],
+		['wrong recipe id', { recipeId: 'other-recipe' }],
+	])(
+		'does not commit a successful session response with %s',
+		async (_label, dataOverride) => {
+			useAuthStore.setState({
+				user: { userId: 'owner-a' } as never,
+				accessToken: 'offline-a',
+				isAuthenticated: true,
+			})
+			useCookingStore.setState({ session: null, recipe: null })
+			mockStartSession.mockResolvedValue({
+				...startedSessionResponse,
+				data: { ...startedSessionResponse.data, ...dataOverride },
+			})
+
+			await expect(
+				useCookingStore.getState().startCooking('recipe-1', recipe),
+			).resolves.toBe(false)
+			expect(mockStartSession).toHaveBeenCalledTimes(1)
+			expect(mockRecipe).not.toHaveBeenCalled()
+			expect(useCookingStore.getState().session).toBeNull()
+			expect(useCookingStore.getState().recipe).toBeNull()
+		},
+	)
+
+	it('does not create a server session when exact recipe preflight fails', async () => {
+		useAuthStore.setState({
+			user: { userId: 'owner-a' } as never,
+			accessToken: 'offline-a',
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: null, recipe: null })
+		mockRecipe.mockResolvedValue({
+			success: false,
+			statusCode: 503,
+			message: 'Recipe read temporarily unavailable',
+		})
+
+		await expect(
+			useCookingStore.getState().startCooking('recipe-1'),
+		).resolves.toBe(false)
+		expect(mockRecipe).toHaveBeenCalledWith('recipe-1')
+		expect(mockStartSession).not.toHaveBeenCalled()
+		expect(useCookingStore.getState().session).toBeNull()
+		expect(useCookingStore.getState().isLoading).toBe(false)
+	})
+
+	it('does not let a late start response cross an account switch', async () => {
+		useAuthStore.setState({
+			user: { userId: 'owner-a' } as never,
+			accessToken: 'offline-a',
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: null, recipe: null })
+		const pendingStart = deferred<typeof startedSessionResponse>()
+		mockStartSession.mockReturnValue(pendingStart.promise)
+
+		const start = useCookingStore.getState().startCooking('recipe-1', recipe)
+		useAuthStore.setState({
+			user: null,
+			accessToken: null,
+			isAuthenticated: false,
+		})
+		useCookingStore.getState().clearSession()
+		useAuthStore.setState({
+			user: { userId: 'owner-b' } as never,
+			accessToken: 'offline-b',
+			isAuthenticated: true,
+		})
+		pendingStart.resolve(startedSessionResponse)
+
+		await expect(start).resolves.toBe(false)
+		expect(mockStartSession).toHaveBeenCalledTimes(1)
+		expect(mockRecipe).not.toHaveBeenCalled()
+		expect(useCookingStore.getState()).toMatchObject({
+			session: null,
+			recipe: null,
+			isLoading: false,
+		})
+	})
+
+	it('does not send the start POST if the owner changes during recipe preflight', async () => {
+		useAuthStore.setState({
+			user: { userId: 'owner-a' } as never,
+			accessToken: 'offline-a',
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: null, recipe: null })
+		const pendingRecipe = deferred<{
+			success: boolean
+			statusCode: number
+			data: Recipe
+		}>()
+		mockRecipe.mockReturnValue(pendingRecipe.promise)
+
+		const start = useCookingStore.getState().startCooking('recipe-1')
+		useAuthStore.setState({
+			user: null,
+			accessToken: null,
+			isAuthenticated: false,
+		})
+		useCookingStore.getState().clearSession()
+		useAuthStore.setState({
+			user: { userId: 'owner-b' } as never,
+			accessToken: 'offline-b',
+			isAuthenticated: true,
+		})
+		pendingRecipe.resolve({ success: true, statusCode: 200, data: recipe })
+
+		await expect(start).resolves.toBe(false)
+		expect(mockRecipe).toHaveBeenCalledWith('recipe-1')
+		expect(mockStartSession).not.toHaveBeenCalled()
+		expect(useCookingStore.getState()).toMatchObject({
+			session: null,
+			recipe: null,
+			isLoading: false,
+		})
+	})
+
+	it('ignores a duplicate start while the first request is in flight', async () => {
+		useAuthStore.setState({
+			user: { userId: 'owner-a' } as never,
+			accessToken: 'offline-a',
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: null, recipe: null })
+		const pendingStart = deferred<typeof startedSessionResponse>()
+		mockStartSession.mockReturnValue(pendingStart.promise)
+
+		const start = useCookingStore.getState().startCooking('recipe-1', recipe)
+		await expect(
+			useCookingStore.getState().startCooking('recipe-1', recipe),
+		).resolves.toBe(false)
+		expect(mockStartSession).toHaveBeenCalledTimes(1)
+		pendingStart.resolve(startedSessionResponse)
+		await expect(start).resolves.toBe(true)
+		expect(mockStartSession).toHaveBeenCalledTimes(1)
+	})
+
+	it('keeps the other-recipe active-session fence without abandoning it', async () => {
+		useAuthStore.setState({
+			user: { userId: 'owner-a' } as never,
+			accessToken: 'offline-a',
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: null, recipe: null })
+		mockStartSession.mockResolvedValue({
+			success: false,
+			statusCode: 409,
+			message: 'Session already active',
+		})
+		mockCurrentSession.mockResolvedValue({
+			success: true,
+			data: {
+				sessionId: 'other-session',
+				recipeId: 'other-recipe',
+				status: 'in_progress',
+				recipe: { title: 'Other recipe' },
+			},
+		})
+
+		await expect(
+			useCookingStore.getState().startCooking('recipe-1', recipe),
+		).resolves.toBe(false)
+		expect(mockStartSession).toHaveBeenCalledTimes(1)
+		expect(mockCurrentSession).toHaveBeenCalledTimes(1)
+		expect(mockAbandonSession).not.toHaveBeenCalled()
+		expect(useCookingStore.getState()).toMatchObject({
+			session: null,
+			recipe: null,
+			isLoading: false,
+		})
+		expect(useCookingStore.getState().error).toContain('Other recipe')
+		expect(useCookingStore.getState().error).toContain('already cooking')
+	})
+
+	it('resumes the same active recipe without a second recipe read or abandon', async () => {
+		useAuthStore.setState({
+			user: { userId: 'owner-a' } as never,
+			accessToken: 'offline-a',
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: null, recipe: null })
+		mockStartSession.mockResolvedValue({
+			success: false,
+			statusCode: 409,
+			message: 'Session already active',
+		})
+		mockCurrentSession.mockResolvedValue({
+			success: true,
+			data: {
+				sessionId: 'existing-session',
+				recipeId: 'recipe-1',
+				status: 'in_progress',
+				currentStep: 2,
+				totalSteps: 3,
+				completedSteps: [1],
+				activeTimers: [],
+			},
+		})
+
+		await expect(
+			useCookingStore.getState().startCooking('recipe-1', recipe),
+		).resolves.toBe(true)
+		expect(mockStartSession).toHaveBeenCalledTimes(1)
+		expect(mockRecipe).not.toHaveBeenCalled()
+		expect(mockAbandonSession).not.toHaveBeenCalled()
+		expect(useCookingStore.getState()).toMatchObject({
+			session: expect.objectContaining({
+				sessionId: 'existing-session',
+				recipeId: 'recipe-1',
+			}),
+			recipe,
+			interactionMode: 'ACTIVE',
+		})
+	})
+
+	it('keeps a true start failure from creating a phantom local session or fetching a recipe', async () => {
+		useAuthStore.setState({
+			user: { userId: 'owner-a' } as never,
+			accessToken: 'offline-a',
+			isAuthenticated: true,
+		})
+		useCookingStore.setState({ session: null, recipe: null })
+		mockStartSession.mockResolvedValue({
+			success: false,
+			statusCode: 500,
+			message: 'Start rejected',
+		})
+
+		await expect(
+			useCookingStore.getState().startCooking('recipe-1', recipe),
+		).resolves.toBe(false)
+		expect(mockStartSession).toHaveBeenCalledTimes(1)
+		expect(mockRecipe).not.toHaveBeenCalled()
+		expect(useCookingStore.getState()).toMatchObject({
+			session: null,
+			recipe: null,
+			isLoading: false,
 		})
 	})
 

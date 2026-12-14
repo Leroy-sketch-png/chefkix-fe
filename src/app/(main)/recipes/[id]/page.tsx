@@ -384,7 +384,10 @@ function RecipeDetailContent() {
 		let cancelled = false
 		// Start cooking session
 		const initCooking = async () => {
-			const success = await startCooking(recipeId)
+			const success = await startCooking(
+				recipeId,
+				recipe?.id === recipeId ? recipe : undefined,
+			)
 			if (cancelled) return
 			if (success) {
 				// Open docked panel on desktop, expanded on mobile
@@ -561,7 +564,10 @@ function RecipeDetailContent() {
 			return
 		}
 
-		const success = await startCooking(recipeId)
+		const success = await startCooking(
+			recipeId,
+			recipe?.id === recipeId ? recipe : undefined,
+		)
 		if (success) {
 			// Pre-cache recipe data for offline cooking via Cache API
 			if ('caches' in window) {

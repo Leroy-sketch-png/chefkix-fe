@@ -186,7 +186,7 @@ interface CookingState {
 	isHost: boolean
 
 	// Actions
-	startCooking: (recipeId: string) => Promise<boolean>
+	startCooking: (recipeId: string, loadedRecipe?: Recipe) => Promise<boolean>
 	resumeExistingSession: () => Promise<boolean>
 	loadSession: (sessionId: string) => Promise<boolean>
 	navigateToStep: (
@@ -239,6 +239,7 @@ export const useCookingStore = create<CookingState>()(
 	persist(
 		(set, get) => {
 			let resumeGeneration = 0
+			const startRequests = new Set<string>()
 			const completingSessions = new Set<string>()
 			const invalidatePendingResume = () => {
 				resumeGeneration += 1
@@ -503,10 +504,27 @@ export const useCookingStore = create<CookingState>()(
 					set({ stepRenderMode: mode })
 				},
 
-				startCooking: async (recipeId: string) => {
-					invalidatePendingResume()
+				startCooking: async (recipeId, loadedRecipe) => {
+					const authAtStart = useAuthStore.getState()
+					const authOwnerId = authAtStart.user?.userId ?? null
+					if (!authAtStart.isAuthenticated || !authOwnerId || !recipeId) {
+						set({ error: ct('storeFailedStart'), isLoading: false })
+						return false
+					}
+					if (startRequests.has(authOwnerId)) return false
+					startRequests.add(authOwnerId)
+					const requestGeneration = invalidatePendingResume()
+					const isCurrentRequestOwner = () => {
+						const auth = useAuthStore.getState()
+						return (
+							resumeGeneration === requestGeneration &&
+							auth.isAuthenticated &&
+							auth.user?.userId === authOwnerId
+						)
+					}
+					let exactRecipe = loadedRecipe?.id === recipeId ? loadedRecipe : null
+
 					diag.action('cooking', 'START_COOKING clicked', { recipeId })
-					const authOwnerId = useAuthStore.getState().user?.userId ?? null
 					set(state => ({
 						isLoading: true,
 						error: null,
@@ -518,11 +536,31 @@ export const useCookingStore = create<CookingState>()(
 					}))
 
 					try {
+						// Resolve the exact recipe before creating a server session. The
+						// detail route supplies its already-authorized recipe; other callers
+						// must successfully read this exact ID before POST can persist a cook.
+						if (!exactRecipe) {
+							const recipeResponse = await getRecipeById(recipeId)
+							if (!isCurrentRequestOwner()) return false
+							exactRecipe =
+								recipeResponse.success && recipeResponse.data?.id === recipeId
+									? recipeResponse.data
+									: null
+						}
+						if (!exactRecipe) {
+							set({
+								error: ct('storeFailedLoadRecipe'),
+								isLoading: false,
+							})
+							return false
+						}
+
 						// Start session on backend
 						diag.request('cooking', 'POST /cooking-sessions/start', {
 							recipeId,
 						})
 						const sessionResponse = await apiStartSession(recipeId)
+						if (!isCurrentRequestOwner()) return false
 						diag.response(
 							'cooking',
 							'POST /cooking-sessions/start',
@@ -543,6 +581,7 @@ export const useCookingStore = create<CookingState>()(
 							)
 							// User already has an active session - try to resume it
 							const currentResponse = await apiGetCurrentSession()
+							if (!isCurrentRequestOwner()) return false
 							if (currentResponse.success && currentResponse.data) {
 								const existingSession = currentResponse.data
 
@@ -555,8 +594,7 @@ export const useCookingStore = create<CookingState>()(
 											sessionId: existingSession.sessionId,
 										},
 									)
-									const recipeResponse = await getRecipeById(recipeId)
-									if (recipeResponse.success && recipeResponse.data) {
+									if (isCurrentRequestOwner()) {
 										// Restore local timers from active timers
 										const localTimers = new Map<
 											number,
@@ -576,7 +614,7 @@ export const useCookingStore = create<CookingState>()(
 
 										set({
 											session: existingSession,
-											recipe: recipeResponse.data,
+											recipe: exactRecipe,
 											isLoading: false,
 											localTimers,
 											interactionMode: 'ACTIVE', // Already in-progress session
@@ -605,12 +643,14 @@ export const useCookingStore = create<CookingState>()(
 							})
 							return false
 						}
-
-						// Fetch full recipe data
-						const recipeResponse = await getRecipeById(recipeId)
-						if (!recipeResponse.success || !recipeResponse.data) {
+						if (
+							!sessionResponse.data.sessionId ||
+							sessionResponse.data.recipeId !== recipeId ||
+							sessionResponse.data.status !== 'in_progress' ||
+							sessionResponse.data.recipe?.id !== recipeId
+						) {
 							set({
-								error: ct('storeFailedLoadRecipe'),
+								error: ct('storeFailedStart'),
 								isLoading: false,
 							})
 							return false
@@ -629,9 +669,10 @@ export const useCookingStore = create<CookingState>()(
 							recipe: sessionResponse.data.recipe,
 						}
 
+						if (!isCurrentRequestOwner()) return false
 						set({
 							session,
-							recipe: recipeResponse.data,
+							recipe: exactRecipe,
 							isLoading: false,
 							localTimers: new Map(),
 							interactionMode: 'PREP', // New session → PREP until user engages
@@ -639,11 +680,15 @@ export const useCookingStore = create<CookingState>()(
 
 						return true
 					} catch (error) {
-						set({
-							error: ct('storeErrorStarting'),
-							isLoading: false,
-						})
+						if (isCurrentRequestOwner()) {
+							set({
+								error: ct('storeErrorStarting'),
+								isLoading: false,
+							})
+						}
 						return false
+					} finally {
+						startRequests.delete(authOwnerId)
 					}
 				},
 
@@ -1214,6 +1259,7 @@ export const useCookingStore = create<CookingState>()(
 					set({
 						session: null,
 						recipe: null,
+						isLoading: false,
 						error: null,
 						isPreviewMode: false,
 						previewPreviousState: null,
