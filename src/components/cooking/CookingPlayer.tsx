@@ -2430,10 +2430,12 @@ export const CookingPlayer = () => {
 												animate={{ opacity: 1 }}
 												exit={{ opacity: 0 }}
 												transition={{ duration: DURATION_S.smooth }}
-												className='absolute inset-0 z-10 flex flex-col items-center justify-start gap-1 overflow-y-auto bg-bg-card p-2 sm:gap-6 sm:p-6'
+												className='absolute inset-0 z-10 flex min-h-0 flex-col items-center gap-2 overflow-y-auto bg-bg-card p-3 sm:gap-6 sm:p-6'
 											>
-												<span className='mt-auto text-3xl sm:text-5xl'>📋</span>
-												<div className='text-center'>
+												<span className='shrink-0 text-3xl sm:text-5xl'>
+													📋
+												</span>
+												<div className='shrink-0 text-center'>
 													<h3 className='text-lg font-bold text-text-primary sm:text-xl'>
 														{t('readyToCook')}
 													</h3>
@@ -2444,7 +2446,7 @@ export const CookingPlayer = () => {
 												{/* Ingredient preview */}
 												{recipe.fullIngredientList &&
 													recipe.fullIngredientList.length > 0 && (
-														<div className='max-h-12 w-full max-w-sm overflow-y-auto rounded-xl border border-border-subtle bg-bg-elevated p-2 sm:max-h-48 sm:rounded-2xl sm:p-4'>
+														<div className='min-h-24 max-h-[40vh] w-full max-w-sm shrink-0 overflow-y-auto rounded-xl border border-border-subtle bg-bg-elevated p-2 sm:rounded-2xl sm:p-4'>
 															<p className='mb-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted sm:mb-2 sm:text-xs'>
 																{t('youllNeed')}
 															</p>
@@ -2471,7 +2473,7 @@ export const CookingPlayer = () => {
 													onClick={() => setInteractionMode('ACTIVE')}
 													whileHover={BUTTON_HOVER}
 													whileTap={BUTTON_TAP}
-													className='mb-auto min-h-11 rounded-full bg-brand px-8 py-2 text-sm font-bold text-white shadow-warm transition-all hover:bg-brand/90 hover:shadow-glow focus-visible:ring-2 focus-visible:ring-brand/50 sm:px-10 sm:py-3 sm:text-base'
+													className='min-h-11 shrink-0 rounded-full bg-brand px-8 py-2 text-sm font-bold text-white shadow-warm transition-all hover:bg-brand/90 hover:shadow-glow focus-visible:ring-2 focus-visible:ring-brand/50 sm:px-10 sm:py-3 sm:text-base'
 												>
 													{t('letsCook')}
 												</motion.button>
@@ -2514,7 +2516,7 @@ export const CookingPlayer = () => {
 										custom={direction}
 										mode='wait'
 									>
-										{step && (
+										{interactionMode !== 'PREP' && step && (
 											<motion.div
 												key={currentStepNumber}
 												custom={direction}

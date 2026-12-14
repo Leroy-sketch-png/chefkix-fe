@@ -80,12 +80,15 @@ describe('cooking player compact PREP overlay', () => {
 	)
 	const prepOverlaySource = playerSource.slice(prepOverlayStart, prepOverlayEnd)
 
-	it('keeps the cook action reachable above the fixed footer on compact screens', () => {
+	it('keeps the ingredient list and cook action reachable on compact screens', () => {
 		expect(progressSource).toContain("interactionMode !== 'PREP'")
-		expect(prepOverlaySource).toContain('overflow-y-auto')
-		expect(prepOverlaySource).toContain('mt-auto')
-		expect(prepOverlaySource).toContain('mb-auto')
+		expect(prepOverlaySource).toContain('overflow-y-auto bg-bg-card')
+		expect(prepOverlaySource).toContain('min-h-24 max-h-[40vh]')
+		expect(prepOverlaySource).not.toContain('mt-auto')
+		expect(prepOverlaySource).not.toContain('mb-auto')
+		expect(prepOverlaySource).not.toContain('max-h-12')
 		expect(prepOverlaySource).toContain('min-h-11')
+		expect(prepOverlaySource).toContain('shrink-0 rounded-full bg-brand')
 		expect(prepOverlaySource).toContain("{t('letsCook')}")
 	})
 })
