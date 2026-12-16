@@ -53,6 +53,7 @@ describe('local preview guest API rewrites', () => {
 				'/api/v1/auth/settings/cooking',
 				'/api/v1/auth/profile-only/:userId([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})',
 				'/api/v1/knowledge/product/pair-identities',
+				'/api/v1/knowledge/product/foods',
 				'/api/v1/knowledge/product/foods/54/compounds',
 				'/api/v1/knowledge/product/foods/53/compounds',
 				'/api/v1/knowledge/product/foods/667/compounds',

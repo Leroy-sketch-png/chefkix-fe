@@ -60,6 +60,19 @@ const getUpstreamDetections = (payload: unknown) => {
 	return Array.isArray(record.detections) ? record.detections : null
 }
 
+async function fetchDetectorWithConnectionRetry(
+	url: string,
+	options: RequestInit & { signal: AbortSignal },
+) {
+	try {
+		return await fetch(url, options)
+	} catch (error) {
+		// Retry one connection failure within the original request deadline.
+		if (!(error instanceof TypeError) || options.signal.aborted) throw error
+		return fetch(url, options)
+	}
+}
+
 async function proxyToRealDetector(request: Request, image: File) {
 	const endpoint = getRealDetectionEndpoint()
 	if (!endpoint) return null
@@ -92,7 +105,7 @@ async function proxyToRealDetector(request: Request, image: File) {
 
 	try {
 		const apiKey = process.env.AI_SERVICE_API_KEY?.trim()
-		const upstreamResponse = await fetch(targetUrl.toString(), {
+		const upstreamResponse = await fetchDetectorWithConnectionRetry(targetUrl.toString(), {
 			method: 'POST',
 			body,
 			headers: {

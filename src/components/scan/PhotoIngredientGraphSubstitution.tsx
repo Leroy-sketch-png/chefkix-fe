@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
 import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
+import type { CulinaryUse } from '@/lib/cooking/saved-substitution-context'
 
 type NonRecommendationResult = Omit<PhotoSubstitutionResult, 'status'> & {
 	status: Exclude<PhotoSubstitutionResult['status'], 'recommendations'>
@@ -16,11 +17,13 @@ export function PhotoIngredientGraphSubstitution({
 	ingredients,
 	allergenConstraints = [],
 	profileRevision = 0,
+	profileContext = '',
 }: {
 	ingredientName: string
 	ingredients: string[]
 	allergenConstraints?: string[]
 	profileRevision?: number
+	profileContext?: string
 }) {
 	const t = useTranslations('cooking')
 	const controllerRef = useRef<{
@@ -32,6 +35,7 @@ export function PhotoIngredientGraphSubstitution({
 		ingredients,
 		allergenConstraints,
 		profileRevision,
+		profileContext,
 	])
 	const [queryState, setQueryState] = useState<{
 		contextKey: string
@@ -40,6 +44,11 @@ export function PhotoIngredientGraphSubstitution({
 		error: string | null
 		result: PhotoSubstitutionResult | null
 	}>({ contextKey, open: false, loading: false, error: null, result: null })
+	const [useSelection, setUseSelection] = useState<{
+		contextKey: string
+		use: CulinaryUse | ''
+	}>({ contextKey, use: '' })
+	const selectedUse = useSelection.contextKey === contextKey ? useSelection.use : ''
 	const currentQueryState =
 		queryState.contextKey === contextKey
 			? queryState
@@ -64,6 +73,9 @@ export function PhotoIngredientGraphSubstitution({
 						error: null,
 						result: null,
 					},
+		)
+		setUseSelection(current =>
+			current.contextKey === contextKey ? current : { contextKey, use: '' },
 		)
 	}, [contextKey])
 
@@ -93,6 +105,7 @@ export function PhotoIngredientGraphSubstitution({
 
 	const toggleAndSearch = async () => {
 		if (open) {
+			setUseSelection({ contextKey, use: '' })
 			controllerRef.current?.controller.abort()
 			controllerRef.current = null
 			setQueryState({
@@ -156,8 +169,17 @@ export function PhotoIngredientGraphSubstitution({
 		}
 	}
 
+	const matchingCandidates =
+		result?.status === 'recommendations' && selectedUse
+			? result.candidates.filter(candidate => candidate.culinaryUses?.includes(selectedUse))
+			: result?.candidates ?? []
+	const unclassifiedCount =
+		result?.status === 'recommendations'
+			? result.candidates.filter(candidate => !candidate.culinaryUses?.length).length
+			: 0
+
 	return (
-		<div className='shrink-0'>
+		<div className={open ? 'w-full min-w-0' : 'min-w-0 max-w-full'}>
 			<button
 				type='button'
 				aria-label={t('scanFindGraphSubstitutionsForIngredient', {
@@ -177,7 +199,10 @@ export function PhotoIngredientGraphSubstitution({
 					: t('scanFindGraphSubstitutions')}
 			</button>
 			{open && (
-				<div className='mt-2 w-full min-w-[min(24rem,80vw)] rounded-lg border border-border-subtle bg-bg-elevated p-3 sm:min-w-80'>
+				<div
+					data-testid='scan-graph-results'
+					className='mt-2 w-full min-w-0 rounded-lg border border-border-subtle bg-bg-elevated p-3 [overflow-wrap:anywhere]'
+				>
 					{loading && (
 						<p className='text-xs text-text-secondary' role='status'>
 							{t('scanSubstitutionWorking')}
@@ -201,8 +226,42 @@ export function PhotoIngredientGraphSubstitution({
 											ingredient: result.sourceIngredient,
 										})}
 									</p>
+									<label className='block text-xs font-medium text-text-primary'>
+										{t('scanSubstitutionUseLabel')}
+										<select
+											value={selectedUse}
+											onChange={event => {
+												const value = event.target.value
+												if (value === '' || value === 'BAKING' || value === 'SAUTEING' || value === 'ROASTING')
+													setUseSelection({ contextKey, use: value })
+											}}
+											className='mt-1 min-h-10 w-full rounded-lg border border-border-subtle bg-bg-card px-2 text-sm'
+										>
+											<option value=''>{t('scanSubstitutionUseAll')}</option>
+											<option value='BAKING'>{t('culinaryUseBaking')}</option>
+											<option value='SAUTEING'>{t('culinaryUseSauteing')}</option>
+											<option value='ROASTING'>{t('culinaryUseRoasting')}</option>
+										</select>
+									</label>
+									<p className='text-xs text-text-secondary'>
+										{t('scanSubstitutionUseDisclosure')}
+									</p>
+									{selectedUse && (
+										<p role='status' className='text-xs text-text-secondary'>
+											{t('scanSubstitutionUseCounts', {
+												matching: matchingCandidates.length,
+												unclassified: unclassifiedCount,
+												other: result.candidates.length - matchingCandidates.length - unclassifiedCount,
+											})}
+										</p>
+									)}
+									{matchingCandidates.length === 0 && (
+										<p role='status' className='text-xs text-text-secondary'>
+											{t('scanSubstitutionUseNoMatch')}
+										</p>
+									)}
 									<ul className='space-y-2'>
-										{result.candidates.map((candidate, index) => (
+										{matchingCandidates.map((candidate, index) => (
 											<PhotoGraphSubstitutionCard
 												key={`${candidate.alternative}-${index}`}
 												sourceIngredient={result.sourceIngredient}

@@ -2115,7 +2115,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		).toBeTruthy()
 	})
 
-	it('renders cooking guidance separately from grounded or unavailable compound evidence', async () => {
+	it('keeps cooking guidance visible while hiding unverified proposal figures', async () => {
 		mockedSuggest.mockResolvedValueOnce({
 			success: true,
 			message: 'ok',
@@ -2168,15 +2168,12 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		expect(
 			await screen.findByText('Use less because it is more concentrated.'),
 		).toBeInTheDocument()
-		expect(
-			screen.getByText('Presence-only overlap is recorded.'),
-		).toBeInTheDocument()
+		expect(screen.queryByText('Presence-only overlap is recorded.')).toBeNull()
 		expect(
 			screen.getByText('Whisk into the dressing gradually.'),
 		).toBeInTheDocument()
-		expect(
-			screen.getByText('No compound-grounded assessment is available.'),
-		).toBeInTheDocument()
+		expect(screen.queryByText('No compound-grounded assessment is available.')).toBeNull()
+		expect(screen.getAllByText('pairUnverifiedMetricsHidden')).toHaveLength(2)
 	})
 
 	it('shows actual untagged source notes and lets the cook deliberately choose one without inferring compatibility', async () => {

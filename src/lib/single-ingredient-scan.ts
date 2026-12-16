@@ -26,3 +26,23 @@ export function chooseSingleIngredient(
 		return null
 	return first
 }
+
+/** Names offered for explicit manual review when a single detection is uncertain. */
+export function reviewableIngredientNames(detections: IngredientDetection[]): string[] {
+  const names = new Map<string, IngredientDetection>()
+  for (const detection of detections) {
+    const name = detection.name.trim().replace(/\s+/g, ' ')
+    const key = ingredientIdentityKey(name)
+    if (!key || name.length > 120 || /[\u0000-\u001f\u007f]/.test(name) ||
+        !Number.isFinite(detection.confidence) ||
+        detection.confidence < SINGLE_SCAN_DETECTOR_THRESHOLD || detection.confidence > 1) continue
+    const previous = names.get(key)
+    if (!previous || detection.confidence > previous.confidence) {
+      names.set(key, { ...detection, name })
+    }
+  }
+  return [...names.values()]
+    .sort((a, b) => b.confidence - a.confidence)
+    .slice(0, 3)
+    .map(detection => detection.name)
+}

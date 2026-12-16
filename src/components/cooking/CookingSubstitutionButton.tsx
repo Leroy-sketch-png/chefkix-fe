@@ -30,7 +30,6 @@ import {
 	type SubstitutionFeedbackChoice,
 	SubstitutionFeedbackRequest,
 } from '@/services/cookingSession'
-import { cn } from '@/lib/utils'
 import {
 	CompoundComparison,
 	CompoundExplanation,
@@ -259,12 +258,6 @@ function hasGheeAndCoconutOil(candidates: readonly { name: string }[]) {
 	)
 	return names.has('ghee') && names.has('coconut oil')
 }
-function confidenceClass(score: number) {
-	if (score >= 0.8) return 'bg-success/15 text-success'
-	if (score >= 0.5) return 'bg-warning/15 text-warning'
-	return 'bg-destructive/15 text-destructive'
-}
-
 /** Fetches real substitution suggestions and records the cook's explicit choice. */
 export function CookingSubstitutionButton({
 	recipeId,
@@ -1933,17 +1926,6 @@ export function CookingSubstitutionButton({
 													</p>
 												)}
 											</div>
-											{substitution.confidenceScore != null && (
-												<span
-													className={cn(
-														'rounded-full px-2 py-1 text-xs font-semibold',
-														confidenceClass(substitution.confidenceScore),
-													)}
-												>
-													{t('substitutionConfidence')}{' '}
-													{Math.round(substitution.confidenceScore * 100)}%
-												</span>
-											)}
 										</div>
 										<AllergenSafetyIndicator safety={safety} />
 										{!confirmCookInputs && substitution.notes && (

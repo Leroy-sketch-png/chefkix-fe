@@ -12,15 +12,13 @@ import {
 	getProductCompoundFoods,
 	getProductFoodComposition,
 	searchProductFoods,
-	PRODUCT_GRAPH_MANIFEST_SHA256,
-	PRODUCT_GRAPH_NODES_SHA256,
-	PRODUCT_GRAPH_EDGES_SHA256,
 } from '../services/productGraphService'
 import type {
 	ProductFoodCandidate,
 	ProductFoodCompositionResponse,
 	ProductFoodSearchResponse,
 	ProductCompoundFoodsResponse,
+	ProductGraphProvenance,
 } from '../types/productGraph'
 import type { GraphData } from '../types'
 
@@ -365,17 +363,22 @@ function SingleFoodGraphTab({
 	isAuthenticated,
 	signInReturnTo,
 	userId,
+	onProvenanceChange,
 }: {
 	authSessionRevision: number
 	isAuthenticated: boolean
 	signInReturnTo: string
 	userId: string | null
+	onProvenanceChange: (provenance: ProductGraphProvenance | null) => void
 }) {
 	const t = useTranslations('graphPresence')
 	const [query, setQuery] = useState('')
 	const [food, setFood] = useState<ProductFoodCandidate | null>(null)
 	const [composition, setComposition] =
 		useState<ProductFoodCompositionResponse | null>(null)
+	useEffect(() => {
+		onProvenanceChange(composition?.provenance ?? null)
+	}, [composition, onProvenanceChange])
 	const [loadingDetail, setLoadingDetail] = useState(false)
 	const [detailFailure, setDetailFailure] = useState<RequestFailure | null>(
 		null,
@@ -957,6 +960,8 @@ export function ProductCompositionExplorer({
 	const authIdentityRef = useRef<string | null>(null)
 	const restoredComparisonRef = useRef(false)
 	const [authSessionRevision, setAuthSessionRevision] = useState(0)
+	const [graphProvenance, setGraphProvenance] =
+		useState<ProductGraphProvenance | null>(null)
 	const [activeTab, setActiveTab] = useState<
 		'graph' | 'compare' | 'ingredients'
 	>(() => (hasSuggestedPair ? 'compare' : 'graph'))
@@ -1001,6 +1006,7 @@ export function ProductCompositionExplorer({
 		setFirstQuery(initialOriginal)
 		setSecondQuery(initialCandidate)
 		setFirstFood(null)
+		setGraphProvenance(null)
 		setSecondFood(null)
 		setComparison(null)
 		setCompoundQuery('')
@@ -1231,9 +1237,15 @@ export function ProductCompositionExplorer({
 
 	const hasUnknownLinks = Boolean(
 		comparison &&
-			(comparison.first.filteredKnownRelationCount > 0 ||
-				comparison.second.filteredKnownRelationCount > 0),
+		(comparison.first.filteredKnownRelationCount > 0 ||
+			comparison.second.filteredKnownRelationCount > 0),
 	)
+	const visibleProvenance =
+		activeTab === 'graph'
+			? graphProvenance
+			: activeTab === 'compare'
+				? comparison?.first.provenance
+				: null
 
 	return (
 		<section className='space-y-6' aria-label={t('pageLabel')}>
@@ -1453,6 +1465,7 @@ export function ProductCompositionExplorer({
 							isAuthenticated={isAuthenticated}
 							signInReturnTo={signInReturnTo}
 							userId={userId}
+							onProvenanceChange={setGraphProvenance}
 						/>
 					</div>
 					<div
@@ -1748,35 +1761,49 @@ export function ProductCompositionExplorer({
 				</>
 			)}
 
-			<details className='group rounded-2xl border border-border-subtle bg-bg-card px-4 py-3 text-sm text-text-muted'>
-				<summary className='cursor-pointer list-none font-semibold text-text-secondary marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden'>
-					<span className='inline-flex items-center gap-2'>
-						<span
-							aria-hidden='true'
-							className='text-primary transition-transform group-open:rotate-90'
-						>
-							›
+			{activeTab !== 'ingredients' && (
+				<details className='group rounded-2xl border border-border-subtle bg-bg-card px-4 py-3 text-sm text-text-muted'>
+					<summary className='cursor-pointer list-none font-semibold text-text-secondary marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden'>
+						<span className='inline-flex items-center gap-2'>
+							<span
+								aria-hidden='true'
+								className='text-primary transition-transform group-open:rotate-90'
+							>
+								›
+							</span>
+							{t('sourceDetails.title')}
 						</span>
-						{t('sourceDetails.title')}
-					</span>
-				</summary>
-				<div className='mt-3 space-y-2 border-t border-border-subtle pt-3 text-xs leading-5'>
-					<p>{t('sourceDetails.attribution')}</p>
-					<p>{t('sourceDetails.scope')}</p>
-					<p>
-						{t('sourceDetails.manifest')}{' '}
-						<code className='break-all'>{PRODUCT_GRAPH_MANIFEST_SHA256}</code>
-					</p>
-					<p>
-						{t('sourceDetails.nodes')}{' '}
-						<code className='break-all'>{PRODUCT_GRAPH_NODES_SHA256}</code>
-					</p>
-					<p>
-						{t('sourceDetails.edges')}{' '}
-						<code className='break-all'>{PRODUCT_GRAPH_EDGES_SHA256}</code>
-					</p>
-				</div>
-			</details>
+					</summary>
+					<div className='mt-3 space-y-2 border-t border-border-subtle pt-3 text-xs leading-5'>
+						<p>{t('sourceDetails.attribution')}</p>
+						<p>{t('sourceDetails.scope')}</p>
+						{visibleProvenance ? (
+							<>
+								<p>
+									{t('sourceDetails.manifest')}{' '}
+									<code className='break-all'>
+										{visibleProvenance.manifestSha256}
+									</code>
+								</p>
+								<p>
+									{t('sourceDetails.nodes')}{' '}
+									<code className='break-all'>
+										{visibleProvenance.nodesSha256}
+									</code>
+								</p>
+								<p>
+									{t('sourceDetails.edges')}{' '}
+									<code className='break-all'>
+										{visibleProvenance.edgesSha256}
+									</code>
+								</p>
+							</>
+						) : (
+							<p>{t('sourceDetails.noResponse')}</p>
+						)}
+					</div>
+				</details>
+			)}
 		</section>
 	)
 }

@@ -165,6 +165,56 @@ describe('ingredient detection endpoint', () => {
 		expect(fetchMock).not.toHaveBeenCalled()
 	})
 
+	const scanRequest = (signal?: AbortSignal) => {
+		const body = new FormData()
+		body.append('image', new File(['image'], 'scan.jpg', { type: 'image/jpeg' }))
+		return new Request('http://localhost/api/ingredient-detection', {
+			method: 'POST',
+			body,
+			signal,
+			headers: { Authorization: 'Bearer user-token' },
+		})
+	}
+
+	it('retries one connection failure using the same deadline and image', async () => {
+		process.env.INGREDIENT_DETECTION_BACKEND_URL = 'http://detector.test/v1/scan'
+		const fetchMock = jest.spyOn(global, 'fetch')
+			.mockRejectedValueOnce(new TypeError('fetch failed'))
+			.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: async () => ({ detections: [] }),
+			} as Response)
+		const response = await POST(scanRequest())
+		expect(response.status).toBe(200)
+		expect(fetchMock).toHaveBeenCalledTimes(2)
+		const first = fetchMock.mock.calls[0][1] as RequestInit
+		const second = fetchMock.mock.calls[1][1] as RequestInit
+		expect(second.signal).toBe(first.signal)
+		expect(second.body).toBe(first.body)
+		expect((second.body as FormData).get('image')).toBeInstanceOf(File)
+	})
+
+	it.each(['http', 'other-error', 'aborted', 'repeated'])(
+		'limits connection retries for %s', async failure => {
+			process.env.INGREDIENT_DETECTION_BACKEND_URL = 'http://detector.test/v1/scan'
+			const controller = new AbortController()
+			if (failure === 'aborted') controller.abort()
+			const fetchMock = jest.spyOn(global, 'fetch')
+			if (failure === 'http') {
+				fetchMock.mockResolvedValue({
+					ok: false, status: 503, json: async () => ({}),
+				} as Response)
+			} else {
+				fetchMock.mockRejectedValue(failure === 'other-error'
+					? new Error('unexpected failure') : new TypeError('fetch failed'))
+			}
+			const response = await POST(scanRequest(controller.signal))
+			expect(response.status).toBe(failure === 'http' ? 503 : 502)
+			expect(fetchMock).toHaveBeenCalledTimes(failure === 'repeated' ? 2 : 1)
+		},
+	)
+
 	it.each(['-1', '1.1', 'NaN', ''])(
 		'rejects invalid threshold %s before inference',
 		async threshold => {

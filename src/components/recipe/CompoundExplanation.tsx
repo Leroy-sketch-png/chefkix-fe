@@ -57,24 +57,11 @@ const matchesEvidencePair = (
 	)
 }
 
-const confidenceTone = (score: number) =>
-	score >= 0.8
-		? {
-				bar: 'bg-success',
-				text: 'text-success',
-				label: 'strong match',
-			}
-		: score >= 0.5
-			? {
-					bar: 'bg-warning',
-					text: 'text-warning',
-					label: 'workable match',
-				}
-			: {
-					bar: 'bg-destructive',
-					text: 'text-destructive',
-					label: 'use with care',
-				}
+// The source score has no verified interpretation as recipe fit or safety.
+const suggestionScore = (score: number | null | undefined): string | null =>
+	typeof score === 'number' && Number.isFinite(score) && score >= 0 && score <= 1
+		? String(score)
+		: null
 
 const SourceBadge = ({ source, isMock, isGrounded }: SourceBadgeProps) => {
 	const isChemistry = source === 'chemistry' || source === 'hybrid'
@@ -266,30 +253,14 @@ const SourcePairEvidence = ({
 	)
 }
 
-const ConfidenceBar = ({ score }: { score: number }) => {
-	const tone = confidenceTone(score)
-	const percentage = Math.round(Math.max(0, Math.min(1, score)) * 100)
+const SuggestionScore = ({ score }: { score: number }) => {
+	const t = useTranslations('graphPresence')
+	const value = suggestionScore(score)
+	if (value === null) return null
 	return (
-		<div className='space-y-1.5' data-testid='confidence-score'>
-			<div className='flex items-center justify-between text-xs'>
-				<span className='text-text-muted'>Confidence</span>
-				<span className={cn('font-semibold', tone.text)}>
-					{percentage}% · {tone.label}
-				</span>
-			</div>
-			<div
-				className='h-2 overflow-hidden rounded-full bg-bg-elevated'
-				role='progressbar'
-				aria-label={`Confidence ${percentage}%`}
-				aria-valuemin={0}
-				aria-valuemax={100}
-				aria-valuenow={percentage}
-			>
-				<div
-					className={cn('h-full rounded-full transition-all', tone.bar)}
-					style={{ width: `${percentage}%` }}
-				/>
-			</div>
+		<div className='space-y-1 text-2xs text-text-secondary' data-testid='suggestion-source-score'>
+			<p className='font-semibold'>{t('suggestionSourceScore')}: {value}</p>
+			<p>{t('suggestionScoreBoundary')}</p>
 		</div>
 	)
 }
@@ -375,12 +346,21 @@ function hasPairLookup({ productGraphIdentity: identity }: Substitution) {
 	)
 }
 
+// The proposal payload can contain legacy compound figures. Once the
+// exact-pair contract is present, only the independently fetched pair check
+// may present compound evidence for this proposal.
+const usesExactPairContract = (substitution: Substitution) =>
+	Boolean(substitution.productGraphIdentity || substitution.evidenceAssessment)
+
 export const CompoundExplanation = ({
 	originalIngredient,
 	substitution,
 }: CompoundExplanationProps) => {
 	const t = useTranslations('graphPresence')
-	const insight = getCompoundExplanation(originalIngredient, substitution)
+	const exactPairContract = usesExactPairContract(substitution)
+	const insight = exactPairContract
+		? null
+		: getCompoundExplanation(originalIngredient, substitution)
 	const assessment = matchesEvidencePair(originalIngredient, substitution)
 		? substitution.evidenceAssessment
 		: undefined
@@ -446,10 +426,12 @@ export const CompoundExplanation = ({
 			/>
 
 			{substitution.confidenceScore != null && (
-				<ConfidenceBar score={substitution.confidenceScore} />
+				<SuggestionScore score={substitution.confidenceScore} />
 			)}
 
-			{hasExactFoodPair ? null : insight ? (
+			{hasExactFoodPair ? null : exactPairContract ? (
+				<p className='text-2xs text-text-muted'>{t('pairUnverifiedMetricsHidden')}</p>
+			) : insight ? (
 				<>
 					<p className='text-xs leading-relaxed text-text-secondary'>
 						{insight.explanation}
@@ -551,9 +533,12 @@ export const CompoundComparison = ({
 	allergenFlags,
 }: CompoundComparisonProps) => {
 	const t = useTranslations('recipe')
+	const evidenceText = useTranslations('graphPresence')
 	const rows = substitutions.map(substitution => ({
 		substitution,
-		insight: getCompoundExplanation(originalIngredient, substitution),
+		insight: usesExactPairContract(substitution)
+			? null
+			: getCompoundExplanation(originalIngredient, substitution),
 	}))
 	if (rows.length < 2) return null
 	const hasSuggestionMetrics = rows.some(
@@ -595,14 +580,9 @@ export const CompoundComparison = ({
 								<span className='truncate text-xs font-semibold text-text-primary'>
 									{substitution.name}
 								</span>
-								{substitution.confidenceScore != null && (
-									<span
-										className={cn(
-											'text-xs font-bold',
-											confidenceTone(substitution.confidenceScore).text,
-										)}
-									>
-										{Math.round(substitution.confidenceScore * 100)}%
+								{suggestionScore(substitution.confidenceScore) !== null && (
+									<span className='text-2xs text-text-secondary'>
+										{evidenceText('suggestionSourceScore')}: {suggestionScore(substitution.confidenceScore)}
 									</span>
 								)}
 							</div>
@@ -626,6 +606,9 @@ export const CompoundComparison = ({
 									unit='g'
 								/>
 							</div>
+							{suggestionScore(substitution.confidenceScore) !== null && (
+								<p className='text-2xs text-text-muted'>{evidenceText('suggestionScoreBoundary')}</p>
+							)}
 							<AllergenSafetyIndicator
 								safety={resolveAllergenSafety(substitution, allergenFlags)}
 								compact
@@ -639,7 +622,7 @@ export const CompoundComparison = ({
 					data-testid='compound-comparison-empty'
 					className='rounded-lg border border-dashed border-border-subtle bg-bg-elevated/40 p-2.5 text-xs text-text-muted'
 				>
-					{substitutions.some(hasPairLookup)
+					{substitutions.some(usesExactPairContract)
 						? t('compoundComparisonPairChecks')
 						: t('compoundComparisonUnavailable')}
 				</p>
