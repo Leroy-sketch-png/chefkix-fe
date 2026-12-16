@@ -72,8 +72,8 @@ export interface XPBreakdownFromAI {
 
 export interface ProcessedIngredient {
 	name: string
-	quantity: string
-	unit: string
+	quantity: string | null
+	unit: string | null
 }
 
 /**

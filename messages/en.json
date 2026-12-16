@@ -971,6 +971,17 @@
 		"endOfFeed": "You're all caught up!"
 	},
 	"recipe": {
+		"noRecipeData": "No recipe data",
+		"noRecipeDataHint": "Please create a recipe first.",
+		"nameRequired": "Recipe name is required",
+		"nameRequiredHint": "Add a title for your recipe in the preview.",
+		"coverImageRequired": "Cover image is required",
+		"coverImageRequiredHint": "Upload a photo of your finished dish using the image button.",
+		"ingredientsRequired": "Add at least one ingredient",
+		"ingredientsRequiredHint": "Add at least one ingredient to your recipe.",
+		"stepsRequired": "Add at least one step",
+		"stepsRequiredHint": "Add at least one step to your recipe instructions.",
+		"validationFixFollowing": "Please fix the following:",
 		"ingredients": "Ingredients",
 		"steps": "Steps",
 		"servings": "Servings",

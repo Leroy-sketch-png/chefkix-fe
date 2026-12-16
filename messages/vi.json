@@ -267,6 +267,17 @@
 		"rfApply": "Áp dụng bộ lọc"
 	},
 	"recipe": {
+		"noRecipeData": "Chưa có dữ liệu công thức",
+		"noRecipeDataHint": "Hãy tạo công thức trước.",
+		"nameRequired": "Cần có tên công thức",
+		"nameRequiredHint": "Hãy thêm tên công thức trong phần xem trước.",
+		"coverImageRequired": "Cần có ảnh bìa",
+		"coverImageRequiredHint": "Dùng nút hình ảnh để tải ảnh món ăn hoàn chỉnh lên.",
+		"ingredientsRequired": "Hãy thêm ít nhất một nguyên liệu",
+		"ingredientsRequiredHint": "Hãy thêm ít nhất một nguyên liệu vào công thức.",
+		"stepsRequired": "Hãy thêm ít nhất một bước",
+		"stepsRequiredHint": "Hãy thêm ít nhất một bước vào hướng dẫn nấu.",
+		"validationFixFollowing": "Vui lòng sửa các mục sau:",
 		"aiFlowRecipeTitle": "Tên công thức",
 		"formDescription": "Mô tả",
 		"formPrepTime": "Thời gian chuẩn bị",

@@ -198,11 +198,21 @@ export const transformProcessedRecipe = (
 		difficulty: (data.difficulty || 'Intermediate') as Difficulty,
 		servings: data.servings,
 		cuisine: data.cuisineType || 'International',
-		ingredients: (data.fullIngredientList || []).map((ing, i) => ({
-			id: `ing-${i}`,
-			quantity: `${ing.quantity} ${ing.unit}`.trim(),
-			name: ing.name,
-		})),
+		ingredients: (data.fullIngredientList || []).map((ing, i) => {
+			const quantity = [ing.quantity, ing.unit]
+				.filter((part): part is string => typeof part === 'string' && !!part.trim())
+				.map(part => part.trim())
+				.join(' ')
+			const name = ing.name.trim()
+			// Only separate an amount the response explicitly supplied; never infer a unit.
+			if (quantity && name.toLowerCase() === quantity.toLowerCase()) {
+				return { id: `ing-${i}`, quantity: '', name }
+			}
+			if (quantity && name.toLowerCase().startsWith(`${quantity.toLowerCase()} `)) {
+				return { id: `ing-${i}`, quantity, name: name.slice(quantity.length).trimStart() }
+			}
+			return { id: `ing-${i}`, quantity, name }
+		}),
 		steps: (data.steps || []).map(step => ({
 			id: `step-${step.stepNumber}`,
 			instruction: step.description,
