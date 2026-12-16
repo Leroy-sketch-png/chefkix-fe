@@ -1,4 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { Toaster } from 'sonner'
+import { CookingPlayer } from '../CookingPlayer'
+import { useCookingStore } from '@/store/cookingStore'
+import { useUiStore } from '@/store/uiStore'
+import { submitSubstitutionFeedback } from '@/services/cookingSession'
 import { CookingSubstitutionButton } from '../CookingSubstitutionButton'
 import { ScanIngredientWorkspace } from '@/components/scan/ScanIngredientWorkspace'
 import { detectIngredients } from '@/services/ingredient-detection'
@@ -46,6 +51,7 @@ const { POST: aiProxyPost } =
 jest.mock('next-intl', () => {
 	const translate = (key: string, values?: Record<string, string>) => {
 		if (
+			/^substitution(Recorded|SelectedLocally|SkippedLocally|RejectedLocally|FeedbackFailed)$/.test(key) ||
 			key === 'cookManualAvailable' ||
 			key === 'cookManualSource' ||
 			key === 'cookTypedTargetNotAlternative'
@@ -69,6 +75,29 @@ jest.mock('next-intl', () => {
 		useTranslations: () => translate,
 	}
 })
+jest.mock('@/services/cookingSession', () => ({
+	...jest.requireActual('@/services/cookingSession'),
+	submitSubstitutionFeedback: jest.fn(),
+}))
+jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/fixture' }))
+jest.mock('@/components/providers/CelebrationProvider', () => ({
+	useCelebration: () => ({}),
+}))
+jest.mock('@/components/layout/RightSidebar', () => ({ RightSidebar: () => null }))
+jest.mock('@/lib/refresh-cooking-balance', () => ({ refreshCookingBalance: jest.fn() }))
+jest.mock('@/hooks/useTimerNotifications', () => ({ useTimerNotifications: jest.fn() }))
+jest.mock('@/components/providers/ReducedMotionProvider', () => ({
+	useReducedMotionPreference: () => ({ shouldReduceMotion: true }),
+}))
+jest.mock('@/components/providers/RuntimePreferencesProvider', () => ({
+	useRuntimePreferences: () => ({ preferences: {}, isReady: false }),
+}))
+jest.mock('@/hooks/useRoomSocket', () => ({ useRoomSocket: () => ({}) }))
+jest.mock('@/hooks/useClapDetection', () => ({ useClapDetection: () => {} }))
+jest.mock('@/lib/voice', () => ({
+	useVoiceMode: () => ({ isSupported: false }),
+	useKitchenAudio: () => ({ guidanceChoiceMade: true, preferences: {} }),
+}))
 jest.mock('@/services/ingredient-detection', () => ({
 	...jest.requireActual('@/services/ingredient-detection'),
 	detectIngredients: jest.fn(),
@@ -281,6 +310,171 @@ afterEach(() => {
 	aiApi.defaults.adapter = originalAdapter
 	process.env = { ...originalEnvironment }
 	jest.restoreAllMocks()
+})
+
+it.each([
+	['en', 'accept', 'Selected for this step. Not saved to your account.'],
+	['vi', 'accept', 'Đã chọn cho bước này. Chưa lưu vào tài khoản.'],
+	['en', 'skip', 'Skipped for this step. Not saved to your account.'],
+	['vi', 'skip', 'Đã bỏ qua cho bước này. Chưa lưu vào tài khoản.'],
+	['en', 'ack', 'Your substitution choice was recorded.'],
+	['vi', 'ack', 'Đã ghi lựa chọn thay thế.'],
+	['en', '503', 'fixture refusal'],
+	['vi', 'exception', 'Chưa thể ghi lựa chọn. Hãy thử lại.'],
+] as const)('Cook Now feedback: %s %s', async (locale, mode, notice) => {
+	process.env.TEST_LOCALE = locale
+	const unsigned = mode === 'accept' || mode === 'skip'
+	const failed = mode === '503' || mode === 'exception'
+	const initial = useCookingStore.getState()
+	const ui = useUiStore.getState()
+	const auth = useAuthStore.getState()
+	await confirmScannedLemon()
+	const upstream = connectActualServiceToActualProxy()
+	const receipt = unsigned
+		? {}
+		: {
+				suggestionId: 'fixture-85',
+				candidateReceipt: 'synthetic-receipt',
+			}
+	upstream.mockResolvedValueOnce(
+		Response.json({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'Lime',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				substitutions: [
+					{
+						name: 'Lemon',
+						ratio: null,
+						notes: '',
+						confidenceScore: 0.5,
+						...receipt,
+					},
+				],
+			},
+		}),
+	)
+	const submit = jest.mocked(submitSubstitutionFeedback).mockReset()
+	if (mode === 'exception') submit.mockRejectedValueOnce(new Error('offline'))
+	else if (mode === 'ack')
+		submit.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: 'fixture-event',
+		})
+	else if (mode === '503')
+		submit.mockResolvedValueOnce({
+			success: false,
+			statusCode: 503,
+			message: 'fixture refusal',
+		})
+	useCookingStore.setState({
+		session: {
+			sessionId: 'fixture-cook',
+			recipeId: 'fixture-recipe',
+			status: 'in_progress',
+			currentStep: 1,
+			totalSteps: 1,
+			completedSteps: [],
+			activeTimers: [],
+		} as never,
+		recipe: {
+			id: 'fixture-recipe',
+			title: 'Dressing',
+			fullIngredientList: [{ name: 'Lime', quantity: '', unit: '' }],
+			steps: [
+				{
+					stepNumber: 1,
+					title: 'Dress',
+					description: step,
+					ingredients: [{ name: 'Lime' }],
+				},
+			],
+		} as never,
+		isLoading: false,
+		error: null,
+		isPreviewMode: false,
+		interactionMode: 'ACTIVE',
+	})
+	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
+	const player = render(
+		<>
+			<CookingPlayer />
+			<Toaster position='bottom-center' />
+		</>,
+	)
+	try {
+		const click = (name: string) =>
+			fireEvent.click(screen.getByRole('button', { name }))
+		click('allIngredients')
+		click('findSubstituteForIngredient')
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		fireEvent.click(screen.getByRole('checkbox', { name: /Lemon/ }))
+		fireEvent.change(screen.getByPlaceholderText('cookBowlPlaceholder'), {
+			target: { value: 'The dressing is not mixed yet.' },
+		})
+		click('cookFindUsingInputs')
+		const use = await screen.findByRole('button', { name: 'useSubstitute' })
+		expect(lastProxyStatus).toBe(200)
+
+		fireEvent.click(
+			mode === 'skip'
+				? screen.getByRole('button', { name: 'cookedWithoutSubstitute' })
+				: use,
+		)
+		const message = await screen.findByText(notice)
+		const notification = message.closest('[data-sonner-toast]')
+		await waitFor(() =>
+			expect(notification).toHaveAttribute('data-mounted', 'true'),
+		)
+		expect(notification).toHaveAttribute('data-visible', 'true')
+		expect(notification).toHaveAttribute(
+			'data-type',
+			failed ? 'error' : unsigned ? 'info' : 'success',
+		)
+		expect(message).toBeVisible()
+		expect(document.querySelectorAll('[data-sonner-toast]')).toHaveLength(1)
+		expect(submit).toHaveBeenCalledTimes(unsigned ? 0 : 1)
+		if (!unsigned)
+			expect(submit).toHaveBeenCalledWith(
+				'fixture-cook',
+				expect.objectContaining({
+					accepted: true,
+					candidateReceipt: 'synthetic-receipt',
+					originalIngredient: 'Lime',
+					substituteIngredient: 'Lemon',
+				}),
+			)
+		if (failed)
+			expect(
+				screen.getByRole('button', { name: 'useSubstitute' }),
+			).toBeEnabled()
+		else
+			await waitFor(() =>
+				expect(
+					screen.queryByRole('button', { name: 'useSubstitute' }),
+				).toBeNull(),
+			)
+		if (mode === 'accept' || mode === 'ack') {
+			expect(
+				await screen.findByTestId('cook-choice-step-instruction'),
+			).toHaveTextContent('cookChoiceSelectedAlternativeInstruction')
+		} else
+			expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
+		expect(
+			screen
+				.getAllByTestId('step-renderer-instruction')
+				.some(node => node.textContent?.endsWith(step)),
+		).toBe(true)
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+	} finally {
+		player.unmount()
+		useAuthStore.setState(auth)
+		useCookingStore.setState(initial)
+		useUiStore.setState(ui)
+	}
 })
 
 it('sends confirmed Lemon for missing Lime through the real FE service and proxy', async () => {

@@ -1525,6 +1525,7 @@ export const CookingPlayer = () => {
 			)
 				return false
 
+			let feedbackAcknowledged = false
 			if (feedback.candidateReceipt && feedback.substituteIngredient) {
 				const isAccepted = feedback.choice === 'accept'
 				const clientFeedbackId = feedback.suggestionId
@@ -1552,6 +1553,7 @@ export const CookingPlayer = () => {
 						toast.error(response.message || t('substitutionFeedbackFailed'))
 						return false
 					}
+					feedbackAcknowledged = true
 				} catch {
 					if (
 						currentSessionIdRef.current !== sessionId ||
@@ -1579,7 +1581,16 @@ export const CookingPlayer = () => {
 					originalIngredient: feedback.originalIngredient,
 				})
 			}
-			toast.success(t('substitutionRecorded'))
+			if (feedbackAcknowledged) {
+				toast.success(t('substitutionRecorded'))
+			} else {
+				const localMessage = feedback.choice === 'accept'
+						? 'substitutionSelectedLocally'
+						: feedback.choice === 'skip'
+							? 'substitutionSkippedLocally'
+							: 'substitutionRejectedLocally'
+				toast.info(t(localMessage))
+			}
 			return true
 		},
 		[
