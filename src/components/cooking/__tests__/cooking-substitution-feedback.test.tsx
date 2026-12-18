@@ -192,6 +192,64 @@ function deferred<T>() {
 }
 
 describe('CookingSubstitutionButton engineering contract', () => {
+	it.each(['accept', 'skip', 'future', 'changed', 'failed', 'stale'] as const)(
+		'returns to the player only for a recorded active choice: %s',
+		async scenario => {
+			const step = 'Stir in the lime.'
+			const onReturnToStep = jest.fn()
+			const pending = deferred<boolean>()
+			const onChoice = jest.fn().mockImplementation(() =>
+				scenario === 'stale' ? pending.promise : Promise.resolve(scenario !== 'failed'),
+			)
+			mockedSuggest.mockReset().mockResolvedValue({
+				success: true,
+				statusCode: 200,
+				data: {
+					originalIngredient: 'lime',
+					reason: 'unavailable',
+					currentStepGrounded: true,
+					substitutions: [
+						{ name: 'Lemon', notes: '', ratio: '1:1', confidenceScore: null },
+					],
+				},
+			})
+			const props = {
+				ingredientName: 'lime',
+				recipeTitle: 'Dressing',
+				stepNumber: 2,
+				activeStepNumber: scenario === 'future' ? 1 : 2,
+				stepContext: step,
+				activeStepContext: scenario === 'changed' ? 'Wash herbs.' : step,
+				confirmCookInputs: true,
+				sessionId: 'session-a',
+				onChoice,
+				onReturnToStep,
+			}
+			const { rerender } = render(<CookingSubstitutionButton {...props} />)
+			fireEvent.click(screen.getByRole('button', { name: 'findSubstituteForIngredient:lime' }))
+			fireEvent.click(screen.getByRole('radio', { name: 'cookActionUnfinished' }))
+			if (scenario === 'skip') {
+				fireEvent.click(screen.getByRole('button', { name: 'cookedWithoutSubstitute' }))
+			} else {
+				fireEvent.change(screen.getByLabelText('cookAvailableLabel'), { target: { value: 'Lemon' } })
+				fireEvent.change(screen.getByLabelText('cookBowlLabel'), { target: { value: 'Only herbs.' } })
+				fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+				fireEvent.click(await screen.findByRole('button', { name: 'useSubstitute' }))
+			}
+			await waitFor(() => expect(onChoice).toHaveBeenCalledTimes(1))
+			if (scenario === 'stale') {
+				rerender(<CookingSubstitutionButton {...props} sessionId='session-b' />)
+				await act(async () => { pending.resolve(true); await pending.promise })
+			}
+			if (scenario === 'accept' || scenario === 'skip') {
+				await waitFor(() => expect(onReturnToStep).toHaveBeenCalledTimes(1))
+			} else {
+				await act(async () => {})
+				expect(onReturnToStep).not.toHaveBeenCalled()
+			}
+			if (scenario === 'failed') expect(screen.getByRole('button', { name: 'useSubstitute' })).toBeEnabled()
+		},
+	)
 	const preferences = jest.mocked(getCookingPreferences)
 	const emptyPreferences = {
 		success: true,
@@ -207,6 +265,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 	})
 	afterEach(() => {
 		mockCookingAllergenFlags = []
+		mockedSuggest.mockReset()
 	})
 
 	it.each([

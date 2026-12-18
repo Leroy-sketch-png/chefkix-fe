@@ -285,10 +285,12 @@ export function CookingSubstitutionButton({
 }: CookingSubstitutionButtonProps) {
 	const t = useTranslations('cooking')
 	const hasIngredientLineOption = hasExplicitRecipeOption(ingredientName)
-	const stepChoice =
+	const isActiveStep =
 		stepNumber != null &&
 		stepNumber === activeStepNumber &&
-		stepContext === activeStepContext &&
+		stepContext === activeStepContext
+	const stepChoice =
+		isActiveStep &&
 		recipeIngredients.some(
 			name => name.trim().toLowerCase() === ingredientName.trim().toLowerCase(),
 		)
@@ -956,7 +958,16 @@ export function CookingSubstitutionButton({
 				modelNote,
 			)
 			if (requestGeneration !== requestGenerationRef.current) return
-			if (recorded) setOpen(false)
+			if (recorded) {
+				setOpen(false)
+				if (
+					confirmCookInputs &&
+					isActiveStep &&
+					(choice === 'accept' || choice === 'skip')
+				) {
+					onReturnToStep?.()
+				}
+			}
 		} finally {
 			if (requestGeneration === requestGenerationRef.current) {
 				setSubmitting(false)
