@@ -1529,4 +1529,50 @@ describe('compound AI proxy routes', () => {
 		expect(response.status).toBe(400)
 		expect(upstream).not.toHaveBeenCalled()
 	})
+
+	it('forwards only bounded opaque AI trace headers from the upstream service', async () => {
+		const upstream = jest
+			.spyOn(global, 'fetch')
+			.mockResolvedValueOnce(
+				new Response(JSON.stringify({ success: true, data: {} }), {
+					status: 200,
+					headers: {
+						'content-type': 'application/json',
+						'x-chefkix-ai-trace': 'opaque_trace_1234567890',
+					},
+				}),
+			)
+			.mockResolvedValueOnce(
+				new Response(JSON.stringify({ success: true, data: {} }), {
+					status: 200,
+					headers: {
+						'content-type': 'application/json',
+						'x-chefkix-ai-trace': 'user-id/private-context',
+					},
+				}),
+			)
+
+		const first = await POST(
+			request(
+				'suggest_substitutions',
+				'POST',
+				JSON.stringify({ ingredient: 'milk', reason: 'unavailable' }),
+			),
+			context(['suggest_substitutions']),
+		)
+		const second = await POST(
+			request(
+				'suggest_substitutions',
+				'POST',
+				JSON.stringify({ ingredient: 'milk', reason: 'unavailable' }),
+			),
+			context(['suggest_substitutions']),
+		)
+
+		expect(first.headers.get('X-ChefKix-AI-Trace')).toBe(
+			'opaque_trace_1234567890',
+		)
+		expect(second.headers.get('X-ChefKix-AI-Trace')).toBeNull()
+		expect(upstream).toHaveBeenCalledTimes(2)
+	})
 })

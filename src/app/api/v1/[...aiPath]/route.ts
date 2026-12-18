@@ -31,6 +31,7 @@ const RESEARCH_KEY_PLACEHOLDERS = new Set([
 const MAX_RESEARCH_BODY_CHARS = 1024
 const MAX_FOOD_VISION_BODY_BYTES = 10 * 1024 * 1024 + 64 * 1024
 const MAX_SUBSTITUTION_INTENT_BODY_BYTES = 8 * 1024
+const OPAQUE_AI_TRACE_PATTERN = /^[A-Za-z0-9_-]{20,32}$/
 const ALLOWED_AI_PATHS = new Set([
 	'process_recipe',
 	'calculate_metas',
@@ -52,6 +53,10 @@ const ALLOWED_AI_PATHS = new Set([
 	'food-vision/analyze',
 	'food-vision/parse-substitution-intent',
 ])
+
+function isOpaqueAiTrace(value: string | null): value is string {
+	return value !== null && OPAQUE_AI_TRACE_PATTERN.test(value)
+}
 
 const jsonFailure = (message: string, status: number) =>
 	NextResponse.json(
@@ -564,6 +569,13 @@ async function proxyAiRequest(
 				'Content-Type':
 					upstreamResponse.headers.get('content-type') || 'application/json',
 				'Cache-Control': 'no-store',
+				...(isOpaqueAiTrace(upstreamResponse.headers.get('x-chefkix-ai-trace'))
+					? {
+							'X-ChefKix-AI-Trace': upstreamResponse.headers.get(
+								'x-chefkix-ai-trace',
+							) as string,
+						}
+					: {}),
 			},
 		})
 	} catch {
