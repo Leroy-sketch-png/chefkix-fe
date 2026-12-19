@@ -52,6 +52,8 @@ import { findRecipeAllergenConflicts } from '@/lib/allergen-safety'
 import { getSubstitutions } from '@/services/search'
 import { resolveProductGraphPairIdentities } from '@/features/graph-explorer/services/productGraphService'
 import type { IngredientSubstitution } from '@/lib/types/search'
+import type { IngredientIdentity } from '@/lib/types/recipe'
+import { rankSubstitutionsForPresentation } from '@/lib/cooking/presentation-ranking'
 import {
 	partitionSavedSubstitutions,
 	type CulinaryUse,
@@ -60,6 +62,7 @@ import {
 interface CookingSubstitutionButtonProps {
 	recipeId?: string
 	ingredientName: string
+	ingredientIdentity?: IngredientIdentity
 	recipeAmount?: string
 	recipeTitle: string
 	recipeIngredients?: string[]
@@ -86,6 +89,27 @@ interface CookingSubstitutionButtonProps {
 }
 
 const MAX_SUBSTITUTION_CONTEXT_LENGTH = 500
+
+function ingredientIdentityFingerprint(identity?: IngredientIdentity) {
+	if (!identity) return undefined
+	return [
+		identity.resolution,
+		identity.chefkixIdentityId,
+		identity.nativeGraphNodeId,
+		identity.foodbFoodId,
+	]
+		.map(value => value ?? '')
+		.join('|')
+}
+
+function hasExactResolvedIdentity(identity?: IngredientIdentity) {
+	return (
+		identity != null &&
+		['canonical', 'graph_alias_only', 'form_variant', 'native_exact'].includes(
+			identity.resolution,
+		)
+	)
+}
 
 interface ScopedTechniqueEvidenceChoice {
 	pairKey: string
@@ -125,6 +149,7 @@ function withheldMessage(
 
 interface CookingRequestIdentity {
 	ingredientName: string
+	ingredientIdentityFingerprint?: string
 	recipeTitle: string
 	recipeIngredients: string[]
 	recipeIngredientsKey: string
@@ -150,6 +175,7 @@ function sameCookingRequestIdentity(
 ) {
 	return (
 		left.ingredientName === right.ingredientName &&
+		left.ingredientIdentityFingerprint === right.ingredientIdentityFingerprint &&
 		left.recipeTitle === right.recipeTitle &&
 		left.recipeIngredientsKey === right.recipeIngredientsKey &&
 		left.stepNumber === right.stepNumber &&
@@ -270,6 +296,7 @@ function confidenceClass(score: number) {
 export function CookingSubstitutionButton({
 	recipeId,
 	ingredientName,
+	ingredientIdentity,
 	recipeAmount,
 	recipeTitle,
 	recipeIngredients = [],
@@ -310,6 +337,9 @@ export function CookingSubstitutionButton({
 	} | null>(null)
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[]>([])
+	const [confirmedPantry, setConfirmedPantry] = useState<string[]>([])
+	const [showSecondarySubstitutions, setShowSecondarySubstitutions] =
+		useState(false)
 	const [suggestionMessage, setSuggestionMessage] = useState<
 		| 'substitutionContextUnsupported'
 		| 'substitutionSavedDietUnverified'
@@ -413,6 +443,7 @@ export function CookingSubstitutionButton({
 	const contextEditorId = useId()
 	const requestContextRef = useRef<CookingRequestIdentity>({
 		ingredientName,
+		ingredientIdentityFingerprint: ingredientIdentityFingerprint(ingredientIdentity),
 		recipeTitle,
 		recipeIngredients,
 		recipeIngredientsKey,
@@ -501,6 +532,7 @@ export function CookingSubstitutionButton({
 		const previous = requestContextRef.current
 		const next = {
 			ingredientName,
+			ingredientIdentityFingerprint: ingredientIdentityFingerprint(ingredientIdentity),
 			recipeTitle,
 			recipeIngredients: JSON.parse(recipeIngredientsKey) as string[],
 			recipeIngredientsKey,
@@ -514,6 +546,7 @@ export function CookingSubstitutionButton({
 		}
 		const changed =
 			previous.ingredientName !== next.ingredientName ||
+			previous.ingredientIdentityFingerprint !== next.ingredientIdentityFingerprint ||
 			previous.recipeTitle !== next.recipeTitle ||
 			previous.recipeIngredientsKey !== next.recipeIngredientsKey ||
 			previous.stepNumber !== next.stepNumber ||
@@ -532,6 +565,7 @@ export function CookingSubstitutionButton({
 		setLoading(false)
 		setSubmitting(false)
 		setSubstitutions([])
+		setShowSecondarySubstitutions(false)
 		setSuggestionMessage(null)
 		setTechniqueJobHypothesis(null)
 		setError(null)
@@ -548,6 +582,7 @@ export function CookingSubstitutionButton({
 		activeStepContext,
 		activeStepNumber,
 		ingredientName,
+		ingredientIdentity,
 		recipeTitle,
 		recipeIngredientsKey,
 		stepNumber,
@@ -637,6 +672,8 @@ export function CookingSubstitutionButton({
 		contextOverride?: string | null,
 		confirmed?: { available: string[]; bowl: string },
 	) => {
+		setConfirmedPantry(confirmed?.available ?? [])
+		setShowSecondarySubstitutions(false)
 		const requestIdentity = { ...requestContextRef.current }
 		const stepText = confirmed
 			? requestIdentity.stepContext || requestIdentity.activeStepContext
@@ -656,11 +693,21 @@ export function CookingSubstitutionButton({
 					`Cook-reported bowl or pan state: ${confirmed.bowl}`,
 				].join('\n')
 			: undefined
+		const screenedAvailable = confirmed
+			? confirmed.available.filter(
+					value =>
+						!(
+							hasExactResolvedIdentity(ingredientIdentity) &&
+							ingredientIdentityKey(value) ===
+							ingredientIdentityKey(requestIdentity.ingredientName)
+						),
+				  )
+			: undefined
 		const remaining =
 			MAX_SUBSTITUTION_CONTEXT_LENGTH -
 			(currentStep?.length ?? 0) -
 			(confirmedContext?.length ?? 0) -
-			(confirmed?.available.join(', ').length ?? 0) -
+			(screenedAvailable?.join(', ').length ?? 0) -
 			23
 		const boundedRecipeNames = confirmed
 			? recipeIngredientNames.reduce<string[]>(
@@ -710,7 +757,7 @@ export function CookingSubstitutionButton({
 			(confirmed
 				? (recipeContext?.length ?? 0) +
 					(currentStep?.length ?? 0) +
-					confirmed.available.join(', ').length
+					(screenedAvailable?.join(', ').length ?? 0)
 				: context.length) > MAX_SUBSTITUTION_CONTEXT_LENGTH
 		) {
 			if (!confirmed) setContextDraft(context)
@@ -729,7 +776,7 @@ export function CookingSubstitutionButton({
 				currentStep,
 			] as const
 			const response = confirmed
-				? await suggestSubstitutions(...args, confirmed.available, 'unfinished')
+				? await suggestSubstitutions(...args, screenedAvailable ?? [], 'unfinished')
 				: await suggestSubstitutions(...args)
 			if (
 				requestGeneration !== requestGenerationRef.current ||
@@ -1186,6 +1233,11 @@ export function CookingSubstitutionButton({
 					preferences: user.preferences,
 				}
 			: null
+	const presentedSubstitutions = rankSubstitutionsForPresentation(substitutions, {
+		stepContext: activeStepContext ?? stepContext,
+		recipeTitle,
+		pantry: confirmedPantry,
+	})
 
 	return (
 		<Dialog
@@ -1934,18 +1986,53 @@ export function CookingSubstitutionButton({
 						<p className='rounded-xl bg-warning/10 p-3 text-xs text-warning'>
 							{t('substitutionMethodFitUnverifiedInStep')}
 						</p>
-						<CompoundComparison
-							originalIngredient={ingredientName}
-							substitutions={substitutions}
-							allergenFlags={user?.allergenFlags}
-						/>
+						<p className='text-xs text-text-secondary'>
+							{presentedSubstitutions[0]?.score
+								? t('screenedOptionLabel')
+								: t('screenedOrderFallback')}
+						</p>
+						<details className='rounded-xl border border-border-subtle bg-bg-card p-3'>
+							<summary className='cursor-pointer text-sm font-semibold text-text-primary'>
+								{t('substitutionEvidenceDisclosure')}
+							</summary>
+							<div className='mt-3'>
+								<CompoundComparison
+									originalIngredient={ingredientName}
+									substitutions={presentedSubstitutions.map(({ item }) => item)}
+									allergenFlags={user?.allergenFlags}
+								/>
+							</div>
+						</details>
+						{confirmCookInputs && substitutions.length > 1 && (
+							<details
+								className='rounded-xl border border-border-subtle bg-bg-card p-3'
+								onToggle={event =>
+									setShowSecondarySubstitutions(event.currentTarget.open)
+								}
+							>
+								<summary
+									className='cursor-pointer text-sm font-semibold text-text-primary'
+									onClick={() => setShowSecondarySubstitutions(true)}
+								>
+									{t('substitutionAlternativesDisclosure', {
+										count: substitutions.length - 1,
+									})}
+								</summary>
+							</details>
+						)}
 						<ul className='space-y-3'>
-							{substitutions.map(substitution => {
+							{presentedSubstitutions.map(({ item: substitution }, index) => {
 								if (substitution.namedOilOriginScope === 'codex_named_oil') {
 									return (
 										<li
 											key={substitution.name}
-											className='rounded-xl border border-border-subtle p-3'
+											className={cn(
+												'rounded-xl border border-border-subtle p-3',
+												index > 0 &&
+													confirmCookInputs &&
+													!showSecondarySubstitutions &&
+													'hidden',
+											)}
 										>
 											<p className='font-semibold text-text-primary'>
 												{substitution.name}
@@ -2013,7 +2100,13 @@ export function CookingSubstitutionButton({
 								return (
 									<li
 										key={substitution.name}
-										className='rounded-xl border border-border-subtle bg-bg-elevated p-3'
+										className={cn(
+											'rounded-xl border border-border-subtle bg-bg-elevated p-3',
+											index > 0 &&
+												confirmCookInputs &&
+												!showSecondarySubstitutions &&
+												'hidden',
+										)}
 									>
 										<div className='flex items-center justify-between gap-3'>
 											<div>

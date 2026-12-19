@@ -281,6 +281,7 @@ export function FullIngredientListDialog({
 											<CookingSubstitutionButton
 												recipeId={recipeId}
 												ingredientName={ingredient.name}
+												ingredientIdentity={ingredient.identity}
 												recipeAmount={amount || undefined}
 												recipeTitle={recipeTitle}
 												recipeIngredients={recipeIngredientNames}

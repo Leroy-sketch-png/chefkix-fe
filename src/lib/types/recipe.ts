@@ -44,6 +44,18 @@ export interface Ingredient {
 	name: string
 	quantity: string
 	unit: string
+	identity?: IngredientIdentity
+}
+
+export interface IngredientIdentity {
+	catalogId: string
+	catalogVersion: string
+	resolution: 'canonical' | 'graph_alias_only' | 'form_variant' | 'native_exact' | 'ambiguous' | 'unknown'
+	nativeGraphNodeId?: string | null
+	chefkixIdentityId?: string | null
+	foodbFoodId?: string | null
+	foodbOfficialName?: string | null
+	foodbPublicId?: string | null
 }
 
 /** Creator-authored, recipe-local option for preparing a step differently. */
