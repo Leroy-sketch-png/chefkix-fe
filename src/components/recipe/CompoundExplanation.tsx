@@ -30,9 +30,12 @@ interface SourceBadgeProps {
 	isMock: boolean
 }
 
-const formatNutrition = (value: number | null | undefined) =>
+const formatNutrition = (
+	value: number | null | undefined,
+	unavailable = 'Unavailable',
+) =>
 	value == null
-		? 'Unavailable'
+		? unavailable
 		: Number.isInteger(value)
 			? String(value)
 			: value.toFixed(1)
@@ -57,26 +60,27 @@ const matchesEvidencePair = (
 	)
 }
 
-const confidenceTone = (score: number) =>
+const confidenceTone = (score: number, t: (key: string) => string) =>
 	score >= 0.8
 		? {
 				bar: 'bg-success',
 				text: 'text-success',
-				label: 'strong match',
+				label: t('confidenceStrong'),
 			}
 		: score >= 0.5
 			? {
 					bar: 'bg-warning',
 					text: 'text-warning',
-					label: 'workable match',
+				label: t('confidenceWorkable'),
 				}
 			: {
 					bar: 'bg-destructive',
 					text: 'text-destructive',
-					label: 'use with care',
+				label: t('confidenceCare'),
 				}
 
 const SourceBadge = ({ source, isMock, isGrounded }: SourceBadgeProps) => {
+	const t = useTranslations('graphPresence')
 	const isChemistry = source === 'chemistry' || source === 'hybrid'
 	const isKnowledgeGraph = source === 'knowledge_graph'
 	return (
@@ -96,13 +100,13 @@ const SourceBadge = ({ source, isMock, isGrounded }: SourceBadgeProps) => {
 				<Sparkles className='size-3' />
 			)}
 			{isGrounded
-				? 'Compound presence evidence'
+				? t('sourceCompoundPresence')
 				: isKnowledgeGraph
-					? 'Knowledge graph'
+					? t('sourceKnowledgeGraph')
 					: source === 'llm'
-						? 'LLM-suggested'
-						: 'Source unverified'}
-			{isMock && <span className='font-normal opacity-75'>· demo</span>}
+						? t('sourceLlmSuggested')
+						: t('sourceUnverified')}
+			{isMock && <span className='font-normal opacity-75'>· {t('demoBadge')}</span>}
 		</span>
 	)
 }
@@ -249,12 +253,12 @@ const SourcePairEvidence = ({
 					<details className='break-all'>
 						<summary>{t('pairProvenance')}</summary>
 						<p>
-							Identity crosswalk:{' '}
+							{t('identityCrosswalk')}:{' '}
 							{substitution.productGraphIdentity?.sourceRelease ??
-								'unavailable'}{' '}
-							· SHA-256{' '}
+								t('unavailable')}{' '}
+							· {t('sha256')}{' '}
 							{substitution.productGraphIdentity?.sourceFoodJsonSha256 ??
-								'unavailable'}
+								t('unavailable')}
 						</p>
 						{evidence.provenance.source} · {evidence.provenance.scope} ·{' '}
 						{evidence.provenance.manifestSha256}
@@ -267,12 +271,13 @@ const SourcePairEvidence = ({
 }
 
 const ConfidenceBar = ({ score }: { score: number }) => {
-	const tone = confidenceTone(score)
+	const t = useTranslations('graphPresence')
+	const tone = confidenceTone(score, t)
 	const percentage = Math.round(Math.max(0, Math.min(1, score)) * 100)
 	return (
 		<div className='space-y-1.5' data-testid='confidence-score'>
 			<div className='flex items-center justify-between text-xs'>
-				<span className='text-text-muted'>Confidence</span>
+				<span className='text-text-muted'>{t('confidence')}</span>
 				<span className={cn('font-semibold', tone.text)}>
 					{percentage}% · {tone.label}
 				</span>
@@ -280,7 +285,7 @@ const ConfidenceBar = ({ score }: { score: number }) => {
 			<div
 				className='h-2 overflow-hidden rounded-full bg-bg-elevated'
 				role='progressbar'
-				aria-label={`Confidence ${percentage}%`}
+				aria-label={`${t('confidence')} ${percentage}%`}
 				aria-valuemin={0}
 				aria-valuemax={100}
 				aria-valuenow={percentage}
@@ -295,18 +300,21 @@ const ConfidenceBar = ({ score }: { score: number }) => {
 }
 
 const OverlapBar = ({ overlapPercent }: { overlapPercent: number | null }) => {
+	const t = useTranslations('graphPresence')
 	if (overlapPercent === null)
 		return (
-			<p className='text-xs text-text-muted'>Compound overlap unavailable</p>
+			<p className='text-xs text-text-muted'>{t('compoundOverlapUnavailable')}</p>
 		)
 	const shared = Math.round(Math.max(0, Math.min(100, overlapPercent)))
 	return (
 		<div className='space-y-2' data-testid='compound-overlap'>
 			<div className='flex items-center justify-between text-xs'>
-				<span className='font-medium text-text-secondary'>
-					Compound presence overlap
+					<span className='font-medium text-text-secondary'>
+						{t('compoundPresenceOverlap')}
 				</span>
-				<span className='font-bold text-brand'>{shared}% shared</span>
+					<span className='font-bold text-brand'>
+						{t('sharedPercent', { percent: shared })}
+					</span>
 			</div>
 			<div
 				className='flex h-3 overflow-hidden rounded-full bg-violet-400/25'
@@ -316,12 +324,12 @@ const OverlapBar = ({ overlapPercent }: { overlapPercent: number | null }) => {
 			</div>
 			<div className='flex justify-between text-2xs text-text-muted'>
 				<span className='inline-flex items-center gap-1'>
-					<span className='size-2 rounded-full bg-brand' />
-					Shared compounds
+						<span className='size-2 rounded-full bg-brand' />
+						{t('sharedCompoundsLabel')}
 				</span>
 				<span className='inline-flex items-center gap-1'>
-					<span className='size-2 rounded-full bg-violet-400/50' />
-					Unique profile
+						<span className='size-2 rounded-full bg-violet-400/50' />
+						{t('uniqueProfileLabel')}
 				</span>
 			</div>
 		</div>
@@ -335,18 +343,21 @@ const NutritionComparison = ({
 	original: NutritionProfile
 	substitute: NutritionProfile
 }) => {
+	const t = useTranslations('graphPresence')
 	const rows: Array<[string, keyof NutritionProfile, string]> = [
-		['Calories', 'calories', 'kcal'],
-		['Fat', 'fat', 'g'],
-		['Protein', 'protein', 'g'],
+		[t('calories'), 'calories', 'kcal'],
+		[t('fat'), 'fat', 'g'],
+		[t('protein'), 'protein', 'g'],
 	]
 	return (
 		<div className='space-y-2' data-testid='nutrition-comparison'>
 			<div className='flex items-center justify-between'>
-				<span className='text-xs font-medium text-text-secondary'>
-					Nutrition per 100g
+					<span className='text-xs font-medium text-text-secondary'>
+						{t('nutritionPer100g')}
 				</span>
-				<span className='text-2xs text-text-muted'>original → substitute</span>
+					<span className='text-2xs text-text-muted'>
+						{t('originalToSubstitute')}
+					</span>
 			</div>
 			<div className='grid grid-cols-3 gap-1.5'>
 				{rows.map(([label, key, unit]) => (
@@ -356,8 +367,8 @@ const NutritionComparison = ({
 					>
 						<div className='text-2xs text-text-muted'>{label}</div>
 						<div className='mt-1 text-xs font-semibold text-text-primary'>
-							{formatNutrition(original[key])} →{' '}
-							{formatNutrition(substitute[key])}
+							{formatNutrition(original[key], t('unavailable'))} →{' '}
+							{formatNutrition(substitute[key], t('unavailable'))}
 						</div>
 						<div className='text-2xs text-text-muted'>{unit}</div>
 					</div>
@@ -380,6 +391,7 @@ export const CompoundExplanation = ({
 	substitution,
 }: CompoundExplanationProps) => {
 	const t = useTranslations('graphPresence')
+	const unavailable = t('unavailable')
 	const insight = getCompoundExplanation(originalIngredient, substitution)
 	const assessment = matchesEvidencePair(originalIngredient, substitution)
 		? substitution.evidenceAssessment
@@ -397,10 +409,10 @@ export const CompoundExplanation = ({
 					</div>
 					<div>
 						<p className='text-xs font-semibold text-text-primary'>
-							Substitution evidence
+							{t('substitutionEvidenceTitle')}
 						</p>
 						<p className='text-2xs text-text-muted'>
-							Evidence behind this suggestion
+							{t('evidenceBehindSuggestion')}
 						</p>
 					</div>
 				</div>
@@ -417,26 +429,31 @@ export const CompoundExplanation = ({
 					data-testid='recommendation-evidence-assessment'
 				>
 					<p className='font-semibold text-text-primary'>
-						Pair: {originalIngredient} → {substitution.name}
+						{t('pairLabel', {
+							original: originalIngredient,
+							candidate: substitution.name,
+						})}
 					</p>
-					<p>Recommendation: not independently verified.</p>
+					<p>{t('recommendationUnverified')}</p>
 					<p>
 						{hasExactFoodPair
-							? 'Pinned FooDB composition status is shown in the exact-pair check below.'
+							? t('pinnedCompositionStatus')
 							: `Compound evidence: ${
 									assessment.evidenceStatus === 'compound_presence_only'
-										? 'presence only; it does not prove this is a suitable replacement.'
-										: 'unavailable for this exact pair.'
+										? t('compoundPresenceOnly')
+										: t('compoundPairUnavailable')
 								}`}
 					</p>
 					<p>
-						Recipe or step fit:{' '}
+						{t('recipeFitLabel')}{' '}
 						{assessment.contextProvided
-							? 'not evaluated, even though context was provided.'
-							: 'not evaluated; no recipe context was provided.'}
+							? t('recipeFitWithContext')
+							: t('recipeFitWithoutContext')}
 					</p>
 					{assessment.sourceAuthority && (
-						<p>Compound data source: {assessment.sourceAuthority}</p>
+						<p>
+							{t('compoundDataSource', { source: assessment.sourceAuthority })}
+						</p>
 					)}
 				</div>
 			)}
@@ -452,16 +469,16 @@ export const CompoundExplanation = ({
 			{hasExactFoodPair ? null : insight ? (
 				<>
 					<p className='text-xs leading-relaxed text-text-secondary'>
-						{insight.explanation}
+											{insight.explanation}
 					</p>
 					{insight.sourceAuthority && (
 						<p className='text-2xs text-text-muted'>
-							Source: {insight.sourceAuthority}
+												{t('sourceLabel', { source: insight.sourceAuthority })}
 						</p>
 					)}
 					{insight.sourceSha256 && (
 						<details className='break-all text-2xs text-text-muted'>
-							<summary>Evidence fingerprint</summary>
+												<summary>{t('evidenceFingerprint')}</summary>
 							{insight.sourceSha256}
 						</details>
 					)}
@@ -483,7 +500,7 @@ export const CompoundExplanation = ({
 								))
 							) : (
 								<span className='text-2xs text-text-muted'>
-									Named compounds will appear with the Lead export.
+													{t('namedCompoundsPending')}
 								</span>
 							)}
 						</div>
@@ -493,15 +510,14 @@ export const CompoundExplanation = ({
 						substitute={insight.substituteNutrition}
 					/>
 					<p className='text-2xs text-text-muted'>
-						Presence overlap does not establish cooking suitability or allergen
-						safety.
+												{t('presenceBoundaryShort')}
 					</p>
 				</>
 			) : (
 				<div className='rounded-lg border border-dashed border-border-subtle bg-bg-elevated/40 p-2.5 text-2xs leading-relaxed text-text-muted'>
-					{(insight?.source ?? substitution.source) === 'knowledge_graph'
-						? 'This option is an ingredient-level knowledge-graph edge. FooDB compound evidence appears above only when both exact food IDs are mapped and present in the pinned export. Neither source establishes recipe fit or safety.'
-						: 'Compound overlap and nutrition evidence will appear when the chemistry service publishes data. The substitution remains available as an LLM suggestion.'}
+											{(insight?.source ?? substitution.source) === 'knowledge_graph'
+												? t('graphEdgeCaveat')
+												: t('chemistryPending')}
 				</div>
 			)}
 			<Link
@@ -531,16 +547,18 @@ const ComparisonMetric = ({
 	label,
 	value,
 	unit = '%',
+	unavailableLabel = 'Unavailable',
 }: {
 	label: string
 	value: string
 	unit?: string
+	unavailableLabel?: string
 }) => (
 	<div className='min-w-0 rounded-lg bg-bg-elevated/60 p-2'>
 		<div className='text-2xs text-text-muted'>{label}</div>
 		<div className='mt-1 break-words text-xs font-bold text-text-primary'>
 			{value}
-			{value === 'Unavailable' ? '' : unit}
+			{value === unavailableLabel ? '' : unit}
 		</div>
 	</div>
 )
@@ -551,6 +569,7 @@ export const CompoundComparison = ({
 	allergenFlags,
 }: CompoundComparisonProps) => {
 	const t = useTranslations('recipe')
+	const graphT = useTranslations('graphPresence')
 	const rows = substitutions.map(substitution => ({
 		substitution,
 		insight: getCompoundExplanation(originalIngredient, substitution),
@@ -599,7 +618,7 @@ export const CompoundComparison = ({
 									<span
 										className={cn(
 											'text-xs font-bold',
-											confidenceTone(substitution.confidenceScore).text,
+											confidenceTone(substitution.confidenceScore, graphT).text,
 										)}
 									>
 										{Math.round(substitution.confidenceScore * 100)}%
@@ -608,22 +627,25 @@ export const CompoundComparison = ({
 							</div>
 							<div className='grid grid-cols-1 gap-1 sm:grid-cols-3'>
 								<ComparisonMetric
-									label='Overlap'
-									value={formatNutrition(insight?.overlapPercent)}
+									label={graphT('compoundPresenceOverlap')}
+									value={formatNutrition(insight?.overlapPercent, graphT('unavailable'))}
+									unavailableLabel={graphT('unavailable')}
 								/>
 								<ComparisonMetric
-									label='Calories'
-									value={formatNutrition(insight?.substituteNutrition.calories)}
+									label={graphT('calories')}
+									value={formatNutrition(insight?.substituteNutrition.calories, graphT('unavailable'))}
 									unit=''
+									unavailableLabel={graphT('unavailable')}
 								/>
 								<ComparisonMetric
-									label='Protein'
+									label={graphT('protein')}
 									value={
 										insight
-											? formatNutrition(insight.substituteNutrition.protein)
+											? formatNutrition(insight.substituteNutrition.protein, graphT('unavailable'))
 											: '—'
 									}
 									unit='g'
+									unavailableLabel={graphT('unavailable')}
 								/>
 							</div>
 							<AllergenSafetyIndicator

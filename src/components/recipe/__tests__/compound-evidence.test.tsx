@@ -8,21 +8,27 @@ jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
 
 let mockLocale = 'en'
 jest.mock('next-intl', () => ({
-	useTranslations:
-		(namespace: string) => (key: string, values?: { count?: number }) =>
-			namespace === 'recipe' && key.startsWith('compoundComparison')
-				? (mockLocale === 'vi'
-						? jest.requireActual('../../../../messages/vi.json')
-						: jest.requireActual('../../../../messages/en.json')
-					).recipe[key]
-				: key === 'pairSharedCount'
-					? `${values?.count ?? ''} shared listed compounds matched by exact source compound ID.`
-					: ({
-							allergenStatusSafe: 'Safe',
-							allergenStatusCheck: 'Check',
-							allergenStatusBlocked: 'Blocked',
-							findNamesInFooDB: 'Find these names in FooDB',
-						}[key] ?? key),
+	useTranslations: (namespace: string) => (key: string, values?: Record<string, unknown>) => {
+		const messages = mockLocale === 'vi'
+			? jest.requireActual('../../../../messages/vi.json')
+			: jest.requireActual('../../../../messages/en.json')
+		const section = messages[namespace as keyof typeof messages] as
+			| Record<string, unknown>
+			| undefined
+		const template = section?.[key]
+		if (typeof template === 'string') {
+			return template.replace(/\{(\w+)\}/g, (_, name: string) =>
+				String(values?.[name] ?? `{${name}}`),
+			)
+		}
+		return key === 'pairSharedCount'
+			? `${values?.count ?? ''} shared listed compounds matched by exact source compound ID.`
+			: ({
+					allergenStatusSafe: 'Safe',
+					allergenStatusCheck: 'Check',
+					allergenStatusBlocked: 'Blocked',
+				}[key] ?? key)
+	},
 }))
 
 const candidate = {
@@ -134,9 +140,16 @@ it.each(['en', 'vi'])(
 			vi ? 'Kiểm tra FooDB riêng' : 'FooDB checks are separate',
 		)
 		expect(
-			await screen.findByText(/17 shared listed compounds/),
+			await screen.findByText(
+				vi
+					? /17 hợp chất được ghi nhận ở cả hai/
+					: /17 shared listed compounds/,
+			),
 		).toBeInTheDocument()
-		expect(screen.getAllByText('pairIdentityUnresolved')).toHaveLength(2)
+		const unresolvedText = vi
+			? 'Chưa xác định được ID FooDB đáng tin cậy cho đúng cặp này, nên chưa so sánh hợp chất.'
+			: 'No trusted FooDB IDs are resolved for this exact pair, so no compound comparison was made.'
+		expect(screen.getAllByText(unresolvedText)).toHaveLength(2)
 		expect(summary).toHaveTextContent(vi ? 'không xếp hạng' : 'do not rank')
 		expect(summary).not.toHaveTextContent(
 			/17|Chưa có dữ liệu để so sánh|Comparison data is unavailable/,
@@ -174,7 +187,9 @@ it('renders exact-ID FooDB evidence in the substitution explanation consumer', a
 	expect(pairEvidence).toHaveTextContent('foodb:1.0:food-id:973')
 	expect(pairEvidence).toHaveTextContent('alpha-Tocopherol')
 	expect(pairEvidence).toHaveTextContent('foodb:1.0:compound-id:565')
-	expect(pairEvidence).toHaveTextContent('pairPresenceBoundary')
+	expect(pairEvidence).toHaveTextContent(
+		'Listed presence does not establish amount, recipe fit, nutrition, flavor, allergen status, or safety.',
+	)
 	expect(mockedPairEvidence).toHaveBeenCalledWith(
 		{ status: 'resolved', originalFoodId: '667', candidateFoodId: '973' },
 		'Butter',
@@ -229,7 +244,9 @@ it('refreshes pair evidence when exact source names change without changing IDs'
 			}}
 		/>,
 	)
-	await screen.findByText('pairPresenceBoundary')
+	await screen.findByText(
+		'Listed presence does not establish amount, recipe fit, nutrition, flavor, allergen status, or safety.',
+	)
 	expect(screen.getByTestId('product-graph-pair-evidence')).toHaveTextContent(
 		'alpha-Tocopherol',
 	)
@@ -260,7 +277,7 @@ it('refreshes pair evidence when exact source names change without changing IDs'
 	expect(
 		screen.getByTestId('product-graph-pair-evidence'),
 	).not.toHaveTextContent('alpha-Tocopherol')
-	expect(screen.getByText('pairCheckLoading')).toBeInTheDocument()
+	expect(screen.getByText('Checking the exact source IDs…')).toBeInTheDocument()
 })
 
 it('uses exact FooDB evidence instead of conflicting degraded AI compound text', async () => {
@@ -415,7 +432,11 @@ it('states that an unresolved AI suggestion was not compared by guessed name', a
 		await Promise.resolve()
 	})
 
-	expect(screen.getByText('pairIdentityUnresolved')).toBeInTheDocument()
+	expect(
+		screen.getByText(
+			'No trusted FooDB IDs are resolved for this exact pair, so no compound comparison was made.',
+		),
+	).toBeInTheDocument()
 	expect(mockedPairEvidence).toHaveBeenCalledWith(
 		undefined,
 		'Butter',

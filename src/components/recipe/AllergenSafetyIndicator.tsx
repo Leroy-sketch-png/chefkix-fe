@@ -33,6 +33,9 @@ export function AllergenSafetyIndicator({
 	const t = useTranslations('cooking')
 	const style = STATUS_STYLES[safety.status]
 	const Icon = style.icon
+	const localizedReason = safety.reasonCode
+		? t(`allergenReason${safety.reasonCode[0].toUpperCase()}${safety.reasonCode.slice(1)}`)
+		: safety.reason
 	const label = t(
 		`allergenStatus${safety.status[0].toUpperCase()}${safety.status.slice(1)}`,
 	)
@@ -57,7 +60,7 @@ export function AllergenSafetyIndicator({
 					</p>
 					{!compact && (
 						<p className='mt-0.5 text-2xs leading-relaxed opacity-85'>
-							{safety.reason}
+							{localizedReason}
 						</p>
 					)}
 					{!compact && safety.flaggedAllergens.length > 0 && (

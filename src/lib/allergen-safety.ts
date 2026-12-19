@@ -8,6 +8,8 @@ export interface AllergenSafetyResult {
 	status: AllergenSafetyStatus
 	flaggedAllergens: string[]
 	reason: string
+	/** Stable code for locally generated copy; backend/model reasons remain verbatim. */
+	reasonCode?: 'profileMissing' | 'evidenceIncomplete' | 'nameUnmatched'
 	source: AllergenSafetySource
 }
 
@@ -204,6 +206,7 @@ export const resolveAllergenSafety = (
 			flaggedAllergens: [],
 			reason:
 				'Add an allergen profile for a personalized safety check. Verify the product label.',
+			reasonCode: 'profileMissing',
 			source: 'profile',
 		}
 	}
@@ -238,6 +241,7 @@ export const resolveAllergenSafety = (
 			flaggedAllergens: [],
 			reason:
 				'Ingredient-level evidence is incomplete. Verify the brand label for cross-contact.',
+			reasonCode: 'evidenceIncomplete',
 			source: 'profile',
 		}
 	}
@@ -247,6 +251,7 @@ export const resolveAllergenSafety = (
 		flaggedAllergens: [],
 		reason:
 			'No name match found. This does not verify ingredients or cross-contact safety.',
+		reasonCode: 'nameUnmatched',
 		source: 'profile',
 	}
 }
