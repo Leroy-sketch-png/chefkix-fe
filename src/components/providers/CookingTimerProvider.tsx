@@ -83,8 +83,18 @@ export const CookingTimerProvider = () => {
 		const isCompleteActiveSession =
 			session && session.status === 'in_progress' && session.recipeId // Must have recipeId to be valid
 
-		// If FE already has a valid IN_PROGRESS session with recipeId, no need to sync
-		if (isCompleteActiveSession) return
+		// A locale/navigation reload can preserve the hydrated session while resetting
+		// the UI store to hidden. Re-open the existing session without another API
+		// resume call; explicit close/minimize resolves to mini, never hidden, for an
+		// active session.
+		if (isCompleteActiveSession) {
+			if (useUiStore.getState().cookingMode === 'hidden') {
+				const isDesktop = window.innerWidth >= 1280
+				if (isDesktop) openCookingPanel()
+				else setCookingMode('mini')
+			}
+			return
+		}
 		if (syncedUserIdRef.current === userId) return
 
 		syncedUserIdRef.current = userId
