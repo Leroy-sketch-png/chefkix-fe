@@ -71,13 +71,34 @@ const FOUNDATION_CATALOG_INVERSIONS: Readonly<Record<string, string>> = {
 export function resolveFoundationFood(
 	foods: UsdaFoundationFood[],
 	label: string,
+	context?: string,
 ) {
-	return (
-		findExactFoundationFood(foods, label) ??
-		findExactFoundationFood(
-			foods,
-			FOUNDATION_CATALOG_INVERSIONS[normalizeFoundationLabel(label)] ?? '',
-		)
+	const exact = findExactFoundationFood(foods, label)
+	if (exact) return exact
+
+	// A generic recipe label may be promoted only when its own measured form
+	// and preparation context identify the USDA source-native form. This is not
+	// a synonym table: drying, preserving, roasting, powdering, and ambiguous
+	// references deliberately remain unmapped.
+	const normalizedLabel = normalizeFoundationLabel(label)
+	const normalizedContext = normalizeFoundationLabel(context ?? '')
+	if (
+		normalizedLabel === 'garlic' &&
+		/\b(?:clove|cloves)\b/.test(normalizedContext) &&
+		/\b(?:minc|chop|crush|grate|slice|saute|sauté|cook|add)\w*/.test(
+			normalizedContext,
+		) &&
+		!/\b(?:roast|roasted|preserv|pickl|dried|dry|powder|granulat|jarred)\w*/.test(
+			normalizedContext,
+		) &&
+		!/\b(?:or|either|optional|as needed|to taste)\b/.test(normalizedContext)
+	) {
+		return findExactFoundationFood(foods, 'Garlic, raw')
+	}
+
+	return findExactFoundationFood(
+		foods,
+		FOUNDATION_CATALOG_INVERSIONS[normalizedLabel] ?? '',
 	)
 }
 
@@ -85,9 +106,10 @@ export function compareExactFoundationFoods(
 	foods: UsdaFoundationFood[],
 	firstLabel: string,
 	secondLabel: string,
+	context?: string,
 ): UsdaFoundationPair | null {
-	const first = resolveFoundationFood(foods, firstLabel)
-	const second = resolveFoundationFood(foods, secondLabel)
+	const first = resolveFoundationFood(foods, firstLabel, context)
+	const second = resolveFoundationFood(foods, secondLabel, context)
 	if (!first || !second || first.fdcId === second.fdcId) return null
 	if (first.basis !== '100 g' || second.basis !== '100 g') return null
 	const rows = Object.keys(first.nutrients)

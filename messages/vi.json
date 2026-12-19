@@ -1416,6 +1416,7 @@
 		"loading": "Đang tải chỉ mục USDA đã ghim…",
 		"noComparablePair": "Cần hai dạng chính xác và cùng cơ sở dinh dưỡng 100 g trước khi hiển thị so sánh.",
 		"sourceDetails": "Chi tiết nguồn",
+		"moreNutrients": "Xem thêm chất dinh dưỡng",
 		"foodIdPair": "Bản ghi FDC: {first} ↔ {second}",
 		"nutrientDetails": "Chất {nutrientId}; dòng nguồn {first} và {second}; đơn vị {unit}",
 		"delta": "Δ {value} (thay thế − nguồn)",

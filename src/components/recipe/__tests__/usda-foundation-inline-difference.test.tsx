@@ -64,3 +64,22 @@ it('requires explicit reference selection for a generic recipe label', async () 
 		screen.getByText(/not an identity match or a recommendation/),
 	).toBeVisible()
 })
+
+it('uses measured garlic preparation context without opening a reference picker', async () => {
+	renderWithMessages(
+		<USDAFoundationInlineDifference
+			originalIngredient='Garlic'
+			candidateIngredient='Oil, coconut'
+			context='Mince 2 cloves and cook before adding'
+		/>,
+	)
+
+	await waitFor(() =>
+		expect(
+			screen.getByTestId('usda-foundation-inline-difference'),
+		).toBeVisible(),
+	)
+	expect(
+		screen.queryByText('Compare explicit USDA reference forms'),
+	).not.toBeInTheDocument()
+})

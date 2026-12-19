@@ -6672,6 +6672,7 @@
 		"loading": "Loading the pinned USDA index…",
 		"noComparablePair": "Both exact forms and a shared 100 g nutrient basis are required before a comparison is shown.",
 		"sourceDetails": "Source details",
+		"moreNutrients": "Show more nutrients",
 		"foodIdPair": "FDC records: {first} ↔ {second}",
 		"nutrientDetails": "Nutrient {nutrientId}; source rows {first} and {second}; unit {unit}",
 		"delta": "Δ {value} (candidate − source)",

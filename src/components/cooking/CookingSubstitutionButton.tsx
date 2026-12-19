@@ -2142,6 +2142,7 @@ export function CookingSubstitutionButton({
 										<USDAFoundationInlineDifference
 											originalIngredient={ingredientName}
 											candidateIngredient={substitution.name}
+											context={activeStepContext ?? stepContext}
 										/>
 										{!panPastFatChoice && (
 											<button
@@ -2206,6 +2207,7 @@ export function CookingSubstitutionButton({
 												<USDAFoundationInlineDifference
 													originalIngredient={ingredientName}
 													candidateIngredient={name}
+													context={activeStepContext ?? stepContext}
 												/>
 											</div>
 										))}
@@ -2245,6 +2247,7 @@ export function CookingSubstitutionButton({
 											<USDAFoundationInlineDifference
 												originalIngredient={ingredientName}
 												candidateIngredient={substitution.name}
+												context={activeStepContext ?? stepContext}
 											/>
 										</li>
 									))}

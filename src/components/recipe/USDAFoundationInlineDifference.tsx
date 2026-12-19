@@ -16,6 +16,7 @@ import foundationLabels from '@/features/graph-explorer/data/usdaFoundationLabel
 type Props = {
 	originalIngredient: string
 	candidateIngredient: string
+	context?: string
 }
 
 type FoundationLabel = { fdcId: number; description: string }
@@ -27,19 +28,29 @@ const reversibleInversionLabels = new Set([
 	'coconut oil',
 ])
 
-function hasExactLabel(value: string) {
+function hasExactLabel(value: string, context?: string) {
 	const normalized = value.trim().toLocaleLowerCase('en-US')
-	return (
+	const hasDirectLabel =
 		labels.some(
 			label => label.description.toLocaleLowerCase('en-US') === normalized,
 		) || reversibleInversionLabels.has(normalized)
+	if (hasDirectLabel) return true
+	return (
+		normalized === 'garlic' &&
+		/\b(?:clove|cloves)\b/i.test(context ?? '') &&
+		/\b(?:minc|chop|crush|grate|slice|saute|sauté|cook|add)\w*/i.test(
+			context ?? '',
+		) &&
+		!/\b(?:roast|roasted|preserv|pickl|dried|dry|powder|granulat|jarred)\w*/i.test(
+			context ?? '',
+		) &&
+		!/\b(?:or|either|optional|as needed|to taste)\b/i.test(context ?? '')
 	)
 }
 
 async function loadFoundationIndex(): Promise<UsdaFoundationIndex> {
-	const loadedModule = await import(
-		'@/features/graph-explorer/data/usdaFoundationIndex.json'
-	)
+	const loadedModule =
+		await import('@/features/graph-explorer/data/usdaFoundationIndex.json')
 	return loadedModule.default as UsdaFoundationIndex
 }
 
@@ -59,6 +70,13 @@ function Amount({
 
 function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 	const t = useTranslations('usdaFoundation')
+	const headlineNutrients = new Set(['1008', '1003', '1004'])
+	const headlineRows = pair.rows.filter(row =>
+		headlineNutrients.has(String(row.first.nutrientId)),
+	)
+	const additionalRows = pair.rows.filter(
+		row => !headlineNutrients.has(String(row.first.nutrientId)),
+	)
 	const formatDelta = (first: number | null, second: number | null) => {
 		if (
 			first === null ||
@@ -71,6 +89,32 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 		const delta = second - first
 		return `${delta > 0 ? '+' : ''}${Number(delta.toFixed(4))}`
 	}
+	const renderRow = (row: UsdaFoundationPair['rows'][number]) => (
+		<div
+			key={row.first.nutrientId}
+			className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-2 rounded-lg border border-border-subtle bg-bg-elevated/40 px-2 py-1.5 text-xs text-text-secondary'
+		>
+			<Amount
+				amount={formatFoundationAmount(row.first)}
+				stateLabel={t(`states.${nutrientDisplayState(row.first)}`)}
+			/>
+			<span className='text-center text-2xs text-text-muted'>
+				{t(`nutrients.${row.first.nutrientId}`)}
+				{formatDelta(row.first.amount, row.second.amount) !== null && (
+					<span className='block'>
+						{t('delta', {
+							value: formatDelta(row.first.amount, row.second.amount),
+						})}
+					</span>
+				)}
+			</span>
+			<Amount
+				amount={formatFoundationAmount(row.second)}
+				stateLabel={t(`states.${nutrientDisplayState(row.second)}`)}
+			/>
+		</div>
+	)
+
 	return (
 		<div
 			className='mt-3 space-y-2'
@@ -81,31 +125,15 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 				<span aria-hidden='true'>↔</span>
 				<span>{pair.second.description}</span>
 			</div>
-			{pair.rows.map(row => (
-				<div
-					key={row.first.nutrientId}
-					className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-2 rounded-lg border border-border-subtle bg-bg-elevated/40 px-2 py-1.5 text-xs text-text-secondary'
-				>
-					<Amount
-						amount={formatFoundationAmount(row.first)}
-						stateLabel={t(`states.${nutrientDisplayState(row.first)}`)}
-					/>
-					<span className='text-center text-2xs text-text-muted'>
-						{t(`nutrients.${row.first.nutrientId}`)}
-						{formatDelta(row.first.amount, row.second.amount) !== null && (
-							<span className='block'>
-								{t('delta', {
-									value: formatDelta(row.first.amount, row.second.amount),
-								})}
-							</span>
-						)}
-					</span>
-					<Amount
-						amount={formatFoundationAmount(row.second)}
-						stateLabel={t(`states.${nutrientDisplayState(row.second)}`)}
-					/>
-				</div>
-			))}
+			{headlineRows.map(renderRow)}
+			{additionalRows.length > 0 && (
+				<details className='border-t border-border-subtle pt-2 text-2xs text-text-muted'>
+					<summary className='cursor-pointer font-semibold'>
+						{t('moreNutrients')}
+					</summary>
+					<div className='mt-2 space-y-2'>{additionalRows.map(renderRow)}</div>
+				</details>
+			)}
 			<details className='border-t border-border-subtle pt-2 text-2xs text-text-muted'>
 				<summary className='cursor-pointer font-semibold'>
 					{t('sourceDetails')}
@@ -136,6 +164,7 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 export function USDAFoundationInlineDifference({
 	originalIngredient,
 	candidateIngredient,
+	context,
 }: Props) {
 	const t = useTranslations('usdaFoundation')
 	const [index, setIndex] = useState<UsdaFoundationIndex | null>(null)
@@ -148,8 +177,9 @@ export function USDAFoundationInlineDifference({
 
 	const exactPairPossible = useMemo(
 		() =>
-			hasExactLabel(originalIngredient) && hasExactLabel(candidateIngredient),
-		[originalIngredient, candidateIngredient],
+			hasExactLabel(originalIngredient, context) &&
+			hasExactLabel(candidateIngredient, context),
+		[context, originalIngredient, candidateIngredient],
 	)
 
 	const load = async () => {
@@ -179,6 +209,7 @@ export function USDAFoundationInlineDifference({
 				index.foods,
 				originalReference,
 				candidateReference,
+				context,
 			)
 		: null
 

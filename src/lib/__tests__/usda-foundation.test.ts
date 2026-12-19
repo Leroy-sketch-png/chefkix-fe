@@ -88,6 +88,29 @@ it('supports only the pinned whole-label catalog inversions', () => {
 	expect(resolveFoundationFood(foods, 'olive oil')).toBeUndefined()
 })
 
+it('admits measured garlic preparation as raw garlic only', () => {
+	const foods = [food(1, 'Garlic, raw', 1), food(2, 'Oil, coconut', 2)]
+
+	expect(resolveFoundationFood(foods, 'Garlic')).toBeUndefined()
+	expect(
+		resolveFoundationFood(
+			foods,
+			'Garlic',
+			'Mince 2 cloves and cook before adding',
+		)?.fdcId,
+	).toBe(1)
+	expect(
+		resolveFoundationFood(
+			foods,
+			'Garlic',
+			'Use 2 cloves, roasted and preserved',
+		),
+	).toBeUndefined()
+	expect(
+		resolveFoundationFood(foods, 'Garlic', 'Use garlic or ginger to taste'),
+	).toBeUndefined()
+})
+
 it('keeps reported zero, unknown, and LOQ states distinct', () => {
 	const zero = food(1, 'Zero', 0).nutrients['1003']
 	const unknown = food(2, 'Unknown', null).nutrients['1003']

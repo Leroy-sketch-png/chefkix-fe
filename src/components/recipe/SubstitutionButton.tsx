@@ -807,6 +807,7 @@ export function SubstitutionButton({
 															<USDAFoundationInlineDifference
 																originalIngredient={ingredientName}
 																candidateIngredient={sub.name}
+																context={stepContext}
 															/>
 														</div>
 													))}
@@ -874,6 +875,7 @@ export function SubstitutionButton({
 													<USDAFoundationInlineDifference
 														originalIngredient={ingredientName}
 														candidateIngredient={sub.name}
+														context={stepContext}
 													/>
 													{sessionId &&
 														sub.candidateReceipt &&
