@@ -350,6 +350,9 @@ export function CookingSubstitutionButton({
 	const [picked, setPicked] = useState<string[]>([])
 	const [pantryOpen, setPantryOpen] = useState(false)
 	const [bowlDraft, setBowlDraft] = useState('')
+	const [confirmedReferenceOptions, setConfirmedReferenceOptions] = useState<
+		string[]
+	>([])
 	const [cookActionState, setCookActionState] = useState<
 		'unfinished' | 'finished' | 'fully_added' | null
 	>(null)
@@ -702,6 +705,7 @@ export function CookingSubstitutionButton({
 		setTechniqueJobHypothesis(null)
 		setContextDraft(null)
 		setNoAvailableMatch(false)
+		setConfirmedReferenceOptions(confirmed?.available ?? [])
 		if (
 			(confirmed
 				? (recipeContext?.length ?? 0) +
@@ -962,6 +966,7 @@ export function CookingSubstitutionButton({
 		setError(null)
 		setContextDraft(null)
 		setAvailableDraft('')
+		setConfirmedReferenceOptions([])
 		setPicked([])
 		setBowlDraft('')
 		setCookActionState(null)
@@ -2172,6 +2177,40 @@ export function CookingSubstitutionButton({
 						>
 							{t(suggestionMessage)}
 						</p>
+						{confirmCookInputs &&
+							suggestionMessage === 'substitutionContextUnsupported' &&
+							confirmedReferenceOptions.length > 0 && (
+								<section className='space-y-3 rounded-xl border border-border-subtle bg-bg-elevated/40 p-3'>
+									<div>
+										<h3 className='text-sm font-semibold text-text-primary'>
+											{t('cookConfirmedReferenceTitle')}
+										</h3>
+										<p className='mt-1 text-xs text-text-secondary'>
+											{t('cookConfirmedReferenceDescription')}
+										</p>
+									</div>
+									{[...new Set(confirmedReferenceOptions)]
+										.filter(
+											name =>
+												ingredientIdentityKey(name) !==
+												ingredientIdentityKey(ingredientName),
+										)
+										.map(name => (
+											<div
+												key={name}
+												className='rounded-xl border border-border-subtle bg-bg-card p-3'
+											>
+												<p className='font-semibold text-text-primary'>
+													{name}
+												</p>
+												<USDAFoundationInlineDifference
+													originalIngredient={ingredientName}
+													candidateIngredient={name}
+												/>
+											</div>
+										))}
+								</section>
+							)}
 						{withheldSavedEvidence.length > 0 && (
 							<section
 								aria-label={t('withheldSavedEvidenceTitle')}

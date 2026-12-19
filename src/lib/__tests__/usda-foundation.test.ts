@@ -3,6 +3,7 @@ import {
 	findExactFoundationFood,
 	formatFoundationAmount,
 	nutrientDisplayState,
+	resolveFoundationFood,
 	type UsdaFoundationFood,
 } from '@/lib/usda-foundation'
 import foundationIndex from '@/features/graph-explorer/data/usdaFoundationIndex.json'
@@ -71,6 +72,20 @@ it('fails closed on duplicate canonical descriptions', () => {
 	expect(
 		findExactFoundationFood(sourceDuplicates, 'Peanut butter, creamy'),
 	).toBeUndefined()
+})
+
+it('supports only the pinned whole-label catalog inversions', () => {
+	const foods = [
+		food(1, 'Cream, heavy', 1),
+		food(2, 'Oil, olive, extra virgin', 2),
+		food(3, 'Oil, coconut', 3),
+	]
+
+	expect(resolveFoundationFood(foods, 'Heavy cream')?.fdcId).toBe(1)
+	expect(resolveFoundationFood(foods, 'Extra virgin olive oil')?.fdcId).toBe(2)
+	expect(resolveFoundationFood(foods, 'Coconut oil')?.fdcId).toBe(3)
+	expect(resolveFoundationFood(foods, 'Heavy cream, organic')).toBeUndefined()
+	expect(resolveFoundationFood(foods, 'olive oil')).toBeUndefined()
 })
 
 it('keeps reported zero, unknown, and LOQ states distinct', () => {

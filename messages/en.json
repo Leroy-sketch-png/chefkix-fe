@@ -2272,6 +2272,8 @@
 		"substitutionFeedbackFailed": "We couldn't record that choice. Please try again.",
 		"substitutionSuggestionsUnavailable": "Suggestions are unavailable right now. You can still continue cooking.",
 		"substitutionContextUnsupported": "The AI returned no suggestion for this cooking context. Keep the original ingredient or check a trusted source. This is not a food-safety check.",
+		"cookConfirmedReferenceTitle": "Compare an ingredient you confirmed you have",
+		"cookConfirmedReferenceDescription": "This comparison uses only your confirmed pantry entry. It is a source-native USDA reference comparison, not a recommendation or a claim that the products are identical.",
 		"substitutionSavedDietUnverified": "No AI suggestion was requested. We can’t verify that AI suggestions fit your saved dietary restrictions.",
 		"namedOilOriginLimit": "The source identifies the oil’s plant origin. It does not verify your product, its label, or how the oil will work in this recipe.",
 		"namedOilOriginSource": "Codex named-oil standard",

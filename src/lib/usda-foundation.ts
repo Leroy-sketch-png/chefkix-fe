@@ -58,13 +58,36 @@ export function findExactFoundationFood(
 	return matches.length === 1 ? matches[0] : undefined
 }
 
+// These are exact, reversible catalog inversions observed between maintained
+// ChefKix ingredient labels and USDA Foundation descriptions. They are whole-
+// label mappings only: qualifiers are not stripped, tokens are not sorted, and
+// collisions still fail closed through findExactFoundationFood.
+const FOUNDATION_CATALOG_INVERSIONS: Readonly<Record<string, string>> = {
+	'heavy cream': 'Cream, heavy',
+	'extra virgin olive oil': 'Oil, olive, extra virgin',
+	'coconut oil': 'Oil, coconut',
+}
+
+export function resolveFoundationFood(
+	foods: UsdaFoundationFood[],
+	label: string,
+) {
+	return (
+		findExactFoundationFood(foods, label) ??
+		findExactFoundationFood(
+			foods,
+			FOUNDATION_CATALOG_INVERSIONS[normalizeFoundationLabel(label)] ?? '',
+		)
+	)
+}
+
 export function compareExactFoundationFoods(
 	foods: UsdaFoundationFood[],
 	firstLabel: string,
 	secondLabel: string,
 ): UsdaFoundationPair | null {
-	const first = findExactFoundationFood(foods, firstLabel)
-	const second = findExactFoundationFood(foods, secondLabel)
+	const first = resolveFoundationFood(foods, firstLabel)
+	const second = resolveFoundationFood(foods, secondLabel)
 	if (!first || !second || first.fdcId === second.fdcId) return null
 	if (first.basis !== '100 g' || second.basis !== '100 g') return null
 	const rows = Object.keys(first.nutrients)

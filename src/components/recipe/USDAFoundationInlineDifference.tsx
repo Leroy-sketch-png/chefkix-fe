@@ -21,11 +21,18 @@ type Props = {
 type FoundationLabel = { fdcId: number; description: string }
 
 const labels = foundationLabels as FoundationLabel[]
+const reversibleInversionLabels = new Set([
+	'heavy cream',
+	'extra virgin olive oil',
+	'coconut oil',
+])
 
 function hasExactLabel(value: string) {
 	const normalized = value.trim().toLocaleLowerCase('en-US')
-	return labels.some(
-		label => label.description.toLocaleLowerCase('en-US') === normalized,
+	return (
+		labels.some(
+			label => label.description.toLocaleLowerCase('en-US') === normalized,
+		) || reversibleInversionLabels.has(normalized)
 	)
 }
 
