@@ -6660,6 +6660,34 @@
 		"linkedRecipeUnavailableError": "That recipe is no longer public. Remove it or choose another recipe.",
 		"cookLinkedRecipe": "Cook this recipe"
 	},
+	"usdaFoundation": {
+		"inlineTitle": "USDA Foundation nutrient reference",
+		"chooseReferenceForms": "Compare explicit USDA reference forms",
+		"referenceWarning": "These are source-native USDA forms, not an identity match or a recommendation. Selecting a form is an explicit reference choice; ChefKix does not infer that it is the recipe ingredient.",
+		"sourceReferenceLabel": "Source reference form",
+		"candidateReferenceLabel": "Candidate reference form",
+		"referencePlaceholder": "Type an exact USDA form",
+		"loading": "Loading the pinned USDA index…",
+		"noComparablePair": "Both exact forms and a shared 100 g nutrient basis are required before a comparison is shown.",
+		"sourceDetails": "Source details",
+		"foodIdPair": "FDC records: {first} ↔ {second}",
+		"nutrientDetails": "Nutrient {nutrientId}; source rows {first} and {second}; unit {unit}",
+		"delta": "Δ {value} (candidate − source)",
+		"states": {
+			"reported": "reported",
+			"reportedZero": "reported zero",
+			"unknown": "unknown",
+			"loq": "below quantification threshold"
+		},
+		"nutrients": {
+			"1003": "Protein",
+			"1004": "Total lipid (fat)",
+			"1005": "Carbohydrate",
+			"1008": "Energy",
+			"1089": "Iron",
+			"1093": "Sodium"
+		}
+	},
 	"chat": {
 		"ariaReactToMessage": "React to message",
 		"ariaReplyToMessage": "Reply to message",

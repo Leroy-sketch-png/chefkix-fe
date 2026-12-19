@@ -35,6 +35,7 @@ import {
 	CompoundComparison,
 	CompoundExplanation,
 } from '@/components/recipe/CompoundExplanation'
+import { USDAFoundationInlineDifference } from '@/components/recipe/USDAFoundationInlineDifference'
 import { AllergenSafetyIndicator } from '@/components/recipe/AllergenSafetyIndicator'
 import { SavedUseSourceText } from './SavedUseSourceText'
 import { HistoricalPackageRecallCheck } from './HistoricalPackageRecallCheck'
@@ -571,10 +572,7 @@ export function CookingSubstitutionButton({
 			const response = await getSubstitutions(requestIdentity.ingredientName)
 			if (
 				requestGeneration !== requestGenerationRef.current ||
-				!sameCookingRequestIdentity(
-					requestIdentity,
-					requestContextRef.current,
-				)
+				!sameCookingRequestIdentity(requestIdentity, requestContextRef.current)
 			)
 				return
 			if (!response.success || !Array.isArray(response.data)) {
@@ -608,18 +606,13 @@ export function CookingSubstitutionButton({
 			}
 			if (
 				requestGeneration !== requestGenerationRef.current ||
-				!sameCookingRequestIdentity(
-					requestIdentity,
-					requestContextRef.current,
-				)
+				!sameCookingRequestIdentity(requestIdentity, requestContextRef.current)
 			)
 				return
 			setWithheldSavedEvidence(
 				entries.map((entry, index) => ({
 					name: entry.alternative,
-					ratio: Number.isFinite(entry.ratio)
-						? String(entry.ratio)
-						: null,
+					ratio: Number.isFinite(entry.ratio) ? String(entry.ratio) : null,
 					notes: entry.context,
 					confidenceScore: null,
 					source: 'knowledge_graph' as const,
@@ -2141,6 +2134,10 @@ export function CookingSubstitutionButton({
 											originalIngredient={ingredientName}
 											substitution={substitution}
 										/>
+										<USDAFoundationInlineDifference
+											originalIngredient={ingredientName}
+											candidateIngredient={substitution.name}
+										/>
 										{!panPastFatChoice && (
 											<button
 												type='button'
@@ -2205,6 +2202,10 @@ export function CookingSubstitutionButton({
 											<CompoundExplanation
 												originalIngredient={ingredientName}
 												substitution={substitution}
+											/>
+											<USDAFoundationInlineDifference
+												originalIngredient={ingredientName}
+												candidateIngredient={substitution.name}
 											/>
 										</li>
 									))}

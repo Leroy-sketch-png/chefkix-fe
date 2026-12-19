@@ -13,6 +13,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { AllergenSafetyIndicator } from './AllergenSafetyIndicator'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { CompoundComparison, CompoundExplanation } from './CompoundExplanation'
+import { USDAFoundationInlineDifference } from './USDAFoundationInlineDifference'
 import {
 	suggestSubstitutions,
 	fetchResearchSubstitutionEvidence,
@@ -763,51 +764,55 @@ export function SubstitutionButton({
 										</p>
 									)
 								) : suggestionDisposition ? (
-					<div className='space-y-3'>
-						<p
-							role='status'
-							className='py-4 text-center text-xs text-text-secondary'
-						>
-							{suggestionDisposition === 'withheld'
-								? t('substitutionWithheld')
-								: t('substitutionContextUnsupported')}
-						</p>
-						{suggestionDisposition === 'withheld' &&
-							withheldSavedEvidence.length > 0 && (
-								<div
-									className='space-y-3 rounded-xl border border-border-subtle bg-bg-elevated/35 p-3'
-									aria-label={t('withheldSavedEvidenceTitle')}
-								>
-									<div>
-										<p className='text-xs font-semibold text-text-primary'>
-											{t('withheldSavedEvidenceTitle')}
-										</p>
-										<p className='mt-1 text-2xs text-text-muted'>
-											{t('withheldSavedEvidenceDisclosure')}
-										</p>
-									</div>
-									{withheldSavedEvidence.map(sub => (
-										<div
-											key={sub.name}
-											className='rounded-xl bg-bg-elevated p-2.5'
+									<div className='space-y-3'>
+										<p
+											role='status'
+											className='py-4 text-center text-xs text-text-secondary'
 										>
-											<p className='text-sm font-medium text-text-primary'>
-												{sub.name}
-											</p>
-											{sub.notes && (
-												<p className='mt-0.5 text-xs text-text-muted'>
-													{sub.notes}
-												</p>
+											{suggestionDisposition === 'withheld'
+												? t('substitutionWithheld')
+												: t('substitutionContextUnsupported')}
+										</p>
+										{suggestionDisposition === 'withheld' &&
+											withheldSavedEvidence.length > 0 && (
+												<div
+													className='space-y-3 rounded-xl border border-border-subtle bg-bg-elevated/35 p-3'
+													aria-label={t('withheldSavedEvidenceTitle')}
+												>
+													<div>
+														<p className='text-xs font-semibold text-text-primary'>
+															{t('withheldSavedEvidenceTitle')}
+														</p>
+														<p className='mt-1 text-2xs text-text-muted'>
+															{t('withheldSavedEvidenceDisclosure')}
+														</p>
+													</div>
+													{withheldSavedEvidence.map(sub => (
+														<div
+															key={sub.name}
+															className='rounded-xl bg-bg-elevated p-2.5'
+														>
+															<p className='text-sm font-medium text-text-primary'>
+																{sub.name}
+															</p>
+															{sub.notes && (
+																<p className='mt-0.5 text-xs text-text-muted'>
+																	{sub.notes}
+																</p>
+															)}
+															<CompoundExplanation
+																originalIngredient={ingredientName}
+																substitution={sub}
+															/>
+															<USDAFoundationInlineDifference
+																originalIngredient={ingredientName}
+																candidateIngredient={sub.name}
+															/>
+														</div>
+													))}
+												</div>
 											)}
-											<CompoundExplanation
-												originalIngredient={ingredientName}
-												substitution={sub}
-											/>
-										</div>
-									))}
-								</div>
-							)}
-					</div>
+									</div>
 								) : substitutions && substitutions.length > 0 ? (
 									<div className='space-y-3'>
 										<p className='rounded-lg bg-warning/10 p-3 text-xs text-warning'>
@@ -865,6 +870,10 @@ export function SubstitutionButton({
 													<CompoundExplanation
 														originalIngredient={ingredientName}
 														substitution={sub}
+													/>
+													<USDAFoundationInlineDifference
+														originalIngredient={ingredientName}
+														candidateIngredient={sub.name}
 													/>
 													{sessionId &&
 														sub.candidateReceipt &&

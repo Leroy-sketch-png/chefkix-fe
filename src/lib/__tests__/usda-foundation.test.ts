@@ -1,0 +1,87 @@
+import {
+	compareExactFoundationFoods,
+	findExactFoundationFood,
+	formatFoundationAmount,
+	nutrientDisplayState,
+	type UsdaFoundationFood,
+} from '@/lib/usda-foundation'
+import foundationIndex from '@/features/graph-explorer/data/usdaFoundationIndex.json'
+
+const food = (
+	fdcId: number,
+	description: string,
+	amount: number | null,
+): UsdaFoundationFood => ({
+	fdcId,
+	description,
+	basis: '100 g',
+	nutrients: {
+		'1003': {
+			foodNutrientId: fdcId * 10,
+			nutrientId: 1003,
+			name: 'Protein',
+			unitName: 'g',
+			amount,
+			dataPoints: 2,
+			min: null,
+			max: null,
+			median: null,
+			derivation: 'Analytical',
+			limitOfQuantification: null,
+		},
+	},
+})
+
+it('requires the complete source-native form and rejects generic-to-specific matching', () => {
+	const foods = [
+		food(1, 'Butter, stick, unsalted', 0),
+		food(2, 'Oil, coconut', 100),
+	]
+
+	expect(findExactFoundationFood(foods, 'Butter')).toBeUndefined()
+	expect(findExactFoundationFood(foods, 'Butter, stick, unsalted')?.fdcId).toBe(
+		1,
+	)
+	expect(
+		compareExactFoundationFoods(foods, 'Butter', 'Oil, coconut'),
+	).toBeNull()
+	expect(
+		compareExactFoundationFoods(
+			foods,
+			'Butter, stick, unsalted',
+			'Oil, coconut',
+		),
+	).not.toBeNull()
+})
+
+it('fails closed on duplicate canonical descriptions', () => {
+	const foods = [
+		food(1, 'Peanut butter, creamy', 1),
+		food(2, 'Peanut butter, creamy', 2),
+	]
+	expect(
+		findExactFoundationFood(foods, 'Peanut butter, creamy'),
+	).toBeUndefined()
+	const sourceDuplicates = (
+		foundationIndex.foods as UsdaFoundationFood[]
+	).filter(
+		entry => entry.description.toLocaleLowerCase() === 'peanut butter, creamy',
+	)
+	expect(sourceDuplicates).toHaveLength(2)
+	expect(
+		findExactFoundationFood(sourceDuplicates, 'Peanut butter, creamy'),
+	).toBeUndefined()
+})
+
+it('keeps reported zero, unknown, and LOQ states distinct', () => {
+	const zero = food(1, 'Zero', 0).nutrients['1003']
+	const unknown = food(2, 'Unknown', null).nutrients['1003']
+	const loq = { ...zero, amount: 0, limitOfQuantification: 0.2 }
+
+	expect(nutrientDisplayState(zero)).toBe('reportedZero')
+	expect(formatFoundationAmount(zero)).toBe('0 g')
+	expect(nutrientDisplayState(unknown)).toBe('unknown')
+	expect(formatFoundationAmount(unknown)).toBe('unknown')
+	expect(nutrientDisplayState(loq)).toBe('loq')
+	expect(formatFoundationAmount(loq)).toBe('< 0.2 g')
+})

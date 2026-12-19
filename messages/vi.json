@@ -1403,5 +1403,33 @@
 		"titleViewMode_condensed": "Chế độ xem: Rút gọn (cho người có kinh nghiệm)",
 		"abandonDesc": "Phiên nấu này sẽ kết thúc và không thể tiếp tục lại.",
 		"previewAbandonDesc": "Bản xem thử sẽ kết thúc. Tiến độ nấu và XP sẽ không được lưu."
+	},
+	"usdaFoundation": {
+		"inlineTitle": "Tham chiếu dinh dưỡng USDA Foundation",
+		"chooseReferenceForms": "So sánh các dạng tham chiếu USDA đã chọn",
+		"referenceWarning": "Đây là các dạng nguyên bản từ USDA, không phải kết luận rằng chúng trùng với nguyên liệu hay là khuyến nghị. Việc chọn dạng là lựa chọn tham chiếu rõ ràng; ChefKix không tự suy ra đó là nguyên liệu trong công thức.",
+		"sourceReferenceLabel": "Dạng tham chiếu nguồn",
+		"candidateReferenceLabel": "Dạng tham chiếu thay thế",
+		"referencePlaceholder": "Nhập đúng tên dạng USDA",
+		"loading": "Đang tải chỉ mục USDA đã ghim…",
+		"noComparablePair": "Cần hai dạng chính xác và cùng cơ sở dinh dưỡng 100 g trước khi hiển thị so sánh.",
+		"sourceDetails": "Chi tiết nguồn",
+		"foodIdPair": "Bản ghi FDC: {first} ↔ {second}",
+		"nutrientDetails": "Chất {nutrientId}; dòng nguồn {first} và {second}; đơn vị {unit}",
+		"delta": "Δ {value} (thay thế − nguồn)",
+		"states": {
+			"reported": "đã báo cáo",
+			"reportedZero": "đã báo cáo bằng 0",
+			"unknown": "chưa biết",
+			"loq": "dưới ngưỡng định lượng"
+		},
+		"nutrients": {
+			"1003": "Chất đạm",
+			"1004": "Tổng chất béo",
+			"1005": "Carbohydrate",
+			"1008": "Năng lượng",
+			"1089": "Sắt",
+			"1093": "Natri"
+		}
 	}
 }
