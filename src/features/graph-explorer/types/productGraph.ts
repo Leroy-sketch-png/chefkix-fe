@@ -12,6 +12,11 @@ export interface ProductGraphProvenance {
 export interface ProductFoodCandidate {
 	foodId: string
 	name: string
+	/** Exact user label that triggered a reviewed translated lookup, if any. */
+	matchedAlias?: {
+		typedLabel: string
+		canonicalQuery: string
+	}
 }
 
 export interface ProductFoodSearchResponse {

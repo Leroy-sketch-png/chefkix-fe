@@ -2692,6 +2692,90 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		},
 	)
 
+	it('shows exact FooDB evidence for saved alternatives without reviving withheld AI options', async () => {
+		mockCookingLocale = 'en'
+		mockedSuggest.mockResolvedValueOnce(withheld(['bounded_ingredient_policy'], 'butter'))
+		mockedGetSubstitutions.mockResolvedValueOnce({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: [
+				{
+					alternative: 'ghee',
+					context: 'Saved source entry for higher heat.',
+					ratio: 1,
+					culinaryUses: null,
+				},
+				{
+					alternative: 'coconut oil',
+					context: 'Saved source entry for vegan baking.',
+					ratio: 1,
+					culinaryUses: ['BAKING'],
+				},
+			],
+		})
+		mockedResolvePairIdentities.mockResolvedValueOnce([
+			{
+				status: 'resolved',
+				originalFoodId: '667',
+				candidateFoodId: '974',
+			},
+			{
+				status: 'unresolved',
+				originalFoodId: null,
+				candidateFoodId: null,
+			},
+		])
+		mockedPairEvidence.mockResolvedValue({
+			status: 'available',
+			originalFoodId: '667',
+			candidateFoodId: '974',
+			originalName: 'Butter',
+			candidateName: 'Ghee',
+			originalCompoundCount: 2,
+			candidateCompoundCount: 1,
+			provenance: {
+				manifestSha256: 'manifest',
+				nodesSha256: 'nodes',
+				edgesSha256: 'edges',
+				source: 'FooDB 1.0',
+				releaseDate: '2020-04-07',
+				license: 'CC BY-NC 4.0',
+				scope: 'test scope',
+				interpretation: 'Presence only.',
+			},
+			sharedCompounds: [{ id: 'foodb:1.0:compound-id:1', name: 'Test compound' }],
+		})
+		const onChoice = jest.fn()
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Butter Chicken'
+				onChoice={onChoice}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteForIngredient:butter' }),
+		)
+
+		expect(
+			await screen.findByText('withheldSavedEvidenceTitle'),
+		).toBeInTheDocument()
+		expect(screen.getByText('ghee')).toBeInTheDocument()
+		expect(screen.getByText('coconut oil')).toBeInTheDocument()
+		await waitFor(() => expect(mockedPairEvidence).toHaveBeenCalled())
+		expect((await screen.findAllByText(/Test compound/)).length).toBe(2)
+		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+		expect(screen.queryByRole('button', { name: 'recordAsMyChoice' })).toBeNull()
+		expect(mockedSuggest).toHaveBeenCalledTimes(1)
+		expect(mockedGetSubstitutions).toHaveBeenCalledWith('butter')
+		expect(mockedResolvePairIdentities).toHaveBeenCalledWith('butter', [
+			'ghee',
+			'coconut oil',
+		])
+		expect(onChoice).not.toHaveBeenCalled()
+	})
+
 	it.each([
 		['en', 'No AI suggestion was requested.', false],
 		['vi', 'Chưa gửi yêu cầu gợi ý đến AI', false],

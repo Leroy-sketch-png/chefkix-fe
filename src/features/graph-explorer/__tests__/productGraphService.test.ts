@@ -426,6 +426,50 @@ it('uses the product-only endpoint and verifies pinned search provenance', async
 	)
 })
 
+it('maps only reviewed Vietnamese labels to canonical search queries and preserves the typed label', async () => {
+	jest.mocked(api.get).mockResolvedValue({
+		data: {
+			success: true,
+			data: { provenance, foods: [{ foodId: '334', name: 'Chicken' }] },
+		},
+	})
+
+	await expect(searchProductFoods(' thịt  gà ')).resolves.toEqual({
+		provenance,
+		foods: [
+			{
+				foodId: '334',
+				name: 'Chicken',
+				matchedAlias: { typedLabel: 'thịt gà', canonicalQuery: 'chicken' },
+			},
+		],
+	})
+	expect(api.get).toHaveBeenCalledWith(
+		`${API_PREFIX}/knowledge/product/foods`,
+		{ params: { q: 'chicken', limit: 10 } },
+	)
+})
+
+it('does not translate bare or cooked Vietnamese forms', async () => {
+	jest.mocked(api.get).mockResolvedValue({
+		data: { success: true, data: { provenance, foods: [] } },
+	})
+
+	await searchProductFoods('gà')
+	await searchProductFoods('cơm')
+
+	expect(api.get).toHaveBeenNthCalledWith(
+		1,
+		`${API_PREFIX}/knowledge/product/foods`,
+		{ params: { q: 'gà', limit: 10 } },
+	)
+	expect(api.get).toHaveBeenNthCalledWith(
+		2,
+		`${API_PREFIX}/knowledge/product/foods`,
+		{ params: { q: 'cơm', limit: 10 } },
+	)
+})
+
 it('rejects a response from a different manifest instead of accepting a graph substitute', async () => {
 	jest.mocked(api.get).mockResolvedValue({
 		data: {

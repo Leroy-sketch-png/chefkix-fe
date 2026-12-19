@@ -324,6 +324,9 @@ export function CookingSubstitutionButton({
 	const [savedSubstitutions, setSavedSubstitutions] = useState<
 		IngredientSubstitution[]
 	>([])
+	const [withheldSavedEvidence, setWithheldSavedEvidence] = useState<
+		Substitution[]
+	>([])
 	const [selectedUse, setSelectedUse] = useState<CulinaryUse | 'OTHER' | ''>('')
 	const [panStage, setPanStage] = useState('')
 	const panPastFatChoice = panStage === 'tomato' || panStage === 'fried'
@@ -530,6 +533,7 @@ export function CookingSubstitutionButton({
 		setError(null)
 		setContextDraft(null)
 		setSavedSubstitutions([])
+		setWithheldSavedEvidence([])
 		setSavedError(null)
 		setSavedLoading(false)
 		setScopedTechniqueChoice(null)
@@ -558,6 +562,80 @@ export function CookingSubstitutionButton({
 	// The displayed step, inference context, and recorded choice must describe
 	// the same step, even when the cook explicitly selects a different one.
 	const cookStepContext = stepContext || activeStepContext
+
+	const loadWithheldSavedEvidence = async (
+		requestGeneration: number,
+		requestIdentity: CookingRequestIdentity,
+	) => {
+		try {
+			const response = await getSubstitutions(requestIdentity.ingredientName)
+			if (
+				requestGeneration !== requestGenerationRef.current ||
+				!sameCookingRequestIdentity(
+					requestIdentity,
+					requestContextRef.current,
+				)
+			)
+				return
+			if (!response.success || !Array.isArray(response.data)) {
+				setWithheldSavedEvidence([])
+				return
+			}
+			const seen = new Set<string>()
+			const entries = response.data.filter(entry => {
+				const name = entry.alternative.trim()
+				const key = normalizeEvidencePairName(name)
+				if (!key || seen.has(key)) return false
+				seen.add(key)
+				return true
+			})
+			if (!entries.length) {
+				setWithheldSavedEvidence([])
+				return
+			}
+			let identities: ProductGraphPairIdentity[]
+			try {
+				identities = await resolveProductGraphPairIdentities(
+					requestIdentity.ingredientName,
+					entries.map(entry => entry.alternative),
+				)
+			} catch {
+				identities = entries.map(() => ({
+					status: 'unavailable' as const,
+					originalFoodId: null,
+					candidateFoodId: null,
+				}))
+			}
+			if (
+				requestGeneration !== requestGenerationRef.current ||
+				!sameCookingRequestIdentity(
+					requestIdentity,
+					requestContextRef.current,
+				)
+			)
+				return
+			setWithheldSavedEvidence(
+				entries.map((entry, index) => ({
+					name: entry.alternative,
+					ratio: Number.isFinite(entry.ratio)
+						? String(entry.ratio)
+						: null,
+					notes: entry.context,
+					confidenceScore: null,
+					source: 'knowledge_graph' as const,
+					productGraphIdentity: identities[index] ?? {
+						status: 'unavailable' as const,
+						originalFoodId: null,
+						candidateFoodId: null,
+					},
+				})),
+			)
+		} catch {
+			if (requestGeneration === requestGenerationRef.current) {
+				setWithheldSavedEvidence([])
+			}
+		}
+	}
 
 	const fetchSuggestions = async (
 		contextOverride?: string | null,
@@ -626,6 +704,7 @@ export function CookingSubstitutionButton({
 		setLoading(false)
 		setError(null)
 		setSubstitutions([])
+		setWithheldSavedEvidence([])
 		setSuggestionMessage(null)
 		setTechniqueJobHypothesis(null)
 		setContextDraft(null)
@@ -696,6 +775,9 @@ export function CookingSubstitutionButton({
 								),
 					)
 					setSubstitutions([])
+					if (disposition === 'withheld') {
+						void loadWithheldSavedEvidence(requestGeneration, requestIdentity)
+					}
 				} else {
 					setSuggestionMessage(null)
 					const originOnly =
@@ -881,6 +963,7 @@ export function CookingSubstitutionButton({
 		setOpen(true)
 		setCustomSubstitute('')
 		setSubstitutions([])
+		setWithheldSavedEvidence([])
 		setSuggestionMessage(null)
 		setTechniqueJobHypothesis(null)
 		setError(null)
@@ -900,6 +983,7 @@ export function CookingSubstitutionButton({
 		setOpen(true)
 		setCustomSubstitute('')
 		setSubstitutions([])
+		setWithheldSavedEvidence([])
 		setSuggestionMessage(null)
 		setTechniqueJobHypothesis(null)
 		setError(null)
@@ -2084,12 +2168,50 @@ export function CookingSubstitutionButton({
 						</ul>
 					</div>
 				) : suggestionMessage ? (
-					<p
-						role='status'
-						className='rounded-xl bg-bg-elevated p-4 text-sm text-text-secondary'
-					>
-						{t(suggestionMessage)}
-					</p>
+					<div className='space-y-4'>
+						<p
+							role='status'
+							className='rounded-xl bg-bg-elevated p-4 text-sm text-text-secondary'
+						>
+							{t(suggestionMessage)}
+						</p>
+						{withheldSavedEvidence.length > 0 && (
+							<section
+								aria-label={t('withheldSavedEvidenceTitle')}
+								className='space-y-3 rounded-xl border border-border-subtle bg-bg-elevated/40 p-3'
+							>
+								<div>
+									<h3 className='text-sm font-semibold text-text-primary'>
+										{t('withheldSavedEvidenceTitle')}
+									</h3>
+									<p className='mt-1 text-xs text-text-secondary'>
+										{t('withheldSavedEvidenceDisclosure')}
+									</p>
+								</div>
+								<ul className='space-y-3'>
+									{withheldSavedEvidence.map(substitution => (
+										<li
+											key={substitution.name}
+											className='rounded-xl border border-border-subtle bg-bg-card p-3'
+										>
+											<p className='font-semibold text-text-primary'>
+												{substitution.name}
+											</p>
+											{substitution.notes && (
+												<p className='mt-1 text-xs text-text-secondary'>
+													{substitution.notes}
+												</p>
+											)}
+											<CompoundExplanation
+												originalIngredient={ingredientName}
+												substitution={substitution}
+											/>
+										</li>
+									))}
+								</ul>
+							</section>
+						)}
+					</div>
 				) : (
 					<p className='rounded-xl bg-bg-elevated p-4 text-sm text-text-muted'>
 						{t('substitutionEmptyResponse')}

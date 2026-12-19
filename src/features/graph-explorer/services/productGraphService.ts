@@ -26,6 +26,25 @@ const EXPECTED_FOOD_CROSSWALK_RELEASE = 'FooDB 1.0 JSON 2020-04-07'
 const EXPECTED_FOOD_CROSSWALK_SHA256 =
 	'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e'
 
+/**
+ * Reviewed culinary translations only. These are search hints, not identity
+ * or substitution evidence; the user must still choose the exact FooDB record.
+ */
+const REVIEWED_TRANSLATED_LOOKUPS = new Map([
+	['thịt gà', 'chicken'],
+	['gạo', 'rice'],
+])
+
+function translatedLookup(query: string) {
+	const typedLabel = query.trim().replace(/\s+/g, ' ')
+	const canonicalQuery = REVIEWED_TRANSLATED_LOOKUPS.get(
+		typedLabel.toLocaleLowerCase(),
+	)
+	return canonicalQuery
+		? { typedLabel, canonicalQuery }
+		: { typedLabel, canonicalQuery: null }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -68,7 +87,8 @@ function candidate(value: unknown): ProductFoodCandidate {
 }
 
 export async function searchProductFoods(query: string, limit = 10) {
-	const term = query.trim()
+	const { typedLabel, canonicalQuery } = translatedLookup(query)
+	const term = canonicalQuery ?? typedLabel
 	if (!term || term.length > 120 || limit < 1 || limit > 20) {
 		throw new Error('Enter a food name to search the source graph.')
 	}
@@ -81,7 +101,12 @@ export async function searchProductFoods(query: string, limit = 10) {
 	}
 	return {
 		provenance: provenance(payload.provenance),
-		foods: payload.foods.map(candidate),
+		foods: payload.foods.map(value => {
+			const result = candidate(value)
+			return canonicalQuery
+				? { ...result, matchedAlias: { typedLabel, canonicalQuery } }
+				: result
+		}),
 	} satisfies ProductFoodSearchResponse
 }
 

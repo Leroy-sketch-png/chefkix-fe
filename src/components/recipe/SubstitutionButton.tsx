@@ -22,6 +22,8 @@ import {
 } from '@/services/ai'
 import { submitSubstitutionFeedback } from '@/services/cookingSession'
 import { resolveProductGraphPairIdentities } from '@/features/graph-explorer/services/productGraphService'
+import { getSubstitutions } from '@/services/search'
+import type { IngredientSubstitution } from '@/lib/types/search'
 import { SubstitutionEvidencePanel } from './SubstitutionEvidencePanel'
 import { parseResearchSubstitutionResponse } from './research-substitution-contract'
 import { calculateSubstitutionDialogPosition } from './substitution-dialog-position'
@@ -69,6 +71,10 @@ const createSuggestionCacheKey = (
 		allergenFlagsKey,
 	])
 
+function normalizeEvidencePairName(value: string) {
+	return value.trim().toLowerCase()
+}
+
 export function SubstitutionButton({
 	ingredientName,
 	recipeTitle,
@@ -99,6 +105,9 @@ export function SubstitutionButton({
 	>(null)
 	const [researchEvidence, setResearchEvidence] =
 		useState<ResearchSubstitutionResponse | null>(null)
+	const [withheldSavedEvidence, setWithheldSavedEvidence] = useState<
+		Substitution[]
+	>([])
 	const [reason, setReason] = useState<SubstitutionReason>('unavailable')
 	const [error, setError] = useState<string | null>(null)
 	const [cachedResultVisible, setCachedResultVisible] = useState(false)
@@ -182,6 +191,7 @@ export function SubstitutionButton({
 		setSubstitutions(null)
 		setSuggestionDisposition(null)
 		setResearchEvidence(null)
+		setWithheldSavedEvidence([])
 		setError(null)
 		setContextTooLong(false)
 		setContextDraft(null)
@@ -321,6 +331,7 @@ export function SubstitutionButton({
 		setError(null)
 		setSuggestionDisposition(null)
 		setResearchEvidence(null)
+		setWithheldSavedEvidence([])
 		try {
 			if (activeResearchMode) {
 				// Never send profile, allergy, dietary, recipe-context, or session
@@ -379,6 +390,64 @@ export function SubstitutionButton({
 				if (disposition === 'abstain' || disposition === 'withheld') {
 					setSuggestionDisposition(disposition)
 					setSubstitutions(nextSubstitutions)
+					if (disposition === 'withheld') {
+						try {
+							const saved = await getSubstitutions(ingredientName)
+							if (requestGeneration !== requestGenerationRef.current) return
+							if (!saved.success || !Array.isArray(saved.data)) {
+								setWithheldSavedEvidence([])
+							} else {
+								const seen = new Set<string>()
+								const entries = (saved.data as IngredientSubstitution[]).filter(
+									entry => {
+										const name = entry.alternative.trim()
+										const key = normalizeEvidencePairName(name)
+										if (!key || seen.has(key)) return false
+										seen.add(key)
+										return true
+									},
+								)
+								if (!entries.length) {
+									setWithheldSavedEvidence([])
+								} else {
+									let identities
+									try {
+										identities = await resolveProductGraphPairIdentities(
+											ingredientName,
+											entries.map(entry => entry.alternative),
+										)
+									} catch {
+										identities = entries.map(() => ({
+											status: 'unavailable' as const,
+											originalFoodId: null,
+											candidateFoodId: null,
+										}))
+									}
+									if (requestGeneration !== requestGenerationRef.current) return
+									setWithheldSavedEvidence(
+										entries.map((entry, index) => ({
+											name: entry.alternative,
+											ratio: Number.isFinite(entry.ratio)
+												? String(entry.ratio)
+												: null,
+											notes: entry.context,
+											confidenceScore: null,
+											source: 'knowledge_graph' as const,
+											productGraphIdentity: identities[index] ?? {
+												status: 'unavailable' as const,
+												originalFoodId: null,
+												candidateFoodId: null,
+											},
+										})),
+									)
+								}
+							}
+						} catch {
+							if (requestGeneration === requestGenerationRef.current) {
+								setWithheldSavedEvidence([])
+							}
+						}
+					}
 				} else {
 					setSuggestionDisposition(null)
 					if (nextSubstitutions.length > 0) {
@@ -694,14 +763,51 @@ export function SubstitutionButton({
 										</p>
 									)
 								) : suggestionDisposition ? (
-									<p
-										role='status'
-										className='py-4 text-center text-xs text-text-secondary'
-									>
-										{suggestionDisposition === 'withheld'
-											? t('substitutionWithheld')
-											: t('substitutionContextUnsupported')}
-									</p>
+					<div className='space-y-3'>
+						<p
+							role='status'
+							className='py-4 text-center text-xs text-text-secondary'
+						>
+							{suggestionDisposition === 'withheld'
+								? t('substitutionWithheld')
+								: t('substitutionContextUnsupported')}
+						</p>
+						{suggestionDisposition === 'withheld' &&
+							withheldSavedEvidence.length > 0 && (
+								<div
+									className='space-y-3 rounded-xl border border-border-subtle bg-bg-elevated/35 p-3'
+									aria-label={t('withheldSavedEvidenceTitle')}
+								>
+									<div>
+										<p className='text-xs font-semibold text-text-primary'>
+											{t('withheldSavedEvidenceTitle')}
+										</p>
+										<p className='mt-1 text-2xs text-text-muted'>
+											{t('withheldSavedEvidenceDisclosure')}
+										</p>
+									</div>
+									{withheldSavedEvidence.map(sub => (
+										<div
+											key={sub.name}
+											className='rounded-xl bg-bg-elevated p-2.5'
+										>
+											<p className='text-sm font-medium text-text-primary'>
+												{sub.name}
+											</p>
+											{sub.notes && (
+												<p className='mt-0.5 text-xs text-text-muted'>
+													{sub.notes}
+												</p>
+											)}
+											<CompoundExplanation
+												originalIngredient={ingredientName}
+												substitution={sub}
+											/>
+										</div>
+									))}
+								</div>
+							)}
+					</div>
 								) : substitutions && substitutions.length > 0 ? (
 									<div className='space-y-3'>
 										<p className='rounded-lg bg-warning/10 p-3 text-xs text-warning'>

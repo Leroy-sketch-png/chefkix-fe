@@ -181,6 +181,14 @@ function FoodPicker({
 							{selectedFood.name}
 						</p>
 					)}
+					{selectedFood?.matchedAlias && (
+						<p className='text-2xs text-text-muted'>
+							{t('comparison.translatedLookup', {
+								typed: selectedFood.matchedAlias.typedLabel,
+								canonical: selectedFood.matchedAlias.canonicalQuery,
+							})}
+						</p>
+					)}
 				</div>
 				{selectedFood && (
 					<button
@@ -245,6 +253,14 @@ function FoodPicker({
 									<span className='font-semibold text-text-primary'>
 										{food.name}
 									</span>
+									{food.matchedAlias && (
+										<span className='text-2xs text-text-muted'>
+											{t('comparison.translatedLookup', {
+												typed: food.matchedAlias.typedLabel,
+												canonical: food.matchedAlias.canonicalQuery,
+											})}
+										</span>
+									)}
 									<span className='text-xs text-text-muted'>
 										{isDuplicate
 											? t('comparison.alreadyChosen')
@@ -739,6 +755,14 @@ function SingleFoodGraphTab({
 											<span className='font-semibold text-text-primary'>
 												{result.name}
 											</span>
+							{result.matchedAlias && (
+								<span className='text-2xs text-text-muted'>
+									{t('translatedLookup', {
+										typed: result.matchedAlias.typedLabel,
+										canonical: result.matchedAlias.canonicalQuery,
+									})}
+								</span>
+							)}
 											<span className='text-xs text-text-muted'>
 												{t('chooseFood')}
 											</span>

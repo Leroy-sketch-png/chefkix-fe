@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SubstitutionButton } from '../SubstitutionButton'
 import { suggestSubstitutions } from '@/services/ai'
 import { submitSubstitutionFeedback } from '@/services/cookingSession'
+import { getSubstitutions } from '@/services/search'
 import {
 	getProductFoodPairEvidence,
 	resolveProductGraphPairIdentities,
@@ -22,6 +23,10 @@ jest.mock('@/services/cookingSession', () => ({
 	submitSubstitutionFeedback: jest.fn(),
 }))
 
+jest.mock('@/services/search', () => ({
+	getSubstitutions: jest.fn(),
+}))
+
 jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
 	getProductFoodPairEvidence: jest.fn(),
 	resolveProductGraphPairIdentities: jest.fn(),
@@ -33,6 +38,7 @@ jest.mock('@/hooks/useAuthActionGuard', () => ({
 
 const mockedSuggest = jest.mocked(suggestSubstitutions)
 const mockedSubmit = jest.mocked(submitSubstitutionFeedback)
+const mockedGetSubstitutions = jest.mocked(getSubstitutions)
 const mockedGetPairEvidence = jest.mocked(getProductFoodPairEvidence)
 const mockedResolvePairIdentities = jest.mocked(
 	resolveProductGraphPairIdentities,
@@ -94,6 +100,12 @@ describe('SubstitutionButton feedback evidence', () => {
 					},
 				],
 			},
+		})
+		mockedGetSubstitutions.mockResolvedValue({
+			success: true,
+			message: 'ok',
+			statusCode: 200,
+			data: [],
 		})
 		mockedSubmit.mockResolvedValue({
 			success: true,
@@ -220,6 +232,58 @@ describe('SubstitutionButton feedback evidence', () => {
 		expect(
 			screen.queryByText(/foodb:1\.0:food-id:667.*foodb:1\.0:food-id:973/),
 		).toBeNull()
+	})
+
+	it('shows exact FooDB evidence for saved alternatives without reviving withheld AI options', async () => {
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			message: 'withheld',
+			statusCode: 200,
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				suggestionDisposition: 'withheld',
+				substitutions: [],
+			},
+		})
+		mockedGetSubstitutions.mockResolvedValueOnce({
+			success: true,
+			message: 'saved',
+			statusCode: 200,
+			data: [
+				{ alternative: 'Ghee', ratio: 1, context: 'Saved source note.' },
+				{ alternative: 'Coconut oil', ratio: 0, context: 'Another note.' },
+			],
+		})
+		mockedResolvePairIdentities.mockResolvedValueOnce([
+			{
+				status: 'resolved',
+				originalFoodId: 'butter-id',
+				candidateFoodId: 'ghee-id',
+			},
+			{
+				status: 'unresolved',
+				originalFoodId: 'butter-id',
+				candidateFoodId: null,
+			},
+		])
+
+		render(<SubstitutionButton ingredientName='butter' />)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'findSubstituteFor:butter' }),
+		)
+
+		await screen.findByText('withheldSavedEvidenceTitle')
+		expect(screen.getByText('Ghee')).toBeInTheDocument()
+		expect(screen.getByText('Coconut oil')).toBeInTheDocument()
+		expect(screen.getAllByTestId('compound-explanation')).toHaveLength(2)
+		expect(
+			screen.queryByRole('button', { name: 'substitutionWorks' }),
+		).toBeNull()
+		expect(
+			screen.queryByRole('button', { name: 'substitutionDoesNotWork' }),
+		).toBeNull()
+		expect(mockedGetSubstitutions).toHaveBeenCalledWith('butter')
 	})
 
 	it('opens the auth gate instead of calling the credentialed proxy for a guest', () => {
