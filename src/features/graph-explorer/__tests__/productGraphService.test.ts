@@ -104,6 +104,80 @@ it('resolves cooking proposals only through the exact pinned pair crosswalk', as
 	)
 })
 
+it('preserves independent FooDB states for mixed English and Vietnamese labels', async () => {
+	const resolved = {
+		status: 'resolved',
+		originalFoodId: '334',
+		originalFoodName: 'Chicken',
+		originalFoodPublicId: 'FOOD00329',
+		candidateFoodId: '125',
+		candidateFoodName: 'Rice',
+		candidateFoodPublicId: 'FOOD00125',
+		sourceRelease: 'FooDB 1.0 JSON 2020-04-07',
+		sourceFoodJsonSha256:
+			'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
+	}
+	const unresolved = {
+		...resolved,
+		status: 'unresolved',
+		originalFoodId: null,
+		originalFoodName: null,
+		originalFoodPublicId: null,
+		candidateFoodId: null,
+		candidateFoodName: null,
+		candidateFoodPublicId: null,
+	}
+	const ambiguous = {
+		...unresolved,
+		status: 'ambiguous',
+	}
+	jest.mocked(api.post).mockResolvedValue({
+		data: {
+			success: true,
+			data: {
+				originalIngredient: 'chicken',
+				candidates: [
+					{ candidateIngredient: 'rice', productGraphIdentity: resolved },
+					{ candidateIngredient: 'gạo', productGraphIdentity: unresolved },
+					{ candidateIngredient: 'cơm', productGraphIdentity: ambiguous },
+				],
+			},
+		},
+	})
+
+	await expect(
+		resolveProductGraphPairIdentities('chicken', ['rice', 'gạo', 'cơm']),
+	).resolves.toEqual([resolved, unresolved, ambiguous])
+})
+
+it('rejects an ambiguous state that smuggles in a FooDB ID', async () => {
+	jest.mocked(api.post).mockResolvedValue({
+		data: {
+			success: true,
+			data: {
+				originalIngredient: 'chicken',
+				candidates: [
+					{
+						candidateIngredient: 'gạo',
+						productGraphIdentity: {
+							status: 'ambiguous',
+							originalFoodId: '334',
+							candidateFoodId: null,
+							sourceRelease: 'FooDB 1.0 JSON 2020-04-07',
+							sourceFoodJsonSha256:
+								'c8a0bcd193ea37b11f7a2e5ade6306fe27309a4bda2e390924548483ec7c881e',
+						},
+					},
+				],
+			},
+		},
+	})
+
+	await expect(
+		resolveProductGraphPairIdentities('chicken', ['gạo']),
+	).rejects.toThrow('status contradicts its IDs')
+})
+
 it('rejects a pair response that changes the proposed candidate label', async () => {
 	jest.mocked(api.post).mockResolvedValue({
 		data: {

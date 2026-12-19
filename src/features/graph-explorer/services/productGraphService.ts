@@ -123,7 +123,9 @@ export async function resolveProductGraphPairIdentities(
 		const value = entry.productGraphIdentity
 		if (
 			!isRecord(value) ||
-			(value.status !== 'resolved' && value.status !== 'unresolved') ||
+			(value.status !== 'resolved' &&
+				value.status !== 'unresolved' &&
+				value.status !== 'ambiguous') ||
 			(value.originalFoodId !== null &&
 				(typeof value.originalFoodId !== 'string' ||
 					!FOOD_ID.test(value.originalFoodId))) ||
@@ -143,7 +145,9 @@ export async function resolveProductGraphPairIdentities(
 				(!value.originalFoodId || !value.candidateFoodId)) ||
 			(value.status === 'unresolved' &&
 				value.originalFoodId != null &&
-				value.candidateFoodId != null)
+				value.candidateFoodId != null) ||
+			(value.status === 'ambiguous' &&
+				(value.originalFoodId != null || value.candidateFoodId != null))
 		) {
 			throw new Error(
 				'The product graph pair identity status contradicts its IDs.',
