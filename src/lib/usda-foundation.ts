@@ -72,7 +72,7 @@ export function hasMeasuredRawGarlicContext(context?: string) {
 	if (!context) return false
 	const normalizedContext = normalizeFoundationLabel(context)
 	const measuredGarlic =
-		/\b(?:\d+(?:\.\d+)?\s+)?(?:garlic\s+cloves?|cloves?\s+(?:of\s+)?garlic)\b/.exec(
+		/\b(?:\d+(?:\.\d+)?\s+cloves?\s+(?:of\s+)?garlic|garlic\s+(?:\d+(?:\.\d+)?\s+)?cloves?)\b/.exec(
 			normalizedContext,
 		)
 	if (!measuredGarlic || measuredGarlic.index == null) return false
@@ -121,7 +121,7 @@ export function compareExactFoundationFoods(
 	context?: string,
 ): UsdaFoundationPair | null {
 	const first = resolveFoundationFood(foods, firstLabel, context)
-	const second = resolveFoundationFood(foods, secondLabel, context)
+	const second = resolveFoundationFood(foods, secondLabel)
 	if (!first || !second || first.fdcId === second.fdcId) return null
 	if (first.basis !== '100 g' || second.basis !== '100 g') return null
 	const rows = Object.keys(first.nutrients)

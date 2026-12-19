@@ -215,6 +215,7 @@ export function RecipeIngredientChecklistItem({
 						ingredientName={ingredient.name}
 						recipeTitle={recipeTitle}
 						recipeIngredients={recipeIngredients}
+						ingredientAmount={`${ingredient.quantity} ${ingredient.unit}`.trim()}
 					/>
 				</div>
 			</div>

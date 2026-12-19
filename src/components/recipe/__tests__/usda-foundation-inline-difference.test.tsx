@@ -81,6 +81,7 @@ it('uses measured garlic preparation context without opening a reference picker'
 		<USDAFoundationInlineDifference
 			originalIngredient='Garlic'
 			candidateIngredient='Coconut oil'
+			ingredientAmount='2 cloves'
 			context='Mince 2 cloves of garlic and cook before adding'
 		/>,
 	)

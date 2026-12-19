@@ -2135,14 +2135,20 @@ export function CookingSubstitutionButton({
 												)}
 											</>
 										)}
-										<CompoundExplanation
-											originalIngredient={ingredientName}
-											substitution={substitution}
-										/>
+										<details className='mt-2 rounded-lg border border-border-subtle px-2 py-1'>
+											<summary className='cursor-pointer text-xs font-semibold text-text-secondary'>
+												{t('compoundComparisonTitle')}
+											</summary>
+											<CompoundExplanation
+												originalIngredient={ingredientName}
+												substitution={substitution}
+											/>
+										</details>
 										<USDAFoundationInlineDifference
 											originalIngredient={ingredientName}
 											candidateIngredient={substitution.name}
 											context={activeStepContext ?? stepContext}
+											ingredientAmount={recipeAmount}
 										/>
 										{!panPastFatChoice && (
 											<button
@@ -2208,6 +2214,7 @@ export function CookingSubstitutionButton({
 													originalIngredient={ingredientName}
 													candidateIngredient={name}
 													context={activeStepContext ?? stepContext}
+													ingredientAmount={recipeAmount}
 												/>
 											</div>
 										))}
@@ -2240,14 +2247,20 @@ export function CookingSubstitutionButton({
 													{substitution.notes}
 												</p>
 											)}
-											<CompoundExplanation
-												originalIngredient={ingredientName}
-												substitution={substitution}
-											/>
+											<details className='mt-2 rounded-lg border border-border-subtle px-2 py-1'>
+												<summary className='cursor-pointer text-xs font-semibold text-text-secondary'>
+													{t('compoundComparisonTitle')}
+												</summary>
+												<CompoundExplanation
+													originalIngredient={ingredientName}
+													substitution={substitution}
+												/>
+											</details>
 											<USDAFoundationInlineDifference
 												originalIngredient={ingredientName}
 												candidateIngredient={substitution.name}
 												context={activeStepContext ?? stepContext}
+												ingredientAmount={recipeAmount}
 											/>
 										</li>
 									))}

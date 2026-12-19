@@ -2280,6 +2280,7 @@
 		"substitutionWithheld": "The AI proposed alternatives, but ChefKix withheld them because none passed its checks. This is not a food-safety verdict.",
 		"substitutionEmptyResponse": "No alternative suggestions were returned for this request.",
 		"substitutionMethodFitUnverifiedInStep": "These AI options are not independently verified for this step's technique. Choosing one records your choice for this step; the original instruction and timer stay unchanged.",
+		"compoundComparisonTitle": "Ingredient details",
 		"cookChoiceModelNoteUnverifiedLabel": "AI note · not verified for this step",
 		"substitutionContextTooLong": "This recipe and step text is over 500 characters. Edit it below; no suggestion was sent.",
 		"substitutionContextEditorLabel": "Recipe and step context",

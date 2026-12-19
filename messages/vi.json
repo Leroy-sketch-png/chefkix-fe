@@ -1045,6 +1045,7 @@
 		"recipeListedOptionFullAmount": "Đây là lượng cho toàn bộ công thức, không phải lượng còn cần thêm. Chưa có nguyên liệu nào được thay thế.",
 		"askAiForOtherOptions": "Hỏi AI về lựa chọn khác",
 		"substitutionMethodFitUnverifiedInStep": "Các lựa chọn AI này chưa được xác minh phù hợp với kỹ thuật của bước nấu. Chọn một lựa chọn sẽ ghi nhận cho bước này; hướng dẫn gốc và hẹn giờ vẫn giữ nguyên.",
+		"compoundComparisonTitle": "Thông tin nguyên liệu",
 		"substitutionContextTooLong": "Phần công thức và bước nấu vượt quá 500 ký tự. Hãy chỉnh sửa bên dưới; chưa gửi yêu cầu gợi ý nào.",
 		"substitutionContextEditorLabel": "Ngữ cảnh công thức và bước nấu",
 		"substitutionContextCharacterCount": "{count}/{max} ký tự",

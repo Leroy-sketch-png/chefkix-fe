@@ -37,6 +37,7 @@ interface SubstitutionButtonProps {
 	ingredientName: string
 	recipeTitle?: string
 	recipeIngredients?: string[]
+	ingredientAmount?: string
 	stepContext?: string
 	className?: string
 	sessionId?: string
@@ -80,6 +81,7 @@ export function SubstitutionButton({
 	ingredientName,
 	recipeTitle,
 	recipeIngredients = [],
+	ingredientAmount,
 	stepContext,
 	className,
 	sessionId,
@@ -800,14 +802,20 @@ export function SubstitutionButton({
 																	{sub.notes}
 																</p>
 															)}
-															<CompoundExplanation
-																originalIngredient={ingredientName}
-																substitution={sub}
-															/>
+															<details className='mt-2 rounded-lg border border-border-subtle px-2 py-1'>
+																<summary className='cursor-pointer text-xs font-semibold text-text-secondary'>
+																	{t('compoundComparisonTitle')}
+																</summary>
+																<CompoundExplanation
+																	originalIngredient={ingredientName}
+																	substitution={sub}
+																/>
+															</details>
 															<USDAFoundationInlineDifference
 																originalIngredient={ingredientName}
 																candidateIngredient={sub.name}
 																context={stepContext}
+																ingredientAmount={ingredientAmount}
 															/>
 														</div>
 													))}
@@ -868,14 +876,20 @@ export function SubstitutionButton({
 															user?.allergenFlags,
 														)}
 													/>
-													<CompoundExplanation
-														originalIngredient={ingredientName}
-														substitution={sub}
-													/>
+													<details className='mt-2 rounded-lg border border-border-subtle px-2 py-1'>
+														<summary className='cursor-pointer text-xs font-semibold text-text-secondary'>
+															{t('compoundComparisonTitle')}
+														</summary>
+														<CompoundExplanation
+															originalIngredient={ingredientName}
+															substitution={sub}
+														/>
+													</details>
 													<USDAFoundationInlineDifference
 														originalIngredient={ingredientName}
 														candidateIngredient={sub.name}
 														context={stepContext}
+														ingredientAmount={ingredientAmount}
 													/>
 													{sessionId &&
 														sub.candidateReceipt &&

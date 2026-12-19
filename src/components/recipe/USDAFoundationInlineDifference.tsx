@@ -18,6 +18,7 @@ type Props = {
 	originalIngredient: string
 	candidateIngredient: string
 	context?: string
+	ingredientAmount?: string
 }
 
 type FoundationLabel = { fdcId: number; description: string }
@@ -157,6 +158,7 @@ export function USDAFoundationInlineDifference({
 	originalIngredient,
 	candidateIngredient,
 	context,
+	ingredientAmount,
 }: Props) {
 	const t = useTranslations('usdaFoundation')
 	const [index, setIndex] = useState<UsdaFoundationIndex | null>(null)
@@ -167,11 +169,14 @@ export function USDAFoundationInlineDifference({
 		useState(candidateIngredient)
 	const referenceListId = useId()
 
+	const sourceContext = [ingredientAmount, originalIngredient, context]
+		.filter(Boolean)
+		.join(' ')
 	const exactPairPossible = useMemo(
 		() =>
-			hasExactLabel(originalIngredient, context) &&
-			hasExactLabel(candidateIngredient, context),
-		[context, originalIngredient, candidateIngredient],
+			hasExactLabel(originalIngredient, sourceContext) &&
+			hasExactLabel(candidateIngredient),
+		[candidateIngredient, originalIngredient, sourceContext],
 	)
 
 	const load = async () => {
@@ -201,7 +206,7 @@ export function USDAFoundationInlineDifference({
 				index.foods,
 				originalReference,
 				candidateReference,
-				context,
+				sourceContext,
 			)
 		: null
 
