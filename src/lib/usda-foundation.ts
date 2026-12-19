@@ -68,6 +68,29 @@ const FOUNDATION_CATALOG_INVERSIONS: Readonly<Record<string, string>> = {
 	'coconut oil': 'Oil, coconut',
 }
 
+export function hasMeasuredRawGarlicContext(context?: string) {
+	if (!context) return false
+	const normalizedContext = normalizeFoundationLabel(context)
+	const measuredGarlic =
+		/\b(?:\d+(?:\.\d+)?\s+)?(?:garlic\s+cloves?|cloves?\s+(?:of\s+)?garlic)\b/.exec(
+			normalizedContext,
+		)
+	if (!measuredGarlic || measuredGarlic.index == null) return false
+	const localContext = normalizedContext.slice(
+		Math.max(0, measuredGarlic.index - 80),
+		measuredGarlic.index + 120,
+	)
+	return (
+		/\b(?:minc|chop|crush|grate|slice|saute|sauté|cook|add)\w*/.test(
+			localContext,
+		) &&
+		!/\b(?:roast|roasted|preserv|pickl|dried|dry|powder|granulat|jarred|whole)\w*/.test(
+			localContext,
+		) &&
+		!/\b(?:or|either|optional|as needed|to taste|paste)\b/.test(localContext)
+	)
+}
+
 export function resolveFoundationFood(
 	foods: UsdaFoundationFood[],
 	label: string,
@@ -81,18 +104,7 @@ export function resolveFoundationFood(
 	// a synonym table: drying, preserving, roasting, powdering, and ambiguous
 	// references deliberately remain unmapped.
 	const normalizedLabel = normalizeFoundationLabel(label)
-	const normalizedContext = normalizeFoundationLabel(context ?? '')
-	if (
-		normalizedLabel === 'garlic' &&
-		/\b(?:clove|cloves)\b/.test(normalizedContext) &&
-		/\b(?:minc|chop|crush|grate|slice|saute|sauté|cook|add)\w*/.test(
-			normalizedContext,
-		) &&
-		!/\b(?:roast|roasted|preserv|pickl|dried|dry|powder|granulat|jarred)\w*/.test(
-			normalizedContext,
-		) &&
-		!/\b(?:or|either|optional|as needed|to taste)\b/.test(normalizedContext)
-	) {
+	if (normalizedLabel === 'garlic' && hasMeasuredRawGarlicContext(context)) {
 		return findExactFoundationFood(foods, 'Garlic, raw')
 	}
 

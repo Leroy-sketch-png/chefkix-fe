@@ -6,6 +6,7 @@ import {
 	compareExactFoundationFoods,
 	findExactFoundationFood,
 	formatFoundationAmount,
+	hasMeasuredRawGarlicContext,
 	nutrientDisplayState,
 	type UsdaFoundationFood,
 	type UsdaFoundationIndex,
@@ -35,22 +36,13 @@ function hasExactLabel(value: string, context?: string) {
 			label => label.description.toLocaleLowerCase('en-US') === normalized,
 		) || reversibleInversionLabels.has(normalized)
 	if (hasDirectLabel) return true
-	return (
-		normalized === 'garlic' &&
-		/\b(?:clove|cloves)\b/i.test(context ?? '') &&
-		/\b(?:minc|chop|crush|grate|slice|saute|sauté|cook|add)\w*/i.test(
-			context ?? '',
-		) &&
-		!/\b(?:roast|roasted|preserv|pickl|dried|dry|powder|granulat|jarred)\w*/i.test(
-			context ?? '',
-		) &&
-		!/\b(?:or|either|optional|as needed|to taste)\b/i.test(context ?? '')
-	)
+	return normalized === 'garlic' && hasMeasuredRawGarlicContext(context)
 }
 
 async function loadFoundationIndex(): Promise<UsdaFoundationIndex> {
-	const loadedModule =
-		await import('@/features/graph-explorer/data/usdaFoundationIndex.json')
+	const loadedModule = await import(
+		'@/features/graph-explorer/data/usdaFoundationIndex.json'
+	)
 	return loadedModule.default as UsdaFoundationIndex
 }
 

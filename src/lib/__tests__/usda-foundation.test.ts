@@ -96,9 +96,12 @@ it('admits measured garlic preparation as raw garlic only', () => {
 		resolveFoundationFood(
 			foods,
 			'Garlic',
-			'Mince 2 cloves and cook before adding',
+			'Mince 2 cloves of garlic and cook before adding',
 		)?.fdcId,
 	).toBe(1)
+	expect(
+		resolveFoundationFood(foods, 'Garlic', 'Add whole cloves and garlic paste'),
+	).toBeUndefined()
 	expect(
 		resolveFoundationFood(
 			foods,

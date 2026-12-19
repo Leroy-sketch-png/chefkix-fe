@@ -1,5 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { USDAFoundationInlineDifference } from '@/components/recipe/USDAFoundationInlineDifference'
+import { compareExactFoundationFoods } from '@/lib/usda-foundation'
+import type { UsdaFoundationFood } from '@/lib/usda-foundation'
+import foundationIndex from '@/features/graph-explorer/data/usdaFoundationIndex.json'
 
 jest.mock('next-intl', () => ({
 	useTranslations:
@@ -66,11 +69,19 @@ it('requires explicit reference selection for a generic recipe label', async () 
 })
 
 it('uses measured garlic preparation context without opening a reference picker', async () => {
+	expect(
+		compareExactFoundationFoods(
+			foundationIndex.foods as UsdaFoundationFood[],
+			'Garlic',
+			'Coconut oil',
+			'Mince 2 cloves of garlic and cook before adding',
+		),
+	).not.toBeNull()
 	renderWithMessages(
 		<USDAFoundationInlineDifference
 			originalIngredient='Garlic'
-			candidateIngredient='Oil, coconut'
-			context='Mince 2 cloves and cook before adding'
+			candidateIngredient='Coconut oil'
+			context='Mince 2 cloves of garlic and cook before adding'
 		/>,
 	)
 
