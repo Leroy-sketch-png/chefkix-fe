@@ -97,7 +97,11 @@ const cookParticipant = {
 describe('co-cook room session lifecycle', () => {
 	beforeEach(() => {
 		jest.clearAllMocks()
-		mockAuthState.mockReturnValue({ user: { userId: 'user-1' } })
+		mockAuthState.mockReturnValue({
+			user: { userId: 'user-1' },
+			isAuthenticated: true,
+			isLoggingOut: false,
+		})
 		mockLeaveRoom.mockResolvedValue({ success: true, statusCode: 200 })
 		useCookingStore.setState({
 			session: null,
