@@ -1,160 +1,201 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useCookingStore } from '@/store/cookingStore'
+import { useAuthStore } from '@/store/authStore'
 import { toast } from 'sonner'
-import {
-	playTimerCompleteForStep,
-	isTimerChimeEnabled,
-} from '@/lib/audio'
-import {
-	getKitchenAudioCoordinator,
-	isTTSSupported,
-} from '@/lib/voice'
+import { playTimerCompleteForStep, isTimerChimeEnabled } from '@/lib/audio'
+import { getKitchenAudioCoordinator, isTTSSupported } from '@/lib/voice'
 import { showTimerNotification } from '@/lib/pushNotifications'
 import { useTranslations } from 'next-intl'
 
-/**
- * Plays a pleasant chime sound using Web Audio API.
- * Delegates to audio.ts for the actual sound generation.
- * Exported for use in settings "Test Sound" feature.
- */
 export const playTimerChime = () => {
 	playTimerCompleteForStep(1)
 }
 
-// Milestone thresholds in seconds for contextual TTS announcements
-const MILESTONES = [300, 180, 60, 30] // 5min, 3min, 1min, 30s
+const MILESTONES = [300, 180, 60, 30]
+const completedTimers = new Set<string>()
+const inheritedTimers = new Set<string>()
+const MAX_COMPLETED_TIMERS = 256
+const sessionOwners = new Map<string, string>()
+
+function remember(keys: Set<string>, key: string): boolean {
+	if (keys.has(key)) return false
+	keys.add(key)
+	if (keys.size > MAX_COMPLETED_TIMERS) {
+		const oldest = keys.values().next().value
+		if (oldest !== undefined) keys.delete(oldest)
+	}
+	return true
+}
+
+function timerScope(state: ReturnType<typeof useCookingStore.getState>) {
+	const auth = useAuthStore.getState()
+	const ownerId = auth.user?.userId
+	if (
+		!auth.isAuthenticated ||
+		auth.isLoggingOut ||
+		!ownerId ||
+		state.isPreviewMode ||
+		!state.session ||
+		!['in_progress', 'paused'].includes(state.session.status) ||
+		!state.recipe ||
+		state.recipe.id !== state.session.recipeId
+	)
+		return null
+	const knownOwner = sessionOwners.get(state.session.sessionId)
+	if (knownOwner && knownOwner !== ownerId) return null
+	if (!knownOwner) {
+		sessionOwners.set(state.session.sessionId, ownerId)
+		if (sessionOwners.size > MAX_COMPLETED_TIMERS) {
+			const oldest = sessionOwners.keys().next().value
+			if (oldest !== undefined) sessionOwners.delete(oldest)
+		}
+	}
+	return JSON.stringify([
+		ownerId,
+		state.session.sessionId,
+		state.session.recipeId,
+	])
+}
 
 function formatTimeRemaining(
 	seconds: number,
 	t: (key: string, values?: Record<string, unknown>) => string,
 ): string {
-	if (seconds >= 60) {
-		const mins = Math.floor(seconds / 60)
-		return t('timerMinutes', { count: mins })
-	}
+	if (seconds >= 60)
+		return t('timerMinutes', { count: Math.floor(seconds / 60) })
 	return t('timerSeconds', { count: seconds })
 }
 
-/**
- * useTimerNotifications
- *
- * Subscribes to the cooking store and shows toast notifications
- * when timers complete. Also plays an audio notification.
- * Wave 2: Contextual TTS announcements at key milestones.
- *
- * This hook should be mounted in a high-level component that
- * persists across navigation (e.g., MainLayout).
- */
+/** Alert only on a running timer's transition to its retained zero state. */
 export const useTimerNotifications = () => {
-	const { localTimers, recipe, session } = useCookingStore()
 	const t = useTranslations('cooking')
-	const previousTimers = useRef<Map<number, number>>(new Map())
-	// Track announced milestones per step: stepNumber -> Set of milestone thresholds already spoken
-	const announcedMilestones = useRef<Map<number, Set<number>>>(new Map())
-
-	// Detect timer completions + milestone announcements
 	useEffect(() => {
-		if (!recipe || !session) {
-			previousTimers.current.clear()
-			announcedMilestones.current.clear()
-			return
-		}
+		let previous = useCookingStore.getState()
+		let scope = timerScope(previous)
+		const milestones = new Map<string, Set<number>>()
 
-		const current = localTimers
-		const previous = previousTimers.current
-
-		// Check for timers that were running but are now gone (completed)
-		previous.forEach((remaining, stepNumber) => {
-			// Timer was running (remaining > 0) and is now removed from map
-			if (remaining > 0 && !current.has(stepNumber)) {
-				// Timer completed!
-				const step = recipe.steps?.[stepNumber - 1]
-				const stepTitle =
-					step?.title || t('stepFallback', { number: stepNumber })
-
-				// Show toast notification
-				toast.success(t('timerComplete'), {
-					description: t('timerStepReady', { step: stepTitle }),
-					duration: 8000,
-				})
-
-				// Play distinct chime for this step (different pitch per step)
-				if (isTimerChimeEnabled()) {
-					playTimerCompleteForStep(stepNumber)
-				}
-
-				// TTS: announce completion
-				if (isTTSSupported()) {
-					void getKitchenAudioCoordinator().speak({
-						channel: 'timer-critical',
-						dedupeKey: `timer-complete:${session.sessionId}:${stepNumber}`,
-						text: t('timerStepDone', { step: stepTitle }),
-						interruption: 'interrupt',
+		const unsubscribeAuth = useAuthStore.subscribe(() => {
+			const state = useCookingStore.getState()
+			const nextScope = timerScope(state)
+			if (scope !== nextScope) {
+				if (nextScope) {
+					state.localTimers.forEach((timer, stepNumber) => {
+						remember(
+							inheritedTimers,
+							JSON.stringify([nextScope, stepNumber, timer.startedAt]),
+						)
 					})
 				}
-
-				// Vibrate on mobile if supported
-				if (typeof navigator !== 'undefined' && navigator.vibrate) {
-					navigator.vibrate([200, 100, 200])
-				}
-
-				// Browser notification when tab is backgrounded
-				if (typeof document !== 'undefined' && document.hidden) {
-					showTimerNotification(stepTitle)
-				}
-
-				// Clean up milestone tracking for this step
-				announcedMilestones.current.delete(stepNumber)
+				previous = state
+				scope = nextScope
+				milestones.clear()
 			}
 		})
 
-		// Contextual timer announcements at milestones (Wave 2: Kitchen Protocol)
-		// Speak "{StepTitle}: {time} remaining" when crossing a threshold
-		if (isTTSSupported()) {
-			current.forEach((timer, stepNumber) => {
-				const prevRemaining = previous.get(stepNumber)
-				if (prevRemaining === undefined) return // Timer just started, skip
+		const unsubscribeCooking = useCookingStore.subscribe(state => {
+			const before = previous
+			const oldScope = scope
+			const nextScope = timerScope(state)
+			previous = state
+			scope = nextScope
 
-				const step = recipe.steps?.[stepNumber - 1]
-				const stepTitle =
-					step?.title || t('stepFallback', { number: stepNumber })
-
-				// Get or create the announced set for this step
-				if (!announcedMilestones.current.has(stepNumber)) {
-					announcedMilestones.current.set(stepNumber, new Set())
+			// Restoring a session and its timers establishes a new baseline.
+			if (
+				!nextScope ||
+				oldScope !== nextScope ||
+				(before.session !== state.session &&
+					before.localTimers !== state.localTimers)
+			) {
+				milestones.clear()
+				if (nextScope && oldScope !== nextScope) {
+					state.localTimers.forEach((timer, stepNumber) => {
+						if (
+							before.localTimers.get(stepNumber)?.startedAt === timer.startedAt
+						) {
+							remember(
+								inheritedTimers,
+								JSON.stringify([nextScope, stepNumber, timer.startedAt]),
+							)
+						}
+					})
 				}
-				const announced = announcedMilestones.current.get(stepNumber)!
+				return
+			}
 
+			const { recipe, session, localTimers } = state
+			if (!recipe || !session) return
+			const runningKeys = new Set<string>()
+			localTimers.forEach((timer, stepNumber) => {
+				const key = JSON.stringify([nextScope, stepNumber, timer.startedAt])
+				if (timer.remaining > 0) runningKeys.add(key)
+				if (inheritedTimers.has(key)) return
+				const prior = before.localTimers.get(stepNumber)
+				if (
+					!prior ||
+					prior.startedAt !== timer.startedAt ||
+					!Number.isFinite(timer.startedAt) ||
+					prior.remaining <= 0
+				)
+					return
+
+				const stepTitle =
+					recipe.steps?.[stepNumber - 1]?.title ||
+					t('stepFallback', { number: stepNumber })
+
+				if (timer.remaining === 0 && remember(completedTimers, key)) {
+					toast.success(t('timerComplete'), {
+						description: t('timerStepReady', { step: stepTitle }),
+						duration: 8000,
+					})
+					if (isTimerChimeEnabled()) playTimerCompleteForStep(stepNumber)
+					if (isTTSSupported()) {
+						void getKitchenAudioCoordinator().speak({
+							channel: 'timer-critical',
+							dedupeKey: `timer-complete:${session.sessionId}:${stepNumber}:${timer.startedAt}`,
+							text: t('timerStepDone', { step: stepTitle }),
+							interruption: 'interrupt',
+						})
+					}
+					if (typeof navigator !== 'undefined' && navigator.vibrate) {
+						navigator.vibrate([200, 100, 200])
+					}
+					if (typeof document !== 'undefined' && document.hidden) {
+						void showTimerNotification(stepTitle)
+					}
+				}
+
+				if (timer.remaining <= 0 || !isTTSSupported()) return
+				const announced = milestones.get(key) ?? new Set<number>()
+				milestones.set(key, announced)
 				for (const milestone of MILESTONES) {
-					// Check if we just crossed this milestone (was above, now at or below)
 					if (
-						prevRemaining > milestone &&
+						prior.remaining > milestone &&
 						timer.remaining <= milestone &&
 						!announced.has(milestone)
 					) {
 						announced.add(milestone)
 						void getKitchenAudioCoordinator().speak({
 							channel: 'timer-milestone',
-							dedupeKey: `timer-milestone:${session.sessionId}:${stepNumber}:${milestone}`,
+							dedupeKey: `timer-milestone:${session.sessionId}:${stepNumber}:${timer.startedAt}:${milestone}`,
 							text: t('timerMilestone', {
 								step: stepTitle,
 								time: formatTimeRemaining(milestone, t),
 							}),
 							interruption: 'queue',
 						})
-						break // Only one announcement per tick
+						break
 					}
 				}
 			})
-		}
-
-		// Update previous state for next comparison
-		const newPrevious = new Map<number, number>()
-		current.forEach((timer, stepNumber) => {
-			newPrevious.set(stepNumber, timer.remaining)
+			for (const key of milestones.keys()) {
+				if (!runningKeys.has(key)) milestones.delete(key)
+			}
 		})
-		previousTimers.current = newPrevious
-	}, [localTimers, recipe, session, t])
+		return () => {
+			unsubscribeCooking()
+			unsubscribeAuth()
+		}
+	}, [t])
 }
