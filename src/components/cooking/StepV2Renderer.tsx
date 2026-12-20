@@ -56,6 +56,10 @@ interface StepV2RendererProps {
 	cookChoiceActions?: Array<{
 		originalIngredient: string
 		substituteIngredient: string
+		inlineAction?: {
+			amount: string | null
+			action: string
+		}
 		modelNote?: string
 		adaptedFromStepNumber?: number
 		adjustment?: CookChoiceAdjustment
@@ -181,6 +185,27 @@ const StepInstruction = ({
 								},
 							)}
 						</p>
+						{choice.inlineAction && (
+							<div
+								className='space-y-1 rounded-lg border border-brand/20 bg-brand/5 p-3 text-left'
+								data-testid='accepted-swap-action'
+							>
+								{choice.inlineAction.amount && (
+									<p
+										className='text-sm font-semibold text-text-primary'
+										data-testid='accepted-swap-amount'
+									>
+										{choice.inlineAction.amount}
+									</p>
+								)}
+								<p
+									className='text-sm text-text-secondary'
+									data-testid='accepted-swap-action-text'
+								>
+									{choice.inlineAction.action}
+								</p>
+							</div>
+						)}
 						{choice.modelNote && (
 							<div className='rounded-lg border border-border-subtle bg-bg-elevated/60 p-3 text-left'>
 								<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>

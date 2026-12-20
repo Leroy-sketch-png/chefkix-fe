@@ -20,12 +20,16 @@ jest.mock('../CookingSubstitutionButton', () => ({
 	CookingSubstitutionButton: ({
 		ingredientName,
 		recipeAmount,
+		stepQuantity,
+		stepUnit,
 		stepNumber,
 		recipeIngredients,
 		onUserChoice,
 	}: {
 		ingredientName: string
 		recipeAmount?: string
+		stepQuantity?: string | number | null
+		stepUnit?: string | null
 		stepNumber: number
 		recipeIngredients?: string[]
 		onUserChoice?: (substitute: string) => void
@@ -33,6 +37,9 @@ jest.mock('../CookingSubstitutionButton', () => ({
 		<div>
 			<span data-testid={`recipe-amount-${ingredientName}`}>
 				{recipeAmount}
+			</span>
+			<span data-testid={`step-amount-${ingredientName}`}>
+				{stepQuantity == null ? 'unknown' : `${stepQuantity} ${stepUnit ?? ''}`}
 			</span>
 			<span data-testid={`recipe-ingredients-${ingredientName}`}>
 				{recipeIngredients?.join(', ')}
@@ -200,6 +207,45 @@ describe('full cooking ingredient reference', () => {
 		expect(screen.getAllByText('ingredientChoiceMappedStep')).toHaveLength(2)
 	})
 
+	it('passes only the selected step measure for a divided ingredient', () => {
+		render(
+			<FullIngredientListDialog
+				open
+				onOpenChange={jest.fn()}
+				recipeTitle='Cake'
+				ingredients={[{ name: 'butter', quantity: '1', unit: 'cup' }]}
+				stepNumber={2}
+				steps={[
+					{
+						stepNumber: 1,
+						title: 'Grease',
+						description: 'Grease the pan.',
+						ingredients: [{ name: 'butter', quantity: '1', unit: 'tbsp' }],
+					},
+					{
+						stepNumber: 2,
+						title: 'Mix',
+						description: 'Mix the batter.',
+						ingredients: [{ name: 'butter', quantity: '1/4', unit: 'cup' }],
+					},
+				]}
+				onSubstitutionChoice={jest.fn().mockResolvedValue(true)}
+			/>,
+		)
+		fireEvent.change(
+			screen.getByRole('combobox', { name: 'chooseIngredientChoiceStepFor' }),
+			{ target: { value: '2' } },
+		)
+		expect(screen.getByTestId('step-amount-butter')).toHaveTextContent(
+			'1/4 cup',
+		)
+		fireEvent.change(
+			screen.getByRole('combobox', { name: 'chooseIngredientChoiceStepFor' }),
+			{ target: { value: '1' } },
+		)
+		expect(screen.getByTestId('step-amount-butter')).toHaveTextContent('1 tbsp')
+	})
+
 	it('requires an explicit step when structured ingredient membership is missing', () => {
 		const onUserChoice = jest.fn()
 		render(
@@ -224,6 +270,9 @@ describe('full cooking ingredient reference', () => {
 			screen.queryByRole('button', { name: /Choose butter for step/ }),
 		).toBeNull()
 		fireEvent.change(target, { target: { value: '2' } })
+		expect(screen.getByTestId('step-amount-butter')).toHaveTextContent(
+			'unknown',
+		)
 		fireEvent.click(
 			screen.getByRole('button', { name: 'Choose butter for step 2' }),
 		)

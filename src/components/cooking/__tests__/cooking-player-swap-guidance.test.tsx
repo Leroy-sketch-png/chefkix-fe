@@ -1,0 +1,204 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { CookingPlayer } from '../CookingPlayer'
+import { useAuthStore } from '@/store/authStore'
+import { useCookingStore } from '@/store/cookingStore'
+import { useUiStore } from '@/store/uiStore'
+
+const mockShowImmediateRewards = jest.fn()
+
+jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1' }))
+jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
+	useTranslations: () => (key: string) => key,
+}))
+jest.mock('@/components/providers/CelebrationProvider', () => ({
+	useCelebration: () => ({ showImmediateRewards: mockShowImmediateRewards }),
+}))
+jest.mock('@/components/providers/ReducedMotionProvider', () => ({
+	useReducedMotionPreference: () => ({ shouldReduceMotion: true }),
+}))
+jest.mock('@/components/providers/RuntimePreferencesProvider', () => ({
+	useRuntimePreferences: () => ({ preferences: {}, isReady: false }),
+}))
+jest.mock('@/components/layout/RightSidebar', () => ({
+	RightSidebar: () => null,
+}))
+jest.mock('@/lib/refresh-cooking-balance', () => ({
+	refreshCookingBalance: jest.fn(),
+}))
+jest.mock('@/hooks/useTimerNotifications', () => ({
+	useTimerNotifications: jest.fn(),
+}))
+jest.mock('@/hooks/useRoomSocket', () => ({ useRoomSocket: () => ({}) }))
+jest.mock('@/hooks/useClapDetection', () => ({ useClapDetection: () => {} }))
+jest.mock('@/hooks/useFocusTrap', () => ({
+	useFocusTrap: () => ({ current: null }),
+}))
+jest.mock('@/hooks/useStepPhotos', () => ({
+	useStepPhotos: () => ({
+		captureForStep: jest.fn(),
+		clearPhotos: jest.fn(),
+		fileInputRef: { current: null },
+		getFiles: jest.fn(() => []),
+		maxPhotos: 3,
+		onFileChange: jest.fn(),
+		ownerId: null,
+		totalCount: 0,
+	}),
+}))
+jest.mock('@/lib/voice', () => ({
+	useVoiceMode: () => ({
+		hasTTS: false,
+		isContinuous: false,
+		isListening: false,
+		isSpeaking: false,
+		isSupported: false,
+		lastEvent: null,
+		setShowHelp: jest.fn(),
+		showHelp: false,
+		speak: jest.fn(),
+		startContinuous: jest.fn(),
+		stopContinuous: jest.fn(),
+	}),
+}))
+jest.mock('@/services/cookingSession', () => ({
+	...jest.requireActual('@/services/cookingSession'),
+	submitSubstitutionFeedback: jest.fn().mockResolvedValue({
+		success: true,
+		message: '',
+	}),
+}))
+jest.mock('../StepV2Renderer', () => ({
+	StepV2Renderer: ({
+		ingredientChecklistComponent,
+		cookChoiceActions = [],
+	}: {
+		ingredientChecklistComponent?: React.ReactNode
+		cookChoiceActions?: Array<{
+			inlineAction?: { amount: string | null; action: string }
+		}>
+	}) => (
+		<div data-testid='step-renderer'>
+			{ingredientChecklistComponent}
+			{cookChoiceActions.map((choice, index) =>
+				choice.inlineAction ? (
+					<div key={index} data-testid='accepted-swap-action'>
+						{choice.inlineAction.amount}
+						{choice.inlineAction.action}
+					</div>
+				) : null,
+			)}
+		</div>
+	),
+}))
+jest.mock('../CookingSubstitutionButton', () => ({
+	CookingSubstitutionButton: (props: {
+		ingredientName: string
+		stepQuantity?: string | number | null
+		stepUnit?: string | null
+		sessionId?: string
+		activeStepNumber?: number
+		onChoice: (...args: unknown[]) => Promise<boolean>
+	}) => (
+		<button
+			type='button'
+			data-testid={`smart-swap-${props.ingredientName}`}
+			data-step-quantity={props.stepQuantity ?? ''}
+			data-step-unit={props.stepUnit ?? ''}
+			data-session-id={props.sessionId ?? ''}
+			data-active-step={props.activeStepNumber ?? ''}
+			onClick={() =>
+				void props.onChoice(
+					'accept',
+					'coconut oil',
+					'receipt-1',
+					'suggestion-1',
+				)
+			}
+		>
+			Smart swap
+		</button>
+	),
+}))
+jest.mock('@/components/recipe/SubstitutionButton', () => ({
+	SubstitutionButton: () => <button type='button'>Generic swap</button>,
+}))
+jest.mock('../FullIngredientListDialog', () => ({
+	FullIngredientListDialog: () => null,
+}))
+jest.mock('../PendingCookChoicePrompt', () => ({
+	PendingCookChoicePrompt: () => null,
+}))
+jest.mock('../CreatorPreviewStepVariations', () => ({
+	CreatorPreviewStepVariations: () => null,
+}))
+jest.mock('../AiAssistPanel', () => ({ AiAssistPanel: () => null }))
+jest.mock('../VoiceCommandToast', () => ({ VoiceCommandToast: () => null }))
+jest.mock('../VoiceHelpOverlay', () => ({ VoiceHelpOverlay: () => null }))
+jest.mock('../KitchenAudioChoiceDialog', () => ({
+	KitchenAudioChoiceDialog: () => null,
+}))
+jest.mock('../KitchenAudioControl', () => ({ KitchenAudioControl: () => null }))
+jest.mock('../OfflineBanner', () => ({ OfflineBanner: () => null }))
+jest.mock('../RoomParticipantsBar', () => ({ RoomParticipantsBar: () => null }))
+jest.mock('../RoomReactionControl', () => ({ RoomReactionControl: () => null }))
+jest.mock('../SubstitutionOutcomeCard', () => ({
+	SubstitutionOutcomeCard: () => null,
+}))
+jest.mock('../SessionRatingForm', () => ({ SessionRatingForm: () => null }))
+
+it('routes a session-backed active-step shortcut through the smart swap contract with step measure', async () => {
+	const originalCooking = useCookingStore.getState()
+	const originalUi = useUiStore.getState()
+	const originalAuth = useAuthStore.getState()
+	useAuthStore.setState({
+		user: { userId: 'owner-1', allergenFlags: [] } as never,
+		isAuthenticated: true,
+	})
+	useCookingStore.setState({
+		session: {
+			sessionId: 'session-1',
+			recipeId: 'recipe-1',
+			status: 'paused',
+			currentStep: 1,
+			completedSteps: [],
+			activeTimers: [],
+		} as never,
+		recipe: {
+			id: 'recipe-1',
+			title: 'Fixture cake',
+			steps: [
+				{
+					stepNumber: 1,
+					title: 'Bake',
+					description: 'Bake the mixture.',
+					ingredients: [{ name: 'butter', quantity: '1', unit: 'cup' }],
+				},
+			],
+		} as never,
+		isLoading: false,
+		isPreviewMode: false,
+		interactionMode: 'ACTIVE',
+	})
+	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
+	const view = render(<CookingPlayer />)
+	try {
+		const button = screen.getByTestId('smart-swap-butter')
+		expect(button).toHaveAttribute('data-step-quantity', '1')
+		expect(button).toHaveAttribute('data-step-unit', 'cup')
+		expect(button).toHaveAttribute('data-session-id', 'session-1')
+		expect(button).toHaveAttribute('data-active-step', '1')
+		expect(screen.queryByText('Generic swap')).toBeNull()
+		fireEvent.click(button)
+		await waitFor(() =>
+			expect(screen.getByTestId('accepted-swap-action')).toHaveTextContent(
+				'1 cupAdd the coconut oil as the recipe fat at this baking step.',
+			),
+		)
+	} finally {
+		view.unmount()
+		useCookingStore.setState(originalCooking)
+		useUiStore.setState(originalUi)
+		useAuthStore.setState(originalAuth)
+	}
+})

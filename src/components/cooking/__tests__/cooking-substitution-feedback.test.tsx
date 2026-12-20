@@ -846,18 +846,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			expect(mockedSuggest).not.toHaveBeenCalled()
 		},
 	)
-	it.each([
-		[
-			'en',
-			'This is the amount for the full recipe, not the amount remaining. Nothing has been substituted.',
-		],
-		[
-			'vi',
-			'Đây là lượng cho toàn bộ công thức, không phải lượng còn cần thêm. Chưa có nguyên liệu nào được thay thế.',
-		],
-	])(
+	it.each(['en', 'vi'])(
 		'shows the exact recipe-listed alternative before any request in %s',
-		async (locale, amountDisclosure) => {
+		async locale => {
 			mockCookingLocale = locale
 			const view = render(
 				<CookingSubstitutionButton
@@ -881,8 +872,11 @@ describe('CookingSubstitutionButton engineering contract', () => {
 
 			expect(
 				await screen.findByTestId('recipe-listed-option'),
-			).toHaveTextContent('200 g Tonnarelli or spaghetti')
-			expect(screen.getByText(amountDisclosure)).toBeInTheDocument()
+			).toHaveTextContent('Tonnarelli or spaghetti')
+			expect(screen.getByTestId('recipe-listed-option')).not.toHaveTextContent(
+				'200 g',
+			)
+			expect(screen.getByText('cookStepAmountUnavailable')).toBeInTheDocument()
 			expect(mockedSuggest).not.toHaveBeenCalled()
 			fireEvent.click(
 				screen.getByLabelText(
@@ -1030,7 +1024,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					onChoice={onChoice}
 				/>
 			)
-			const submit = (pantry = 'Ghee, Coconut oil') => {
+			const submit = async (pantry = 'Ghee, Coconut oil') => {
 				fireEvent.click(
 					screen.getByRole('button', {
 						name: 'findSubstituteForIngredient:butter',
@@ -1048,9 +1042,13 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				fireEvent.click(
 					screen.getByRole('button', { name: 'cookFindUsingInputs' }),
 				)
+				const details = (
+					await screen.findAllByText('cookSwapDetails')
+				)[0].closest('details')!
+				if (!details.open) fireEvent.click(details.querySelector('summary')!)
 			}
 			const rendered = render(view(3, step3))
-			submit()
+			await submit()
 			const task = await screen.findByRole('combobox', {
 				name: locale === 'vi' ? /Ở bước 3/ : /For step 3/,
 			})
@@ -1067,7 +1065,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					'Butter, cumin, ginger-garlic, onions, tomato puree. Cook until oil separates.',
 				),
 			)
-			submit()
+			await submit()
 			const stage = await screen.findByRole('combobox', {
 				name: 'techniquePanQuestion',
 			})
@@ -1080,7 +1078,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				const pastFatChoice = answer === 'fried' || answer === 'tomato'
 				expect(
 					screen.queryAllByRole('button', { name: 'useSubstitute' }),
-				).toHaveLength(pastFatChoice ? 0 : 2)
+				).toHaveLength(pastFatChoice ? 0 : 1)
 				expect(
 					Boolean(
 						screen.queryByRole('button', { name: 'techniquePanBackToStep' }),
@@ -1093,13 +1091,13 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 			expect(onChoice).not.toHaveBeenCalled()
 			rendered.rerender(view(5, step5))
-			submit()
+			await submit()
 			await screen.findAllByRole('button', { name: 'useSubstitute' })
 			expect(
 				screen.queryByRole('heading', { name: heading }),
 			).not.toBeInTheDocument()
 			rendered.rerender(view(3, step3))
-			submit('Ghee')
+			await submit('Ghee')
 			await screen.findByRole('button', { name: 'useSubstitute' })
 			expect(screen.queryByText('Coconut oil')).not.toBeInTheDocument()
 			expect(
@@ -1113,7 +1111,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 						: 'The butter, ginger and garlic are already cooked. Add tomato puree.',
 				),
 			)
-			submit()
+			await submit()
 			await screen.findAllByRole('button', { name: 'useSubstitute' })
 			expect(
 				screen.queryByRole('heading', { name: heading }),
@@ -1189,6 +1187,11 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
 			)
 			await screen.findAllByRole('button', { name: 'useSubstitute' })
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'substitutionAlternativesDisclosure',
+				}),
+			)
 			const actions = screen.getAllByRole('button', { name: 'useSubstitute' })
 			expect(actions).toHaveLength(2)
 			expect(actions[0].closest('li')).toHaveTextContent('Plain Greek yogurt')
@@ -1198,7 +1201,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			expect(
 				screen.queryByText(/Fixture: prefer this|1:1/),
 			).not.toBeInTheDocument()
-			expect(screen.getByText(noRanking)).toBeInTheDocument()
+			expect(screen.queryByText(noRanking)).toBeNull()
 		}
 		expect(mockedSuggest.mock.calls.map(call => call[2])).toEqual([
 			expect.stringContaining(
@@ -3616,6 +3619,152 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
 	})
 
+	it.each(['en', 'vi'])(
+		'leads with one step-scoped swap and discloses its source in %s',
+		async locale => {
+			mockCookingLocale = locale
+			mockedResolvePairIdentities.mockResolvedValue([])
+			mockedSuggest.mockResolvedValueOnce({
+				success: true,
+				statusCode: 200,
+				message: 'ok',
+				data: {
+					originalIngredient: 'butter',
+					reason: 'unavailable',
+					currentStepGrounded: true,
+					substitutions: ['coconut oil', 'vegetable oil'].map(name => ({
+						name,
+						ratio: null,
+						notes: '',
+						confidenceScore: null,
+					})),
+				},
+			})
+			const onChoice = jest.fn().mockResolvedValue(true)
+			render(
+				<CookingSubstitutionButton
+					ingredientName='butter'
+					recipeAmount='1 cup'
+					recipeTitle='Cake'
+					recipeIngredients={['butter']}
+					stepNumber={2}
+					activeStepNumber={2}
+					stepContext='Melt butter into the cake batter.'
+					activeStepContext='Melt butter into the cake batter.'
+					stepQuantity='1/4'
+					stepUnit='cup'
+					confirmCookInputs
+					onChoice={onChoice}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'findSubstituteForIngredient:butter',
+				}),
+			)
+			fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+				target: { value: 'coconut oil, vegetable oil' },
+			})
+			fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+				target: { value: 'Nothing added.' },
+			})
+			fireEvent.click(
+				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
+			)
+			const use = await screen.findByRole('button', { name: 'useSubstitute' })
+			expect(
+				screen.getByText(locale === 'vi' ? '1/4 cốc' : '1/4 cup'),
+			).toBeVisible()
+			expect(screen.queryByText('1 cup')).toBeNull()
+			expect(
+				screen.queryByRole('button', { name: 'useSubstitute', hidden: false }),
+			).toBe(use)
+			const source = screen.getByText('cookSwapSource')
+			expect(source.closest('details')).not.toHaveAttribute('open')
+			expect(source).toHaveAttribute(
+				'href',
+				expect.stringContaining('kingarthurbaking.com'),
+			)
+			fireEvent.click(source.closest('details')!.querySelector('summary')!)
+			expect(source.closest('details')).toHaveAttribute('open')
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'substitutionAlternativesDisclosure',
+				}),
+			)
+			expect(
+				screen.getAllByRole('button', { name: 'useSubstitute' }),
+			).toHaveLength(2)
+			fireEvent.click(use)
+			await waitFor(() =>
+				expect(onChoice).toHaveBeenCalledWith(
+					'accept',
+					'coconut oil',
+					undefined,
+					undefined,
+					undefined,
+				),
+			)
+		},
+	)
+
+	it('does not offer guidance or an enabled Use for a blocked candidate', async () => {
+		mockedResolvePairIdentities.mockResolvedValue([])
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			message: 'ok',
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				substitutions: [
+					{
+						name: 'coconut oil',
+						ratio: null,
+						notes: '',
+						confidenceScore: null,
+						allergenSafe: false,
+					},
+				],
+			},
+		})
+		const onChoice = jest.fn()
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Cake'
+				recipeIngredients={['butter']}
+				stepNumber={1}
+				activeStepNumber={1}
+				stepContext='Mix butter into cake batter.'
+				activeStepContext='Mix butter into cake batter.'
+				confirmCookInputs
+				onChoice={onChoice}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+			target: { value: 'coconut oil' },
+		})
+		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+			target: { value: 'Nothing added.' },
+		})
+		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		const use = await screen.findByRole('button', { name: 'useSubstitute' })
+		expect(use).toBeDisabled()
+		expect(screen.queryByText('cookSwapChange')).toBeNull()
+		expect(screen.queryByText('cookSwapSource')).toBeNull()
+		fireEvent.click(use)
+		expect(onChoice).not.toHaveBeenCalled()
+	})
+
 	it('keeps the result action visible while collapsing editable cook inputs', async () => {
 		mockCookingLocale = 'en'
 		mockedResolvePairIdentities.mockResolvedValue([])
@@ -3662,11 +3811,17 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		expect(mockedSuggest).toHaveBeenCalled()
 
 		expect(
-			(await screen.findAllByRole('button', { name: 'useSubstitute' })).length,
-		).toBe(2)
+			await screen.findAllByRole('button', { name: 'useSubstitute' }),
+		).toHaveLength(1)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'substitutionAlternativesDisclosure',
+			}),
+		)
 		expect(
-			screen.getAllByText('screenedOptionReasonWithTechnique'),
+			screen.getAllByRole('button', { name: 'useSubstitute' }),
 		).toHaveLength(2)
+		expect(screen.queryByText('screenedOptionReasonWithTechnique')).toBeNull()
 		expect(screen.queryByText('cookOptionsNotRanked')).not.toBeInTheDocument()
 		const inputsDisclosure = screen.getByText('cookInputsTitle')
 		expect(inputsDisclosure.closest('details')).not.toHaveAttribute('open')

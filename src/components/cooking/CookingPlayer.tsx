@@ -56,6 +56,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { choiceAppliesToLaterStep } from '@/lib/cooking/cook-choice-adaptation'
+import { deriveSwapGuidance } from '@/lib/cooking/swap-guidance'
 import { PATHS } from '@/constants/paths'
 import {
 	getSavedUseIngredientDisplay,
@@ -65,6 +66,7 @@ import { SessionRatingForm } from './SessionRatingForm'
 import { SubstitutionOutcomeCard } from './SubstitutionOutcomeCard'
 import { IngredientCheck } from './IngredientCheck'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
+import { CookingSubstitutionButton } from './CookingSubstitutionButton'
 import { StepV2Renderer } from './StepV2Renderer'
 import { PendingCookChoicePrompt } from './PendingCookChoicePrompt'
 import { CreatorPreviewStepVariations } from './CreatorPreviewStepVariations'
@@ -777,25 +779,23 @@ export const CookingPlayer = () => {
 	)
 	const activeStepSubstitutions = useMemo(() => {
 		if (!step) return []
-		return substitutionFeedbacks.filter(
-			fb => {
-				const appliesToCurrentStep =
-					fb.stepNumber === currentStepNumber ||
-					choiceAppliesToLaterStep(
-						fb.stepNumber,
-						currentStepNumber,
-						step.ingredients,
-						fb.originalIngredient,
-						step.description,
-					)
-				return (
-					!fb.supersededByCookChoice &&
-					fb.choice === 'accept' &&
-					appliesToCurrentStep &&
-					!!fb.substituteIngredient
+		return substitutionFeedbacks.filter(fb => {
+			const appliesToCurrentStep =
+				fb.stepNumber === currentStepNumber ||
+				choiceAppliesToLaterStep(
+					fb.stepNumber,
+					currentStepNumber,
+					step.ingredients,
+					fb.originalIngredient,
+					step.description,
 				)
-			},
-		)
+			return (
+				!fb.supersededByCookChoice &&
+				fb.choice === 'accept' &&
+				appliesToCurrentStep &&
+				!!fb.substituteIngredient
+			)
+		})
 	}, [substitutionFeedbacks, currentStepNumber, step])
 	const activeStepCookChoiceNotes = useMemo(
 		() =>
@@ -804,12 +804,66 @@ export const CookingPlayer = () => {
 			),
 		[currentCookChoiceNotes, currentStepNumber],
 	)
-	const activeStepCookChoiceActions = useMemo(
-		() => [
+	const activeStepCookChoiceActions = useMemo(() => {
+		const canDeriveGuidance = Boolean(
+			step &&
+				session?.sessionId &&
+				!isPreviewMode &&
+				!showCompletion &&
+				!completedSteps.has(currentStepNumber) &&
+				(session?.status === 'in_progress' || session?.status === 'paused'),
+		)
+		const guidanceFor = (
+			originalIngredient: string,
+			substituteIngredient: string,
+			stepNumber: number,
+		) => {
+			if (!canDeriveGuidance || stepNumber !== currentStepNumber || !step)
+				return null
+			const matchingIngredients = (step.ingredients ?? []).filter(
+				ingredient =>
+					ingredient.name.normalize('NFC').trim().toLocaleLowerCase() ===
+					originalIngredient.normalize('NFC').trim().toLocaleLowerCase(),
+			)
+			if (matchingIngredients.length !== 1) return null
+			if (
+				resolveAllergenSafety(
+					{
+						name: substituteIngredient,
+						ratio: null,
+						notes: '',
+						confidenceScore: null,
+					},
+					currentAllergenFlags,
+				).status === 'blocked'
+			)
+				return null
+			const ingredient = matchingIngredients[0]
+			return deriveSwapGuidance({
+				original: originalIngredient,
+				replacement: substituteIngredient,
+				step: step.description,
+				quantity: ingredient.quantity ?? null,
+				unit: ingredient.unit ?? null,
+				locale,
+				recipeTitle: recipe?.title,
+			})
+		}
+		return [
 			...activeStepSubstitutions.map(feedback => ({
 				originalIngredient: feedback.originalIngredient,
 				substituteIngredient: feedback.substituteIngredient!,
 				modelNote: feedback.modelNote,
+				inlineAction: (() => {
+					const guidance = guidanceFor(
+						feedback.originalIngredient,
+						feedback.substituteIngredient!,
+						feedback.stepNumber,
+					)
+					return guidance
+						? { amount: guidance.amount, action: guidance.action }
+						: undefined
+				})(),
 				adaptedFromStepNumber:
 					feedback.stepNumber < currentStepNumber
 						? feedback.stepNumber
@@ -819,13 +873,36 @@ export const CookingPlayer = () => {
 				originalIngredient: note.originalIngredient,
 				substituteIngredient: note.substituteIngredient,
 				adjustment: note.adjustment,
+				inlineAction: (() => {
+					if (note.adjustment) return undefined
+					const guidance = guidanceFor(
+						note.originalIngredient,
+						note.substituteIngredient,
+						note.stepNumber,
+					)
+					return guidance
+						? { amount: guidance.amount, action: guidance.action }
+						: undefined
+				})(),
 				savedUseContext: note.savedUseContext,
 				cookOwned: true,
 				authoredVariation: note.authoredVariation,
 			})),
-		],
-		[activeStepSubstitutions, activeStepCookChoiceNotes, currentStepNumber],
-	)
+		]
+	}, [
+		activeStepSubstitutions,
+		activeStepCookChoiceNotes,
+		currentStepNumber,
+		step,
+		session?.sessionId,
+		session?.status,
+		isPreviewMode,
+		showCompletion,
+		completedSteps,
+		currentAllergenFlags,
+		locale,
+		recipe?.title,
+	])
 	const cookChoiceNoteForStep = useCallback(
 		(stepNumber: number) => {
 			const targetStep = recipe?.steps?.find(
@@ -1609,7 +1686,8 @@ export const CookingPlayer = () => {
 			if (feedbackAcknowledged) {
 				toast.success(t('substitutionRecorded'))
 			} else {
-				const localMessage = feedback.choice === 'accept'
+				const localMessage =
+					feedback.choice === 'accept'
 						? 'substitutionSelectedLocally'
 						: feedback.choice === 'skip'
 							? 'substitutionSkippedLocally'
@@ -2640,16 +2718,71 @@ export const CookingPlayer = () => {
 																					onToggle={() => toggleIngredient(id)}
 																					className='min-w-0 flex-1'
 																				/>
-																				<SubstitutionButton
-																					ingredientName={ing.name}
-																					recipeTitle={recipe.title}
-																					recipeIngredients={(
-																						recipe.fullIngredientList ?? []
-																					).map(ingredient => ingredient.name)}
-																					stepContext={step.description}
-																					sessionId={session?.sessionId}
-																					className='size-10 flex-shrink-0 opacity-100'
-																				/>
+																				{session?.sessionId &&
+																				!isPreviewMode ? (
+																					<CookingSubstitutionButton
+																						recipeId={recipe.id}
+																						ingredientName={ing.name}
+																						ingredientIdentity={ing.identity}
+																						recipeTitle={recipe.title}
+																						recipeIngredients={(
+																							recipe.fullIngredientList ?? []
+																						).map(
+																							ingredient => ingredient.name,
+																						)}
+																						confirmCookInputs
+																						stepNumber={currentStepNumber}
+																						stepContext={step.description}
+																						stepQuantity={ing.quantity}
+																						stepUnit={ing.unit}
+																						activeStepNumber={currentStepNumber}
+																						activeStepContext={step.description}
+																						sessionId={session.sessionId}
+																						onChoice={(
+																							choice,
+																							substituteIngredient,
+																							candidateReceipt,
+																							suggestionId,
+																							modelNote,
+																						) =>
+																							handleSubstitutionChoice(
+																								{
+																									originalIngredient: ing.name,
+																									choice,
+																									substituteIngredient,
+																									candidateReceipt,
+																									suggestionId,
+																									modelNote,
+																								},
+																								currentStepNumber,
+																							)
+																						}
+																						onUserChoice={(
+																							substituteIngredient,
+																							savedUseContext,
+																						) =>
+																							handleQueueIngredientDialogChoice(
+																								ing.name,
+																								substituteIngredient,
+																								currentStepNumber,
+																								savedUseContext,
+																							)
+																						}
+																					/>
+																				) : (
+																					<SubstitutionButton
+																						ingredientName={ing.name}
+																						recipeTitle={recipe.title}
+																						recipeIngredients={(
+																							recipe.fullIngredientList ?? []
+																						).map(
+																							ingredient => ingredient.name,
+																						)}
+																						stepContext={step.description}
+																						sessionId={session?.sessionId}
+																						className='size-10 flex-shrink-0 opacity-100'
+																					/>
+																				)}
 																			</div>
 																		)
 																	})}

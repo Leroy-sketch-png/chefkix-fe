@@ -4,7 +4,10 @@ import { SubstitutionButton } from '../SubstitutionButton'
 import { suggestSubstitutions } from '@/services/ai'
 import { resolveProductGraphPairIdentities } from '@/features/graph-explorer/services/productGraphService'
 
-jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
+	useTranslations: () => (key: string) => key,
+}))
 jest.mock('@/hooks/useAuth', () => ({
 	useAuth: () => ({ user: { allergenFlags: ['peanuts', 'custom:kiwi'] } }),
 }))

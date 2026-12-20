@@ -200,6 +200,17 @@ export function FullIngredientListDialog({
 							const targetStep = steps.find(
 								candidate => candidate.stepNumber === targetStepNumber,
 							)
+							const stepIngredients = targetStep?.ingredients?.filter(
+								item =>
+									ingredientIdentityKey(item.name) ===
+									ingredientIdentityKey(ingredient.name),
+							)
+							const stepIngredient =
+								stepIngredients?.length === 1 ? stepIngredients[0] : undefined
+							const stepAmount =
+								stepIngredient?.quantity?.trim() && stepIngredient.unit?.trim()
+									? `${stepIngredient.quantity.trim()} ${stepIngredient.unit.trim()}`
+									: undefined
 							const authoredSteps =
 								matchingSteps.length === 0 &&
 								explicitStepTargets[ingredientKey] == null &&
@@ -282,12 +293,14 @@ export function FullIngredientListDialog({
 												recipeId={recipeId}
 												ingredientName={ingredient.name}
 												ingredientIdentity={ingredient.identity}
-												recipeAmount={amount || undefined}
+												recipeAmount={stepAmount}
 												recipeTitle={recipeTitle}
 												recipeIngredients={recipeIngredientNames}
 												confirmCookInputs
 												stepNumber={targetStep.stepNumber}
 												stepContext={targetStep.description}
+												stepQuantity={stepIngredient?.quantity}
+												stepUnit={stepIngredient?.unit}
 												authoredReference={authoredReference}
 												onReturnToStep={() => onOpenChange(false)}
 												activeStepNumber={stepNumber}
