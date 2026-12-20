@@ -1317,7 +1317,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				substitutions: ['pure vanilla extract', 'soy milk'].map(name => ({
 					name,
 					ratio: null,
-					notes: '',
+					notes: 'Bake in the oven.',
 					confidenceScore: 1,
 				})),
 			},
@@ -3614,5 +3614,66 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		).toBeInTheDocument()
 		expect(screen.getByText('coconut oil')).toBeInTheDocument()
 		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	})
+
+	it('keeps the result action visible while collapsing editable cook inputs', async () => {
+		mockCookingLocale = 'en'
+		mockedResolvePairIdentities.mockResolvedValue([])
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'Butter',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				substitutions: ['Ghee', 'Coconut oil'].map(name => ({
+					name,
+					notes: 'Bake in the oven.',
+					ratio: '1:1',
+					confidenceScore: null,
+				})),
+			},
+		})
+		render(
+			<CookingSubstitutionButton
+				ingredientName='Butter'
+				recipeTitle='Butter Chicken'
+				stepNumber={3}
+				activeStepNumber={3}
+				stepContext='Bake the sauce.'
+				activeStepContext='Bake the sauce.'
+				confirmCookInputs
+				onChoice={jest.fn()}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:Butter',
+			}),
+		)
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+			target: { value: 'Ghee, Coconut oil' },
+		})
+		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+			target: { value: 'not added yet' },
+		})
+		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		expect(mockedSuggest).toHaveBeenCalled()
+
+		expect(
+			(await screen.findAllByRole('button', { name: 'useSubstitute' })).length,
+		).toBe(2)
+		expect(
+			screen.getAllByText('screenedOptionReasonWithTechnique'),
+		).toHaveLength(2)
+		expect(screen.queryByText('cookOptionsNotRanked')).not.toBeInTheDocument()
+		const inputsDisclosure = screen.getByText('cookInputsTitle')
+		expect(inputsDisclosure.closest('details')).not.toHaveAttribute('open')
+		expect(
+			screen.getAllByRole('button', { name: 'useSubstitute' }),
+		).toHaveLength(2)
+		fireEvent.click(inputsDisclosure)
+		expect(inputsDisclosure.closest('details')).toHaveAttribute('open')
 	})
 })

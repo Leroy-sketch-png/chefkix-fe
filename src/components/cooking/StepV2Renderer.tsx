@@ -57,6 +57,7 @@ interface StepV2RendererProps {
 		originalIngredient: string
 		substituteIngredient: string
 		modelNote?: string
+		adaptedFromStepNumber?: number
 		adjustment?: CookChoiceAdjustment
 		savedUseContext?: string
 		cookOwned?: boolean
@@ -135,6 +136,13 @@ const StepInstruction = ({
 						{choice.cookOwned && (
 							<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
 								{t('cookChoiceByCookLabel')}
+							</p>
+						)}
+						{choice.adaptedFromStepNumber != null && (
+							<p className='text-xs font-semibold uppercase tracking-wide text-brand'>
+								{t('cookChoiceAdaptedFromStep', {
+									step: choice.adaptedFromStepNumber,
+								})}
 							</p>
 						)}
 						{choice.authoredVariation && (

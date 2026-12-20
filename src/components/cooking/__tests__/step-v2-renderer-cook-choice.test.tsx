@@ -120,6 +120,27 @@ describe('StepV2Renderer cook choice guidance', () => {
 		)
 	})
 
+	it('marks an exact later-step carry-forward without replacing the original instruction', () => {
+		render(
+			<StepV2Renderer
+				step={{ ...step, stepNumber: 4 }}
+				mode='full'
+				totalSteps={4}
+				cookChoiceActions={[
+					{
+						originalIngredient: 'butter',
+						substituteIngredient: 'ghee',
+						adaptedFromStepNumber: 2,
+					},
+				]}
+			/>,
+		)
+		expect(screen.getByText('Applied here from your choice in step 2')).toBeVisible()
+		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+			'Original recipe instruction (unchanged): Warm butter in a skillet over medium heat.',
+		)
+	})
+
 	it('uses non-prescriptive step wording for accepted AI choices in Vietnamese', () => {
 		mockLocale = 'vi'
 		render(

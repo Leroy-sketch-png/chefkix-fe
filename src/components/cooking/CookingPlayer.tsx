@@ -55,6 +55,7 @@ import {
 	Hand,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { choiceAppliesToLaterStep } from '@/lib/cooking/cook-choice-adaptation'
 import { PATHS } from '@/constants/paths'
 import {
 	getSavedUseIngredientDisplay,
@@ -777,11 +778,23 @@ export const CookingPlayer = () => {
 	const activeStepSubstitutions = useMemo(() => {
 		if (!step) return []
 		return substitutionFeedbacks.filter(
-			fb =>
-				!fb.supersededByCookChoice &&
-				fb.choice === 'accept' &&
-				fb.stepNumber === currentStepNumber &&
-				!!fb.substituteIngredient,
+			fb => {
+				const appliesToCurrentStep =
+					fb.stepNumber === currentStepNumber ||
+					choiceAppliesToLaterStep(
+						fb.stepNumber,
+						currentStepNumber,
+						step.ingredients,
+						fb.originalIngredient,
+						step.description,
+					)
+				return (
+					!fb.supersededByCookChoice &&
+					fb.choice === 'accept' &&
+					appliesToCurrentStep &&
+					!!fb.substituteIngredient
+				)
+			},
 		)
 	}, [substitutionFeedbacks, currentStepNumber, step])
 	const activeStepCookChoiceNotes = useMemo(
@@ -797,6 +810,10 @@ export const CookingPlayer = () => {
 				originalIngredient: feedback.originalIngredient,
 				substituteIngredient: feedback.substituteIngredient!,
 				modelNote: feedback.modelNote,
+				adaptedFromStepNumber:
+					feedback.stepNumber < currentStepNumber
+						? feedback.stepNumber
+						: undefined,
 			})),
 			...activeStepCookChoiceNotes.map(note => ({
 				originalIngredient: note.originalIngredient,
@@ -807,19 +824,27 @@ export const CookingPlayer = () => {
 				authoredVariation: note.authoredVariation,
 			})),
 		],
-		[activeStepSubstitutions, activeStepCookChoiceNotes],
+		[activeStepSubstitutions, activeStepCookChoiceNotes, currentStepNumber],
 	)
 	const cookChoiceNoteForStep = useCallback(
 		(stepNumber: number) => {
-			const stepDescription = recipe?.steps?.find(
+			const targetStep = recipe?.steps?.find(
 				candidate => candidate.stepNumber === stepNumber,
-			)?.description
+			)
+			const stepDescription = targetStep?.description
 			const choices = substitutionFeedbacks.filter(
 				feedback =>
 					!feedback.supersededByCookChoice &&
 					feedback.choice === 'accept' &&
-					feedback.stepNumber === stepNumber &&
-					feedback.substituteIngredient &&
+					!!feedback.substituteIngredient &&
+					(feedback.stepNumber === stepNumber ||
+						choiceAppliesToLaterStep(
+							feedback.stepNumber,
+							stepNumber,
+							targetStep?.ingredients,
+							feedback.originalIngredient,
+							stepDescription,
+						)) &&
 					!hasBatterLiquidConflict(
 						feedback.originalIngredient,
 						feedback.substituteIngredient,
