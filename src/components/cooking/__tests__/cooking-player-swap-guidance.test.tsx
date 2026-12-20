@@ -86,6 +86,9 @@ jest.mock('@/services/cookingSession', () => ({
 	}),
 }))
 jest.mock('../StepV2Renderer', () => ({
+	adaptedDisplayInstruction: jest.requireActual<typeof import('../StepV2Renderer')>(
+		'../StepV2Renderer',
+	).adaptedDisplayInstruction,
 	StepV2Renderer: ({
 		ingredientChecklistComponent,
 		cookChoiceActions = [],

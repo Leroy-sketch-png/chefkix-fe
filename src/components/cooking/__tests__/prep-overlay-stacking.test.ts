@@ -31,8 +31,9 @@ describe('cooking mode overlay stacking', () => {
 			"'relative min-h-0 flex-1 overflow-y-auto p-3 sm:p-6'",
 		)
 		expect(playerSource).toContain(
-			"className='relative mx-3 mb-2 mt-2 flex flex-wrap items-center justify-between gap-2",
+			"className='relative mx-3 mb-2 mt-2 hidden flex-wrap items-center justify-between gap-2",
 		)
+		expect(playerSource).toContain('sm:flex sm:px-5 sm:py-3')
 		expect(playerSource).toContain(
 			"className='relative flex min-h-0 flex-1 flex-col overflow-hidden'",
 		)

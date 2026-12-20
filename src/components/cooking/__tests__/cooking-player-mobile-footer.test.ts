@@ -11,16 +11,14 @@ describe('cooking player responsive navigation footer', () => {
 	const footerEnd = playerSource.indexOf('{/* Completion Modal', footerStart)
 	const footerSource = playerSource.slice(footerStart, footerEnd)
 
-	it('keeps navigation on one row and kitchen controls on a separate mobile row', () => {
+	it('keeps navigation and kitchen controls together on the compact mobile row', () => {
 		expect(footerSource).toContain(
-			'grid grid-cols-2 items-center gap-x-2 gap-y-2',
+			'flex shrink-0 items-center justify-between gap-1',
 		)
-		expect(footerSource).toContain('col-start-2 row-start-1')
 		expect(footerSource).toContain(
-			'col-span-2 row-start-2 flex items-center justify-center gap-2',
+			'flex min-w-0 items-center justify-center gap-0.5 sm:gap-2',
 		)
-		expect(footerSource).toContain('sm:flex sm:justify-between sm:gap-0')
-		expect(footerSource).toContain('sm:col-auto sm:row-auto sm:contents')
+		expect(footerSource).not.toContain('row-start-2')
 	})
 
 	it('retains voice, spoken-guidance, messy-hands, back, and next controls', () => {
