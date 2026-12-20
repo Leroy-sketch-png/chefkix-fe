@@ -1024,6 +1024,50 @@ describe('compound AI proxy routes', () => {
 		expect(upstream).toHaveBeenCalledTimes(6)
 	})
 
+	it('re-reads a changed saved allergen profile on consecutive requests for one account', async () => {
+		useActualAuthBoundary()
+		let savedProfileFlags = ['milk']
+		const sent: { flags: string[]; header: string | null }[] = []
+		const upstream = jest
+			.spyOn(global, 'fetch')
+			.mockImplementation(async (url, init) => {
+				const endpoint = String(url)
+				if (endpoint.endsWith('/auth/me'))
+					return Response.json({
+						data: { userId: 'same-account', allergenFlags: savedProfileFlags },
+					})
+				if (endpoint.endsWith('/auth/settings/cooking'))
+					return Response.json({
+						success: true,
+						data: { allergies: [], dietaryRestrictions: [] },
+					})
+				sent.push({
+					flags: JSON.parse(String(init?.body)).allergen_flags,
+					header: new Headers(init?.headers).get('x-chefkix-allergen-flags'),
+				})
+				return Response.json({ success: true })
+			})
+
+		const first = await POST(
+			cookRequest('same-account'),
+			context(['suggest_substitutions']),
+		)
+		expect(first.status).toBe(200)
+
+		// The saved profile changes between requests; the browser header stays stale.
+		savedProfileFlags = []
+		const second = await POST(
+			cookRequest('same-account'),
+			context(['suggest_substitutions']),
+		)
+		expect(second.status).toBe(200)
+		expect(sent).toEqual([
+			{ flags: ['milk'], header: null },
+			{ flags: [], header: null },
+		])
+		expect(upstream).toHaveBeenCalledTimes(6)
+	})
+
 	it.each([
 		[200, { data: { userId: 'first' } }],
 		[200, { data: { userId: 'first', allergenFlags: ['milk', null] } }],

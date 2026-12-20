@@ -38,6 +38,7 @@ import {
 import { USDAFoundationInlineDifference } from '@/components/recipe/USDAFoundationInlineDifference'
 import { AllergenSafetyIndicator } from '@/components/recipe/AllergenSafetyIndicator'
 import { SavedUseSourceText } from './SavedUseSourceText'
+import { CookAllergenProfileSetup } from './CookAllergenProfileSetup'
 import { HistoricalPackageRecallCheck } from './HistoricalPackageRecallCheck'
 import {
 	SavedTechniqueEvidenceCard,
@@ -394,8 +395,7 @@ export function CookingSubstitutionButton({
 		? stepOption.replace(/\s+(?:to taste|tùy khẩu vị)\.?$/iu, '')
 		: ingredientName
 	const referenceOnly = Boolean(authoredReference && !hasAuthoredRecipeOption)
-	const needsSavedSettings =
-		confirmCookInputs && (hasAuthoredRecipeOption || referenceOnly)
+	const needsSavedSettings = confirmCookInputs
 	const authoredFlags = [
 		// The fresh consolidated read supersedes the login snapshot, including explicit removals.
 		...(needsSavedSettings && authoredPreferences
@@ -438,10 +438,40 @@ export function CookingSubstitutionButton({
 	const cookActionFieldName = useId()
 	const [cookInputSubmitted, setCookInputSubmitted] = useState(false)
 	const [cookInputsOpen, setCookInputsOpen] = useState(true)
+	const [profileSetupDismissed, setProfileSetupDismissed] = useState(false)
 	const [noAvailableMatch, setNoAvailableMatch] = useState(false)
 	const requestGenerationRef = useRef(0)
+	const profileSaveRef = useRef(false)
 	const savedTriggerRef = useRef<HTMLButtonElement>(null)
 	const contextEditorId = useId()
+	const profileAllergies = [
+		...(user?.allergenFlags ?? []),
+		...(authoredPreferences?.allergies ?? []),
+	]
+	const showCookAllergenProfileSetup =
+		confirmCookInputs &&
+		mode === 'ai' &&
+		authoredPreferences !== null &&
+		!profileSetupDismissed &&
+		profileAllergies.length === 0
+	const handleAllergenProfileSaved = useCallback((allergies: string[]) => {
+		profileSaveRef.current = true
+		requestGenerationRef.current += 1
+		setLoading(false)
+		setSubstitutions([])
+		setWithheldSavedEvidence([])
+		setSuggestionMessage(null)
+		setTechniqueJobHypothesis(null)
+		setError(null)
+		setNoAvailableMatch(false)
+		setCookInputSubmitted(false)
+		setCookInputsOpen(true)
+		setAuthoredPreferences(current => ({
+			dietaryRestrictions: current?.dietaryRestrictions ?? [],
+			allergies,
+		}))
+		setRestrictionView(view => view + 1)
+	}, [])
 	const requestContextRef = useRef<CookingRequestIdentity>({
 		ingredientName,
 		ingredientIdentityFingerprint: ingredientIdentityFingerprint(ingredientIdentity),
@@ -562,7 +592,22 @@ export function CookingSubstitutionButton({
 
 		requestContextRef.current = next
 		requestGenerationRef.current += 1
-		setOpen(false)
+		const profileOnlyChange =
+			previous.allergenFlagsKey !== next.allergenFlagsKey &&
+			previous.ingredientName === next.ingredientName &&
+			previous.ingredientIdentityFingerprint ===
+				next.ingredientIdentityFingerprint &&
+			previous.recipeTitle === next.recipeTitle &&
+			previous.recipeIngredientsKey === next.recipeIngredientsKey &&
+			previous.stepNumber === next.stepNumber &&
+			previous.stepContext === next.stepContext &&
+			previous.activeStepNumber === next.activeStepNumber &&
+			previous.activeStepContext === next.activeStepContext &&
+			previous.sessionId === next.sessionId &&
+			previous.userId === next.userId
+		const keepOpenForProfileSave = profileSaveRef.current && profileOnlyChange
+		profileSaveRef.current = false
+		if (!keepOpenForProfileSave) setOpen(false)
 		setLoading(false)
 		setSubmitting(false)
 		setSubstitutions([])
@@ -1007,6 +1052,7 @@ export function CookingSubstitutionButton({
 		setPantryOpen(false)
 		setMode('ai')
 		setOpen(true)
+		setProfileSetupDismissed(false)
 		setCustomSubstitute('')
 		setSubstitutions([])
 		setWithheldSavedEvidence([])
@@ -1340,6 +1386,13 @@ export function CookingSubstitutionButton({
 					<p className='mb-4 text-sm text-text-secondary'>
 						{t('recipeListedOptionProfileUnverified')}
 					</p>
+				)}
+				{showCookAllergenProfileSetup && (
+					<CookAllergenProfileSetup
+						initialAllergies={profileAllergies}
+						onSaved={handleAllergenProfileSaved}
+						onDismiss={() => setProfileSetupDismissed(true)}
+					/>
 				)}
 				{mode === 'ai' &&
 					authoredOptionActive &&
