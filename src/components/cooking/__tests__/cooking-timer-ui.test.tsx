@@ -20,13 +20,17 @@ const mockRoom = {
 }
 const mockSpeak = jest.fn()
 let mockDoubleclap: (() => void) | undefined
+let mockLocale = 'en'
 
 jest.mock('next/navigation', () => ({
 	usePathname: () => '/cook-together/room',
 }))
 jest.mock('next-intl', () => ({
-	useLocale: () => 'en',
-	useTranslations: () => (key: string) => key,
+	useLocale: () => mockLocale,
+	useTranslations: () => (key: string, values?: Record<string, string>) =>
+		key === 'ttsAnnouncement' && values
+			? `${values.title} ${values.instruction} ${values.tips}`
+			: key,
 }))
 jest.mock('@/components/providers/CelebrationProvider', () => ({
 	useCelebration: () => ({}),
@@ -82,6 +86,7 @@ function setTimer(remaining: number) {
 
 beforeEach(() => {
 	jest.clearAllMocks()
+	mockLocale = 'en'
 	mockDoubleclap = undefined
 	useCookingStore.setState({
 		session: {
@@ -130,7 +135,104 @@ afterEach(() => {
 	useCookingStore.setState(originalCooking)
 	useUiStore.setState(originalUi)
 	useAuthStore.setState(originalAuth)
+	jest.restoreAllMocks()
 })
+
+it.each([
+	[
+		'en',
+		'Finely chop cabbage, salt and squeeze out water. Drain and crumble the firm tofu. Mix with firm tofu, garlic, ginger, soy, sesame oil.',
+		'1 tsp combined filling per wrapper',
+	],
+	[
+		'vi',
+		'Băm nhỏ bắp cải, trộn muối rồi vắt ráo nước. Để ráo, bóp vụn đậu phụ cứng. Trộn với đậu phụ cứng, tỏi, gừng, nước tương và dầu mè.',
+		'1 muỗng cà phê nhân trộn mỗi vỏ',
+	],
+])(
+	'restores screened guidance for a completed current Gyoza step in %s without advancing',
+	(locale, instruction, amount) => {
+		mockLocale = locale
+		jest.spyOn(window, 'matchMedia').mockReturnValue({
+			matches: true,
+			media: '(max-width: 639px)',
+			onchange: null,
+			addListener: jest.fn(),
+			removeListener: jest.fn(),
+			addEventListener: jest.fn(),
+			removeEventListener: jest.fn(),
+			dispatchEvent: jest.fn(),
+		})
+		useAuthStore.setState({
+			user: { userId: 'layout-owner', allergenFlags: [] } as never,
+			isAuthenticated: true,
+			isLoggingOut: false,
+		})
+		const note = {
+			sessionId: 'gyoza-session',
+			recipeId: 'gyoza',
+			ownerId: 'layout-owner',
+			stepNumber: 1,
+			originalIngredient: 'Ground pork',
+			substituteIngredient: 'tofu',
+			screenedPantry: true as const,
+			...(locale === 'en' ? { screenedFromStepNumber: 1 } : {}),
+		}
+		useCookingStore.setState({
+			sessionOwnerId: 'layout-owner',
+			session: {
+				sessionId: 'gyoza-session',
+				recipeId: 'gyoza',
+				status: 'in_progress',
+				currentStep: 1,
+				completedSteps: [1],
+				activeTimers: [],
+			} as never,
+			recipe: {
+				id: 'gyoza',
+				title: 'Japanese Gyoza',
+				fullIngredientList: [
+					{ name: 'Ground pork', quantity: '300', unit: 'g' },
+				],
+				steps: [
+					{
+						stepNumber: 1,
+						title: 'Prepare filling',
+						description:
+							'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.',
+						timerSeconds: 60,
+						ingredients: [{ name: 'Ground pork', quantity: '300', unit: 'g' }],
+					},
+					{
+						stepNumber: 2,
+						title: 'Fold gyoza',
+						description: 'Place filling on wrappers and pleat.',
+					},
+				],
+			} as never,
+			cookChoiceNotes: [],
+			isInRoom: false,
+		})
+		setTimer(0)
+		render(<CookingPlayer />)
+		mockSpeak.mockClear()
+		act(() => useCookingStore.setState({ cookChoiceNotes: [note] }))
+		fireEvent.click(screen.getByRole('button', { name: 'timerRestart' }))
+		act(() => setTimer(60))
+		expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
+			instruction,
+		)
+		expect(screen.getByTestId('accepted-swap-amount')).toHaveTextContent(amount)
+		expect(
+			document.querySelector('[role=status][aria-live=assertive]'),
+		).toHaveTextContent(instruction)
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([note])
+		expect(useCookingStore.getState().session?.currentStep).toBe(1)
+		expect(completeStep).not.toHaveBeenCalled()
+		expect(navigateToStep).not.toHaveBeenCalled()
+		expect(mockSpeak).not.toHaveBeenCalled()
+	},
+)
 
 it('renders a finished timer without completing or moving the cook, even on remount or clap', async () => {
 	const view = render(<CookingPlayer />)

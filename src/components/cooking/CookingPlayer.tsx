@@ -815,6 +815,8 @@ export const CookingPlayer = () => {
 			),
 		[currentCookChoiceNotes, currentStepNumber],
 	)
+	// Read-only guidance may be shown for a restored current step even if it
+	// was completed. Recording new choices and navigation retain their guards.
 	const guidanceForCurrentStep = useCallback(
 		(
 			originalIngredient: string,
@@ -827,7 +829,6 @@ export const CookingPlayer = () => {
 				!session?.sessionId ||
 				isPreviewMode ||
 				showCompletion ||
-				completedSteps.has(currentStepNumber) ||
 				(session.status !== 'in_progress' && session.status !== 'paused') ||
 				stepNumber !== currentStepNumber
 			)
@@ -890,7 +891,6 @@ export const CookingPlayer = () => {
 			session?.status,
 			isPreviewMode,
 			showCompletion,
-			completedSteps,
 			currentStepNumber,
 			currentAllergenFlags,
 			locale,
@@ -929,7 +929,8 @@ export const CookingPlayer = () => {
 						note.originalIngredient,
 						note.substituteIngredient,
 						note.stepNumber,
-						note.screenedFromStepNumber,
+						note.screenedFromStepNumber ??
+							(note.screenedPantry ? note.stepNumber : undefined),
 					)
 					return guidance
 						? {
@@ -986,12 +987,14 @@ export const CookingPlayer = () => {
 				originalIngredient: string,
 				substituteIngredient: string,
 				choiceStep: number,
+				screenedFromStepNumber?: number,
 			) => {
 				if (choiceStep !== stepNumber) return null
 				const guidance = guidanceForCurrentStep(
 					originalIngredient,
 					substituteIngredient,
 					choiceStep,
+					screenedFromStepNumber,
 				)
 				if (!guidance) return null
 				const adapted =
@@ -1085,6 +1088,8 @@ export const CookingPlayer = () => {
 							note.originalIngredient,
 							note.substituteIngredient,
 							note.stepNumber,
+							note.screenedFromStepNumber ??
+								(note.screenedPantry ? note.stepNumber : undefined),
 						)
 						if (guidance) return guidance
 					}
@@ -1254,10 +1259,6 @@ export const CookingPlayer = () => {
 	useEffect(() => {
 		if (!isOpen || !step || showCompletion) return
 
-		// Only read on actual navigation, not on first render
-		if (prevStepRef.current === currentStepNumber) return
-		prevStepRef.current = currentStepNumber
-
 		const tipsText =
 			!activeGuidedInstruction && instructionDetail === 'detailed' && step.tips
 				? t('ttsTipPrefix', { tips: localizedStepText(step.tips, locale) })
@@ -1281,6 +1282,11 @@ export const CookingPlayer = () => {
 			: announcement
 		// Update aria-live region for screen readers
 		setLiveAnnouncement(announcementWithChoice)
+
+		// Restored choices can arrive after the step. Refresh accessible text
+		// without speaking again unless navigation actually occurred.
+		if (prevStepRef.current === currentStepNumber) return
+		prevStepRef.current = currentStepNumber
 
 		if (voice.hasTTS) {
 			const speech =
