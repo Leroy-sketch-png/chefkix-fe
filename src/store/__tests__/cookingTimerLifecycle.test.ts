@@ -1,6 +1,11 @@
 import { useAuthStore } from '@/store/authStore'
 import { useCookingStore } from '@/store/cookingStore'
-import { getCurrentSession, logTimerEvent } from '@/services/cookingSession'
+import {
+	getCurrentSession,
+	logTimerEvent,
+	navigateStep,
+	completeStep,
+} from '@/services/cookingSession'
 import { getRecipeById } from '@/services/recipe'
 
 jest.mock('@/services/cookingSession', () => ({
@@ -129,6 +134,63 @@ describe('cooking timer lifecycle', () => {
 		state().tickTimers()
 		expect(state().localTimers.get(2)?.remaining).toBe(3)
 		expect(events).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		['navigate', 'session'],
+		['navigate', 'owner'],
+		['complete', 'session'],
+		['complete', 'owner'],
+	] as const)(
+		'ignores a delayed %s response after a %s switch',
+		async (action, change) => {
+			let finish!: (value: unknown) => void
+			const request =
+				action === 'navigate'
+					? jest.mocked(navigateStep)
+					: jest.mocked(completeStep)
+			request.mockReturnValueOnce(
+				new Promise(resolve => {
+					finish = resolve
+				}) as never,
+			)
+			const pending =
+				action === 'navigate'
+					? state().navigateToStep('next')
+					: state().completeStep(2)
+			expect(request).toHaveBeenCalledTimes(1)
+			if (change === 'owner') auth('owner-b')
+			else
+				useCookingStore.setState({
+					session: { ...session, sessionId: 'other-session' } as never,
+				})
+			const switched = state().session
+			finish({
+				success: true,
+				data: { currentStep: 3, completedSteps: [1, 2] },
+			})
+			await pending
+			expect(state().session).toBe(switched)
+		},
+	)
+
+	it('applies a step response for the same active cook', async () => {
+		jest
+			.mocked(navigateStep)
+			.mockResolvedValueOnce({
+				success: true,
+				data: { currentStep: 3 },
+			} as never)
+		jest
+			.mocked(completeStep)
+			.mockResolvedValueOnce({
+				success: true,
+				data: { completedSteps: [1, 2] },
+			} as never)
+		await state().completeStep(2)
+		await state().navigateToStep('next')
+		expect(state().session?.completedSteps).toEqual([1, 2])
+		expect(state().session?.currentStep).toBe(3)
 	})
 
 	it('restores an elapsed timer after preview without treating it as a completion', () => {

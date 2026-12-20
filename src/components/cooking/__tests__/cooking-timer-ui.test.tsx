@@ -175,6 +175,7 @@ it('broadcasts only the central natural transition, never a mounted zero or skip
 		isAuthenticated: true,
 		isLoggingOut: false,
 	})
+	useCookingStore.setState({ sessionOwnerId: 'room-owner' })
 	const view = render(
 		<>
 			<NotificationHarness />

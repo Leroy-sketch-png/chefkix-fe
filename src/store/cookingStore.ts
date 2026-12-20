@@ -265,7 +265,7 @@ export const useCookingStore = create<CookingState>()(
 		(set, get) => {
 			let resumeGeneration = 0
 			const timerRequests = new Map<number, symbol>()
-			const ownsTimerRequest = (sessionId: string, ownerId: string | null) => {
+			const ownsCookRequest = (sessionId: string, ownerId: string | null) => {
 				const state = get()
 				const auth = useAuthStore.getState()
 				return (
@@ -999,7 +999,7 @@ export const useCookingStore = create<CookingState>()(
 				},
 
 				navigateToStep: async (direction, stepNumber) => {
-					const { session, isPreviewMode } = get()
+					const { session, isPreviewMode, sessionOwnerId } = get()
 					if (!session) return
 
 					if (isPreviewMode) {
@@ -1013,6 +1013,7 @@ export const useCookingStore = create<CookingState>()(
 						set({ session: { ...session, currentStep: newStep } })
 						return
 					}
+					if (!ownsCookRequest(session.sessionId, sessionOwnerId)) return
 
 					try {
 						const response = await apiNavigateStep(
@@ -1020,9 +1021,16 @@ export const useCookingStore = create<CookingState>()(
 							direction,
 							stepNumber,
 						)
-						if (response.success && response.data) {
+						if (
+							response.success &&
+							response.data &&
+							ownsCookRequest(session.sessionId, sessionOwnerId)
+						) {
 							set({
-								session: { ...session, currentStep: response.data.currentStep },
+								session: {
+									...get().session!,
+									currentStep: response.data.currentStep,
+								},
 							})
 						}
 					} catch (error) {
@@ -1032,7 +1040,7 @@ export const useCookingStore = create<CookingState>()(
 				},
 
 				completeStep: async (stepNumber: number) => {
-					const { session, isPreviewMode } = get()
+					const { session, isPreviewMode, sessionOwnerId } = get()
 					if (!session) return
 
 					if (isPreviewMode) {
@@ -1047,16 +1055,21 @@ export const useCookingStore = create<CookingState>()(
 						})
 						return
 					}
+					if (!ownsCookRequest(session.sessionId, sessionOwnerId)) return
 
 					try {
 						const response = await apiCompleteStep(
 							session.sessionId,
 							stepNumber,
 						)
-						if (response.success && response.data) {
+						if (
+							response.success &&
+							response.data &&
+							ownsCookRequest(session.sessionId, sessionOwnerId)
+						) {
 							set({
 								session: {
-									...session,
+									...get().session!,
 									completedSteps: response.data.completedSteps,
 								},
 							})
@@ -1071,7 +1084,7 @@ export const useCookingStore = create<CookingState>()(
 					const { session, recipe, isPreviewMode } = get()
 					if (!session || !recipe || session.status !== 'in_progress') return
 					const ownerId = get().sessionOwnerId
-					if (!isPreviewMode && !ownsTimerRequest(session.sessionId, ownerId))
+					if (!isPreviewMode && !ownsCookRequest(session.sessionId, ownerId))
 						return
 					const timerSeconds =
 						recipe.steps?.find(s => s.stepNumber === stepNumber)
@@ -1082,7 +1095,7 @@ export const useCookingStore = create<CookingState>()(
 						if (!isPreviewMode)
 							await apiLogTimerEvent(session.sessionId, stepNumber, 'start')
 						if (timerRequests.get(stepNumber) !== request) return
-						if (!isPreviewMode && !ownsTimerRequest(session.sessionId, ownerId))
+						if (!isPreviewMode && !ownsCookRequest(session.sessionId, ownerId))
 							return
 						if (
 							get().session?.sessionId !== session.sessionId ||
@@ -1099,7 +1112,7 @@ export const useCookingStore = create<CookingState>()(
 					} catch (error) {
 						if (
 							timerRequests.get(stepNumber) === request &&
-							ownsTimerRequest(session.sessionId, ownerId)
+							ownsCookRequest(session.sessionId, ownerId)
 						) {
 							logDevError('Failed to start timer:', error)
 							toast.error(ct('toastStartTimerFailed'))
@@ -1115,7 +1128,7 @@ export const useCookingStore = create<CookingState>()(
 					if (
 						!session ||
 						(!isPreviewMode &&
-							!ownsTimerRequest(session.sessionId, sessionOwnerId))
+							!ownsCookRequest(session.sessionId, sessionOwnerId))
 					)
 						return
 					// Remove immediately so an in-flight skip cannot turn into a natural completion.
@@ -1129,7 +1142,7 @@ export const useCookingStore = create<CookingState>()(
 					try {
 						await apiLogTimerEvent(session.sessionId, stepNumber, 'skip')
 					} catch (error) {
-						if (ownsTimerRequest(session.sessionId, sessionOwnerId)) {
+						if (ownsCookRequest(session.sessionId, sessionOwnerId)) {
 							logDevError('Failed to skip timer:', error)
 							toast.error(ct('toastSkipTimerFailed'))
 						}
@@ -1519,7 +1532,7 @@ export const useCookingStore = create<CookingState>()(
 						return
 					if (
 						!isPreviewMode &&
-						!ownsTimerRequest(session.sessionId, sessionOwnerId)
+						!ownsCookRequest(session.sessionId, sessionOwnerId)
 					)
 						return
 
@@ -1552,7 +1565,7 @@ export const useCookingStore = create<CookingState>()(
 					for (const [step, startedAt] of completed) {
 						const timer = get().localTimers.get(step)
 						if (
-							!ownsTimerRequest(session.sessionId, sessionOwnerId) ||
+							!ownsCookRequest(session.sessionId, sessionOwnerId) ||
 							timer?.startedAt !== startedAt ||
 							timer.remaining !== 0
 						)

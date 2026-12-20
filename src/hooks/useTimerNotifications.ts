@@ -42,6 +42,7 @@ function timerScope(state: ReturnType<typeof useCookingStore.getState>) {
 		!ownerId ||
 		state.isPreviewMode ||
 		!state.session ||
+		state.sessionOwnerId !== ownerId ||
 		!['in_progress', 'paused'].includes(state.session.status) ||
 		!state.recipe ||
 		state.recipe.id !== state.session.recipeId

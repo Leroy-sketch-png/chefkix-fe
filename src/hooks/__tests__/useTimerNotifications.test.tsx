@@ -66,6 +66,7 @@ beforeEach(() => {
 	})
 	useCookingStore.setState({
 		session,
+		sessionOwnerId: 'owner-a',
 		recipe,
 		isPreviewMode: false,
 		localTimers: new Map(),
@@ -126,7 +127,7 @@ it('does not alert for a changed session or a different account retaining the ol
 	setTimer(60, startedAt + 1)
 	setTimer(0, startedAt + 1)
 	const nextSession = { ...session, sessionId: `other-${sequence}` }
-	act(() => useCookingStore.setState({ session: nextSession }))
+	act(() => useCookingStore.setState({ session: nextSession, sessionOwnerId: 'owner-b' }))
 	setTimer(60, startedAt + 2)
 	setTimer(0, startedAt + 2)
 	expect(toast.success).toHaveBeenCalledTimes(1)
