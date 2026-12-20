@@ -43,6 +43,7 @@ import {
 	ChevronRight,
 	Play,
 	Square,
+	RotateCcw,
 	Check,
 	Zap,
 	Trophy,
@@ -63,6 +64,7 @@ import {
 	screenedChoiceStepNumbers,
 } from '@/lib/cooking/cook-choice-adaptation'
 import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
+import { localizedStepText } from '@/lib/cooking/localized-step'
 import { PATHS } from '@/constants/paths'
 import {
 	getSavedUseIngredientDisplay,
@@ -73,7 +75,7 @@ import { SubstitutionOutcomeCard } from './SubstitutionOutcomeCard'
 import { IngredientCheck } from './IngredientCheck'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
-import { StepV2Renderer } from './StepV2Renderer'
+import { adaptedDisplayInstruction, StepV2Renderer } from './StepV2Renderer'
 import { PendingCookChoicePrompt } from './PendingCookChoicePrompt'
 import { CreatorPreviewStepVariations } from './CreatorPreviewStepVariations'
 import { usePendingCookChoiceTargetStep } from './usePendingCookChoiceTargetStep'
@@ -264,7 +266,7 @@ const StepTimer = ({
 			aria-live='polite'
 			aria-label={`${t('cpTimerLabel')}: ${display}. ${isComplete ? t('cpTimerComplete') : isRunning ? t('cpTimerRunning') : t('cpTimerPaused')}`}
 			className={cn(
-				'relative mx-auto flex flex-col items-center gap-1 rounded-2xl px-4 py-2 sm:gap-2 sm:px-8 sm:py-4',
+				'relative mx-auto flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:flex-col sm:gap-2 sm:rounded-2xl sm:px-8 sm:py-4',
 				isComplete
 					? 'bg-success/15 text-success'
 					: isUrgent
@@ -294,7 +296,7 @@ const StepTimer = ({
 						: t('timerPaused')}
 			</span>
 
-			<div className='relative z-10 flex items-center gap-4'>
+			<div className='relative z-10 flex items-center gap-2 sm:gap-4'>
 				<motion.button
 					type='button'
 					onClick={onToggle}
@@ -317,7 +319,9 @@ const StepTimer = ({
 								: 'bg-border text-text-secondary hover:bg-border-medium',
 					)}
 				>
-					{isRunning ? (
+					{isComplete ? (
+						<RotateCcw className='size-5' />
+					) : isRunning ? (
 						<Square className='size-5' />
 					) : (
 						<Play className='ml-0.5 size-5' />
@@ -330,7 +334,7 @@ const StepTimer = ({
 					animate={{ scale: 1, opacity: 1 }}
 					className={cn(
 						'relative z-10 font-mono font-bold tabular-nums',
-						kitchenMode ? 'text-4xl sm:text-6xl' : 'text-4xl',
+						kitchenMode ? 'text-2xl sm:text-6xl' : 'text-2xl sm:text-4xl',
 					)}
 				>
 					{display}
@@ -951,6 +955,27 @@ export const CookingPlayer = () => {
 		currentStepNumber,
 		guidanceForCurrentStep,
 	])
+	const activeGuidedInstruction = useMemo(() => {
+		if (!step || activeStepCookChoiceActions.length !== 1) return null
+		const choice = activeStepCookChoiceActions[0]
+		if (
+			!choice.inlineAction ||
+			hasBatterLiquidConflict(
+				choice.originalIngredient,
+				choice.substituteIngredient,
+				step.description,
+			)
+		)
+			return null
+		return (
+			adaptedDisplayInstruction(
+				step.description,
+				locale,
+				choice.originalIngredient,
+				choice.substituteIngredient,
+			) ?? choice.inlineAction.action
+		)
+	}, [step, activeStepCookChoiceActions, locale])
 	const cookChoiceNoteForStep = useCallback(
 		(stepNumber: number) => {
 			const targetStep = recipe?.steps?.find(
@@ -969,6 +994,14 @@ export const CookingPlayer = () => {
 					choiceStep,
 				)
 				if (!guidance) return null
+				const adapted =
+					stepDescription &&
+					adaptedDisplayInstruction(
+						stepDescription,
+						locale,
+						originalIngredient,
+						substituteIngredient,
+					)
 				return [
 					t('cookChoiceGuidedInstruction', {
 						substitute: getSavedUseIngredientDisplay(
@@ -983,8 +1016,9 @@ export const CookingPlayer = () => {
 						),
 					}),
 					guidance.amount,
-					guidance.action,
-					t('spokenOriginalRecipeFollows'),
+					guidance.change,
+					adapted ? null : guidance.action,
+					adapted ? null : t('spokenOriginalRecipeFollows'),
 				]
 					.filter(Boolean)
 					.join(' ')
@@ -1148,18 +1182,22 @@ export const CookingPlayer = () => {
 	const handleDoubleclap = useCallback(() => {
 		if (!step || !voice.hasTTS) return
 		const tipsText =
-			instructionDetail === 'detailed' && step.tips
-				? t('ttsTipPrefix', { tips: step.tips })
+			!activeGuidedInstruction && instructionDetail === 'detailed' && step.tips
+				? t('ttsTipPrefix', { tips: localizedStepText(step.tips, locale) })
 				: ''
 		const speech =
 			instructionDetail === 'condensed'
 				? t('ttsStepCondensed', {
 						stepNumber: step.stepNumber,
-						instruction: step.title ?? step.description,
+						instruction:
+							activeGuidedInstruction ??
+							localizedStepText(step.title || step.description, locale),
 					})
 				: t('ttsStepDetailed', {
 						stepNumber: step.stepNumber,
-						instruction: step.description,
+						instruction:
+							activeGuidedInstruction ??
+							localizedStepText(step.description, locale),
 						tips: tipsText,
 					})
 		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
@@ -1172,6 +1210,8 @@ export const CookingPlayer = () => {
 		step,
 		voice,
 		instructionDetail,
+		locale,
+		activeGuidedInstruction,
 		session?.sessionId,
 		t,
 		cookChoiceNoteForStep,
@@ -1219,19 +1259,25 @@ export const CookingPlayer = () => {
 		prevStepRef.current = currentStepNumber
 
 		const tipsText =
-			instructionDetail === 'detailed' && step.tips
-				? t('ttsTipPrefix', { tips: step.tips })
+			!activeGuidedInstruction && instructionDetail === 'detailed' && step.tips
+				? t('ttsTipPrefix', { tips: localizedStepText(step.tips, locale) })
 				: ''
 		const announcement = t('ttsAnnouncement', {
 			stepNumber: step.stepNumber,
 			totalSteps,
-			title: step.title ?? t('ttsTitleFallback'),
-			instruction: step.description,
+			title:
+				!activeGuidedInstruction && step.title
+					? localizedStepText(step.title, locale)
+					: '',
+			instruction:
+				activeGuidedInstruction ?? localizedStepText(step.description, locale),
 			tips: tipsText,
 		})
 		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
 		const announcementWithChoice = choiceNote
-			? `${choiceNote} ${announcement}`
+			? activeGuidedInstruction
+				? `${choiceNote} ${activeGuidedInstruction}`
+				: `${choiceNote} ${announcement}`
 			: announcement
 		// Update aria-live region for screen readers
 		setLiveAnnouncement(announcementWithChoice)
@@ -1241,11 +1287,15 @@ export const CookingPlayer = () => {
 				instructionDetail === 'condensed'
 					? t('ttsStepCondensed', {
 							stepNumber: step.stepNumber,
-							instruction: step.title ?? step.description,
+							instruction:
+								activeGuidedInstruction ??
+								localizedStepText(step.title || step.description, locale),
 						})
 					: t('ttsStepDetailed', {
 							stepNumber: step.stepNumber,
-							instruction: step.description,
+							instruction:
+								activeGuidedInstruction ??
+								localizedStepText(step.description, locale),
 							tips: tipsText,
 						})
 			void voice.speak(choiceNote ? `${choiceNote} ${speech}` : speech, {
@@ -1261,6 +1311,8 @@ export const CookingPlayer = () => {
 		showCompletion,
 		voice,
 		instructionDetail,
+		locale,
+		activeGuidedInstruction,
 		session?.sessionId,
 		totalSteps,
 		t,
@@ -2375,15 +2427,15 @@ export const CookingPlayer = () => {
 						initial='hidden'
 						animate='visible'
 						exit='exit'
-						className='fixed inset-0 z-modal flex items-center justify-center bg-black/70 p-4 backdrop-blur-md md:p-6'
+						className='fixed inset-0 z-modal flex items-center justify-center bg-black/70 p-0 backdrop-blur-md sm:p-6'
 					>
-						<div className='h-full w-full max-h-modal max-w-modal-2xl overflow-hidden rounded-2xl'>
+						<div className='h-full w-full max-w-modal-2xl overflow-hidden sm:max-h-modal sm:rounded-2xl'>
 							<motion.div
 								variants={prefersReducedMotion ? undefined : modalVariants}
 								initial='hidden'
 								animate='visible'
 								exit='exit'
-								className='flex h-full w-full flex-col overflow-hidden rounded-2xl bg-gradient-to-b from-bg-card via-bg-card to-bg-elevated/80 shadow-2xl ring-1 ring-white/10'
+								className='flex h-full w-full flex-col overflow-hidden bg-gradient-to-b from-bg-card via-bg-card to-bg-elevated/80 shadow-2xl sm:rounded-2xl sm:ring-1 sm:ring-white/10'
 							>
 								{/* Preview Mode Banner */}
 								{isPreviewMode && (
@@ -2584,7 +2636,7 @@ export const CookingPlayer = () => {
 												isPrepMode && 'text-lg sm:text-2xl',
 											)}
 										>
-											{recipe.title}
+											{localizedStepText(recipe.title, locale)}
 										</motion.h2>
 										<div className='mt-1 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs opacity-90 sm:mt-3 sm:flex sm:gap-x-4 sm:gap-y-2 sm:text-sm md:gap-x-6'>
 											<span className='hidden items-center gap-1.5 min-[420px]:flex'>
@@ -2638,7 +2690,7 @@ export const CookingPlayer = () => {
 								{/* Progress Section */}
 								{interactionMode !== 'PREP' && (
 									<div className='border-b border-border-subtle/60 bg-gradient-to-r from-bg-elevated via-bg-card to-bg-elevated px-3 py-2 sm:px-6 sm:py-4'>
-										<div className='mb-1 grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:mb-3 sm:flex sm:flex-row sm:justify-between sm:gap-3'>
+										<div className='mb-1 grid min-w-0 grid-cols-[1fr_auto] items-center gap-2 sm:mb-3 sm:flex sm:flex-row sm:justify-between sm:gap-3'>
 											<span
 												className={cn(
 													'shrink-0 whitespace-nowrap font-medium tabular-nums text-xs text-text-secondary sm:text-sm',
@@ -2655,7 +2707,7 @@ export const CookingPlayer = () => {
 												currentStep={currentStepNumber}
 												completedSteps={completedSteps}
 												onStepClick={handleStepClick}
-												className='w-full justify-end sm:w-auto'
+												className='hidden w-full justify-end sm:flex sm:w-auto'
 											/>
 											<div className='flex flex-nowrap items-center gap-1'>
 												{hasFullIngredients && (
@@ -2778,7 +2830,7 @@ export const CookingPlayer = () => {
 												animate={{ opacity: 1, y: 0 }}
 												exit={{ opacity: 0, y: -10 }}
 												transition={TRANSITION_SPRING}
-												className='relative mx-3 mb-2 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-streak/30 bg-streak/10 px-3 py-2 sm:mx-4 sm:mt-4 sm:px-5 sm:py-3'
+												className='relative mx-3 mb-2 mt-2 hidden flex-wrap items-center justify-between gap-2 rounded-2xl border border-streak/30 bg-streak/10 px-3 py-2 sm:mx-4 sm:mt-4 sm:flex sm:px-5 sm:py-3'
 												data-testid='timer-monitoring-banner'
 											>
 												<div className='flex items-center gap-2 text-streak'>
@@ -2821,7 +2873,7 @@ export const CookingPlayer = () => {
 												exit='exit'
 												className={cn(
 													'relative min-h-0 flex-1 overflow-y-auto p-3 sm:p-6',
-													interactionMode === 'MONITORING' && 'opacity-70',
+													interactionMode === 'MONITORING' && 'sm:opacity-70',
 												)}
 											>
 												{isPreviewMode && recipe && step.variations?.length ? (
@@ -2839,13 +2891,16 @@ export const CookingPlayer = () => {
 														<PendingCookChoicePrompt
 															choice={applicablePendingCookChoice}
 															stepNumber={pendingCookChoiceTargetStep}
-															stepTitle={
-																recipe?.steps?.find(
+															stepTitle={(() => {
+																const title = recipe?.steps?.find(
 																	candidate =>
 																		candidate.stepNumber ===
 																		pendingCookChoiceTargetStep,
 																)?.title
-															}
+																return title
+																	? localizedStepText(title, locale)
+																	: undefined
+															})()}
 															currentStepNumber={currentStepNumber}
 															onApply={handleApplyPendingCookChoice}
 															stepDescription={step.description}
@@ -3072,7 +3127,7 @@ export const CookingPlayer = () => {
 
 								{/* Navigation */}
 								{interactionMode !== 'PREP' && (
-									<div className='grid grid-cols-2 items-center gap-x-2 gap-y-2 border-t border-border-subtle/60 bg-gradient-to-r from-bg-elevated via-bg-card to-bg-elevated p-2 sm:flex sm:justify-between sm:gap-0 sm:p-4'>
+									<div className='flex shrink-0 items-center justify-between gap-1 border-t border-border-subtle/60 bg-bg-card p-2 sm:gap-3 sm:p-4'>
 										<motion.button
 											type='button'
 											onClick={handlePrevStep}
@@ -3088,7 +3143,7 @@ export const CookingPlayer = () => {
 													: undefined
 											}
 											className={cn(
-												'flex w-full items-center justify-center gap-2 rounded-full font-bold transition-all focus-visible:ring-2 focus-visible:ring-brand/50 sm:w-auto',
+												'flex shrink-0 items-center justify-center gap-1 rounded-full font-bold transition-all focus-visible:ring-2 focus-visible:ring-brand/50 sm:gap-2',
 												kitchenMode || interactionMode === 'MESSY_HANDS'
 													? 'min-h-12 px-2 py-2 text-sm sm:min-h-16 sm:px-8 sm:py-4 sm:text-lg'
 													: 'min-h-11 px-2 py-2 text-sm sm:px-6 sm:py-3',
@@ -3104,7 +3159,7 @@ export const CookingPlayer = () => {
 											</kbd>
 										</motion.button>
 
-										<div className='col-span-2 row-start-2 flex items-center justify-center gap-2 sm:col-auto sm:row-auto sm:contents'>
+										<div className='flex min-w-0 items-center justify-center gap-0.5 sm:gap-2'>
 											<VoiceModeButton
 												voice={voice}
 												className={
@@ -3158,7 +3213,7 @@ export const CookingPlayer = () => {
 											whileHover={isNavigating ? undefined : BUTTON_HOVER}
 											whileTap={isNavigating ? undefined : BUTTON_TAP}
 											className={cn(
-												'col-start-2 row-start-1 flex w-full items-center justify-center gap-2 rounded-full bg-brand font-bold text-white shadow-warm transition-opacity focus-visible:ring-2 focus-visible:ring-brand/50 sm:col-auto sm:row-auto sm:w-auto',
+												'flex shrink-0 items-center justify-center gap-1 rounded-full bg-brand font-bold text-white shadow-warm transition-opacity focus-visible:ring-2 focus-visible:ring-brand/50 sm:gap-2',
 												kitchenMode || interactionMode === 'MESSY_HANDS'
 													? 'min-h-12 px-2 py-2 text-sm sm:min-h-16 sm:px-10 sm:py-4 sm:text-lg'
 													: 'min-h-11 px-2 py-2 text-sm sm:px-8 sm:py-3',

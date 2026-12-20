@@ -1,0 +1,178 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { StepV2Renderer, adaptedDisplayInstruction } from '../StepV2Renderer'
+
+let mockLocale = 'en'
+jest.mock('next-intl', () => ({
+	useLocale: () => mockLocale,
+	useTranslations: () => (key: string) => key,
+}))
+jest.mock('@/components/providers/RuntimePreferencesProvider', () => ({
+	useRuntimePreferences: () => ({ preferences: {}, isReady: false }),
+}))
+
+const description =
+	'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.'
+const step = {
+	stepNumber: 2,
+	title: 'Prepare filling',
+	description,
+	goal: 'Juicy but not wet filling',
+	tips: 'Squeeze the cabbage DRY - excess moisture makes soggy gyoza',
+}
+
+beforeEach(() => {
+	mockLocale = 'en'
+	jest.spyOn(window, 'matchMedia').mockImplementation(query => ({
+		matches: query === '(max-width: 639px)',
+		media: query,
+		onchange: null,
+		addListener: jest.fn(),
+		removeListener: jest.fn(),
+		addEventListener: jest.fn(),
+		removeEventListener: jest.fn(),
+		dispatchEvent: jest.fn(),
+	}))
+})
+afterEach(() => jest.restoreAllMocks())
+
+it.each([
+	[
+		'en',
+		'Finely chop cabbage, salt and squeeze out water. Drain and crumble the firm tofu. Mix with firm tofu, garlic, ginger, soy, sesame oil.',
+	],
+	[
+		'vi',
+		'Băm nhỏ bắp cải, trộn muối rồi vắt ráo nước. Để ráo, bóp vụn đậu phụ cứng. Trộn với đậu phụ cứng, tỏi, gừng, nước tương và dầu mè.',
+	],
+])(
+	'shows one ordered adapted instruction and a single timer in %s',
+	(locale, expected) => {
+		mockLocale = locale
+		const undo = jest.fn()
+		render(
+			<StepV2Renderer
+				step={step}
+				mode='kitchen'
+				totalSteps={4}
+				timerComponent={<div role='timer'>00:00</div>}
+				onUndoCookChoice={undo}
+				cookChoiceActions={[
+					{
+						originalIngredient: 'Ground pork',
+						substituteIngredient: 'tofu',
+						cookOwned: true,
+						inlineAction: {
+							amount: '1 tsp combined filling per wrapper',
+							change: 'Use firm tofu only. The filling will be softer.',
+							action:
+								'Drain and crumble the tofu, then mix with the vegetables and seasonings.',
+						},
+					},
+				]}
+			/>,
+		)
+		expect(screen.getAllByRole('timer')).toHaveLength(1)
+		const action = screen.getByTestId('accepted-swap-action-text')
+		expect(action).toHaveTextContent(expected)
+		expect(screen.getByTestId('accepted-swap-amount')).toBeVisible()
+		expect(screen.queryByText('Juicy but not wet filling')).toBeNull()
+		expect(
+			screen.queryByText(
+				'Drain and crumble the tofu, then mix with the vegetables and seasonings.',
+			),
+		).toBeNull()
+		const details = screen
+			.getByText(
+				locale === 'vi'
+					? 'originalRecipeInstruction'
+					: 'originalRecipeInstruction',
+			)
+			.closest('details')!
+		fireEvent.click(within(details).getByText('originalRecipeInstruction'))
+		expect(
+			within(details).getByTestId('step-renderer-instruction'),
+		).toBeVisible()
+		fireEvent.click(screen.getByRole('button', { name: 'undoCookChoice' }))
+		expect(undo).toHaveBeenCalledWith('Ground pork')
+	},
+)
+
+it('keeps the unadapted instruction and does not rewrite ambiguous or separate mentions', () => {
+	render(
+		<StepV2Renderer
+			step={step}
+			mode='kitchen'
+			totalSteps={4}
+			timerComponent={<div role='timer'>01:00</div>}
+		/>,
+	)
+	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+		description,
+	)
+	expect(
+		adaptedDisplayInstruction(
+			'Do not mix pork with cabbage, garlic and ginger.',
+			'en',
+			'Ground pork',
+			'tofu',
+		),
+	).toBeNull()
+	expect(
+		adaptedDisplayInstruction(
+			'Set pork aside. Mix cabbage, garlic and ginger.',
+			'en',
+			'Ground pork',
+			'tofu',
+		),
+	).toBeNull()
+	expect(
+		adaptedDisplayInstruction(
+			'Mix pork with cabbage, garlic and ginger. Add pork later.',
+			'en',
+			'Ground pork',
+			'tofu',
+		),
+	).toBeNull()
+	expect(
+		adaptedDisplayInstruction(
+			'Don’t mix yet. Mix pork with cabbage, garlic and ginger.',
+			'en',
+			'Ground pork',
+			'tofu',
+		),
+	).toBeNull()
+})
+
+it('uses the screened action for other jobs without rewriting the original', () => {
+	render(
+		<StepV2Renderer
+			step={{
+				stepNumber: 1,
+				title: 'Make dressing',
+				description: 'Whisk lime juice into the dressing.',
+			}}
+			mode='kitchen'
+			totalSteps={2}
+			cookChoiceActions={[
+				{
+					originalIngredient: 'lime juice',
+					substituteIngredient: 'lemon juice',
+					inlineAction: {
+						amount: '1 tbsp',
+						change: 'The flavor will be different.',
+						action: 'Whisk the lemon juice into the dressing.',
+					},
+				},
+			]}
+		/>,
+	)
+	expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
+		'Whisk the lemon juice into the dressing.',
+	)
+	expect(screen.getByTestId('accepted-swap-change')).toHaveTextContent(
+		'The flavor will be different.',
+	)
+	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+		'Whisk lime juice into the dressing.',
+	)
+})
