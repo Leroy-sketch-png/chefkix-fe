@@ -1987,8 +1987,20 @@ export function CookingSubstitutionButton({
 							{t('substitutionMethodFitUnverifiedInStep')}
 						</p>
 						<p className='text-xs text-text-secondary'>
-							{presentedSubstitutions[0]?.score
-								? t('screenedOptionLabel')
+							{presentedSubstitutions[0]?.positiveTechnique
+								? t('screenedOptionReasonWithTechnique', {
+									technique: t(
+										({
+											bake: 'screenedTechniqueBake',
+											fry: 'screenedTechniqueFry',
+											simmer: 'screenedTechniqueSimmer',
+											whip: 'screenedTechniqueWhip',
+											mix: 'screenedTechniqueMix',
+										} as const)[presentedSubstitutions[0].positiveTechnique],
+									),
+								})
+							: presentedSubstitutions[0]?.confirmedPantry
+								? t('screenedOptionReasonPantry')
 								: t('screenedOrderFallback')}
 						</p>
 						<details className='rounded-xl border border-border-subtle bg-bg-card p-3'>

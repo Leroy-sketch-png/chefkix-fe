@@ -57,4 +57,30 @@ describe('presentation-only substitution ranking', () => {
 			}).map(row => row.item.name),
 		).toEqual(['butter', 'oil'])
 	})
+
+	it('does not treat a named baking powder or generic step overlap as technique evidence', () => {
+		const items = [
+			candidate('baking powder', 'A leavening ingredient.'),
+			candidate('butter', 'Useful for baking.'),
+		]
+		const ranked = rankSubstitutionsForPresentation(items, {
+			stepContext: 'Bake the batter in the oven.',
+		})
+		expect(ranked.map(row => row.item.name)).toEqual(['butter', 'baking powder'])
+		expect(ranked[0].positiveTechnique).toBe('bake')
+		expect(ranked[1].positiveTechnique).toBeUndefined()
+	})
+
+	it('does not let a negative candidate note regain score through raw cue overlap', () => {
+		const ranked = rankSubstitutionsForPresentation(
+			[
+				candidate('oil', 'Not suitable for frying.'),
+				candidate('salt', 'Use for seasoning.'),
+			],
+			{ stepContext: 'Fry the onions in a pan.' },
+		)
+		expect(ranked[0].item.name).toBe('oil')
+		expect(ranked[0].score).toBe(0)
+		expect(ranked[0].positiveTechnique).toBeUndefined()
+	})
 })
