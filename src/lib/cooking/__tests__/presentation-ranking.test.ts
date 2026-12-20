@@ -28,6 +28,34 @@ describe('presentation-only substitution ranking', () => {
 		).toEqual(['coconut oil', 'butter'])
 	})
 
+	it('reverses only on the explicit technique cue with identical pantry and notes', () => {
+		const items = [
+			candidate('coconut oil', 'Useful for frying.'),
+			candidate('butter', 'Useful for baking.'),
+		]
+		const bake = rankSubstitutionsForPresentation(items, {
+			stepContext: 'Bake the potatoes.',
+			pantry: ['coconut oil', 'butter'],
+		})
+		const fry = rankSubstitutionsForPresentation(items, {
+			stepContext: 'Fry the potatoes.',
+			pantry: ['coconut oil', 'butter'],
+		})
+		const bakeReversed = rankSubstitutionsForPresentation([...items].reverse(), {
+			stepContext: 'Bake the potatoes.',
+			pantry: ['coconut oil', 'butter'],
+		})
+		const fryReversed = rankSubstitutionsForPresentation([...items].reverse(), {
+			stepContext: 'Fry the potatoes.',
+			pantry: ['coconut oil', 'butter'],
+		})
+
+		expect(bake.map(row => row.item.name)).toEqual(['butter', 'coconut oil'])
+		expect(fry.map(row => row.item.name)).toEqual(['coconut oil', 'butter'])
+		expect(bakeReversed.map(row => row.item.name)).toEqual(['butter', 'coconut oil'])
+		expect(fryReversed.map(row => row.item.name)).toEqual(['coconut oil', 'butter'])
+	})
+
 	it('is stable against API order permutations when scores differ and preserves no-signal order', () => {
 		const items = [
 			candidate('coconut oil', 'Useful for frying.'),
