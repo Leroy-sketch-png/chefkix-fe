@@ -1,4 +1,121 @@
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
+import { localizedStepText } from './localized-step'
+
+type ChoiceStep = {
+	stepNumber: number
+	title?: string
+	description: string
+	ingredients?: Array<{ name: string }>
+}
+
+const unsafeContinuation =
+	/\b(?:another|separate|remaining|reserve|reserved|fresh|second|new|if|optional|without|not|never|or)\b|\b\w+n['’]t\b|(?:nếu|riêng|không|tùy chọn)/iu
+
+/** Recognize only a filling, its immediately following wrap, and that same wrapped item. */
+export function screenedFillingContinuation(
+	sourceNumber: number,
+	targetNumber: number,
+	steps: ChoiceStep[],
+	original: string,
+): { kind: 'fold' | 'pan'; item: string } | null {
+	const source = steps.find(step => step.stepNumber === sourceNumber)
+	const fold = steps.find(step => step.stepNumber === sourceNumber + 1)
+	const target = steps.find(step => step.stepNumber === targetNumber)
+	if (
+		!source ||
+		!fold ||
+		!target ||
+		!/^(?:prepare|make) (?:the )?filling$/iu.test(source.title?.trim() ?? '') ||
+		unsafeContinuation.test(source.description) ||
+		unsafeContinuation.test(fold.description) ||
+		unsafeContinuation.test(target.description)
+	)
+		return null
+	const key = ingredientIdentityKey(original)
+	const escaped = key.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+	// The authored text may say "pork" for a structured "ground pork" slot.
+	const ingredient = key === 'ground pork' ? '(?:ground )?pork' : escaped
+	if (
+		!key ||
+		!new RegExp(
+			`(?:^|[.!?]\\s+)(?:mix|combine)\\s+(?:with\\s+)?${ingredient}(?=\\s*[,!.])`,
+			'iu',
+		).test(source.description)
+	)
+		return null
+	const item = fold.title?.trim().match(/^fold (?:the )?([\p{L}]+)$/iu)?.[1]
+	if (
+		!item ||
+		!/\b(?:place|spoon)\b[^.!?]{0,80}\bfilling\b[^.!?]{0,40}\bwrappers?\b/iu.test(
+			fold.description,
+		) ||
+		!/\bfold\b/iu.test(fold.description) ||
+		!/\bpleat\b/iu.test(fold.description)
+	)
+		return null
+	if (targetNumber === sourceNumber + 1) return { kind: 'fold', item }
+	if (targetNumber !== sourceNumber + 2) return null
+	const escapedItem = item.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+	if (
+		!new RegExp(
+			`\\bplace\\s+(?:the\\s+)?${escapedItem}\\b[^.!?]{0,30}\\bflat-side down\\b`,
+			'iu',
+		).test(target.description) ||
+		!/\bpan\b/iu.test(target.description) ||
+		!/\b(?:cook|fry|steam)\b/iu.test(target.description)
+	)
+		return null
+	return { kind: 'pan', item }
+}
+
+/** Keep the authored quantities and method; add only the confirmed filling identity. */
+export function screenedFillingInstruction(
+	continuation: { kind: 'fold' | 'pan'; item: string },
+	description: string,
+	candidate: string,
+	locale: string,
+): string | null {
+	const language = locale.toLowerCase().split('-')[0]
+	if (language !== 'en' && language !== 'vi') return null
+	const localized = localizedStepText(description, locale)
+	if (language === 'vi' && localized === description) return null
+	// The screened Gyoza guidance permits firm tofu only, even when the
+	// confirmed pantry name is the unqualified "tofu".
+	const tofu = candidate.normalize('NFC').trim().toLowerCase()
+	if (
+		!['tofu', 'firm tofu', 'extra firm tofu', 'extra-firm tofu'].includes(tofu)
+	)
+		return null
+	const extraFirm = tofu.startsWith('extra')
+	const identity =
+		language === 'vi'
+			? extraFirm
+				? 'đậu phụ rất cứng'
+				: 'đậu phụ cứng'
+			: extraFirm
+				? 'extra-firm tofu'
+				: 'firm tofu'
+	if (continuation.kind === 'fold') {
+		const word = language === 'vi' ? 'nhân' : 'filling'
+		if (localized.toLowerCase().split(word).length !== 2) return null
+		return localized.replace(
+			new RegExp(word, 'iu'),
+			language === 'vi' ? `nhân ${identity}` : `${identity} filling`,
+		)
+	}
+	const escaped = continuation.item.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+	const pattern = new RegExp(
+		`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`,
+		'giu',
+	)
+	if ([...localized.matchAll(pattern)].length !== 1) return null
+	return localized.replace(
+		pattern,
+		language === 'vi'
+			? `${continuation.item} nhân ${identity}`
+			: `${continuation.item} with ${identity} filling`,
+	)
+}
 
 /**
  * A confirmed choice can be shown on a later step only when that step has one
@@ -29,17 +146,11 @@ export function choiceAppliesToLaterStep(
 	)
 }
 
-/** Only propagate a screened choice where the unfinished step names the same
- * ingredient or explicitly refers to the source batch. Never infer from a
- * generic reference such as "the filling". */
+/** Propagate only exact references or the verified filling/wrap/pan sequence. */
 export function screenedChoiceStepNumbers(
 	sourceStepNumber: number,
 	original: string,
-	steps: Array<{
-		stepNumber: number
-		description: string
-		ingredients?: Array<{ name: string }>
-	}>,
+	steps: ChoiceStep[],
 	completed: Set<number>,
 ) {
 	const key = ingredientIdentityKey(original)
@@ -75,6 +186,15 @@ export function screenedChoiceStepNumbers(
 					step.ingredients,
 					original,
 					step.description,
+				)
+			)
+				return true
+			if (
+				screenedFillingContinuation(
+					sourceStepNumber,
+					step.stepNumber,
+					steps,
+					original,
 				)
 			)
 				return true

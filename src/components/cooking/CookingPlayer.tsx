@@ -62,6 +62,8 @@ import { cn } from '@/lib/utils'
 import {
 	choiceAppliesToLaterStep,
 	screenedChoiceStepNumbers,
+	screenedFillingContinuation,
+	screenedFillingInstruction,
 } from '@/lib/cooking/cook-choice-adaptation'
 import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
 import { localizedStepText } from '@/lib/cooking/localized-step'
@@ -808,13 +810,31 @@ export const CookingPlayer = () => {
 			)
 		})
 	}, [substitutionFeedbacks, currentStepNumber, step])
-	const activeStepCookChoiceNotes = useMemo(
-		() =>
-			currentCookChoiceNotes.filter(
-				note => note.stepNumber === currentStepNumber,
-			),
-		[currentCookChoiceNotes, currentStepNumber],
-	)
+	const activeStepCookChoiceNotes = useMemo(() => {
+		const notes = currentCookChoiceNotes.filter(
+			note => note.stepNumber === currentStepNumber,
+		)
+		// Restore continuity from the accepted source even if an older session
+		// did not persist notes for the following wrap and pan steps.
+		for (const note of currentCookChoiceNotes) {
+			if (
+				!note.screenedPantry ||
+				note.screenedFromStepNumber !== note.stepNumber ||
+				notes.some(
+					item => item.originalIngredient === note.originalIngredient,
+				) ||
+				!screenedFillingContinuation(
+					note.stepNumber,
+					currentStepNumber,
+					recipe?.steps ?? [],
+					note.originalIngredient,
+				)
+			)
+				continue
+			notes.push({ ...note, stepNumber: currentStepNumber })
+		}
+		return notes
+	}, [currentCookChoiceNotes, currentStepNumber, recipe?.steps])
 	// Read-only guidance may be shown for a restored current step even if it
 	// was completed. Recording new choices and navigation retain their guards.
 	const guidanceForCurrentStep = useCallback(
@@ -851,7 +871,41 @@ export const CookingPlayer = () => {
 			)
 				return null
 			if (screenedFromStepNumber != null) {
-				if (screenedFromStepNumber !== stepNumber) return null
+				if (screenedFromStepNumber !== stepNumber) {
+					const steps = recipe?.steps ?? []
+					const continuation = screenedFillingContinuation(
+						screenedFromStepNumber,
+						stepNumber,
+						steps,
+						originalIngredient,
+					)
+					if (continuation) {
+						const source = steps.find(
+							item => item.stepNumber === screenedFromStepNumber,
+						)
+						const verified =
+							source &&
+							swapGuidance({
+								original: originalIngredient,
+								candidate: substituteIngredient,
+								step: `${source.title}. ${source.description}`,
+								recipeTitle: recipe?.title ?? '',
+								amount: '',
+								unit: '',
+								locale,
+							})
+						const action =
+							verified &&
+							screenedFillingInstruction(
+								continuation,
+								step.description,
+								substituteIngredient,
+								locale,
+							)
+						return action ? { amount: '', change: '', action } : null
+					}
+					return null
+				}
 				const recipeMatches = (recipe?.fullIngredientList ?? []).filter(
 					item =>
 						item.name.trim().toLowerCase() ===
@@ -863,7 +917,7 @@ export const CookingPlayer = () => {
 						: recipeMatches.length === 1
 							? recipeMatches[0]
 							: undefined
-				return swapGuidance({
+				const input = {
 					original: originalIngredient,
 					candidate: substituteIngredient,
 					step: step.description,
@@ -871,7 +925,17 @@ export const CookingPlayer = () => {
 					amount: String(measure?.quantity ?? ''),
 					unit: measure?.unit ?? '',
 					locale,
-				})
+				}
+				return (
+					swapGuidance(input) ??
+					(screenedFromStepNumber === stepNumber &&
+					/^(?:prepare|make) (?:the )?filling$/iu.test(step.title?.trim() ?? '')
+						? swapGuidance({
+								...input,
+								step: `${step.title}. ${step.description}`,
+							})
+						: null)
+				)
 			}
 			if (matchingIngredients.length !== 1) return null
 			const ingredient = matchingIngredients[0]
@@ -896,6 +960,7 @@ export const CookingPlayer = () => {
 			locale,
 			recipe?.title,
 			recipe?.fullIngredientList,
+			recipe?.steps,
 		],
 	)
 	const activeStepCookChoiceActions = useMemo(() => {
@@ -937,6 +1002,9 @@ export const CookingPlayer = () => {
 								amount: guidance.amount,
 								change: guidance.change,
 								action: guidance.action,
+								continuation:
+									note.screenedFromStepNumber != null &&
+									note.screenedFromStepNumber !== note.stepNumber,
 							}
 						: undefined
 				})(),
@@ -997,6 +1065,22 @@ export const CookingPlayer = () => {
 					screenedFromStepNumber,
 				)
 				if (!guidance) return null
+				if (
+					screenedFromStepNumber != null &&
+					screenedFromStepNumber !== choiceStep
+				)
+					return t('cookChoiceGuidedInstruction', {
+						substitute: getSavedUseIngredientDisplay(
+							locale,
+							substituteIngredient,
+							key => t(key),
+						),
+						original: getSavedUseIngredientDisplay(
+							locale,
+							originalIngredient,
+							key => t(key),
+						),
+					})
 				const adapted =
 					stepDescription &&
 					adaptedDisplayInstruction(
@@ -1065,7 +1149,11 @@ export const CookingPlayer = () => {
 						),
 					}),
 			)
-			const ownNotes = currentCookChoiceNotes
+			const ownNotes = (
+				stepNumber === currentStepNumber
+					? activeStepCookChoiceNotes
+					: currentCookChoiceNotes
+			)
 				.filter(
 					note =>
 						note.stepNumber === stepNumber &&
@@ -1145,6 +1233,8 @@ export const CookingPlayer = () => {
 		[
 			substitutionFeedbacks,
 			currentCookChoiceNotes,
+			activeStepCookChoiceNotes,
+			currentStepNumber,
 			locale,
 			recipe?.steps,
 			t,
@@ -1799,8 +1889,24 @@ export const CookingPlayer = () => {
 					const targetStep = state.recipe.steps?.find(
 						item => item.stepNumber === target,
 					)
+					const continuation = screenedFillingContinuation(
+						stepNumber,
+						target,
+						state.recipe.steps ?? [],
+						feedback.originalIngredient,
+					)
 					if (
 						!targetStep ||
+						(continuation &&
+							!swapGuidance({
+								original: feedback.originalIngredient,
+								candidate,
+								step: `${source.title}. ${source.description}`,
+								recipeTitle: state.recipe.title,
+								amount: '',
+								unit: '',
+								locale,
+							})) ||
 						hasBatterLiquidConflict(
 							feedback.originalIngredient,
 							candidate,
@@ -1912,6 +2018,7 @@ export const CookingPlayer = () => {
 			recordCookChoiceNote,
 			currentUserId,
 			currentStepNumber,
+			locale,
 			t,
 		],
 	)
@@ -2015,18 +2122,28 @@ export const CookingPlayer = () => {
 	const handleUndoCookChoice = useCallback(
 		(originalIngredient: string) => {
 			if (!session?.sessionId || !recipe?.id) return
-			const selected = currentCookChoiceNotes.find(
+			const selected = activeStepCookChoiceNotes.find(
 				note =>
 					note.stepNumber === currentStepNumber &&
 					note.originalIngredient === originalIngredient,
 			)
+			const undoContinuation =
+				selected?.screenedFromStepNumber != null &&
+				!!screenedFillingContinuation(
+					selected.screenedFromStepNumber,
+					currentStepNumber,
+					recipe.steps ?? [],
+					originalIngredient,
+				)
 			const targets = selected?.screenedPantry
 				? currentCookChoiceNotes.filter(
 						note =>
 							note.screenedPantry &&
 							note.originalIngredient === originalIngredient &&
 							note.screenedFromStepNumber === selected.screenedFromStepNumber &&
-							!completedSteps.has(note.stepNumber),
+							(!completedSteps.has(note.stepNumber) ||
+								(undoContinuation &&
+									note.stepNumber === selected.screenedFromStepNumber)),
 					)
 				: [{ stepNumber: currentStepNumber }]
 			for (const target of targets)
@@ -2051,7 +2168,9 @@ export const CookingPlayer = () => {
 			currentStepNumber,
 			removeCookChoiceNote,
 			currentCookChoiceNotes,
+			activeStepCookChoiceNotes,
 			completedSteps,
+			recipe?.steps,
 		],
 	)
 

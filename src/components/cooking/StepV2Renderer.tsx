@@ -62,6 +62,7 @@ interface StepV2RendererProps {
 			amount: string | null
 			change?: string
 			action: string
+			continuation?: boolean
 		}
 		modelNote?: string
 		adaptedFromStepNumber?: number
@@ -95,6 +96,26 @@ const StepInstruction = ({
 }) => {
 	const locale = useLocale()
 	const t = useTranslations('cooking')
+	const continuation =
+		cookChoiceActions.length === 1 ? cookChoiceActions[0] : null
+	if (continuation?.inlineAction?.continuation) {
+		return (
+			<div className='space-y-2'>
+				<p className={className} data-testid='accepted-swap-action-text'>
+					{continuation.inlineAction.action}
+				</p>
+				{continuation.cookOwned && onUndoCookChoice && (
+					<button
+						type='button'
+						className='min-h-9 text-sm font-medium text-brand underline underline-offset-2'
+						onClick={() => onUndoCookChoice(continuation.originalIngredient)}
+					>
+						{t('undoCookChoice')}
+					</button>
+				)}
+			</div>
+		)
+	}
 	if (cookChoiceActions.length === 0) {
 		return (
 			<p className={className} data-testid='step-renderer-instruction'>

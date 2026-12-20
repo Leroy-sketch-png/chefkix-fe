@@ -82,7 +82,7 @@ jest.mock('next-intl', () => {
 		return values ? key.replace('{ingredient}', values.ingredient ?? '') : key
 	}
 	return {
-		useLocale: () => 'en',
+		useLocale: () => process.env.TEST_STEP_LOCALE ?? 'en',
 		useTranslations: () => translate,
 	}
 })
@@ -905,7 +905,7 @@ it('applies the provider-unavailable Gyoza screened choice only to relevant unfi
 			recipeId: 'gyoza',
 			status: 'in_progress',
 			currentStep: 2,
-			totalSteps: 4,
+			totalSteps: 5,
 			completedSteps: [1],
 			activeTimers: [],
 		} as never,
@@ -931,12 +931,20 @@ it('applies the provider-unavailable Gyoza screened choice only to relevant unfi
 				},
 				{
 					stepNumber: 3,
-					title: 'Fold',
-					description: 'Place filling on wrappers and pleat.',
+					title: 'Fold gyoza',
+					description:
+						'Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.',
 					ingredients: [],
 				},
 				{
 					stepNumber: 4,
+					title: 'Pan-fry',
+					description:
+						'Oil in hot pan, place gyoza flat-side down. Cook 2 min until golden. Add water, cover, steam 5 min. Uncover, cook until water evaporates and bottoms re-crisp.',
+					ingredients: [],
+				},
+				{
+					stepNumber: 5,
 					title: 'Finish',
 					description:
 						'Use ground pork from step 2 for the remaining dumplings.',
@@ -1020,7 +1028,7 @@ it('applies the provider-unavailable Gyoza screened choice only to relevant unfi
 		).toBeVisible()
 		fireEvent.click(use)
 		await waitFor(() =>
-			expect(useCookingStore.getState().cookChoiceNotes).toHaveLength(3),
+			expect(useCookingStore.getState().cookChoiceNotes).toHaveLength(5),
 		)
 		expect(useCookingStore.getState().cookChoiceNotes).toEqual(
 			expect.arrayContaining([
@@ -1047,6 +1055,61 @@ it('applies the provider-unavailable Gyoza screened choice only to relevant unfi
 		).toBe(true)
 		expect(submitSubstitutionFeedback).not.toHaveBeenCalled()
 		expect(upstream).toHaveBeenCalledTimes(1)
+		// Older restored sessions may contain only the source choice.
+		act(() => {
+			const state = useCookingStore.getState()
+			useCookingStore.setState({
+				session: { ...state.session!, currentStep: 3, completedSteps: [1, 2] },
+				cookChoiceNotes: state.cookChoiceNotes.filter(
+					note => note.stepNumber === 2,
+				),
+			})
+		})
+		await waitFor(() =>
+			expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
+				'Place 1 tsp firm tofu filling on wrapper.',
+			),
+		)
+		expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
+			'firm tofu filling',
+		)
+		act(() => {
+			const state = useCookingStore.getState()
+			useCookingStore.setState({
+				session: {
+					...state.session!,
+					currentStep: 4,
+					completedSteps: [1, 2, 3],
+				},
+			})
+		})
+		await waitFor(() =>
+			expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
+				'place gyoza with firm tofu filling flat-side down. Cook 2 min until golden.',
+			),
+		)
+		expect(
+			screen.getByTestId('accepted-swap-action-text'),
+		).not.toHaveTextContent('Drain')
+		expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
+			'gyoza with firm tofu filling',
+		)
+		process.env.TEST_STEP_LOCALE = 'vi'
+		act(() => {
+			const state = useCookingStore.getState()
+			useCookingStore.setState({ session: { ...state.session!, currentStep: 3 } })
+		})
+		await waitFor(() => expect(screen.getByTestId('accepted-swap-action-text'))
+			.toHaveTextContent('1 thìa cà phê nhân đậu phụ cứng'))
+		expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('nhân đậu phụ cứng')
+		act(() => {
+			const state = useCookingStore.getState()
+			useCookingStore.setState({ session: { ...state.session!, currentStep: 4 } })
+		})
+		await waitFor(() => expect(screen.getByTestId('accepted-swap-action-text'))
+			.toHaveTextContent('gyoza nhân đậu phụ cứng'))
+		expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('gyoza nhân đậu phụ cứng')
+		process.env.TEST_STEP_LOCALE = 'en'
 		act(() =>
 			useAuthStore.setState({
 				user: {
@@ -1059,6 +1122,21 @@ it('applies the provider-unavailable Gyoza screened choice only to relevant unfi
 		await waitFor(() =>
 			expect(screen.queryByTestId('accepted-swap-action')).toBeNull(),
 		)
+		act(() => {
+			useAuthStore.setState({
+				user: { ...auth.user, userId: 'other-cook', allergenFlags: [] } as never,
+			})
+		})
+		expect(screen.queryByTestId('accepted-swap-action-text')).toBeNull()
+		act(() => useAuthStore.setState(auth))
+		await waitFor(() => expect(screen.getByTestId('accepted-swap-action-text')).toBeVisible())
+		fireEvent.click(screen.getByRole('button', { name: 'undoCookChoice' }))
+		await waitFor(() => expect(useCookingStore.getState().cookChoiceNotes).toHaveLength(0))
+		act(() => {
+			const state = useCookingStore.getState()
+			useCookingStore.setState({ session: { ...state.session!, currentStep: 3 } })
+		})
+		expect(screen.queryByTestId('accepted-swap-action-text')).toBeNull()
 	} finally {
 		player.unmount()
 		useAuthStore.setState(auth)
