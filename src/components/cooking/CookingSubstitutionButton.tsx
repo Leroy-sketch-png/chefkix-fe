@@ -63,6 +63,7 @@ import type { IngredientSubstitution } from '@/lib/types/search'
 import type { IngredientIdentity } from '@/lib/types/recipe'
 import { rankSubstitutionsForPresentation } from '@/lib/cooking/presentation-ranking'
 import { deriveSwapGuidance } from '@/lib/cooking/swap-guidance'
+import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 import {
 	partitionSavedSubstitutions,
 	type CulinaryUse,
@@ -360,6 +361,8 @@ export function CookingSubstitutionButton({
 }: CookingSubstitutionButtonProps) {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
+	const displayIngredient = (name: string) =>
+		cookingIngredientDisplay(locale, name)
 	const displayedAmount = confirmCookInputs
 		? stepQuantity != null && String(stepQuantity).trim() && stepUnit?.trim()
 			? `${String(stepQuantity).trim()} ${stepUnit.trim()}`
@@ -1057,6 +1060,9 @@ export function CookingSubstitutionButton({
 						return
 					const proposedSubstitutions = candidates.map((item, index) => ({
 						...item,
+						// Only the validated pantry response may use the compact non-AI view.
+						screenedPantry:
+							screenedPantryFallback && item.screenedPantry === true ? (true as const) : undefined,
 						...(originOnly && {
 							notes: '',
 							ratio: null,
@@ -1423,7 +1429,7 @@ export function CookingSubstitutionButton({
 						onClick={openSuggestions}
 						className='inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-brand transition-colors hover:bg-brand/10 focus-visible:ring-2 focus-visible:ring-brand/50'
 						aria-label={t('findSubstituteForIngredient', {
-							ingredient: ingredientName,
+							ingredient: displayIngredient(ingredientName),
 						})}
 					>
 						<ArrowLeftRight className='size-3.5' aria-hidden='true' />
@@ -1436,7 +1442,7 @@ export function CookingSubstitutionButton({
 					onClick={() => void openSavedContext()}
 					className='inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-brand/50'
 					aria-label={t('browseSavedUsesForIngredient', {
-						ingredient: ingredientName,
+						ingredient: displayIngredient(ingredientName),
 					})}
 				>
 					{t('savedUses')}
@@ -1476,7 +1482,9 @@ export function CookingSubstitutionButton({
 							className='mt-1 text-lg font-bold text-text-primary'
 						>
 							{mode === 'saved'
-								? t('savedUseTitle', { ingredient: ingredientName })
+								? t('savedUseTitle', {
+										ingredient: displayIngredient(ingredientName),
+									})
 								: referenceOnly
 									? t('otherStepOptionTitle')
 									: t(
@@ -1484,7 +1492,7 @@ export function CookingSubstitutionButton({
 												? 'recipeListedOptionDecisionTitle'
 												: 'substitutionChoiceTitle',
 											{
-												ingredient: ingredientName,
+												ingredient: displayIngredient(ingredientName),
 											},
 										)}
 						</DialogTitle>
@@ -1539,7 +1547,7 @@ export function CookingSubstitutionButton({
 						</p>
 						<p className='text-sm text-text-primary'>
 							{stepOption ??
-								[recipeAmount?.trim(), ingredientName.trim()]
+								[recipeAmount?.trim(), displayIngredient(ingredientName.trim())]
 									.filter(Boolean)
 									.join(' ')}
 						</p>
@@ -1651,7 +1659,7 @@ export function CookingSubstitutionButton({
 												/>
 												{state === 'fully_added'
 													? t('cookIngredientFullyAdded', {
-															ingredient: ingredientName,
+															ingredient: displayIngredient(ingredientName),
 														})
 													: t(
 															state === 'unfinished'
@@ -1699,7 +1707,7 @@ export function CookingSubstitutionButton({
 																)
 															}}
 														/>
-														{name}
+														{displayIngredient(name)}
 													</label>
 												))}
 											</fieldset>
@@ -1729,7 +1737,7 @@ export function CookingSubstitutionButton({
 																)
 															}}
 														/>
-														{name}
+														{displayIngredient(name)}
 														<span className='text-xs text-text-muted'>
 															{t('cookManualSource')}
 														</span>
@@ -1769,7 +1777,7 @@ export function CookingSubstitutionButton({
 										{typedTargetIncluded && (
 											<p role='status' className='text-text-secondary'>
 												{t('cookTypedTargetNotAlternative', {
-													ingredient: ingredientName,
+													ingredient: displayIngredient(ingredientName),
 												})}
 											</p>
 										)}
@@ -1779,7 +1787,11 @@ export function CookingSubstitutionButton({
 													recipeAlternativeListed
 														? 'recipeStepAlternativeListed'
 														: 'recipeStepAlternativeNotListed',
-													{ ingredient: recipePantryAlternative },
+													{
+														ingredient: displayIngredient(
+															recipePantryAlternative,
+														),
+													},
 												)}
 											</p>
 										)}
@@ -2202,9 +2214,11 @@ export function CookingSubstitutionButton({
 										</a>
 									</p>
 								)}
-								<p className='rounded-xl bg-warning/10 p-3 text-xs text-warning'>
-									{t('substitutionMethodFitUnverifiedInStep')}
-								</p>
+								{!hasScreenedPantryFallback && (
+									<p className='rounded-xl bg-warning/10 p-3 text-xs text-warning'>
+										{t('substitutionMethodFitUnverifiedInStep')}
+									</p>
+								)}
 								<ul className='order-first space-y-3'>
 									{presentedSubstitutions.map(
 										(
@@ -2235,7 +2249,7 @@ export function CookingSubstitutionButton({
 														)}
 													>
 														<p className='font-semibold text-text-primary'>
-															{substitution.name}
+															{displayIngredient(substitution.name)}
 														</p>
 													</li>
 												)
@@ -2335,7 +2349,7 @@ export function CookingSubstitutionButton({
 													<div className='flex items-center justify-between gap-3'>
 														<div>
 															<p className='font-semibold text-text-primary'>
-																{substitution.name}
+																{displayIngredient(substitution.name)}
 															</p>
 															{!confirmCookInputs &&
 															!guidance &&
@@ -2384,20 +2398,27 @@ export function CookingSubstitutionButton({
 																</span>
 															)}
 													</div>
-													<AllergenSafetyIndicator safety={safety} />
-													{substitution.screenedPantry && (
-														<div className='mt-3 space-y-1 rounded-lg border border-border-subtle bg-bg-card p-3 text-sm text-text-primary'>
-															<p>{t('screenedPantryFallbackNotice')}</p>
-															{isFirmTofuFallback(
-																ingredientName,
-																substitution.name,
-															) && (
+													{!substitution.screenedPantry || blocked ? (
+														<AllergenSafetyIndicator safety={safety} />
+													) : (
+														<p
+															className='mt-2 text-sm text-text-secondary'
+															role='status'
+														>
+															{t('screenedPantrySafetyCheck')}
+														</p>
+													)}
+													{substitution.screenedPantry &&
+														isFirmTofuFallback(
+															ingredientName,
+															substitution.name,
+														) && (
+															<div className='mt-3 space-y-1 rounded-lg border border-border-subtle bg-bg-card p-3 text-sm text-text-primary'>
 																<p className='font-semibold'>
 																	{t('screenedPantryFallbackFirmTofu')}
 																</p>
-															)}
-														</div>
-													)}
+															</div>
+														)}
 													{guidance && (
 														<dl className='mt-3 space-y-2 text-sm text-text-primary'>
 															{guidance.amount && (
@@ -2448,7 +2469,7 @@ export function CookingSubstitutionButton({
 															<Check className='size-4' aria-hidden='true' />
 															{confirmCookInputs
 																? t('useSubstituteNamed', {
-																		name: substitution.name,
+																		name: displayIngredient(substitution.name),
 																	})
 																: t('useSubstitute')}
 														</button>
@@ -2665,7 +2686,7 @@ export function CookingSubstitutionButton({
 														className='rounded-xl border border-border-subtle bg-bg-card p-3'
 													>
 														<p className='font-semibold text-text-primary'>
-															{name}
+															{displayIngredient(name)}
 														</p>
 														<USDAFoundationInlineDifference
 															originalIngredient={ingredientName}
@@ -2697,7 +2718,7 @@ export function CookingSubstitutionButton({
 													className='rounded-xl border border-border-subtle bg-bg-card p-3'
 												>
 													<p className='font-semibold text-text-primary'>
-														{substitution.name}
+														{displayIngredient(substitution.name)}
 													</p>
 													{substitution.notes && (
 														<p className='mt-1 text-xs text-text-secondary'>
@@ -2734,9 +2755,10 @@ export function CookingSubstitutionButton({
 						)}
 					</div>
 					<div style={{ order: 3 }}>
-						{mode === 'ai' && confirmCookInputs && !referenceOnly && (
-							<HistoricalPackageRecallCheck />
-						)}
+						{mode === 'ai' &&
+							confirmCookInputs &&
+							!referenceOnly &&
+							!hasScreenedPantryFallback && <HistoricalPackageRecallCheck />}
 					</div>
 				</div>
 

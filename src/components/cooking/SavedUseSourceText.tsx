@@ -1,6 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
+import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 import {
 	getSavedUseSourceTranslationKey,
 	type SavedUseSourceField,
@@ -26,7 +27,10 @@ export function SavedUseSourceText({
 		locale.split('-')[0] === 'vi'
 			? getSavedUseSourceTranslationKey(field, value)
 			: null
-	const displayedValue = translationKey ? t(translationKey) : value
+	const fallbackDisplay =
+		field === 'alternative' ? cookingIngredientDisplay(locale, value) : value
+	const displayedValue = translationKey ? t(translationKey) : fallbackDisplay
+	const translated = Boolean(translationKey) || fallbackDisplay !== value
 	const sourceText =
 		field === 'context'
 			? t('savedUseSourceContext', { context: displayedValue })
@@ -37,7 +41,7 @@ export function SavedUseSourceText({
 	return (
 		<div className={className}>
 			<p>{sourceText}</p>
-			{translationKey && (
+			{translated && (
 				<div className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted'>
 					<span>{t('savedUseSourceTranslationLabel')}</span>
 					<details>

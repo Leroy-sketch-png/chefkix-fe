@@ -1097,7 +1097,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			const submit = async (pantry = 'Ghee, Coconut oil') => {
 				fireEvent.click(
 					screen.getByRole('button', {
-						name: 'findSubstituteForIngredient:butter',
+						name: `findSubstituteForIngredient:${locale === 'vi' ? 'bơ' : 'butter'}`,
 					}),
 				)
 				fireEvent.click(
@@ -1264,10 +1264,13 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			)
 			const actions = screen.getAllByRole('button', { name: 'useSubstitute' })
 			expect(actions).toHaveLength(2)
-			expect(actions[0].closest('li')).toHaveTextContent('Plain Greek yogurt')
-			expect(actions[1].closest('li')).toHaveTextContent('Sour cream')
-			expect(screen.getByText('Plain Greek yogurt')).toBeInTheDocument()
-			expect(screen.getByText('Sour cream')).toBeInTheDocument()
+			const yogurt =
+				locale === 'vi' ? 'sữa chua Hy Lạp nguyên vị' : 'Plain Greek yogurt'
+			const cream = locale === 'vi' ? 'kem chua' : 'Sour cream'
+			expect(actions[0].closest('li')).toHaveTextContent(yogurt)
+			expect(actions[1].closest('li')).toHaveTextContent(cream)
+			expect(screen.getByText(yogurt)).toBeInTheDocument()
+			expect(screen.getByText(cream)).toBeInTheDocument()
 			expect(
 				screen.queryByText(/Fixture: prefer this|1:1/),
 			).not.toBeInTheDocument()
@@ -1305,7 +1308,11 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		)
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'findSubstituteForIngredient:' + ingredient,
+				name:
+					'findSubstituteForIngredient:' +
+					(mockCookingLocale === 'vi' && ingredient === 'sugar'
+						? 'đường'
+						: ingredient),
 			}),
 		)
 		fireEvent.click(screen.getByRole('radio', { name: 'cookActionUnfinished' }))
@@ -2198,7 +2205,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'findSubstituteForIngredient:butter',
+				name: 'findSubstituteForIngredient:bơ',
 			}),
 		)
 
@@ -2224,7 +2231,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			screen.getByRole('button', { name: 'Thử với ngữ cảnh này' }),
 		)
 
-		await screen.findByText('coconut oil')
+		await screen.findByText('dầu dừa')
 		expect(mockedSuggest.mock.calls[0][2]).toBe(editedContext)
 		expect(mockedSuggest.mock.calls[0][6]).toBeUndefined()
 		expect(editedContext).toContain(step)
@@ -3060,7 +3067,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			/>,
 		)
 		fireEvent.click(
-			screen.getByRole('button', { name: 'findSubstituteForIngredient:bơ' }),
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
 		)
 
 		await screen.findByText('dầu ăn')
@@ -3152,7 +3161,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		)
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'findSubstituteForIngredient:butter',
+				name: 'findSubstituteForIngredient:bơ',
 			}),
 		)
 
@@ -3621,7 +3630,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		)
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'browseSavedUsesForIngredient:butter',
+				name: 'browseSavedUsesForIngredient:bơ',
 			}),
 		)
 		await screen.findByText('chooseCulinaryUsePrompt')
@@ -3731,7 +3740,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			)
 			fireEvent.click(
 				screen.getByRole('button', {
-					name: 'findSubstituteForIngredient:butter',
+					name: `findSubstituteForIngredient:${locale === 'vi' ? 'bơ' : 'butter'}`,
 				}),
 			)
 			fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
@@ -3932,7 +3941,7 @@ describe('screened pantry empty-bowl shortcut', () => {
 			)
 			fireEvent.click(
 				screen.getByRole('button', {
-					name: 'findSubstituteForIngredient:Ground pork',
+					name: `findSubstituteForIngredient:${locale === 'vi' ? 'thịt heo xay' : 'Ground pork'}`,
 				}),
 			)
 			fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
@@ -3948,4 +3957,138 @@ describe('screened pantry empty-bowl shortcut', () => {
 			expect(bowl.value).toBe('User already mixed cabbage')
 		},
 	)
+})
+
+describe('compact screened pantry swap', () => {
+	it.each(['en', 'vi'] as const)(
+		'shows one non-AI safety note and records the raw ingredient in %s',
+		async locale => {
+			mockCookingLocale = locale
+			mockCookingAllergenFlags = []
+			mockedResolvePairIdentities.mockResolvedValue([])
+			mockedSuggest.mockResolvedValueOnce({
+				success: true,
+				statusCode: 200,
+				message: 'ok',
+				data: {
+					originalIngredient: 'Ground pork',
+					reason: 'unavailable',
+					currentStepGrounded: true,
+					suggestionProvenance: 'screened_pantry_v1',
+					substitutions: [
+						{
+							name: 'tofu',
+							ratio: null,
+							notes: '',
+							confidenceScore: null,
+							screenedPantry: true,
+						},
+					],
+				},
+			})
+			const onChoice = jest.fn().mockResolvedValue(true)
+			render(
+				<CookingSubstitutionButton
+					ingredientName='Ground pork'
+					recipeTitle='Gyoza'
+					stepNumber={1}
+					activeStepNumber={1}
+					stepContext='Mix ground pork with cabbage.'
+					activeStepContext='Mix ground pork with cabbage.'
+					confirmCookInputs
+					onChoice={onChoice}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: `findSubstituteForIngredient:${locale === 'vi' ? 'thịt heo xay' : 'Ground pork'}`,
+				}),
+			)
+			fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+				target: { value: 'tofu' },
+			})
+			fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+				target: { value: 'Nothing added.' },
+			})
+			fireEvent.click(
+				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
+			)
+			const use = await screen.findByRole('button', { name: 'useSubstitute' })
+			expect(
+				screen.getByText(locale === 'vi' ? 'đậu phụ' : 'tofu'),
+			).toBeVisible()
+			expect(screen.getAllByText('screenedPantrySafetyCheck')).toHaveLength(1)
+			expect(
+				screen.queryByText(/These AI options are not independently verified/),
+			).toBeNull()
+			expect(screen.queryByTestId('allergen-safety-check')).toBeNull()
+			fireEvent.click(use)
+			await waitFor(() =>
+				expect(onChoice).toHaveBeenCalledWith(
+					'accept',
+					'tofu',
+					undefined,
+					undefined,
+					undefined,
+				),
+			)
+		},
+	)
+
+	it('keeps a profile conflict blocked even for a screened pantry result', async () => {
+		mockCookingLocale = 'en'
+		mockCookingAllergenFlags = ['soybeans']
+		mockedResolvePairIdentities.mockResolvedValue([])
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			message: 'ok',
+			data: {
+				originalIngredient: 'Ground pork',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				suggestionProvenance: 'screened_pantry_v1',
+				substitutions: [
+					{
+						name: 'tofu',
+						ratio: null,
+						notes: '',
+						confidenceScore: null,
+						screenedPantry: true,
+					},
+				],
+			},
+		})
+		const onChoice = jest.fn()
+		render(
+			<CookingSubstitutionButton
+				ingredientName='Ground pork'
+				recipeTitle='Gyoza'
+				stepNumber={1}
+				activeStepNumber={1}
+				stepContext='Mix ground pork with cabbage.'
+				activeStepContext='Mix ground pork with cabbage.'
+				confirmCookInputs
+				onChoice={onChoice}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:Ground pork',
+			}),
+		)
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+			target: { value: 'tofu' },
+		})
+		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+			target: { value: 'Nothing added.' },
+		})
+		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		expect(await screen.findByTestId('allergen-safety-blocked')).toBeVisible()
+		expect(screen.getByRole('button', { name: 'useSubstitute' })).toBeDisabled()
+		expect(screen.queryByText('screenedPantrySafetyCheck')).toBeNull()
+		expect(onChoice).not.toHaveBeenCalled()
+	})
 })

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
 import {
 	checkPantry,
@@ -7,6 +7,7 @@ import {
 	type PantryRequest,
 	type PantryResult,
 } from '@/services/pantryMatch'
+import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 
 type Props = Omit<PantryRequest, 'diet' | 'actionState'>
 
@@ -43,6 +44,7 @@ export function PantryCheck(inputs: Props) {
 // A change of request identity unmounts the action, including its pending result.
 function PantryAction({ request }: { request: PantryRequest }) {
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	const [result, setResult] = useState<PantryResult | 'pending' | null>(null)
 	const pending = useRef<AbortController | null>(null)
 	useLayoutEffect(() => () => pending.current?.abort(), [])
@@ -81,8 +83,11 @@ function PantryAction({ request }: { request: PantryRequest }) {
 					<>
 						<p className='font-semibold'>
 							{t('pantryListed', {
-								ingredient: request.ingredient,
-								candidate: result.candidate,
+								ingredient: cookingIngredientDisplay(
+									locale,
+									request.ingredient,
+								),
+								candidate: cookingIngredientDisplay(locale, result.candidate),
 							})}
 						</p>
 						{result.changesVegetarian && (
