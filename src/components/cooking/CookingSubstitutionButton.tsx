@@ -101,6 +101,17 @@ interface CookingSubstitutionButtonProps {
 }
 
 const MAX_SUBSTITUTION_CONTEXT_LENGTH = 500
+const SCREENED_PANTRY_TOFU_SOURCE =
+	'https://schoolofwok.co.uk/tips-and-recipes/pak-choi-kale-dumplings'
+
+function isFirmTofuFallback(original: string, replacement: string) {
+	const source = normalizeEvidencePairName(original)
+	const candidate = normalizeEvidencePairName(replacement)
+	return (
+		(source === 'ground pork' || source === 'pork mince') &&
+		candidate === 'tofu'
+	)
+}
 
 function ingredientIdentityFingerprint(identity?: IngredientIdentity) {
 	if (!identity) return undefined
@@ -882,6 +893,8 @@ export function CookingSubstitutionButton({
 						...args,
 						screenedAvailable ?? [],
 						'unfinished',
+						true,
+						requestIdentity.recipeTitle,
 					)
 				: await suggestSubstitutions(...args)
 			if (
@@ -910,6 +923,29 @@ export function CookingSubstitutionButton({
 				) {
 					setError(t('substitutionSuggestionsUnavailable'))
 					return
+				}
+				const screenedPantryFallback =
+					response.data.suggestionProvenance === 'screened_pantry_v1'
+				if (screenedPantryFallback) {
+					if (
+						!confirmed ||
+						response.data.substitutions.length !== 1 ||
+						response.data.substitutions.some(
+							item =>
+								!item.screenedPantry ||
+								item.ratio !== null ||
+								item.candidateReceipt ||
+								item.suggestionId ||
+								!confirmed.available.some(
+									name =>
+										normalizeEvidencePairName(name) ===
+										normalizeEvidencePairName(item.name),
+								),
+						)
+					) {
+						setError(t('substitutionSuggestionsUnavailable'))
+						return
+					}
 				}
 				const disposition = response.data.suggestionDisposition
 				if (disposition === 'abstain' || disposition === 'withheld') {
@@ -1368,6 +1404,9 @@ export function CookingSubstitutionButton({
 					),
 				]
 			: rankedSubstitutions
+	const hasScreenedPantryFallback = substitutions.some(
+		item => item.screenedPantry === true,
+	)
 
 	return (
 		<Dialog
@@ -1425,9 +1464,11 @@ export function CookingSubstitutionButton({
 								? t('savedUses')
 								: showAuthoredOption && substitutions.length === 0
 									? t('recipeListedOptionLabel')
-									: substitutions.length > 0
-										? t('substitutionSuggestions')
-										: t('substitutionOptionsHeader')}
+									: hasScreenedPantryFallback
+										? t('screenedPantryFallbackLabel')
+										: substitutions.length > 0
+											? t('substitutionSuggestions')
+											: t('substitutionOptionsHeader')}
 						</p>
 						<DialogTitle
 							ref={dialogTitleRef}
@@ -1795,6 +1836,20 @@ export function CookingSubstitutionButton({
 														className='mt-1 w-full rounded-md border border-border-subtle bg-bg-card px-3 py-2'
 													/>
 												</label>
+												<button
+													type='button'
+													disabled={
+														loading || submitting || Boolean(bowlDraft.trim())
+													}
+													onClick={() => {
+														if (bowlDraft.trim()) return
+														editCookInputs()
+														setBowlDraft(t('cookBowlEmptyShortcut'))
+													}}
+													className='min-h-10 w-full rounded-lg border border-border-subtle px-3 text-sm font-medium text-text-secondary disabled:cursor-not-allowed disabled:opacity-60'
+												>
+													{t('cookBowlEmptyShortcut')}
+												</button>
 												<button
 													type='button'
 													disabled={
@@ -2330,6 +2385,19 @@ export function CookingSubstitutionButton({
 															)}
 													</div>
 													<AllergenSafetyIndicator safety={safety} />
+													{substitution.screenedPantry && (
+														<div className='mt-3 space-y-1 rounded-lg border border-border-subtle bg-bg-card p-3 text-sm text-text-primary'>
+															<p>{t('screenedPantryFallbackNotice')}</p>
+															{isFirmTofuFallback(
+																ingredientName,
+																substitution.name,
+															) && (
+																<p className='font-semibold'>
+																	{t('screenedPantryFallbackFirmTofu')}
+																</p>
+															)}
+														</div>
+													)}
 													{guidance && (
 														<dl className='mt-3 space-y-2 text-sm text-text-primary'>
 															{guidance.amount && (
@@ -2399,6 +2467,21 @@ export function CookingSubstitutionButton({
 																{t('cookSwapSource')}
 															</a>
 														)}
+														{!guidance &&
+															substitution.screenedPantry &&
+															isFirmTofuFallback(
+																ingredientName,
+																substitution.name,
+															) && (
+																<a
+																	href={SCREENED_PANTRY_TOFU_SOURCE}
+																	target='_blank'
+																	rel='noopener noreferrer'
+																	className='inline-block text-sm text-brand underline focus-visible:ring-2 focus-visible:ring-brand/50'
+																>
+																	{t('cookSwapSource')}
+																</a>
+															)}
 														{savedEvidence?.techniqueEvidence && (
 															<>
 																{asksPanStage && (
@@ -2491,15 +2574,17 @@ export function CookingSubstitutionButton({
 																)}
 															</>
 														)}
-														<details className='mt-2 rounded-lg border border-border-subtle px-2 py-1'>
-															<summary className='cursor-pointer text-xs font-semibold text-text-secondary'>
-																{t('compoundComparisonTitle')}
-															</summary>
-															<CompoundExplanation
-																originalIngredient={ingredientName}
-																substitution={substitution}
-															/>
-														</details>
+														{!substitution.screenedPantry && (
+															<details className='mt-2 rounded-lg border border-border-subtle px-2 py-1'>
+																<summary className='cursor-pointer text-xs font-semibold text-text-secondary'>
+																	{t('compoundComparisonTitle')}
+																</summary>
+																<CompoundExplanation
+																	originalIngredient={ingredientName}
+																	substitution={substitution}
+																/>
+															</details>
+														)}
 														<USDAFoundationInlineDifference
 															originalIngredient={ingredientName}
 															candidateIngredient={substitution.name}
@@ -2619,15 +2704,17 @@ export function CookingSubstitutionButton({
 															{substitution.notes}
 														</p>
 													)}
-													<details className='mt-2 rounded-lg border border-border-subtle px-2 py-1'>
-														<summary className='cursor-pointer text-xs font-semibold text-text-secondary'>
-															{t('compoundComparisonTitle')}
-														</summary>
-														<CompoundExplanation
-															originalIngredient={ingredientName}
-															substitution={substitution}
-														/>
-													</details>
+													{!substitution.screenedPantry && (
+														<details className='mt-2 rounded-lg border border-border-subtle px-2 py-1'>
+															<summary className='cursor-pointer text-xs font-semibold text-text-secondary'>
+																{t('compoundComparisonTitle')}
+															</summary>
+															<CompoundExplanation
+																originalIngredient={ingredientName}
+																substitution={substitution}
+															/>
+														</details>
+													)}
 													<USDAFoundationInlineDifference
 														originalIngredient={ingredientName}
 														candidateIngredient={substitution.name}

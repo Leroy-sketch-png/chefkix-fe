@@ -509,6 +509,13 @@ async function proxyAiRequest(
 				'x-chefkix-allergen-flags',
 			) as string
 		}
+		if (
+			!researchRoute &&
+			targetPath === 'suggest_substitutions' &&
+			request.headers.get('x-chefkix-cook-pantry-fallback') === 'v1'
+		) {
+			headers['X-ChefKix-Cook-Pantry-Fallback'] = 'v1'
+		}
 
 		const upstreamResponse = await fetch(upstreamUrl, {
 			method,

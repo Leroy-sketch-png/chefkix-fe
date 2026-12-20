@@ -239,6 +239,8 @@ export interface ProductGraphPairIdentity {
 }
 
 export interface Substitution {
+	/** Local marker for a validated screened-pantry wire response, not a compound source. */
+	screenedPantry?: true
 	namedOilOriginScope?: 'codex_named_oil'
 	name: string
 	ratio: string | null
@@ -256,8 +258,13 @@ export interface Substitution {
 	candidateReceipt?: string
 }
 
+type WireSubstitution = Omit<Substitution, 'source' | 'screenedPantry'> & {
+	source?: Substitution['source'] | 'screened_pantry'
+}
+
 export interface SubstitutionResponse {
 	savedDietOriginScope?: 'codex_named_oil'
+	suggestionProvenance?: 'screened_pantry_v1'
 	originalIngredient: string
 	reason: string
 	substitutions: Substitution[]
@@ -553,6 +560,8 @@ export const suggestSubstitutions = async (
 	currentStep?: string,
 	confirmedAvailable?: string[],
 	ingredientActionState?: 'unfinished' | 'fully_added',
+	allowScreenedPantryFallback = false,
+	recipeTitle?: string,
 ): Promise<ApiResponse<SubstitutionResponse>> => {
 	const allergenFlags = Array.isArray(allergenFlagsOrSessionId)
 		? allergenFlagsOrSessionId
@@ -563,9 +572,23 @@ export const suggestSubstitutions = async (
 			: sessionId
 	const preflightFailure = getDirectAiPreflightFailure<SubstitutionResponse>()
 	if (preflightFailure) return preflightFailure
+	const requestHeaders = {
+		...(allergenFlags?.length
+			? { 'X-ChefKix-Allergen-Flags': JSON.stringify(allergenFlags) }
+			: {}),
+		...(allowScreenedPantryFallback
+			? { 'X-ChefKix-Cook-Pantry-Fallback': 'v1' }
+			: {}),
+	}
 
 	try {
-		const response = await aiApi.post<ApiResponse<SubstitutionResponse>>(
+		const response = await aiApi.post<
+			ApiResponse<
+				Omit<SubstitutionResponse, 'substitutions'> & {
+					substitutions: WireSubstitution[]
+				}
+			>
+		>(
 			API_ENDPOINTS.AI.SUGGEST_SUBSTITUTIONS,
 			{
 				ingredient,
@@ -578,17 +601,35 @@ export const suggestSubstitutions = async (
 				...(ingredientActionState && {
 					ingredient_action_state: ingredientActionState,
 				}),
+				...(recipeTitle?.trim() && { recipe_title: recipeTitle.trim() }),
 				...(confirmedAvailable?.length && {
 					confirmed_available: confirmedAvailable,
 				}),
 			},
 			{
-				headers: allergenFlags?.length
-					? { 'X-ChefKix-Allergen-Flags': JSON.stringify(allergenFlags) }
+				headers: Object.keys(requestHeaders).length
+					? requestHeaders
 					: undefined,
 			},
 		)
-		return response.data
+		const data = response.data.data
+		if (!data || !Array.isArray(data.substitutions)) {
+			return response.data as ApiResponse<SubstitutionResponse>
+		}
+		const substitutions = data.substitutions.map<Substitution>(item => {
+			if (item.source === 'screened_pantry') {
+				if (
+					!allowScreenedPantryFallback ||
+					data.suggestionProvenance !== 'screened_pantry_v1'
+				) {
+					throw new Error('Unverified pantry provenance')
+				}
+				const { source: _source, ...candidate } = item
+				return { ...candidate, screenedPantry: true }
+			}
+			return { ...item, source: item.source, screenedPantry: undefined }
+		})
+		return { ...response.data, data: { ...data, substitutions } }
 	} catch (error) {
 		return handleDirectAiError<SubstitutionResponse>(
 			error,

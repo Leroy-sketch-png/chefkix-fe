@@ -61,6 +61,42 @@ describe('fetchResearchSubstitutionEvidence response envelope', () => {
 describe('suggestSubstitutions structured current-step request', () => {
 	beforeEach(() => mockedPost.mockReset())
 
+	it('keeps pantry provenance separate from compound sources', async () => {
+		mockedPost.mockResolvedValue({
+			data: {
+				success: true,
+				statusCode: 200,
+				data: {
+					originalIngredient: 'ground pork',
+					reason: 'unavailable',
+					suggestionProvenance: 'screened_pantry_v1',
+					substitutions: [
+						{ name: 'tofu', source: 'screened_pantry', ratio: null, notes: '' },
+					],
+				},
+			},
+		} as Awaited<ReturnType<typeof aiApi.post>>)
+		const result = await suggestSubstitutions(
+			'ground pork',
+			'unavailable',
+			'Recipe: Gyoza\\nCook-reported bowl or pan state: Nothing yet',
+			undefined,
+			[],
+			'session-1',
+			'Mix pork and garlic.',
+			['tofu'],
+			'unfinished',
+			true,
+			'Gyoza',
+		)
+		expect(result.data?.substitutions[0]).toMatchObject({
+			name: 'tofu',
+			ratio: null,
+			screenedPantry: true,
+		})
+		expect(result.data?.substitutions[0].source).toBeUndefined()
+	})
+
 	it('sends recipe title context and current step as separate fields', async () => {
 		mockedPost.mockResolvedValue({
 			data: {
@@ -104,5 +140,38 @@ describe('suggestSubstitutions structured current-step request', () => {
 			},
 			{ headers: undefined },
 		)
+	})
+
+	it('sends the actual recipe title and fallback opt-in separately', async () => {
+		mockedPost.mockResolvedValue({
+			data: { success: true, statusCode: 200, data: {} },
+		} as Awaited<ReturnType<typeof aiApi.post>>)
+
+		await suggestSubstitutions(
+			'butter',
+			'unavailable',
+			'Cook-reported bowl or pan state: Nothing has been added yet.',
+			undefined,
+			['milk'],
+			'session-1',
+			'Melt the butter into the banana bread batter.',
+			['coconut oil'],
+			'unfinished',
+			true,
+			'Banana Bread',
+		)
+
+		const [, body, config] = mockedPost.mock.calls[0]
+		expect(body).toMatchObject({
+			recipe_title: 'Banana Bread',
+			ingredient_action_state: 'unfinished',
+			confirmed_available: ['coconut oil'],
+		})
+		expect(config).toEqual({
+			headers: {
+				'X-ChefKix-Allergen-Flags': '["milk"]',
+				'X-ChefKix-Cook-Pantry-Fallback': 'v1',
+			},
+		})
 	})
 })

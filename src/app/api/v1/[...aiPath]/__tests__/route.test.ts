@@ -1619,4 +1619,51 @@ describe('compound AI proxy routes', () => {
 		expect(second.headers.get('X-ChefKix-AI-Trace')).toBeNull()
 		expect(upstream).toHaveBeenCalledTimes(2)
 	})
+
+	it('forwards only the exact screened-pantry fallback opt-in', async () => {
+		const upstream = jest.spyOn(global, 'fetch').mockResolvedValue(
+			new Response(JSON.stringify({ success: true, data: {} }), {
+				status: 200,
+				headers: { 'content-type': 'application/json' },
+			}),
+		)
+
+		await POST(
+			request(
+				'suggest_substitutions',
+				'POST',
+				JSON.stringify({ ingredient: 'ground pork', reason: 'unavailable' }),
+				{ 'X-ChefKix-Cook-Pantry-Fallback': 'v1' },
+			),
+			context(['suggest_substitutions']),
+		)
+		await POST(
+			request(
+				'suggest_substitutions',
+				'POST',
+				JSON.stringify({ ingredient: 'ground pork', reason: 'unavailable' }),
+			),
+			context(['suggest_substitutions']),
+		)
+		await POST(
+			request(
+				'suggest_substitutions',
+				'POST',
+				JSON.stringify({ ingredient: 'ground pork', reason: 'unavailable' }),
+				{ 'X-ChefKix-Cook-Pantry-Fallback': 'v2' },
+			),
+			context(['suggest_substitutions']),
+		)
+
+		expect(upstream).toHaveBeenCalledTimes(3)
+		expect(upstream.mock.calls[0][1]?.headers).toMatchObject({
+			'X-ChefKix-Cook-Pantry-Fallback': 'v1',
+		})
+		expect(upstream.mock.calls[1][1]?.headers).not.toHaveProperty(
+			'X-ChefKix-Cook-Pantry-Fallback',
+		)
+		expect(upstream.mock.calls[2][1]?.headers).not.toHaveProperty(
+			'X-ChefKix-Cook-Pantry-Fallback',
+		)
+	})
 })

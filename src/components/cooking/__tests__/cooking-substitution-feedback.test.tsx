@@ -122,6 +122,7 @@ jest.mock('next-intl', () => ({
 				key === 'askAiForOtherOptions' ||
 				key.startsWith('recipeStepAlternative') ||
 				key === 'substitutionSavedDietUnverified' ||
+				key === 'cookBowlEmptyShortcut' ||
 				key.startsWith('namedOilOrigin')
 			) {
 				return jest
@@ -1812,6 +1813,8 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			'Soften garlic in butter.',
 			['coconut oil'],
 			'unfinished',
+			true,
+			'Garlic sauce',
 		)
 		expect(screen.queryByText('1:1')).not.toBeInTheDocument()
 		expect(
@@ -3900,4 +3903,49 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		fireEvent.click(inputsDisclosure)
 		expect(inputsDisclosure.closest('details')).toHaveAttribute('open')
 	})
+})
+
+describe('screened pantry empty-bowl shortcut', () => {
+	beforeEach(() => {
+		mockCookingLocale = 'en'
+		mockCookingAllergenFlags = []
+	})
+
+	it.each([
+		['en', 'Nothing yet'],
+		['vi', 'Chưa trộn gì'],
+	])(
+		'fills the literal empty-bowl text once in %s without overwriting input',
+		(locale, expected) => {
+			mockCookingLocale = locale
+			render(
+				<CookingSubstitutionButton
+					ingredientName='Ground pork'
+					recipeTitle='Japanese Gyoza'
+					stepNumber={1}
+					activeStepNumber={1}
+					stepContext='Mix ground pork with cabbage.'
+					activeStepContext='Mix ground pork with cabbage.'
+					confirmCookInputs
+					onChoice={jest.fn()}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'findSubstituteForIngredient:Ground pork',
+				}),
+			)
+			fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+			const bowl = screen.getByLabelText('cookBowlLabel') as HTMLTextAreaElement
+			const shortcut = screen.getByRole('button', { name: expected })
+			expect(bowl.value).toBe('')
+			fireEvent.click(shortcut)
+			expect(bowl.value).toBe(expected)
+			expect(shortcut).toBeDisabled()
+			fireEvent.change(bowl, {
+				target: { value: 'User already mixed cabbage' },
+			})
+			expect(bowl.value).toBe('User already mixed cabbage')
+		},
+	)
 })
