@@ -35,12 +35,15 @@ export const CookingTimerProvider = () => {
 	const t = useTranslations('cooking')
 	const {
 		session,
+		sessionOwnerId,
 		isPreviewMode,
 		localTimers,
 		tickTimers,
 		resumeExistingSession,
 	} = useCookingStore()
 	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
+	const authLoading = useAuthStore(state => state.isLoading)
+	const isLoggingOut = useAuthStore(state => state.isLoggingOut)
 	const userId = useAuthStore(state => state.user?.userId ?? null)
 	const { openCookingPanel, setCookingMode } = useUiStore()
 	const syncedUserIdRef = useRef<string | null>(null)
@@ -62,6 +65,14 @@ export const CookingTimerProvider = () => {
 		// Wait for a concrete owner before restoring an owner-scoped session.
 		if (!isAuthenticated || !userId) {
 			syncedUserIdRef.current = null
+			if (!authLoading && !isPreviewMode && sessionOwnerId) {
+				useCookingStore.getState().clearSession()
+			}
+			return
+		}
+		if (isLoggingOut || (sessionOwnerId && sessionOwnerId !== userId)) {
+			syncedUserIdRef.current = null
+			if (!isPreviewMode) useCookingStore.getState().clearSession()
 			return
 		}
 
@@ -87,7 +98,7 @@ export const CookingTimerProvider = () => {
 		// the UI store to hidden. Re-open the existing session without another API
 		// resume call; explicit close/minimize resolves to mini, never hidden, for an
 		// active session.
-		if (isCompleteActiveSession) {
+		if (isCompleteActiveSession && sessionOwnerId === userId) {
 			if (useUiStore.getState().cookingMode === 'hidden') {
 				const isDesktop = window.innerWidth >= 1280
 				if (isDesktop) openCookingPanel()
@@ -144,8 +155,11 @@ export const CookingTimerProvider = () => {
 		}
 	}, [
 		isAuthenticated,
+		authLoading,
+		isLoggingOut,
 		userId,
 		session,
+		sessionOwnerId,
 		isPreviewMode,
 		resumeExistingSession,
 		openCookingPanel,
@@ -153,6 +167,12 @@ export const CookingTimerProvider = () => {
 		t,
 	])
 
+	const hasRunningTimers = Array.from(localTimers.values()).some(
+		timer => timer.remaining > 0,
+	)
+	const sessionId = session?.sessionId
+	const sessionStatus = session?.status
+	const recipeId = session?.recipeId
 	// Centralized timer ticking - ONE interval for the entire app
 	useEffect(() => {
 		// CRITICAL GUARDS: Only tick if we have a VALID active session
@@ -160,14 +180,28 @@ export const CookingTimerProvider = () => {
 		// 2. Session must be in_progress (not completed/abandoned)
 		// 3. Session must have recipeId (not a ghost session)
 		// 4. Must have running timers
-		if (!session) return
-		if (session.status !== 'in_progress') return
-		if (!session.recipeId) return
-		if (localTimers.size === 0) return
+		if (!sessionId || sessionStatus !== 'in_progress' || !recipeId) return
+		if (!hasRunningTimers) return
+		if (
+			!isPreviewMode &&
+			(!isAuthenticated || isLoggingOut || !userId || sessionOwnerId !== userId)
+		)
+			return
 
 		const interval = setInterval(tickTimers, 1000)
 		return () => clearInterval(interval)
-	}, [session, localTimers.size, tickTimers])
+	}, [
+		sessionId,
+		sessionStatus,
+		recipeId,
+		hasRunningTimers,
+		isPreviewMode,
+		isAuthenticated,
+		isLoggingOut,
+		userId,
+		sessionOwnerId,
+		tickTimers,
+	])
 
 	return null
 }

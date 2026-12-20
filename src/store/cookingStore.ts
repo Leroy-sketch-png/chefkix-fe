@@ -64,6 +64,8 @@ export type KitchenInteractionMode =
 
 type CookingPreviewSnapshot = {
 	session: CookingSession | null
+	sessionOwnerId: string | null
+	viewerId: string | null
 	recipe: Recipe | null
 	cookChoiceNotes: CookChoiceNote[]
 	checkedIngredients: Record<string, boolean>
@@ -137,6 +139,7 @@ const isValidAuthoredStepVariation = (
 interface CookingState {
 	// Current session
 	session: CookingSession | null
+	sessionOwnerId: string | null
 	recipe: Recipe | null
 	isLoading: boolean
 	error: string | null
@@ -238,14 +241,79 @@ interface CookingState {
 // STORE
 // ============================================
 
+const restoreLocalTimer = (timer: {
+	initialDuration: number
+	startedAt: number
+	remaining: number
+}) => {
+	const now = Date.now()
+	const elapsed = Math.max(0, Math.floor((now - timer.startedAt) / 1000))
+	const remaining = Math.min(
+		timer.remaining,
+		Math.max(0, timer.initialDuration - elapsed),
+	)
+	// A timer that expired while away is restored, not newly completed.
+	return {
+		...timer,
+		startedAt: timer.remaining > 0 && remaining === 0 ? now : timer.startedAt,
+		remaining,
+	}
+}
+
 export const useCookingStore = create<CookingState>()(
 	persist(
 		(set, get) => {
 			let resumeGeneration = 0
+			const timerRequests = new Map<number, symbol>()
+			const ownsTimerRequest = (sessionId: string, ownerId: string | null) => {
+				const state = get()
+				const auth = useAuthStore.getState()
+				return (
+					!state.isPreviewMode &&
+					state.session?.sessionId === sessionId &&
+					state.session.status === 'in_progress' &&
+					state.sessionOwnerId === ownerId &&
+					!!ownerId &&
+					auth.isAuthenticated &&
+					!auth.isLoggingOut &&
+					auth.user?.userId === ownerId
+				)
+			}
+			const restoreTimers = (
+				session: CookingSession,
+				ownerId: string | null,
+			) => {
+				const state = get()
+				const timers: CookingState['localTimers'] = new Map()
+				for (const timer of session.activeTimers ?? []) {
+					if (
+						!Number.isFinite(timer.remainingSeconds) ||
+						timer.remainingSeconds < 0
+					)
+						continue
+					timers.set(timer.stepNumber, {
+						initialDuration: timer.remainingSeconds,
+						startedAt: Date.now(),
+						remaining: timer.remainingSeconds,
+					})
+				}
+				// A verified same-session restore must not erase locally finished timers.
+				if (
+					state.session?.sessionId === session.sessionId &&
+					state.session.recipeId === session.recipeId &&
+					(!state.sessionOwnerId || state.sessionOwnerId === ownerId)
+				) {
+					for (const [step, timer] of state.localTimers) {
+						if (timer.remaining === 0) timers.set(step, timer)
+					}
+				}
+				return timers
+			}
 			const startRequests = new Set<string>()
 			const completingSessions = new Set<string>()
 			const invalidatePendingResume = () => {
 				resumeGeneration += 1
+				timerRequests.clear()
 				return resumeGeneration
 			}
 
@@ -311,6 +379,7 @@ export const useCookingStore = create<CookingState>()(
 
 			return {
 				session: null,
+				sessionOwnerId: null,
 				recipe: null,
 				isLoading: false,
 				error: null,
@@ -599,24 +668,14 @@ export const useCookingStore = create<CookingState>()(
 									)
 									if (isCurrentRequestOwner()) {
 										// Restore local timers from active timers
-										const localTimers = new Map<
-											number,
-											{
-												initialDuration: number
-												startedAt: number
-												remaining: number
-											}
-										>()
-										existingSession.activeTimers?.forEach(timer => {
-											localTimers.set(timer.stepNumber, {
-												initialDuration: timer.remainingSeconds,
-												startedAt: Date.now(),
-												remaining: timer.remainingSeconds,
-											})
-										})
+										const localTimers = restoreTimers(
+											existingSession,
+											authOwnerId,
+										)
 
 										set({
 											session: existingSession,
+											sessionOwnerId: authOwnerId,
 											recipe: exactRecipe,
 											isLoading: false,
 											localTimers,
@@ -675,6 +734,7 @@ export const useCookingStore = create<CookingState>()(
 						if (!isCurrentRequestOwner()) return false
 						set({
 							session,
+							sessionOwnerId: authOwnerId,
 							recipe: exactRecipe,
 							isLoading: false,
 							localTimers: new Map(),
@@ -823,20 +883,11 @@ export const useCookingStore = create<CookingState>()(
 
 						// Restore local timers from active timers
 						// When restoring, remainingSeconds IS the initial duration from this point
-						const localTimers = new Map<
-							number,
-							{ initialDuration: number; startedAt: number; remaining: number }
-						>()
-						session.activeTimers?.forEach(timer => {
-							localTimers.set(timer.stepNumber, {
-								initialDuration: timer.remainingSeconds, // Backend synced remaining becomes our new initial
-								startedAt: Date.now(),
-								remaining: timer.remainingSeconds,
-							})
-						})
+						const localTimers = restoreTimers(session, userIdAtStart)
 
 						set({
 							session,
+							sessionOwnerId: userIdAtStart,
 							recipe: recipeResponse.data,
 							localTimers,
 							isLoading: false,
@@ -856,12 +907,30 @@ export const useCookingStore = create<CookingState>()(
 				},
 
 				loadSession: async (sessionId: string) => {
-					invalidatePendingResume()
+					const generation = invalidatePendingResume()
+					const auth = useAuthStore.getState()
+					const ownerId = auth.user?.userId ?? null
+					if (!auth.isAuthenticated || auth.isLoggingOut || !ownerId)
+						return false
+					const ownsLoad = () => {
+						const current = useAuthStore.getState()
+						return (
+							generation === resumeGeneration &&
+							current.isAuthenticated &&
+							!current.isLoggingOut &&
+							current.user?.userId === ownerId
+						)
+					}
 					set({ isLoading: true, error: null })
 
 					try {
 						const response = await apiGetSessionById(sessionId)
-						if (!response.success || !response.data) {
+						if (!ownsLoad()) return false
+						if (
+							!response.success ||
+							!response.data ||
+							response.data.sessionId !== sessionId
+						) {
 							set({
 								error: response.message || ct('storeSessionNotFound'),
 								isLoading: false,
@@ -897,7 +966,11 @@ export const useCookingStore = create<CookingState>()(
 
 						// Fetch recipe
 						const recipeResponse = await getRecipeById(session.recipeId)
-						if (!recipeResponse.success || !recipeResponse.data) {
+						if (!ownsLoad()) return false
+						if (
+							!recipeResponse.success ||
+							recipeResponse.data?.id !== session.recipeId
+						) {
 							set({
 								error: ct('storeFailedLoadRecipe'),
 								isLoading: false,
@@ -907,6 +980,8 @@ export const useCookingStore = create<CookingState>()(
 
 						set({
 							session,
+							sessionOwnerId: ownerId,
+							localTimers: restoreTimers(session, ownerId),
 							recipe: recipeResponse.data,
 							isLoading: false,
 							interactionMode: 'ACTIVE', // loadSession = already past PREP
@@ -914,8 +989,12 @@ export const useCookingStore = create<CookingState>()(
 
 						return true
 					} catch (error) {
-						set({ error: ct('storeFailedLoadSession'), isLoading: false })
+						if (ownsLoad())
+							set({ error: ct('storeFailedLoadSession'), isLoading: false })
 						return false
+					} finally {
+						if (generation === resumeGeneration && !ownsLoad())
+							set({ isLoading: false })
 					}
 				},
 
@@ -989,67 +1068,73 @@ export const useCookingStore = create<CookingState>()(
 				},
 
 				startTimer: async (stepNumber: number) => {
-					const { session, recipe, localTimers, isPreviewMode } = get()
-					if (!session || !recipe) return
-
-					// Find timer duration from recipe step
-					const step = recipe.steps?.find(s => s.stepNumber === stepNumber)
-					const timerSeconds = step?.timerSeconds || 60
-
-					if (isPreviewMode) {
-						// Start local timer without API event
-						const newTimers = new Map(localTimers)
-						newTimers.set(stepNumber, {
-							initialDuration: timerSeconds,
-							startedAt: Date.now(),
-							remaining: timerSeconds,
-						})
-						set({ localTimers: newTimers })
+					const { session, recipe, isPreviewMode } = get()
+					if (!session || !recipe || session.status !== 'in_progress') return
+					const ownerId = get().sessionOwnerId
+					if (!isPreviewMode && !ownsTimerRequest(session.sessionId, ownerId))
 						return
-					}
-
+					const timerSeconds =
+						recipe.steps?.find(s => s.stepNumber === stepNumber)
+							?.timerSeconds || 60
+					const request = Symbol()
+					timerRequests.set(stepNumber, request)
 					try {
-						await apiLogTimerEvent(session.sessionId, stepNumber, 'start')
-
-						// Start local timer with initialDuration for accurate elapsed calculation
-						const newTimers = new Map(localTimers)
-						newTimers.set(stepNumber, {
+						if (!isPreviewMode)
+							await apiLogTimerEvent(session.sessionId, stepNumber, 'start')
+						if (timerRequests.get(stepNumber) !== request) return
+						if (!isPreviewMode && !ownsTimerRequest(session.sessionId, ownerId))
+							return
+						if (
+							get().session?.sessionId !== session.sessionId ||
+							get().isPreviewMode !== isPreviewMode
+						)
+							return
+						const localTimers = new Map(get().localTimers)
+						localTimers.set(stepNumber, {
 							initialDuration: timerSeconds,
 							startedAt: Date.now(),
 							remaining: timerSeconds,
 						})
-						set({ localTimers: newTimers })
+						set({ localTimers })
 					} catch (error) {
-						logDevError('Failed to start timer:', error)
-						toast.error(ct('toastStartTimerFailed'))
+						if (
+							timerRequests.get(stepNumber) === request &&
+							ownsTimerRequest(session.sessionId, ownerId)
+						) {
+							logDevError('Failed to start timer:', error)
+							toast.error(ct('toastStartTimerFailed'))
+						}
+					} finally {
+						if (timerRequests.get(stepNumber) === request)
+							timerRequests.delete(stepNumber)
 					}
 				},
 
 				skipTimer: async (stepNumber: number) => {
-					const { session, localTimers, isPreviewMode } = get()
-					if (!session) return
-
-					if (isPreviewMode) {
-						// Remove local timer without API event
-						const newTimers = new Map(localTimers)
-						newTimers.delete(stepNumber)
-						set({ localTimers: newTimers })
+					const { session, localTimers, isPreviewMode, sessionOwnerId } = get()
+					if (
+						!session ||
+						(!isPreviewMode &&
+							!ownsTimerRequest(session.sessionId, sessionOwnerId))
+					)
 						return
-					}
-
+					// Remove immediately so an in-flight skip cannot turn into a natural completion.
+					const hadRequest = timerRequests.delete(stepNumber)
+					const timer = localTimers.get(stepNumber)
+					if (!timer && !hadRequest) return
+					const nextTimers = new Map(localTimers)
+					nextTimers.delete(stepNumber)
+					set({ localTimers: nextTimers })
+					if (isPreviewMode || !timer || timer.remaining <= 0) return
 					try {
 						await apiLogTimerEvent(session.sessionId, stepNumber, 'skip')
-
-						// Remove local timer
-						const newTimers = new Map(localTimers)
-						newTimers.delete(stepNumber)
-						set({ localTimers: newTimers })
 					} catch (error) {
-						logDevError('Failed to skip timer:', error)
-						toast.error(ct('toastSkipTimerFailed'))
+						if (ownsTimerRequest(session.sessionId, sessionOwnerId)) {
+							logDevError('Failed to skip timer:', error)
+							toast.error(ct('toastSkipTimerFailed'))
+						}
 					}
 				},
-
 				pauseCooking: async () => {
 					const { session, isPreviewMode } = get()
 					if (!session) return
@@ -1230,6 +1315,7 @@ export const useCookingStore = create<CookingState>()(
 						if (response.success) {
 							set({
 								session: null,
+								sessionOwnerId: null,
 								recipe: null,
 								localTimers: new Map(),
 								checkedIngredients: {},
@@ -1261,6 +1347,7 @@ export const useCookingStore = create<CookingState>()(
 
 					set({
 						session: null,
+						sessionOwnerId: null,
 						recipe: null,
 						isLoading: false,
 						error: null,
@@ -1279,6 +1366,7 @@ export const useCookingStore = create<CookingState>()(
 				 * Used when showing completion modal to prevent zombie timers.
 				 */
 				clearAllTimers: () => {
+					timerRequests.clear()
 					set({ localTimers: new Map() })
 				},
 
@@ -1315,6 +1403,8 @@ export const useCookingStore = create<CookingState>()(
 							? null
 							: {
 									session: currentState.session,
+									sessionOwnerId: currentState.sessionOwnerId,
+									viewerId: authOwnerId,
 									recipe: currentState.recipe,
 									checkedIngredients: currentState.checkedIngredients,
 									localTimers: new Map(currentState.localTimers),
@@ -1353,6 +1443,7 @@ export const useCookingStore = create<CookingState>()(
 					}
 					set({
 						session: mockSession,
+						sessionOwnerId: null,
 						recipe,
 						isPreviewMode: true,
 						previewPreviousState,
@@ -1373,7 +1464,16 @@ export const useCookingStore = create<CookingState>()(
 					invalidatePendingResume()
 					const { session, isPreviewMode, previewPreviousState } = get()
 					const photoState = useStepPhotoStore.getState()
-					const ownerId = useAuthStore.getState().user?.userId ?? null
+					const auth = useAuthStore.getState()
+					const ownerId = auth.user?.userId ?? null
+					const previous =
+						!auth.isLoggingOut &&
+						previewPreviousState?.viewerId === ownerId &&
+						(!previewPreviousState.sessionOwnerId ||
+							(auth.isAuthenticated &&
+								previewPreviousState.sessionOwnerId === ownerId))
+							? previewPreviousState
+							: null
 					if (
 						(isPreviewMode || isPreviewSessionId(session?.sessionId)) &&
 						session?.sessionId &&
@@ -1384,17 +1484,25 @@ export const useCookingStore = create<CookingState>()(
 					}
 
 					set({
-						session: previewPreviousState?.session ?? null,
-						recipe: previewPreviousState?.recipe ?? null,
+						session: previous?.session ?? null,
+						sessionOwnerId: previous?.sessionOwnerId ?? null,
+						recipe: previous?.recipe ?? null,
 						isPreviewMode: false,
 						previewPreviousState: null,
 						isLoading: false,
 						error: null,
-						localTimers: previewPreviousState?.localTimers ?? new Map(),
-						checkedIngredients: previewPreviousState?.checkedIngredients ?? {},
-						interactionMode: previewPreviousState?.interactionMode ?? null,
+						localTimers: previous?.sessionOwnerId
+							? new Map(
+									Array.from(previous.localTimers, ([step, timer]) => [
+										step,
+										restoreLocalTimer(timer),
+									]),
+								)
+							: (previous?.localTimers ?? new Map()),
+						checkedIngredients: previous?.checkedIngredients ?? {},
+						interactionMode: previous?.interactionMode ?? null,
 						cookChoiceNotes:
-							previewPreviousState?.cookChoiceNotes.filter(
+							previous?.cookChoiceNotes.filter(
 								note => note.ownerId === ownerId,
 							) ?? [],
 						pendingCookChoice: null,
@@ -1402,47 +1510,58 @@ export const useCookingStore = create<CookingState>()(
 				},
 
 				tickTimers: () => {
-					const { localTimers, session, isPreviewMode } = get()
-					if (!session || localTimers.size === 0) return
+					const { localTimers, session, sessionOwnerId, isPreviewMode } = get()
+					if (
+						!session ||
+						session.status !== 'in_progress' ||
+						localTimers.size === 0
+					)
+						return
+					if (
+						!isPreviewMode &&
+						!ownsTimerRequest(session.sessionId, sessionOwnerId)
+					)
+						return
 
-					const newTimers = new Map(localTimers)
-					let changed = false
-
-					newTimers.forEach((timer, stepNumber) => {
-						// Calculate elapsed since ORIGINAL start (not since last tick)
-						// This prevents drift from slow JS intervals
-						const elapsed = Math.floor((Date.now() - timer.startedAt) / 1000)
-						const newRemaining = Math.max(0, timer.initialDuration - elapsed)
-
-						if (newRemaining !== timer.remaining) {
-							changed = true
-							if (newRemaining <= 0) {
-								// Timer complete - record event (skip API in preview mode)
-								if (!isPreviewMode) {
-									apiLogTimerEvent(
-										session.sessionId,
-										stepNumber,
-										'complete',
-									).catch(err =>
-										logDevError('Timer complete event failed:', err),
-									)
-								}
-								newTimers.delete(stepNumber)
-							} else {
-								// Update only remaining, keep startedAt and initialDuration unchanged
-								newTimers.set(stepNumber, {
-									...timer,
-									remaining: newRemaining,
-								})
-							}
-						}
-					})
-
-					if (changed) {
-						set({ localTimers: newTimers })
+					const nextTimers = new Map(localTimers)
+					const completed: [number, number][] = []
+					const now = Date.now()
+					for (const [step, timer] of localTimers) {
+						if (timer.remaining <= 0) continue
+						const elapsed = Math.max(
+							0,
+							Math.floor((now - timer.startedAt) / 1000),
+						)
+						const remaining = Math.min(
+							timer.remaining,
+							Math.max(0, timer.initialDuration - elapsed),
+						)
+						if (remaining === timer.remaining) continue
+						nextTimers.set(step, { ...timer, remaining })
+						if (remaining === 0) completed.push([step, timer.startedAt])
+					}
+					if (
+						!completed.length &&
+						Array.from(nextTimers).every(
+							([step, timer]) => timer === localTimers.get(step),
+						)
+					)
+						return
+					set({ localTimers: nextTimers })
+					if (isPreviewMode) return
+					for (const [step, startedAt] of completed) {
+						const timer = get().localTimers.get(step)
+						if (
+							!ownsTimerRequest(session.sessionId, sessionOwnerId) ||
+							timer?.startedAt !== startedAt ||
+							timer.remaining !== 0
+						)
+							continue
+						apiLogTimerEvent(session.sessionId, step, 'complete').catch(err =>
+							logDevError('Timer complete event failed:', err),
+						)
 					}
 				},
-
 				getTimerRemaining: (stepNumber: number) => {
 					const timer = get().localTimers.get(stepNumber)
 					return timer ? timer.remaining : null
@@ -1689,6 +1808,9 @@ export const useCookingStore = create<CookingState>()(
 								recipeId: session.recipeId,
 							}
 						: null,
+					sessionOwnerId: isPreview
+						? (preservedState?.sessionOwnerId ?? null)
+						: state.sessionOwnerId,
 					recipe: isPreview ? (preservedState?.recipe ?? null) : state.recipe,
 					checkedIngredients: isPreview
 						? (preservedState?.checkedIngredients ?? {})
@@ -1744,17 +1866,23 @@ export const useCookingStore = create<CookingState>()(
 					}
 				>
 				const timersArray = Array.isArray(p?.localTimers) ? p.localTimers : []
-				const now = Date.now()
 				const rehydratedTimers = new Map<
 					number,
 					{ initialDuration: number; startedAt: number; remaining: number }
 				>()
 				for (const [step, timer] of timersArray) {
-					const elapsed = Math.floor((now - timer.startedAt) / 1000)
-					const remaining = Math.max(0, timer.initialDuration - elapsed)
-					if (remaining > 0) {
-						rehydratedTimers.set(step, { ...timer, remaining })
-					}
+					if (
+						!timer ||
+						!Number.isInteger(step) ||
+						step < 1 ||
+						!Number.isFinite(timer.startedAt) ||
+						!Number.isFinite(timer.initialDuration) ||
+						!Number.isFinite(timer.remaining) ||
+						timer.initialDuration < 0 ||
+						timer.remaining < 0
+					)
+						continue
+					rehydratedTimers.set(step, restoreLocalTimer(timer))
 				}
 				const isLegacyPreview =
 					p?.isPreviewMode === true || isPreviewSessionId(p?.session?.sessionId)
@@ -1784,6 +1912,7 @@ export const useCookingStore = create<CookingState>()(
 				return {
 					...currentState,
 					...p,
+					sessionOwnerId: isLegacyPreview ? null : (p?.sessionOwnerId ?? null),
 					session: isLegacyPreview
 						? null
 						: Object.prototype.hasOwnProperty.call(p, 'session')
