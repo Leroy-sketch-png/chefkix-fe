@@ -2707,7 +2707,7 @@ export const CookingPlayer = () => {
 												currentStep={currentStepNumber}
 												completedSteps={completedSteps}
 												onStepClick={handleStepClick}
-												className='hidden w-full justify-end sm:flex sm:w-auto'
+												className='col-span-2 row-start-2 w-full justify-start sm:col-span-1 sm:row-start-auto sm:w-auto sm:justify-end'
 											/>
 											<div className='flex flex-nowrap items-center gap-1'>
 												{hasFullIngredients && (

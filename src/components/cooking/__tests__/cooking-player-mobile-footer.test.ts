@@ -61,6 +61,9 @@ describe('cooking player narrow-screen header and progress', () => {
 		)
 		expect(progressSource).toContain('gap-1 whitespace-nowrap rounded-lg')
 		expect(progressSource).toContain("aria-label={t('allIngredients')}")
+		expect(progressSource).toContain('<StepDots')
+		expect(progressSource).toContain('col-span-2 row-start-2 w-full justify-start')
+		expect(progressSource).not.toContain('hidden w-full justify-end')
 	})
 })
 
