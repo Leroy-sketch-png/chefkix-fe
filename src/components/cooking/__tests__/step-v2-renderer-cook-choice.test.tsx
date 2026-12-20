@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { StepV2Renderer, type StepRenderMode } from '../StepV2Renderer'
+import { IngredientCheck } from '../IngredientCheck'
 
 let mockLocale: 'en' | 'vi' = 'en'
 
@@ -36,6 +37,46 @@ const step = {
 describe('StepV2Renderer cook choice guidance', () => {
 	beforeEach(() => {
 		mockLocale = 'en'
+	})
+
+	it('localizes screened tofu and pork in the Vietnamese step and accessible checklist only', () => {
+		mockLocale = 'vi'
+		const choice = {
+			originalIngredient: 'Ground pork',
+			substituteIngredient: 'tofu',
+			inlineAction: {
+				amount: '1 muỗng cà phê nhân trộn mỗi vỏ',
+				action: 'Để ráo đậu phụ.',
+			},
+			cookOwned: true,
+		}
+		const ingredient = { name: 'Ground pork', quantity: '300', unit: 'g' }
+		render(
+			<>
+				<StepV2Renderer
+					step={step}
+					mode='full'
+					totalSteps={2}
+					cookChoiceActions={[choice]}
+				/>
+				<IngredientCheck
+					ingredient={ingredient}
+					isChecked={false}
+					onToggle={() => {}}
+				/>
+			</>,
+		)
+		expect(
+			screen.getByText('Dùng đậu phụ thay cho thịt heo xay.'),
+		).toBeVisible()
+		expect(
+			screen.getByRole('checkbox', { name: '300 g thịt heo xay' }),
+		).toBeInTheDocument()
+		expect(choice.originalIngredient).toBe('Ground pork')
+		expect(ingredient.name).toBe('Ground pork')
+		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+			step.description,
+		)
 	})
 
 	it.each<StepRenderMode>(['full', 'quick', 'kitchen'])(

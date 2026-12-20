@@ -19,6 +19,7 @@ import type { SubstitutionFeedbackChoice } from '@/services/cookingSession'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
 import { getExplicitStepOption } from '@/lib/explicit-recipe-option'
 import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
+import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 import { SavedUseSourceText } from './SavedUseSourceText'
 
@@ -240,14 +241,17 @@ export function FullIngredientListDialog({
 								>
 									<div className='flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3'>
 										<span className='min-w-0 font-medium text-text-primary'>
-											{ingredient.name}
+											{cookingIngredientDisplay(locale, ingredient.name)}
 										</span>
 										{onSubstitutionChoice && requiresExplicitTarget && (
 											<label className='flex min-w-0 flex-col gap-1 text-xs text-text-secondary'>
 												<span>{t('chooseIngredientChoiceStep')}</span>
 												<select
 													aria-label={t('chooseIngredientChoiceStepFor', {
-														ingredient: ingredient.name,
+														ingredient: cookingIngredientDisplay(
+															locale,
+															ingredient.name,
+														),
 													})}
 													className='min-h-10 rounded-lg border border-border bg-bg-card px-3 text-sm text-text-primary'
 													value={targetStepNumber ?? ''}

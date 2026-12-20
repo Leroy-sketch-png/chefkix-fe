@@ -118,8 +118,16 @@ const StepInstruction = ({
 					>
 						<p>
 							{t('recordedBatterChoiceTitle', {
-								original: choice.originalIngredient,
-								substitute: choice.substituteIngredient,
+								original: getSavedUseIngredientDisplay(
+									locale,
+									choice.originalIngredient,
+									key => t(key),
+								),
+								substitute: getSavedUseIngredientDisplay(
+									locale,
+									choice.substituteIngredient,
+									key => t(key),
+								),
 							})}
 						</p>
 						<p>{t('batterChoiceConflict')}</p>

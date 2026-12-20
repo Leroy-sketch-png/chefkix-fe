@@ -1,10 +1,12 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useLocale } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { TRANSITION_BOUNCY } from '@/lib/motion'
+import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 
 interface IngredientCheckProps {
 	ingredient: { name: string; quantity: string; unit: string }
@@ -28,51 +30,53 @@ export const IngredientCheck = ({
 	onToggle,
 	children,
 	className,
-}: IngredientCheckProps) => (
-	<label
-		className={cn(
-			'flex cursor-pointer items-center gap-3 rounded-xl p-3 transition-all',
-			isChecked
-				? 'bg-success/10 text-success line-through opacity-60'
-				: 'bg-bg-elevated hover:bg-bg-hover',
-			className,
-		)}
-	>
-		{/* Semantic checkbox for screen readers */}
-		<input
-			type='checkbox'
-			checked={isChecked}
-			onChange={onToggle}
-			className='sr-only'
-			aria-label={`${ingredient.quantity} ${ingredient.unit} ${ingredient.name}`}
-		/>
-		{/* Custom checkbox visual */}
-		<motion.div
-			aria-hidden='true'
+}: IngredientCheckProps) => {
+	const name = cookingIngredientDisplay(useLocale(), ingredient.name)
+	return (
+		<label
 			className={cn(
-				'grid size-6 flex-shrink-0 place-items-center rounded-xl border-2 transition-colors',
+				'flex cursor-pointer items-center gap-3 rounded-xl p-3 transition-all',
 				isChecked
-					? 'border-success bg-success'
-					: 'border-border-medium bg-transparent',
+					? 'bg-success/10 text-success line-through opacity-60'
+					: 'bg-bg-elevated hover:bg-bg-hover',
+				className,
 			)}
 		>
-			<AnimatePresence>
-				{isChecked && (
-					<motion.div
-						initial={{ scale: 0, opacity: 0 }}
-						animate={{ scale: 1, opacity: 1 }}
-						exit={{ scale: 0, opacity: 0 }}
-						transition={TRANSITION_BOUNCY}
-					>
-						<Check className='size-4 text-white' />
-					</motion.div>
+			{/* Semantic checkbox for screen readers */}
+			<input
+				type='checkbox'
+				checked={isChecked}
+				onChange={onToggle}
+				className='sr-only'
+				aria-label={`${ingredient.quantity} ${ingredient.unit} ${name}`}
+			/>
+			{/* Custom checkbox visual */}
+			<motion.div
+				aria-hidden='true'
+				className={cn(
+					'grid size-6 flex-shrink-0 place-items-center rounded-xl border-2 transition-colors',
+					isChecked
+						? 'border-success bg-success'
+						: 'border-border-medium bg-transparent',
 				)}
-			</AnimatePresence>
-		</motion.div>
+			>
+				<AnimatePresence>
+					{isChecked && (
+						<motion.div
+							initial={{ scale: 0, opacity: 0 }}
+							animate={{ scale: 1, opacity: 1 }}
+							exit={{ scale: 0, opacity: 0 }}
+							transition={TRANSITION_BOUNCY}
+						>
+							<Check className='size-4 text-white' />
+						</motion.div>
+					)}
+				</AnimatePresence>
+			</motion.div>
 
-		<span className='min-w-0 flex-1 text-sm font-medium'>
-			{children ??
-				`${ingredient.quantity} ${ingredient.unit} ${ingredient.name}`}
-		</span>
-	</label>
-)
+			<span className='min-w-0 flex-1 text-sm font-medium'>
+				{children ?? `${ingredient.quantity} ${ingredient.unit} ${name}`}
+			</span>
+		</label>
+	)
+}

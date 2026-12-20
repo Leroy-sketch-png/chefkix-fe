@@ -1,3 +1,5 @@
+import { cookingIngredientDisplay } from './cooking/ingredient-display'
+
 export type SavedUseSourceField = 'alternative' | 'context'
 
 export type SavedUseSourceTranslationKey =
@@ -51,5 +53,9 @@ export function getSavedUseIngredientDisplay(
 		locale.split('-')[0] === 'vi'
 			? getSavedUseIngredientTranslationKey(value)
 			: null
-	return translationKey ? translate(translationKey) : value
+	return translationKey
+		? translate(translationKey)
+		: locale.split('-')[0] === 'vi'
+			? cookingIngredientDisplay(locale, value)
+			: value
 }
