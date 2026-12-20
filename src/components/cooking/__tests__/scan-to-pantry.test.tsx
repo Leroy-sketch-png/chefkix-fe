@@ -187,6 +187,8 @@ it('offers only the confirmed scan after navigation, preserving the missing targ
 		step,
 		['Lemon'],
 		'unfinished',
+		true,
+		'Salad',
 	)
 	await screen.findByRole('button', { name: copy.useSubstitute })
 	act(() => scans.getState().clearSelection(owner))
