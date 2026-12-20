@@ -24,7 +24,6 @@ import { useCelebration } from '@/components/providers/CelebrationProvider'
 import { useReducedMotionPreference } from '@/components/providers/ReducedMotionProvider'
 import { useRuntimePreferences } from '@/components/providers/RuntimePreferencesProvider'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
-import { notifyTimerUrgent } from '@/lib/audio'
 import { diag } from '@/lib/diagnostics'
 import { useBeforeUnloadWarning } from '@/hooks/useBeforeUnloadWarning'
 import { useRoomSocket } from '@/hooks/useRoomSocket'
@@ -38,8 +37,8 @@ import {
 	X,
 	ChevronLeft,
 	ChevronRight,
-	Pause,
 	Play,
+	Square,
 	Check,
 	Zap,
 	Trophy,
@@ -234,54 +233,20 @@ const StepDots = ({
 	)
 }
 
-// Animated Timer with Audio Notifications
+// Display only; timer transitions and notifications are owned centrally.
 const StepTimer = ({
 	seconds,
 	isRunning,
 	onToggle,
-	onComplete,
 	kitchenMode = false,
 }: {
 	seconds: number
 	isRunning: boolean
 	onToggle: () => void
-	onComplete: () => void
 	kitchenMode?: boolean
 }) => {
-	// StepTimer is now a DISPLAY component
-	// Timer ticking is handled by CookingTimerProvider (centralized)
-	// Completion sounds are handled by useTimerNotifications
-	// We only handle the 30-second URGENT warning sound here
-
-	const hasPlayedUrgentRef = useRef(false)
-	const previousSecondsRef = useRef(seconds)
-
 	const isUrgent = seconds <= 30 && seconds > 0
 	const isComplete = seconds === 0
-
-	// Reset urgent flag when timer restarts
-	useEffect(() => {
-		if (seconds > previousSecondsRef.current) {
-			// Timer was reset/restarted
-			hasPlayedUrgentRef.current = false
-		}
-		previousSecondsRef.current = seconds
-	}, [seconds])
-
-	// Play urgent sound exactly when crossing the 30-second threshold
-	useEffect(() => {
-		if (isRunning && seconds === 30 && !hasPlayedUrgentRef.current) {
-			hasPlayedUrgentRef.current = true
-			notifyTimerUrgent()
-		}
-	}, [seconds, isRunning])
-
-	// Call onComplete when timer hits 0
-	useEffect(() => {
-		if (seconds === 0 && isRunning) {
-			onComplete()
-		}
-	}, [seconds, isRunning, onComplete])
 
 	const t = useTranslations('cooking')
 	const minutes = Math.floor(seconds / 60)
@@ -333,10 +298,10 @@ const StepTimer = ({
 					whileTap={ICON_BUTTON_TAP}
 					aria-label={
 						isComplete
-							? t('timerComplete')
+							? t('timerRestart')
 							: isRunning
-								? t('timerPaused')
-								: t('timerRunning')
+								? t('timerStop')
+								: t('timerStart')
 					}
 					className={cn(
 						'grid place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-brand/50',
@@ -348,10 +313,8 @@ const StepTimer = ({
 								: 'bg-border text-text-secondary hover:bg-border-medium',
 					)}
 				>
-					{isComplete ? (
-						<Check className='size-6' />
-					) : isRunning ? (
-						<Pause className='size-5' />
+					{isRunning ? (
+						<Square className='size-5' />
 					) : (
 						<Play className='ml-0.5 size-5' />
 					)}
@@ -501,7 +464,7 @@ const ActiveTimersBadge = ({
 			)}
 		>
 			{otherTimers.map(([stepNum, timer]) => {
-				const isUrgent = timer.remaining <= 30
+				const isUrgent = timer.remaining > 0 && timer.remaining <= 30
 				return (
 					<motion.button
 						type='button'
@@ -530,11 +493,15 @@ const ActiveTimersBadge = ({
 								: 'bg-white/20 text-white hover:bg-white/30',
 						)}
 						title={t('titleJumpToStep', { step: stepNum })}
-						aria-label={t('titleJumpToStep', { step: stepNum })}
+						aria-label={`${t('titleJumpToStep', { step: stepNum })}: ${timer.remaining === 0 ? t('timerComplete') : formatTime(timer.remaining)}`}
 					>
 						<Clock className='size-3' />
 						<span>{t('step', { stepNum })}</span>
-						<span className='font-mono'>{formatTime(timer.remaining)}</span>
+						<span className='font-mono'>
+							{timer.remaining === 0
+								? t('timerComplete')
+								: formatTime(timer.remaining)}
+						</span>
 					</motion.button>
 				)
 			})}
@@ -598,7 +565,6 @@ export const CookingPlayer = () => {
 		sendStepNavigated,
 		sendStepCompleted,
 		sendTimerStarted,
-		sendTimerCompleted,
 		sendReaction,
 		sendSessionCompleted,
 		isConnected: isRoomConnected,
@@ -1278,7 +1244,6 @@ export const CookingPlayer = () => {
 	const photoPromptTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
 		null,
 	)
-	const autoTimerStartRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
 	// Exit PREP immediately on first step completion
 	const prevCompletedCountRef = useRef(0)
@@ -1291,18 +1256,21 @@ export const CookingPlayer = () => {
 	}, [session?.completedSteps?.length, interactionMode, setInteractionMode])
 
 	// TRANSITION 2: ACTIVE ↔ MONITORING
-	// Enters MONITORING when a timer starts; exits back to ACTIVE when all timers clear.
+	// Finished timers remain in the store, but no longer require monitoring.
 	// MESSY_HANDS takes priority — if user set messy hands, timer start does NOT override it.
-	const prevTimerCountRef = useRef(0)
+	const hasRunningTimers = Array.from(localTimers.values()).some(
+		timer => timer.remaining > 0,
+	)
+	const hasFinishedTimers = Array.from(localTimers.values()).some(
+		timer => timer.remaining === 0,
+	)
 	useEffect(() => {
-		const count = localTimers.size
-		if (count > 0 && interactionMode === 'ACTIVE') {
+		if (hasRunningTimers && interactionMode === 'ACTIVE') {
 			setInteractionMode('MONITORING')
-		} else if (count === 0 && interactionMode === 'MONITORING') {
+		} else if (!hasRunningTimers && interactionMode === 'MONITORING') {
 			setInteractionMode('ACTIVE')
 		}
-		prevTimerCountRef.current = count
-	}, [localTimers.size, interactionMode, setInteractionMode])
+	}, [hasRunningTimers, interactionMode, setInteractionMode])
 
 	// TRANSITION 3: Any → COMPLETION
 	// When the completion modal opens, reflect it in the interaction mode.
@@ -1412,18 +1380,18 @@ export const CookingPlayer = () => {
 		return () => {
 			if (photoPromptTimeoutRef.current)
 				clearTimeout(photoPromptTimeoutRef.current)
-			if (autoTimerStartRef.current) clearTimeout(autoTimerStartRef.current)
 		}
 	}, [])
 
 	// Handlers - defined before useEffects that reference them
 	const handleNextStep = useCallback(async () => {
-		if (!recipe || isNavigating) return
+		if (!recipe || !session || isNavigating) return
 
 		// GUARD: Don't navigate if completion modal is showing
 		if (showCompletion) return
 
 		setIsNavigating(true)
+		const ownerId = useAuthStore.getState().user?.userId ?? null
 
 		try {
 			diag.action('cooking', 'STEP_NEXT_CLICK', {
@@ -1434,6 +1402,14 @@ export const CookingPlayer = () => {
 
 			// Complete current step first
 			await completeStep(currentStepNumber)
+			const current = useCookingStore.getState()
+			if (
+				current.session?.sessionId !== session.sessionId ||
+				current.recipe?.id !== recipe.id ||
+				current.session.currentStep !== currentStepNumber ||
+				(useAuthStore.getState().user?.userId ?? null) !== ownerId
+			)
+				return
 
 			// Keep milestone feedback concise during the active cooking session.
 			const newCompletedCount = completedSteps.size + 1
@@ -1474,21 +1450,6 @@ export const CookingPlayer = () => {
 
 				// Broadcast navigation to co-cooking room
 				if (isInRoom) sendStepNavigated(currentStepNumber + 1)
-
-				// Auto-start timer for the NEXT step if it has one
-				const nextStepNumber = currentStepNumber + 1
-				const nextStep = recipe.steps?.[nextStepNumber - 1]
-				if (nextStep?.timerSeconds && nextStep.timerSeconds > 0) {
-					diag.action('cooking', 'AUTO_START_TIMER', {
-						stepNumber: nextStepNumber,
-						timerSeconds: nextStep.timerSeconds,
-					})
-					// Small delay to ensure state is updated before starting timer
-					if (autoTimerStartRef.current) clearTimeout(autoTimerStartRef.current)
-					autoTimerStartRef.current = setTimeout(() => {
-						startTimer(nextStepNumber)
-					}, 100)
-				}
 			} else {
 				// Session complete!
 				// CRITICAL: Clear all timers immediately to prevent zombie timer ticks
@@ -1521,8 +1482,8 @@ export const CookingPlayer = () => {
 		navigateToStep,
 		completedSteps,
 		recipe,
+		session,
 		stepPhotos,
-		startTimer,
 		step,
 		showCompletion,
 		clearAllTimers,
@@ -1673,16 +1634,13 @@ export const CookingPlayer = () => {
 		if (!step?.timerSeconds) return
 
 		const activeTimer = localTimers.get(currentStepNumber)
-		if (activeTimer) {
+		if (activeTimer && activeTimer.remaining > 0) {
 			diag.action('cooking', 'TIMER_SKIP', {
 				stepNumber: currentStepNumber,
 				remainingSeconds: activeTimer.remaining,
 			})
 			// Timer is running, skip it
 			skipTimer(currentStepNumber)
-
-			// Broadcast timer completion (skip = timer done) to co-cooking room
-			if (isInRoom) sendTimerCompleted(currentStepNumber)
 		} else {
 			diag.action('cooking', 'TIMER_START', {
 				stepNumber: currentStepNumber,
@@ -1701,19 +1659,8 @@ export const CookingPlayer = () => {
 		startTimer,
 		skipTimer,
 		isInRoom,
-		sendTimerCompleted,
 		sendTimerStarted,
 	])
-
-	const handleTimerComplete = useCallback(() => {
-		// Timer completed naturally - handled by tickTimers
-		diag.action('cooking', 'TIMER_COMPLETE_NATURAL', {
-			stepNumber: currentStepNumber,
-		})
-
-		// Broadcast to co-cooking room
-		if (isInRoom) sendTimerCompleted(currentStepNumber)
-	}, [currentStepNumber, isInRoom, sendTimerCompleted])
 
 	const handleSubstitutionChoice = useCallback(
 		async (
@@ -2385,7 +2332,7 @@ export const CookingPlayer = () => {
 
 	// Get timer state for current step
 	const activeTimer = localTimers.get(currentStepNumber)
-	const timerRunning = !!activeTimer
+	const timerRunning = (activeTimer?.remaining ?? 0) > 0
 	const timerRemaining = activeTimer?.remaining ?? step?.timerSeconds ?? 0
 	const fullIngredients = recipe.fullIngredientList ?? []
 	const hasFullIngredients = fullIngredients.length > 0
@@ -2797,7 +2744,8 @@ export const CookingPlayer = () => {
 
 									{/* MONITORING mode keeps the timer in normal flow above the step. */}
 									<AnimatePresence>
-										{interactionMode === 'MONITORING' && (
+										{((interactionMode === 'MONITORING' && hasRunningTimers) ||
+											(!hasRunningTimers && hasFinishedTimers)) && (
 											<motion.div
 												initial={{ opacity: 0, y: -10 }}
 												animate={{ opacity: 1, y: 0 }}
@@ -2809,18 +2757,22 @@ export const CookingPlayer = () => {
 												<div className='flex items-center gap-2 text-streak'>
 													<Clock className='size-5' />
 													<span className='font-semibold'>
-														{t('monitoringTimer')}
+														{hasRunningTimers
+															? t('monitoringTimer')
+															: t('timerComplete')}
 													</span>
 												</div>
-												<motion.button
-													type='button'
-													onClick={() => setInteractionMode('ACTIVE')}
-													whileHover={BUTTON_SUBTLE_HOVER}
-													whileTap={BUTTON_SUBTLE_TAP}
-													className='shrink-0 rounded-full bg-streak/20 px-3 py-1 text-xs font-semibold text-streak hover:bg-streak/30 focus-visible:ring-2 focus-visible:ring-brand/50'
-												>
-													{t('backToSteps')}
-												</motion.button>
+												{hasRunningTimers && (
+													<motion.button
+														type='button'
+														onClick={() => setInteractionMode('ACTIVE')}
+														whileHover={BUTTON_SUBTLE_HOVER}
+														whileTap={BUTTON_SUBTLE_TAP}
+														className='shrink-0 rounded-full bg-streak/20 px-3 py-1 text-xs font-semibold text-streak hover:bg-streak/30 focus-visible:ring-2 focus-visible:ring-brand/50'
+													>
+														{t('backToSteps')}
+													</motion.button>
+												)}
 											</motion.div>
 										)}
 									</AnimatePresence>
@@ -2888,7 +2840,6 @@ export const CookingPlayer = () => {
 																seconds={timerRemaining}
 																isRunning={timerRunning}
 																onToggle={handleTimerToggle}
-																onComplete={handleTimerComplete}
 																kitchenMode={kitchenMode}
 															/>
 														) : undefined

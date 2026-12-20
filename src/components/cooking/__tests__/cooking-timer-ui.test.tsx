@@ -1,0 +1,246 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { CookingPlayer } from '../CookingPlayer'
+import { CookingPanel } from '../CookingPanel'
+import { CookingIndicator } from '../CookingIndicator'
+import { MiniCookingBar } from '../MiniCookingBar'
+import { useCookingStore } from '@/store/cookingStore'
+import { useUiStore } from '@/store/uiStore'
+import { useAuthStore } from '@/store/authStore'
+import { parseCommand } from '@/lib/voice/CommandParser'
+
+const mockRoom = {
+	sendStepNavigated: jest.fn(),
+	sendStepCompleted: jest.fn(),
+	sendTimerStarted: jest.fn(),
+	sendTimerCompleted: jest.fn(),
+	sendReaction: jest.fn(),
+	sendSessionCompleted: jest.fn(),
+	isConnected: false,
+}
+const mockSpeak = jest.fn()
+let mockDoubleclap: (() => void) | undefined
+
+jest.mock('next/navigation', () => ({
+	usePathname: () => '/cook-together/room',
+}))
+jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
+	useTranslations: () => (key: string) => key,
+}))
+jest.mock('@/components/providers/CelebrationProvider', () => ({
+	useCelebration: () => ({}),
+}))
+jest.mock('@/components/providers/ReducedMotionProvider', () => ({
+	useReducedMotionPreference: () => ({ shouldReduceMotion: true }),
+}))
+jest.mock('@/components/providers/RuntimePreferencesProvider', () => ({
+	useRuntimePreferences: () => ({ preferences: {}, isReady: false }),
+}))
+jest.mock('@/hooks/useRoomSocket', () => ({ useRoomSocket: () => mockRoom }))
+jest.mock('@/hooks/useClapDetection', () => ({
+	useClapDetection: ({ onDoubleclap }: { onDoubleclap: () => void }) => {
+		mockDoubleclap = onDoubleclap
+	},
+}))
+jest.mock('@/lib/voice', () => {
+	const voice = {
+		isSupported: false,
+		hasTTS: true,
+		speak: (...args: unknown[]) => mockSpeak(...args),
+	}
+	return {
+		useVoiceMode: () => voice,
+		useKitchenAudio: () => ({ guidanceChoiceMade: true, preferences: {} }),
+	}
+})
+jest.mock('@/components/ui/portal', () => ({
+	Portal: ({ children }: { children: React.ReactNode }) => children,
+}))
+
+const originalCooking = useCookingStore.getState()
+const originalUi = useUiStore.getState()
+const originalAuth = useAuthStore.getState()
+const startTimer = jest.fn().mockResolvedValue(undefined)
+const skipTimer = jest.fn().mockResolvedValue(undefined)
+const completeStep = jest.fn().mockResolvedValue(undefined)
+const navigateToStep = jest.fn().mockResolvedValue(undefined)
+const completeCooking = jest.fn()
+
+function setTimer(remaining: number) {
+	useCookingStore.setState({
+		localTimers: new Map([
+			[1, { remaining, initialDuration: 60, startedAt: 1000 }],
+		]),
+	})
+}
+
+beforeEach(() => {
+	jest.clearAllMocks()
+	mockDoubleclap = undefined
+	useCookingStore.setState({
+		session: {
+			sessionId: 'gyoza-session',
+			recipeId: 'gyoza',
+			status: 'in_progress',
+			currentStep: 1,
+			completedSteps: [],
+			activeTimers: [],
+		} as never,
+		recipe: {
+			id: 'gyoza',
+			title: 'Gyoza',
+			steps: [
+				{
+					stepNumber: 1,
+					title: 'Prepare',
+					description: 'Prepare the filling.',
+					timerSeconds: 60,
+				},
+				{
+					stepNumber: 2,
+					title: 'Cook',
+					description: 'Cook the dumplings.',
+					timerSeconds: 90,
+				},
+			],
+		} as never,
+		isLoading: false,
+		error: null,
+		isPreviewMode: false,
+		isInRoom: true,
+		roomCode: 'fixture-room',
+		interactionMode: 'ACTIVE',
+		startTimer,
+		skipTimer,
+		completeStep,
+		navigateToStep,
+		completeCooking,
+	})
+	setTimer(60)
+	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
+})
+
+afterEach(() => {
+	useCookingStore.setState(originalCooking)
+	useUiStore.setState(originalUi)
+	useAuthStore.setState(originalAuth)
+})
+
+it('renders a finished timer without completing or moving the cook, even on remount or clap', async () => {
+	const view = render(<CookingPlayer />)
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('MONITORING'),
+	)
+	act(() => setTimer(0))
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('ACTIVE'),
+	)
+	expect(screen.getByTestId('timer-monitoring-banner')).toHaveTextContent(
+		'timerComplete',
+	)
+	expect(
+		screen.getByRole('button', { name: 'timerRestart' }),
+	).toBeInTheDocument()
+	act(() => mockDoubleclap?.())
+	expect(mockSpeak).toHaveBeenCalled()
+	view.unmount()
+	render(<CookingPlayer />)
+	expect(
+		screen.getByRole('button', { name: 'timerRestart' }),
+	).toBeInTheDocument()
+	expect(completeStep).not.toHaveBeenCalled()
+	expect(navigateToStep).not.toHaveBeenCalled()
+	expect(completeCooking).not.toHaveBeenCalled()
+	expect(mockRoom.sendTimerCompleted).not.toHaveBeenCalled()
+	expect(mockRoom.sendStepNavigated).not.toHaveBeenCalled()
+	expect(useCookingStore.getState().session?.sessionId).toBe('gyoza-session')
+	fireEvent.click(screen.getByRole('button', { name: 'timerRestart' }))
+	expect(startTimer).toHaveBeenCalledWith(1)
+})
+
+it('only starts a timer or advances after the corresponding explicit dock action', async () => {
+	useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
+	setTimer(0)
+	render(<CookingPanel />)
+	expect(
+		screen.getByRole('button', { name: /timerRestart/ }),
+	).toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: /timerRestart/ }))
+	expect(startTimer).toHaveBeenCalledWith(1)
+	expect(completeStep).not.toHaveBeenCalled()
+	startTimer.mockClear()
+	fireEvent.click(screen.getByRole('button', { name: 'cpNextStep' }))
+	await waitFor(() => expect(navigateToStep).toHaveBeenCalledWith('next'))
+	expect(completeStep).toHaveBeenCalledWith(1)
+	expect(startTimer).not.toHaveBeenCalled()
+})
+
+it.each([
+	['expanded', 'session'],
+	['expanded', 'owner'],
+	['docked', 'session'],
+	['docked', 'owner'],
+] as const)(
+	'does not advance a changed %s cook after switching %s',
+	async (mode, change) => {
+		let finish!: () => void
+		completeStep.mockImplementationOnce(
+			() =>
+				new Promise<void>(resolve => {
+					finish = resolve
+				}),
+		)
+		useAuthStore.setState({ user: { userId: 'owner-a' } as never })
+		useUiStore.setState({
+			cookingMode: mode,
+			isCookingPlayerOpen: mode === 'expanded',
+		})
+		render(mode === 'expanded' ? <CookingPlayer /> : <CookingPanel />)
+		fireEvent.click(
+			mode === 'expanded'
+				? screen.getByTitle('titleNextStep')
+				: screen.getByRole('button', { name: 'cpNextStep' }),
+		)
+		expect(completeStep).toHaveBeenCalledWith(1)
+		act(() => {
+			if (change === 'owner')
+				useAuthStore.setState({ user: { userId: 'owner-b' } as never })
+			else
+				useCookingStore.setState(state => ({
+					session: { ...state.session!, sessionId: 'other-cook' },
+				}))
+		})
+		await act(async () => finish())
+		expect(navigateToStep).not.toHaveBeenCalled()
+		expect(mockRoom.sendStepNavigated).not.toHaveBeenCalled()
+		expect(completeCooking).not.toHaveBeenCalled()
+	},
+)
+
+it.each(['mini', 'indicator'] as const)(
+	'labels a retained zero timer as finished in %s',
+	mode => {
+		useUiStore.setState({ cookingMode: 'mini', isCookingPlayerOpen: false })
+		setTimer(0)
+		render(mode === 'mini' ? <MiniCookingBar /> : <CookingIndicator />)
+		expect(screen.getByText(/timerComplete/)).toBeInTheDocument()
+		expect(screen.queryByText('00:00')).not.toBeInTheDocument()
+	},
+)
+
+it('does not interpret status or negated speech as a cook command', () => {
+	for (const phrase of [
+		'timer is done',
+		'not next',
+		'do not complete',
+		'the timer finished',
+	]) {
+		expect(parseCommand(phrase, 0.99, 'en')).toBeNull()
+	}
+	expect(parseCommand('next step please', 0.99, 'en')?.action).toBe('NEXT_STEP')
+	expect(parseCommand('mark done', 0.99, 'en')?.action).toBe('COMPLETE_STEP')
+	expect(parseCommand('đừng chuyển sang bước tiếp theo', 0.99, 'vi')).toBeNull()
+	expect(parseCommand('xong bước này', 0.99, 'vi')?.action).toBe(
+		'COMPLETE_STEP',
+	)
+})

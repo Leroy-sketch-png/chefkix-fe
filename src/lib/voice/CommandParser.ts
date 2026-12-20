@@ -114,6 +114,7 @@ const VIETNAMESE_COMMAND_PHRASES: Partial<Record<VoiceAction, string[]>> = {
 	READ_STEP: ['đọc lại bước', 'đọc lại hướng dẫn', 'nhắc lại hướng dẫn'],
 	START_TIMER: ['bắt đầu hẹn giờ', 'bắt đầu đếm giờ'],
 	STOP_TIMER: ['dừng hẹn giờ', 'hủy hẹn giờ'],
+	COMPLETE_STEP: ['hoàn thành bước', 'xong bước này', 'đánh dấu bước đã xong'],
 }
 
 function normalizeVietnameseCommand(value: string): string {
@@ -174,8 +175,13 @@ export function parseCommand(
 		}
 	}
 
+	// A status announcement or negated sentence must not be treated as a command.
+	const commandText = lower
+		.replace(/[.!?]+$/u, '')
+		.trim()
+		.replace(/\s+please$/u, '')
 	for (const cmd of COMMANDS) {
-		if (cmd.keywords.some(k => lower.includes(k))) {
+		if (cmd.keywords.some(k => commandText === k)) {
 			return {
 				action: cmd.action,
 				label: cmd.label,

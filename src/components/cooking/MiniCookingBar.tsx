@@ -8,6 +8,7 @@ import { useUiStore } from '@/store/uiStore'
 import { ChevronUp, Pause, Play, X, Timer, ChefHat } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { deriveCookingProgress } from '@/lib/cooking-progress'
+import { getDisplayCookingTimer } from '@/lib/cooking/timer-display'
 import { useTranslations } from 'next-intl'
 import {
 	Dialog,
@@ -46,12 +47,12 @@ export const MiniCookingBar = () => {
 	// Timer ticking is now centralized in CookingTimerProvider
 
 	// Get first active timer for display
-	const firstTimer =
-		localTimers.size > 0 ? Array.from(localTimers.entries())[0] : null
+	const firstTimer = getDisplayCookingTimer(localTimers)
 	const timerSeconds = firstTimer?.[1]?.remaining ?? 0
 	const timerMinutes = Math.floor(timerSeconds / 60)
 	const timerSecs = timerSeconds % 60
-	const hasActiveTimer = localTimers.size > 0
+	const hasActiveTimer = timerSeconds > 0
+	const hasFinishedTimer = !!firstTimer && timerSeconds === 0
 
 	const { currentStep, totalSteps, progressPercent } = deriveCookingProgress({
 		currentStep: session?.currentStep,
@@ -112,12 +113,13 @@ export const MiniCookingBar = () => {
 										</h4>
 										<p className='text-xs text-text-secondary'>
 											{t('stepOf', { current: currentStep, total: totalSteps })}
-											{hasActiveTimer && (
+											{(hasActiveTimer || hasFinishedTimer) && (
 												<>
 													{' '}
 													• <Timer className='inline size-3' />{' '}
-													{String(timerMinutes).padStart(2, '0')}:
-													{String(timerSecs).padStart(2, '0')}
+													{hasFinishedTimer
+														? t('timerComplete')
+														: `${String(timerMinutes).padStart(2, '0')}:${String(timerSecs).padStart(2, '0')}`}
 												</>
 											)}
 										</p>

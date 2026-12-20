@@ -6,8 +6,11 @@ import { useUiStore } from '@/store/uiStore'
 import { ChefHat, Timer, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { TRANSITION_SPRING } from '@/lib/motion'
+import { useTranslations } from 'next-intl'
+import { getDisplayCookingTimer } from '@/lib/cooking/timer-display'
 
 export const CookingIndicator = () => {
+	const t = useTranslations('cooking')
 	const { cookingMode, setCookingMode, openCookingPanel } = useUiStore()
 	const { session, recipe, localTimers, isPreviewMode } = useCookingStore()
 
@@ -23,12 +26,12 @@ export const CookingIndicator = () => {
 	if (!isVisible || !session || !recipe) return null
 
 	// Get first active timer
-	const firstTimer =
-		localTimers.size > 0 ? Array.from(localTimers.entries())[0] : null
+	const firstTimer = getDisplayCookingTimer(localTimers)
 	const timerSeconds = firstTimer?.[1]?.remaining ?? 0
 	const timerMinutes = Math.floor(timerSeconds / 60)
 	const timerSecs = timerSeconds % 60
-	const hasActiveTimer = localTimers.size > 0
+	const hasActiveTimer = timerSeconds > 0
+	const hasFinishedTimer = !!firstTimer && timerSeconds === 0
 	const isUrgent = timerSeconds <= 30 && timerSeconds > 0
 
 	const currentStep = session.currentStep ?? 1
@@ -79,7 +82,7 @@ export const CookingIndicator = () => {
 				</span>
 
 				{/* Timer if active */}
-				{hasActiveTimer && (
+				{(hasActiveTimer || hasFinishedTimer) && (
 					<span
 						className={cn(
 							'flex items-center gap-1 font-mono tabular-nums text-xs',
@@ -87,8 +90,9 @@ export const CookingIndicator = () => {
 						)}
 					>
 						<Timer className='size-3' />
-						{String(timerMinutes).padStart(2, '0')}:
-						{String(timerSecs).padStart(2, '0')}
+						{hasFinishedTimer
+							? t('timerComplete')
+							: `${String(timerMinutes).padStart(2, '0')}:${String(timerSecs).padStart(2, '0')}`}
 					</span>
 				)}
 

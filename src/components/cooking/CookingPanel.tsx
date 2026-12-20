@@ -29,7 +29,7 @@ import {
 import {
 	ChevronLeft,
 	ChevronRight,
-	Pause,
+	Square,
 	Play,
 	Check,
 	Zap,
@@ -75,13 +75,7 @@ const MiniTimer = ({
 		<button
 			type='button'
 			onClick={onToggle}
-			role='timer'
-			aria-live='polite'
-			aria-label={t('ariaTimerStatus', {
-				minutes,
-				seconds: secs,
-				state: isRunning ? t('timerRunning') : t('timerPaused'),
-			})}
+			aria-label={`${seconds === 0 ? t('timerRestart') : isRunning ? t('timerStop') : t('timerStart')}: ${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`}
 			className={cn(
 				'flex items-center gap-2 rounded-xl px-3 py-2 font-mono tabular-nums text-lg font-bold transition-all',
 				isRunning
@@ -93,7 +87,10 @@ const MiniTimer = ({
 		>
 			<Timer className='size-4' />
 			{String(minutes).padStart(2, '0')}:{String(secs).padStart(2, '0')}
-			{isRunning ? <Pause className='size-4' /> : <Play className='size-4' />}
+			{seconds === 0 && (
+				<span className='font-sans text-xs'>{t('timerComplete')}</span>
+			)}
+			{isRunning ? <Square className='size-4' /> : <Play className='size-4' />}
 		</button>
 	)
 }
@@ -269,7 +266,6 @@ export const CookingPanel = () => {
 	// Auto-read step instructions via TTS on navigation (Wave 2: Kitchen Protocol)
 	const prevStepRef = useRef(0)
 	const photoPromptTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
-	const autoTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
 	useEffect(() => {
 		if (!hasActiveSession || !step || cookingMode !== 'docked') return
 		if (prevStepRef.current === currentStepNumber) return
@@ -321,22 +317,30 @@ export const CookingPanel = () => {
 	useEffect(() => {
 		return () => {
 			clearTimeout(photoPromptTimerRef.current)
-			clearTimeout(autoTimerRef.current)
 		}
 	}, [])
 	// Timer state
 	const activeTimer = localTimers.get(currentStepNumber)
-	const timerRunning = !!activeTimer
+	const timerRunning = (activeTimer?.remaining ?? 0) > 0
 	const timerRemaining = activeTimer?.remaining ?? step?.timerSeconds ?? 0
 
 	// Timer ticking is now centralized in CookingTimerProvider
 
 	// Handlers
 	const handleNextStep = useCallback(async () => {
-		if (!recipe || isNavigating) return
+		if (!recipe || !session || isNavigating) return
 		setIsNavigating(true)
+		const ownerId = useAuthStore.getState().user?.userId ?? null
 		try {
 			await completeStep(currentStepNumber)
+			const current = useCookingStore.getState()
+			if (
+				current.session?.sessionId !== session.sessionId ||
+				current.recipe?.id !== recipe.id ||
+				current.session.currentStep !== currentStepNumber ||
+				(useAuthStore.getState().user?.userId ?? null) !== ownerId
+			)
+				return
 
 			// Show photo capture prompt -- capture step number NOW before navigation changes it
 			setPhotoStepNumber(currentStepNumber)
@@ -349,17 +353,6 @@ export const CookingPanel = () => {
 
 			if (currentStepNumber < totalSteps) {
 				await navigateToStep('next')
-
-				// Auto-start timer for the NEXT step if it has one
-				const nextStepNumber = currentStepNumber + 1
-				const nextStep = recipe.steps?.[nextStepNumber - 1]
-				if (nextStep?.timerSeconds && nextStep.timerSeconds > 0) {
-					// Small delay to ensure state is updated before starting timer
-					clearTimeout(autoTimerRef.current)
-					autoTimerRef.current = setTimeout(() => {
-						startTimer(nextStepNumber)
-					}, 100)
-				}
 			}
 		} finally {
 			setIsNavigating(false)
@@ -370,7 +363,7 @@ export const CookingPanel = () => {
 		completeStep,
 		navigateToStep,
 		recipe,
-		startTimer,
+		session,
 		isNavigating,
 	])
 
