@@ -62,7 +62,7 @@ import { resolveProductGraphPairIdentities } from '@/features/graph-explorer/ser
 import type { IngredientSubstitution } from '@/lib/types/search'
 import type { IngredientIdentity } from '@/lib/types/recipe'
 import { rankSubstitutionsForPresentation } from '@/lib/cooking/presentation-ranking'
-import { deriveSwapGuidance } from '@/lib/cooking/swap-guidance'
+import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
 import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 import {
 	partitionSavedSubstitutions,
@@ -74,6 +74,8 @@ interface CookingSubstitutionButtonProps {
 	ingredientName: string
 	ingredientIdentity?: IngredientIdentity
 	recipeAmount?: string
+	recipeQuantity?: string | number | null
+	recipeUnit?: string | null
 	recipeTitle: string
 	recipeIngredients?: string[]
 	confirmCookInputs?: boolean
@@ -94,6 +96,7 @@ interface CookingSubstitutionButtonProps {
 		candidateReceipt?: string,
 		suggestionId?: string,
 		modelNote?: string,
+		screenedPantry?: true,
 	) => Promise<boolean>
 	onUserChoice?: (
 		substituteIngredient: string,
@@ -344,6 +347,8 @@ export function CookingSubstitutionButton({
 	ingredientName,
 	ingredientIdentity,
 	recipeAmount,
+	recipeQuantity,
+	recipeUnit,
 	recipeTitle,
 	recipeIngredients = [],
 	confirmCookInputs = false,
@@ -1062,7 +1067,9 @@ export function CookingSubstitutionButton({
 						...item,
 						// Only the validated pantry response may use the compact non-AI view.
 						screenedPantry:
-							screenedPantryFallback && item.screenedPantry === true ? (true as const) : undefined,
+							screenedPantryFallback && item.screenedPantry === true
+								? (true as const)
+								: undefined,
 						...(originOnly && {
 							notes: '',
 							ratio: null,
@@ -1231,15 +1238,29 @@ export function CookingSubstitutionButton({
 		)
 			return
 		const requestGeneration = requestGenerationRef.current
+		const screened =
+			choice === 'accept' &&
+			substitutions.some(
+				item => item.screenedPantry && item.name === substituteIngredient,
+			)
 		setSubmitting(true)
 		try {
-			const recorded = await onChoice(
-				choice,
-				substituteIngredient,
-				candidateReceipt,
-				suggestionId,
-				modelNote,
-			)
+			const recorded = screened
+				? await onChoice(
+						choice,
+						substituteIngredient,
+						undefined,
+						undefined,
+						undefined,
+						true,
+					)
+				: await onChoice(
+						choice,
+						substituteIngredient,
+						candidateReceipt,
+						suggestionId,
+						modelNote,
+					)
 			if (requestGeneration !== requestGenerationRef.current) return
 			if (recorded) {
 				setOpen(false)
@@ -1828,6 +1849,23 @@ export function CookingSubstitutionButton({
 														stepNumber={pantryEligible.stepNumber}
 														ingredient={ingredientName}
 														available={available}
+														guidanceContext={
+															stepContext
+																? {
+																		step: stepContext,
+																		recipeTitle,
+																		amount: String(
+																			(stepQuantity != null
+																				? stepQuantity
+																				: recipeQuantity) ?? '',
+																		),
+																		unit:
+																			(stepQuantity != null
+																				? stepUnit
+																				: recipeUnit) ?? '',
+																	}
+																: undefined
+														}
 													/>
 												)}
 											</>
@@ -2259,7 +2297,7 @@ export function CookingSubstitutionButton({
 												user?.allergenFlags,
 											)
 											const blocked = safety.status === 'blocked'
-											const guidance =
+											const existingGuidance =
 												confirmCookInputs &&
 												stepContext &&
 												!blocked &&
@@ -2274,6 +2312,30 @@ export function CookingSubstitutionButton({
 															recipeTitle,
 														})
 													: null
+											const guidance =
+												existingGuidance ??
+												(confirmCookInputs &&
+												stepContext &&
+												substitution.screenedPantry &&
+												!blocked &&
+												!referenceOnly
+													? swapGuidance({
+															original: ingredientName,
+															candidate: substitution.name,
+															step: stepContext,
+															recipeTitle,
+															amount: String(
+																(stepQuantity != null
+																	? stepQuantity
+																	: recipeQuantity) ?? '',
+															),
+															unit:
+																(stepQuantity != null
+																	? stepUnit
+																	: recipeUnit) ?? '',
+															locale,
+														})
+													: null)
 											const pairKey = `${normalizeEvidencePairName(ingredientName)}\u0000${normalizeEvidencePairName(substitution.name)}`
 											const choiceMatchesCurrentPairAndStep =
 												scopedTechniqueChoice?.pairKey === pairKey &&
@@ -2409,6 +2471,8 @@ export function CookingSubstitutionButton({
 														</p>
 													)}
 													{substitution.screenedPantry &&
+														!blocked &&
+														!guidance &&
 														isFirmTofuFallback(
 															ingredientName,
 															substitution.name,
@@ -2478,7 +2542,7 @@ export function CookingSubstitutionButton({
 														enabled={confirmCookInputs}
 														label={t('cookSwapDetails')}
 													>
-														{guidance && (
+											{guidance && 'source' in guidance && typeof guidance.source === 'string' && (
 															<a
 																href={guidance.source}
 																target='_blank'

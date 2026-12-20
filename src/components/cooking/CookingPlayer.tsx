@@ -55,8 +55,11 @@ import {
 	Hand,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { choiceAppliesToLaterStep } from '@/lib/cooking/cook-choice-adaptation'
-import { deriveSwapGuidance } from '@/lib/cooking/swap-guidance'
+import {
+	choiceAppliesToLaterStep,
+	screenedChoiceStepNumbers,
+} from '@/lib/cooking/cook-choice-adaptation'
+import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
 import { PATHS } from '@/constants/paths'
 import {
 	getSavedUseIngredientDisplay,
@@ -733,13 +736,24 @@ export const CookingPlayer = () => {
 				note =>
 					note.sessionId === session?.sessionId &&
 					note.recipeId === recipe?.id &&
-					note.ownerId === (isPreviewMode ? null : currentUserId),
+					note.ownerId === (isPreviewMode ? null : currentUserId) &&
+					(!note.screenedPantry ||
+						resolveAllergenSafety(
+							{
+								name: note.substituteIngredient,
+								ratio: null,
+								notes: '',
+								confidenceScore: null,
+							},
+							currentAllergenFlags,
+						).status !== 'blocked'),
 			),
 		[
 			cookChoiceNotes,
 			session?.sessionId,
 			recipe?.id,
 			isPreviewMode,
+			currentAllergenFlags,
 			currentUserId,
 		],
 	)
@@ -809,6 +823,7 @@ export const CookingPlayer = () => {
 			originalIngredient: string,
 			substituteIngredient: string,
 			stepNumber: number,
+			screenedFromStepNumber?: number,
 		) => {
 			if (
 				!step ||
@@ -825,7 +840,6 @@ export const CookingPlayer = () => {
 					ingredient.name.normalize('NFC').trim().toLocaleLowerCase() ===
 					originalIngredient.normalize('NFC').trim().toLocaleLowerCase(),
 			)
-			if (matchingIngredients.length !== 1) return null
 			if (
 				resolveAllergenSafety(
 					{
@@ -838,6 +852,30 @@ export const CookingPlayer = () => {
 				).status === 'blocked'
 			)
 				return null
+			if (screenedFromStepNumber != null) {
+				if (screenedFromStepNumber !== stepNumber) return null
+				const recipeMatches = (recipe?.fullIngredientList ?? []).filter(
+					item =>
+						item.name.trim().toLowerCase() ===
+						originalIngredient.trim().toLowerCase(),
+				)
+				const measure =
+					matchingIngredients.length === 1
+						? matchingIngredients[0]
+						: recipeMatches.length === 1
+							? recipeMatches[0]
+							: undefined
+				return swapGuidance({
+					original: originalIngredient,
+					candidate: substituteIngredient,
+					step: step.description,
+					recipeTitle: recipe?.title ?? '',
+					amount: String(measure?.quantity ?? ''),
+					unit: measure?.unit ?? '',
+					locale,
+				})
+			}
+			if (matchingIngredients.length !== 1) return null
 			const ingredient = matchingIngredients[0]
 			return deriveSwapGuidance({
 				original: originalIngredient,
@@ -860,6 +898,7 @@ export const CookingPlayer = () => {
 			currentAllergenFlags,
 			locale,
 			recipe?.title,
+			recipe?.fullIngredientList,
 		],
 	)
 	const activeStepCookChoiceActions = useMemo(() => {
@@ -893,14 +932,24 @@ export const CookingPlayer = () => {
 						note.originalIngredient,
 						note.substituteIngredient,
 						note.stepNumber,
+						note.screenedFromStepNumber,
 					)
 					return guidance
-						? { amount: guidance.amount, action: guidance.action }
+						? {
+								amount: guidance.amount,
+								change: guidance.change,
+								action: guidance.action,
+							}
 						: undefined
 				})(),
 				savedUseContext: note.savedUseContext,
 				cookOwned: true,
 				authoredVariation: note.authoredVariation,
+				adaptedFromStepNumber:
+					note.screenedFromStepNumber != null &&
+					note.screenedFromStepNumber !== note.stepNumber
+						? note.screenedFromStepNumber
+						: undefined,
 			})),
 		]
 	}, [
@@ -1670,10 +1719,77 @@ export const CookingPlayer = () => {
 		async (
 			feedback: Omit<SessionSubstitutionFeedbackDraft, 'stepNumber'>,
 			stepNumber: number,
+			screenedPantry?: true,
 		): Promise<boolean> => {
 			const sessionId = session?.sessionId
 			const recipeId = recipe?.id
 			if (!sessionId || !recipeId) return false
+			if (screenedPantry) {
+				const state = useCookingStore.getState()
+				const auth = useAuthStore.getState()
+				const candidate = feedback.substituteIngredient?.trim()
+				const source = state.recipe?.steps?.find(
+					item => item.stepNumber === stepNumber,
+				)
+				const completed = new Set(state.session?.completedSteps ?? [])
+				if (
+					feedback.choice !== 'accept' ||
+					!candidate ||
+					!source ||
+					!auth.isAuthenticated ||
+					!currentUserId ||
+					auth.user?.userId !== currentUserId ||
+					state.isPreviewMode ||
+					state.session?.sessionId !== sessionId ||
+					state.recipe?.id !== recipeId ||
+					!['in_progress', 'paused'].includes(state.session.status) ||
+					stepNumber < currentStepNumber ||
+					completed.has(stepNumber) ||
+					resolveAllergenSafety(
+						{ name: candidate, ratio: null, notes: '', confidenceScore: null },
+						auth.user?.allergenFlags,
+					).status === 'blocked' ||
+					hasBatterLiquidConflict(
+						feedback.originalIngredient,
+						candidate,
+						source.description,
+					)
+				)
+					return false
+				const targets = screenedChoiceStepNumbers(
+					stepNumber,
+					feedback.originalIngredient,
+					state.recipe.steps ?? [],
+					completed,
+				)
+				let recorded = false
+				for (const target of targets) {
+					const targetStep = state.recipe.steps?.find(
+						item => item.stepNumber === target,
+					)
+					if (
+						!targetStep ||
+						hasBatterLiquidConflict(
+							feedback.originalIngredient,
+							candidate,
+							targetStep.description,
+						)
+					)
+						continue
+					const saved = recordCookChoiceNote({
+						sessionId,
+						recipeId,
+						stepNumber: target,
+						originalIngredient: feedback.originalIngredient,
+						substituteIngredient: candidate,
+						screenedPantry: true,
+						screenedFromStepNumber: stepNumber,
+					})
+					if (target === stepNumber) recorded = saved
+				}
+				if (recorded) toast.info(t('substitutionSelectedLocally'))
+				return recorded
+			}
 			if (
 				feedback.choice === 'accept' &&
 				feedback.substituteIngredient &&
@@ -1761,6 +1877,9 @@ export const CookingPlayer = () => {
 			recipe?.steps,
 			recipe?.cuisineType,
 			removeCookChoiceNote,
+			recordCookChoiceNote,
+			currentUserId,
+			currentStepNumber,
 			t,
 		],
 	)
@@ -1864,12 +1983,27 @@ export const CookingPlayer = () => {
 	const handleUndoCookChoice = useCallback(
 		(originalIngredient: string) => {
 			if (!session?.sessionId || !recipe?.id) return
-			removeCookChoiceNote({
-				sessionId: session.sessionId,
-				recipeId: recipe.id,
-				stepNumber: currentStepNumber,
-				originalIngredient,
-			})
+			const selected = currentCookChoiceNotes.find(
+				note =>
+					note.stepNumber === currentStepNumber &&
+					note.originalIngredient === originalIngredient,
+			)
+			const targets = selected?.screenedPantry
+				? currentCookChoiceNotes.filter(
+						note =>
+							note.screenedPantry &&
+							note.originalIngredient === originalIngredient &&
+							note.screenedFromStepNumber === selected.screenedFromStepNumber &&
+							!completedSteps.has(note.stepNumber),
+					)
+				: [{ stepNumber: currentStepNumber }]
+			for (const target of targets)
+				removeCookChoiceNote({
+					sessionId: session.sessionId,
+					recipeId: recipe.id,
+					stepNumber: target.stepNumber,
+					originalIngredient,
+				})
 			setSubstitutionFeedbacks(previous =>
 				previous.map(feedback =>
 					feedback.stepNumber === currentStepNumber &&
@@ -1879,7 +2013,14 @@ export const CookingPlayer = () => {
 				),
 			)
 		},
-		[session?.sessionId, recipe?.id, currentStepNumber, removeCookChoiceNote],
+		[
+			session?.sessionId,
+			recipe?.id,
+			currentStepNumber,
+			removeCookChoiceNote,
+			currentCookChoiceNotes,
+			completedSteps,
+		],
 	)
 
 	const submitSessionSubstitutionOutcomes = useCallback(
@@ -2762,6 +2903,11 @@ export const CookingPlayer = () => {
 																<div className='flex flex-col gap-2'>
 																	{step.ingredients.map((ing, idx) => {
 																		const id = `${currentStepNumber}-${idx}`
+																		const matches = fullIngredients.filter(
+																			item =>
+																				item.name.trim().toLowerCase() ===
+																				ing.name.trim().toLowerCase(),
+																		)
 																		return (
 																			<div
 																				key={id}
@@ -2783,16 +2929,29 @@ export const CookingPlayer = () => {
 																						recipeId={recipe.id}
 																						ingredientName={ing.name}
 																						ingredientIdentity={ing.identity}
-															recipeAmount={(() => {
-																const matches = fullIngredients.filter(
-																	item => item.name.trim().toLowerCase() === ing.name.trim().toLowerCase(),
-																)
-																if (matches.length !== 1) return undefined
-																return [matches[0].quantity, matches[0].unit]
-																	.map(value => value?.trim())
-																	.filter(Boolean)
-																	.join(' ') || undefined
-															})()}
+																						recipeAmount={(() => {
+																							if (matches.length !== 1)
+																								return undefined
+																							return (
+																								[
+																									matches[0].quantity,
+																									matches[0].unit,
+																								]
+																									.map(value => value?.trim())
+																									.filter(Boolean)
+																									.join(' ') || undefined
+																							)
+																						})()}
+																						recipeQuantity={
+																							matches.length === 1
+																								? matches[0].quantity
+																								: undefined
+																						}
+																						recipeUnit={
+																							matches.length === 1
+																								? matches[0].unit
+																								: undefined
+																						}
 																						recipeTitle={recipe.title}
 																						recipeIngredients={(
 																							recipe.fullIngredientList ?? []
@@ -2813,6 +2972,7 @@ export const CookingPlayer = () => {
 																							candidateReceipt,
 																							suggestionId,
 																							modelNote,
+																							screenedPantry,
 																						) =>
 																							handleSubstitutionChoice(
 																								{
@@ -2824,6 +2984,7 @@ export const CookingPlayer = () => {
 																									modelNote,
 																								},
 																								currentStepNumber,
+																								screenedPantry,
 																							)
 																						}
 																						onUserChoice={(
@@ -3143,6 +3304,7 @@ export const CookingPlayer = () => {
 					suggestionId,
 					modelNote,
 					stepNumber,
+					screenedPantry,
 				) =>
 					handleSubstitutionChoice(
 						{
@@ -3154,6 +3316,7 @@ export const CookingPlayer = () => {
 							modelNote,
 						},
 						stepNumber ?? currentStepNumber,
+						screenedPantry,
 					)
 				}
 				onUserChoice={handleQueueIngredientDialogChoice}

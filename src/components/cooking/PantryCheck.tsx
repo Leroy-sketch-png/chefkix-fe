@@ -8,10 +8,21 @@ import {
 	type PantryResult,
 } from '@/services/pantryMatch'
 import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
+import { swapGuidance } from '@/lib/cooking/swap-guidance'
+import { resolveAllergenSafety } from '@/lib/allergen-safety'
+import { useAuthStore } from '@/store/authStore'
 
-type Props = Omit<PantryRequest, 'diet' | 'actionState'>
+type GuidanceContext = {
+	step: string
+	recipeTitle: string
+	amount: string
+	unit: string
+}
+type Props = Omit<PantryRequest, 'diet' | 'actionState'> & {
+	guidanceContext?: GuidanceContext
+}
 
-export function PantryCheck(inputs: Props) {
+export function PantryCheck({ guidanceContext, ...inputs }: Props) {
 	const [diet, setDiet] = useState<PantryDiet | ''>('')
 	const t = useTranslations('cooking')
 	return (
@@ -35,6 +46,7 @@ export function PantryCheck(inputs: Props) {
 				<PantryAction
 					key={JSON.stringify([diet, inputs.available])}
 					request={{ ...inputs, diet, actionState: 'unfinished' }}
+					guidanceContext={guidanceContext}
 				/>
 			)}
 		</div>
@@ -42,10 +54,38 @@ export function PantryCheck(inputs: Props) {
 }
 
 // A change of request identity unmounts the action, including its pending result.
-function PantryAction({ request }: { request: PantryRequest }) {
+function PantryAction({
+	request,
+	guidanceContext,
+}: {
+	request: PantryRequest
+	guidanceContext?: GuidanceContext
+}) {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
+	const flags = useAuthStore(state => state.user?.allergenFlags)
 	const [result, setResult] = useState<PantryResult | 'pending' | null>(null)
+	const blocked =
+		result &&
+		result !== 'pending' &&
+		result.status === 'matched' &&
+		resolveAllergenSafety(
+			{ name: result.candidate, ratio: null, notes: '', confidenceScore: null },
+			flags,
+		).status === 'blocked'
+	const guidance =
+		!blocked &&
+		result &&
+		result !== 'pending' &&
+		result.status === 'matched' &&
+		guidanceContext
+			? swapGuidance({
+					original: request.ingredient,
+					candidate: result.candidate,
+					...guidanceContext,
+					locale,
+				})
+			: null
 	const pending = useRef<AbortController | null>(null)
 	useLayoutEffect(() => () => pending.current?.abort(), [])
 	async function run() {
@@ -79,6 +119,8 @@ function PantryAction({ request }: { request: PantryRequest }) {
 			<div role='status' className='space-y-1 text-sm text-text-primary'>
 				{result === 'pending' ? (
 					t('pantryChecking')
+				) : blocked ? (
+					t('pantryWithheld')
 				) : result?.status === 'matched' ? (
 					<>
 						<p className='font-semibold'>
@@ -94,6 +136,24 @@ function PantryAction({ request }: { request: PantryRequest }) {
 							<p className='font-medium'>{t('pantryChangesVegetarian')}</p>
 						)}
 						{result.context && <SourceContext text={result.context} />}
+						{guidance && (
+							<dl className='space-y-2 text-sm'>
+								{(['amount', 'change', 'action'] as const).map(field => (
+									<div key={field}>
+										<dt className='font-semibold'>
+											{t(
+												field === 'amount'
+													? 'cookSwapAmount'
+													: field === 'change'
+														? 'cookSwapChange'
+														: 'cookSwapAction',
+											)}
+										</dt>
+										<dd>{guidance[field]}</dd>
+									</div>
+								))}
+							</dl>
+						)}
 						<p className='text-xs text-text-secondary'>{t('pantryLimits')}</p>
 						{result.sourceUrl && (
 							<a

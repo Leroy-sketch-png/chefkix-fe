@@ -424,3 +424,354 @@ export function deriveSwapGuidance({
 
 	return null
 }
+
+export type ScreenedSwapGuidanceInput = {
+	original: string
+	candidate: string
+	step: string
+	recipeTitle: string
+	amount: string
+	unit: string
+	locale: string
+}
+
+type ScreenedSwapGuidance = { amount: string; change: string; action: string }
+
+// The source substitutions below are starting points, not allergen clearance.
+// Ratios from the cited guides are volume ratios; never convert a weight to volume.
+const volumeLabels: Record<string, string> = {
+	cup: 'cốc',
+	cups: 'cốc',
+	tbsp: 'muỗng canh',
+	tablespoon: 'muỗng canh',
+	tablespoons: 'muỗng canh',
+	tsp: 'muỗng cà phê',
+	teaspoon: 'muỗng cà phê',
+	teaspoons: 'muỗng cà phê',
+	ml: 'ml',
+	l: 'l',
+	liter: 'lít',
+	liters: 'lít',
+}
+
+function screenedVolume(amount: string, unit: string, language: 'en' | 'vi') {
+	const quantity = amount.trim()
+	const label = unit.trim()
+	const normalizedUnit = normalize(label)
+	if (!Object.prototype.hasOwnProperty.call(volumeLabels, normalizedUnit))
+		return null
+	// Keep the caller's quantity and qualifiers intact. No arithmetic or unit conversion.
+	const number = String.raw`(?:\d+(?:\.\d+)?|\d+\s+\d+\/\d+|\d+\/\d+|[¼½¾⅓⅔])`
+	const measured = new RegExp(
+		`^(?:(?:about|approximately|approx\\.|khoảng)\\s+)?${number}(?:\\s*(?:-|–|to|đến)\\s*${number})?$`,
+		'iu',
+	)
+	if (!measured.test(quantity)) return null
+	const values = quantity
+		.replace(/^(?:about|approximately|approx\.|khoảng)\s+/iu, '')
+		.split(/\s*(?:-|–|\bto\b|đến)\s*/iu)
+	if (values.some(value => !parseQuantity(value))) return null
+	return `${quantity} ${language === 'vi' ? volumeLabels[normalizedUnit] : label}`
+}
+
+/** Guidance for the exact, screened Cook Now jobs. This is not a safety decision. */
+export function swapGuidance({
+	original,
+	candidate,
+	step,
+	recipeTitle,
+	amount,
+	unit,
+	locale,
+}: ScreenedSwapGuidanceInput): ScreenedSwapGuidance | null {
+	const language = localeOf(locale)
+	const from = normalize(original)
+	const to = normalize(candidate)
+	const instruction = normalize(step)
+	const title = normalize(recipeTitle)
+	if (!language || !from || !to || !instruction || !title || from === to)
+		return null
+	if (
+		ambiguousStep(instruction) ||
+		ambiguousStep(title) ||
+		exactWord(instruction, to)
+	)
+		return null
+	if (
+		hasAny(instruction, [
+			'already',
+			'added',
+			'mixed',
+			'poured',
+			'stirred',
+			'đã',
+		])
+	)
+		return null
+	const has = (text: string, ...words: string[]) => hasAny(text, words)
+	const sentence = (pattern: RegExp) =>
+		instruction.split(/(?<=[.!?])\s+/u).find(part => pattern.test(part)) ?? ''
+	const measured = () => screenedVolume(amount, unit, language)
+	const result = (
+		change: string,
+		action: string,
+		viChange: string,
+		viAction: string,
+	) => {
+		const quantity = measured()
+		return quantity
+			? {
+					amount: quantity,
+					change: language === 'en' ? change : viChange,
+					action: language === 'en' ? action : viAction,
+				}
+			: null
+	}
+
+	// Just One Cookbook: drain firm tofu; start with a loose teaspoon of combined filling.
+	// https://www.justonecookbook.com/napa-cabbage-gyoza/
+	// https://www.justonecookbook.com/vegetable-gyoza/
+	if (
+		['ground pork', 'pork mince', 'minced pork'].includes(from) &&
+		['tofu', 'firm tofu', 'extra firm tofu', 'extra-firm tofu'].includes(to) &&
+		has(title, 'gyoza', 'dumpling', 'dumplings', 'potsticker', 'potstickers') &&
+		!has(
+			instruction,
+			'fry',
+			'frying',
+			'fried',
+			'steam',
+			'boil',
+			'roast',
+			'cooked',
+			'serve',
+		) &&
+		sentence(
+			/^(?:mix|combine)\s+(?:with\s+)?(?:ground pork|pork|minced pork)\b/u,
+		) &&
+		has(instruction, 'cabbage', 'garlic', 'ginger', 'filling')
+	) {
+		return language === 'en'
+			? {
+					amount: '1 tsp combined filling per wrapper',
+					change: 'Use firm tofu only. The filling will be softer.',
+					action:
+						'Drain and crumble the tofu, then mix with the vegetables and seasonings.',
+				}
+			: {
+					amount: '1 muỗng cà phê nhân trộn mỗi vỏ',
+					change: 'Chỉ dùng đậu phụ cứng. Nhân sẽ mềm hơn.',
+					action:
+						'Để ráo, bóp vụn đậu phụ rồi trộn với rau và gia vị làm nhân.',
+				}
+	}
+
+	// King Arthur Baking: coconut oil for butter, 1:1 by volume; restrict to melted baking fat.
+	// https://www.kingarthurbaking.com/blog/2018/05/10/how-to-bake-dairy-free
+	if (
+		['butter', 'melted butter'].includes(from) &&
+		to === 'coconut oil' &&
+		has(
+			title,
+			'bread',
+			'cake',
+			'cakes',
+			'muffin',
+			'muffins',
+			'brownies',
+			'cookies',
+			'loaf',
+		) &&
+		!has(
+			instruction,
+			'fry',
+			'frying',
+			'fry pan',
+			'cream',
+			'creaming',
+			'chill',
+			'chilled',
+			'pastry',
+			'grease',
+			'brush',
+			'brown',
+			'browned',
+		) &&
+		(from === 'melted butter' || has(instruction, 'melted butter')) &&
+		((has(
+			instruction,
+			'mix',
+			'stir',
+			'fold',
+			'whisk',
+			'beat',
+			'add',
+			'combine',
+		) &&
+			has(instruction, 'butter') &&
+			has(instruction, 'batter', 'dough')) ||
+			(has(instruction, 'melted butter') &&
+				has(instruction, 'sugar') &&
+				has(instruction, 'egg', 'eggs')))
+	)
+		return result(
+			'Use coconut oil 1:1 by volume; flavor and texture may differ.',
+			'Melt the coconut oil and mix it in at the butter step.',
+			'Dùng dầu dừa theo tỷ lệ 1:1 theo thể tích; vị và kết cấu có thể khác.',
+			'Đun chảy dầu dừa rồi trộn vào ở bước dùng bơ.',
+		)
+
+	// The Kitchn: lemon juice for lime juice, 1:1 in most dishes.
+	// https://www.thekitchn.com/short-on-limes-try-these-substitutes-202782
+	if (
+		from === 'lime juice' &&
+		to === 'lemon juice' &&
+		has(title, 'salad', 'dressing', 'vinaigrette') &&
+		!has(
+			instruction,
+			'boil',
+			'reduce',
+			'simmer',
+			'fry',
+			'cook',
+			'heat',
+			'marinate',
+			'marinade',
+		) &&
+		has(instruction, 'whisk', 'mix', 'stir', 'combine', 'add') &&
+		has(instruction, 'lime juice') &&
+		has(instruction, 'dressing', 'vinaigrette')
+	)
+		return result(
+			'Use lemon juice 1:1; the dressing will taste more lemony.',
+			'Whisk lemon juice with the dressing ingredients.',
+			'Dùng nước cốt chanh vàng theo tỷ lệ 1:1; nước xốt sẽ có vị chanh vàng.',
+			'Đánh nước cốt chanh vàng cùng các nguyên liệu nước xốt.',
+		)
+
+	// Illinois Extension: plain yogurt or sour cream for mayonnaise, 1:1 by volume.
+	// https://extension.illinois.edu/food/recipe-substitutions
+	if (
+		from === 'mayonnaise' &&
+		['plain yogurt', 'plain greek yogurt', 'sour cream'].includes(to) &&
+		has(title, 'salad', 'dressing') &&
+		sentence(
+			/^(?:mix|stir|fold|whisk)\s+mayonnaise\b.*\b(?:salad|dressing)\b/u,
+		) &&
+		!has(
+			instruction,
+			'heat',
+			'heated',
+			'cook',
+			'cooked',
+			'boil',
+			'simmer',
+			'fry',
+			'frying',
+			'bake',
+			'baking',
+			'roast',
+			'roasting',
+		)
+	)
+		return result(
+			`Use ${to} 1:1; the result may be tangier and less rich.`,
+			`Fold ${to} into the salad or dressing.`,
+			`Dùng ${to === 'sour cream' ? 'kem chua' : to === 'plain greek yogurt' ? 'sữa chua Hy Lạp không đường' : 'sữa chua không đường'} theo tỷ lệ 1:1; vị có thể chua hơn.`,
+			`Trộn nhẹ ${to === 'sour cream' ? 'kem chua' : to === 'plain greek yogurt' ? 'sữa chua Hy Lạp không đường' : 'sữa chua không đường'} vào salad hoặc nước xốt.`,
+		)
+
+	// U.S. Dairy: plain Greek yogurt for sour cream in dips, 1:1 by volume.
+	// https://www.usdairy.com/news-articles/how-to-substitute-greek-yogurt-into-recipes
+	if (
+		from === 'sour cream' &&
+		['plain greek yogurt', 'plain yogurt'].includes(to) &&
+		has(title, 'dip', 'dips') &&
+		sentence(/^(?:mix|stir|fold|whisk)\s+sour cream\b.*\bdip\b/u) &&
+		!has(
+			instruction,
+			'heat',
+			'heated',
+			'cook',
+			'cooked',
+			'boil',
+			'simmer',
+			'fry',
+			'frying',
+			'bake',
+			'baking',
+			'roast',
+			'roasting',
+		)
+	)
+		return result(
+			`Use ${to} 1:1; the dip may be less rich.`,
+			`Stir ${to} into the dip.`,
+			`Dùng ${to === 'plain greek yogurt' ? 'sữa chua Hy Lạp không đường' : 'sữa chua không đường'} theo tỷ lệ 1:1; món chấm có thể ít béo hơn.`,
+			`Khuấy ${to === 'plain greek yogurt' ? 'sữa chua Hy Lạp không đường' : 'sữa chua không đường'} vào món chấm.`,
+		)
+
+	// NDSU Extension: finely chopped green onion tops for chopped chives, equal volume.
+	// https://www.ndsu.edu/agriculture/extension/publications/ingredient-substitutions
+	if (
+		['chives', 'fresh chives'].includes(from) &&
+		['green onion tops', 'chopped green onion tops'].includes(to) &&
+		has(title, 'salad', 'soup', 'dip') &&
+		sentence(
+			/^(?:sprinkle|scatter)\s+(?:finely chopped|chopped)\s+(?:fresh )?chives\s+(?:over|on|onto)\b/u,
+		) &&
+		!has(instruction, 'dried', 'powder', 'seed')
+	)
+		return result(
+			'Use finely chopped green onion tops 1:1; the flavor is slightly different.',
+			'Chop the green onion tops finely and sprinkle them over the dish.',
+			'Dùng phần lá hành lá thái nhỏ theo tỷ lệ 1:1; hương vị sẽ hơi khác.',
+			'Thái nhỏ phần lá hành lá rồi rắc lên món ăn.',
+		)
+
+	// The Pioneer Woman: vegetable broth for chicken broth, 1:1.
+	// https://www.thepioneerwoman.com/food-cooking/cooking-tips-tutorials/g34821698/chicken-broth-substitute/
+	if (
+		from === 'chicken broth' &&
+		to === 'vegetable broth' &&
+		has(title, 'soup', 'chowder') &&
+		sentence(
+			/^(?:add|pour)\s+chicken broth\s+(?:to|into)\s+(?:the |a )?(?:pot|saucepan|soup|chowder)\b/u,
+		) &&
+		!has(instruction, 'reduce', 'reduction', 'roast', 'glaze', 'consommé')
+	)
+		return result(
+			'Use vegetable broth 1:1; saltiness may differ.',
+			'Pour vegetable broth into the pot at the broth step; taste before salting.',
+			'Dùng nước dùng rau củ theo tỷ lệ 1:1; độ mặn có thể khác.',
+			'Đổ nước dùng rau củ vào nồi ở bước thêm nước dùng; nếm trước khi thêm muối.',
+		)
+
+	// Illinois Extension: undiluted evaporated milk for half-and-half, 1:1 by volume.
+	// https://extension.illinois.edu/food/recipe-substitutions
+	if (
+		['half-and-half', 'half and half'].includes(from) &&
+		['evaporated milk', 'undiluted evaporated milk'].includes(to) &&
+		has(title, 'soup', 'chowder') &&
+		sentence(
+			/^(?:stir|add)\s+half(?:-| )and(?:-| )half\s+(?:into|to)\s+(?:the |a )?(?:soup|chowder)\b/u,
+		) &&
+		!has(
+			instruction,
+			'whip',
+			'whipped',
+			'whipping',
+			'bake',
+			'baking',
+			'boil',
+			'reduce',
+		)
+	)
+		return result(
+			'Use undiluted evaporated milk 1:1; the soup may taste less rich.',
+			'Stir undiluted evaporated milk into the soup.',
+			'Dùng sữa cô đặc không đường, không pha nước theo tỷ lệ 1:1; súp có thể ít béo hơn.',
+			'Khuấy sữa cô đặc không đường vào súp, không pha thêm nước.',
+		)
+	return null
+}

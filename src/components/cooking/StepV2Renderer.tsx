@@ -58,6 +58,7 @@ interface StepV2RendererProps {
 		substituteIngredient: string
 		inlineAction?: {
 			amount: string | null
+			change?: string
 			action: string
 		}
 		modelNote?: string
@@ -198,6 +199,11 @@ const StepInstruction = ({
 										data-testid='accepted-swap-amount'
 									>
 										{choice.inlineAction.amount}
+									</p>
+								)}
+								{choice.inlineAction.change && (
+									<p className='text-sm text-text-primary'>
+										{choice.inlineAction.change}
 									</p>
 								)}
 								<p

@@ -1,10 +1,19 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/react'
 import { Toaster } from 'sonner'
 import { CookingPlayer } from '../CookingPlayer'
 import { useCookingStore } from '@/store/cookingStore'
 import { useUiStore } from '@/store/uiStore'
 import { submitSubstitutionFeedback } from '@/services/cookingSession'
 import { CookingSubstitutionButton } from '../CookingSubstitutionButton'
+import { PantryCheck } from '../PantryCheck'
+import * as pantryMatch from '@/services/pantryMatch'
 import { ScanIngredientWorkspace } from '@/components/scan/ScanIngredientWorkspace'
 import { detectIngredients } from '@/services/ingredient-detection'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
@@ -51,7 +60,9 @@ const { POST: aiProxyPost } =
 jest.mock('next-intl', () => {
 	const translate = (key: string, values?: Record<string, string>) => {
 		if (
-			/^substitution(Recorded|SelectedLocally|SkippedLocally|RejectedLocally|FeedbackFailed)$/.test(key) ||
+			/^substitution(Recorded|SelectedLocally|SkippedLocally|RejectedLocally|FeedbackFailed)$/.test(
+				key,
+			) ||
 			key === 'cookManualAvailable' ||
 			key === 'cookManualSource' ||
 			key === 'cookTypedTargetNotAlternative'
@@ -83,9 +94,15 @@ jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/fixture' }))
 jest.mock('@/components/providers/CelebrationProvider', () => ({
 	useCelebration: () => ({}),
 }))
-jest.mock('@/components/layout/RightSidebar', () => ({ RightSidebar: () => null }))
-jest.mock('@/lib/refresh-cooking-balance', () => ({ refreshCookingBalance: jest.fn() }))
-jest.mock('@/hooks/useTimerNotifications', () => ({ useTimerNotifications: jest.fn() }))
+jest.mock('@/components/layout/RightSidebar', () => ({
+	RightSidebar: () => null,
+}))
+jest.mock('@/lib/refresh-cooking-balance', () => ({
+	refreshCookingBalance: jest.fn(),
+}))
+jest.mock('@/hooks/useTimerNotifications', () => ({
+	useTimerNotifications: jest.fn(),
+}))
 jest.mock('@/components/providers/ReducedMotionProvider', () => ({
 	useReducedMotionPreference: () => ({ shouldReduceMotion: true }),
 }))
@@ -112,6 +129,7 @@ jest.mock('@/services/photo-intelligence', () => ({
 jest.mock('@/services/settings', () => ({
 	getCookingPreferences: jest.fn(),
 }))
+jest.mock('@/services/pantryMatch', () => ({ checkPantry: jest.fn() }))
 jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
 	resolveProductGraphPairIdentities: jest.fn().mockResolvedValue([]),
 	getProductFoodPairEvidence: jest.fn().mockResolvedValue({
@@ -866,6 +884,239 @@ it.each(['remove', 'account switch'] as const)(
 		expect(screen.queryByTestId(/foodb|compound/i)).toBeNull()
 	},
 )
+
+it('applies the provider-unavailable Gyoza screened choice only to relevant unfinished steps', async () => {
+	const cooking = useCookingStore.getState()
+	const ui = useUiStore.getState()
+	const auth = useAuthStore.getState()
+	const description =
+		'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.'
+	const completedNote = {
+		sessionId: 'gyoza-session',
+		recipeId: 'gyoza',
+		ownerId: owner,
+		stepNumber: 1,
+		originalIngredient: 'Salt',
+		substituteIngredient: 'Sea salt',
+	}
+	useCookingStore.setState({
+		session: {
+			sessionId: 'gyoza-session',
+			recipeId: 'gyoza',
+			status: 'in_progress',
+			currentStep: 2,
+			totalSteps: 4,
+			completedSteps: [1],
+			activeTimers: [],
+		} as never,
+		recipe: {
+			id: 'gyoza',
+			title: 'Japanese Gyoza',
+			fullIngredientList: [
+				{ name: 'Ground pork', quantity: '300', unit: 'g' },
+				{ name: 'Salt', quantity: '1', unit: 'tsp' },
+			],
+			steps: [
+				{
+					stepNumber: 1,
+					title: 'Salt',
+					description: 'Salt the cabbage.',
+					ingredients: [{ name: 'Salt' }],
+				},
+				{
+					stepNumber: 2,
+					title: 'Prepare filling',
+					description,
+					ingredients: [{ name: 'Ground pork', quantity: '300', unit: 'g' }],
+				},
+				{
+					stepNumber: 3,
+					title: 'Fold',
+					description: 'Place filling on wrappers and pleat.',
+					ingredients: [],
+				},
+				{
+					stepNumber: 4,
+					title: 'Finish',
+					description:
+						'Use ground pork from step 2 for the remaining dumplings.',
+					ingredients: [{ name: 'Ground pork' }],
+				},
+			],
+		} as never,
+		cookChoiceNotes: [completedNote],
+		isLoading: false,
+		error: null,
+		isPreviewMode: false,
+		interactionMode: 'ACTIVE',
+	})
+	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
+	const upstream = connectActualServiceToActualProxy()
+	let forwarded: unknown
+	upstream.mockImplementationOnce(async (_input, init) => {
+		forwarded = JSON.parse(String(init?.body))
+		// Wire shape returned by the screened route when the provider is unavailable.
+		return Response.json({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'Ground pork',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				suggestionProvenance: 'screened_pantry_v1',
+				substitutions: [
+					{
+						name: 'tofu',
+						source: 'screened_pantry',
+						ratio: null,
+						notes: '',
+						confidenceScore: null,
+					},
+				],
+			},
+		})
+	})
+	const player = render(<CookingPlayer />)
+	try {
+		fireEvent.click(screen.getByRole('button', { name: 'allIngredients' }))
+		const porkRow = within(screen.getByRole('dialog'))
+			.getByText('Ground pork')
+			.closest('li')!
+		fireEvent.change(within(porkRow).getByRole('combobox'), {
+			target: { value: '2' },
+		})
+		fireEvent.click(
+			within(porkRow).getByRole('button', {
+				name: 'findSubstituteForIngredient',
+			}),
+		)
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+			target: { value: 'tofu' },
+		})
+		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+			target: { value: 'Nothing yet' },
+		})
+		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		await waitFor(() => expect(adapterStarted).toBe(true))
+		expect(adapterFailure).toBeNull()
+		expect(lastProxyStatus).toBe(200)
+		expect(forwarded).toMatchObject({
+			ingredient: 'Ground pork',
+			current_step: description,
+			recipe_title: 'Japanese Gyoza',
+			confirmed_available: ['tofu'],
+			ingredient_action_state: 'unfinished',
+		})
+		const use = await screen.findByRole('button', { name: 'useSubstitute' })
+		expect(screen.getByText('1 tsp combined filling per wrapper')).toBeVisible()
+		expect(
+			screen.getByText('Use firm tofu only. The filling will be softer.'),
+		).toBeVisible()
+		expect(
+			screen.getByText(
+				'Drain and crumble the tofu, then mix with the vegetables and seasonings.',
+			),
+		).toBeVisible()
+		fireEvent.click(use)
+		await waitFor(() =>
+			expect(useCookingStore.getState().cookChoiceNotes).toHaveLength(3),
+		)
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual(
+			expect.arrayContaining([
+				completedNote,
+				expect.objectContaining({
+					stepNumber: 2,
+					substituteIngredient: 'tofu',
+					screenedPantry: true,
+				}),
+				expect.objectContaining({
+					stepNumber: 4,
+					substituteIngredient: 'tofu',
+					screenedFromStepNumber: 2,
+				}),
+			]),
+		)
+		expect(await screen.findByTestId('accepted-swap-action')).toHaveTextContent(
+			'Drain and crumble',
+		)
+		expect(
+			screen
+				.getAllByTestId('step-renderer-instruction')
+				.some(node => node.textContent?.includes(description)),
+		).toBe(true)
+		expect(submitSubstitutionFeedback).not.toHaveBeenCalled()
+		expect(upstream).toHaveBeenCalledTimes(1)
+		act(() =>
+			useAuthStore.setState({
+				user: {
+					...useAuthStore.getState().user,
+					userId: owner,
+					allergenFlags: ['soybeans'],
+				} as never,
+			}),
+		)
+		await waitFor(() =>
+			expect(screen.queryByTestId('accepted-swap-action')).toBeNull(),
+		)
+	} finally {
+		player.unmount()
+		useAuthStore.setState(auth)
+		useCookingStore.setState(cooking)
+		useUiStore.setState(ui)
+	}
+})
+
+it('keeps matched pantry guidance informational and withholds it for a saved conflict', async () => {
+	const auth = useAuthStore.getState()
+	jest
+		.mocked(pantryMatch.checkPantry)
+		.mockResolvedValue({
+			status: 'matched',
+			candidate: 'tofu',
+			changesVegetarian: false,
+		})
+	const view = render(
+		<PantryCheck
+			recipeId='gyoza'
+			stepNumber={2}
+			ingredient='Ground pork'
+			available={['tofu']}
+			guidanceContext={{
+				step: 'Mix ground pork with cabbage.',
+				recipeTitle: 'Japanese Gyoza',
+				amount: '300',
+				unit: 'g',
+			}}
+		/>,
+	)
+	try {
+		fireEvent.change(screen.getByRole('combobox'), {
+			target: { value: 'vegetarian' },
+		})
+		fireEvent.click(screen.getByRole('button', { name: 'pantrySubmit' }))
+		expect(
+			await screen.findByText('1 tsp combined filling per wrapper'),
+		).toBeVisible()
+		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+		act(() =>
+			useAuthStore.setState({
+				user: {
+					...useAuthStore.getState().user,
+					userId: owner,
+					allergenFlags: ['soybeans'],
+				} as never,
+			}),
+		)
+		await waitFor(() =>
+			expect(screen.getByText('pantryWithheld')).toBeVisible(),
+		)
+		expect(screen.queryByText('1 tsp combined filling per wrapper')).toBeNull()
+	} finally {
+		view.unmount()
+		useAuthStore.setState(auth)
+	}
+})
 
 it.each(['remove', 'account switch'] as const)(
 	'discards a pending response after manual pantry %s',

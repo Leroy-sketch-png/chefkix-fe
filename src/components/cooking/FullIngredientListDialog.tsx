@@ -40,6 +40,7 @@ interface FullIngredientListDialogProps {
 		suggestionId?: string,
 		modelNote?: string,
 		stepNumber?: number,
+		screenedPantry?: true,
 	) => Promise<boolean>
 	onUserChoice?: (
 		ingredientName: string,
@@ -289,7 +290,9 @@ export function FullIngredientListDialog({
 												recipeId={recipeId}
 												ingredientName={ingredient.name}
 												ingredientIdentity={ingredient.identity}
-									recipeAmount={amount || undefined}
+												recipeAmount={amount || undefined}
+												recipeQuantity={ingredient.quantity}
+												recipeUnit={ingredient.unit}
 												recipeTitle={recipeTitle}
 												recipeIngredients={recipeIngredientNames}
 												confirmCookInputs
@@ -311,6 +314,7 @@ export function FullIngredientListDialog({
 													candidateReceipt,
 													suggestionId,
 													modelNote,
+													screenedPantry,
 												) =>
 													onSubstitutionChoice(
 														ingredient.name,
@@ -320,6 +324,7 @@ export function FullIngredientListDialog({
 														suggestionId,
 														modelNote,
 														targetStep.stepNumber,
+														screenedPantry,
 													)
 												}
 												onUserChoice={

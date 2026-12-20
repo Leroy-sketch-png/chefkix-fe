@@ -84,6 +84,9 @@ export type CookChoiceNote = {
 	adjustment?: CookChoiceAdjustment
 	savedUseContext?: string
 	authoredVariation?: AuthoredStepVariation
+	/** Local screened choice; no model feedback or recipe mutation is required. */
+	screenedPantry?: true
+	screenedFromStepNumber?: number
 }
 
 export type AuthoredStepVariation = RecipeStepVariation & {

@@ -4031,6 +4031,7 @@ describe('compact screened pantry swap', () => {
 					undefined,
 					undefined,
 					undefined,
+					true,
 				),
 			)
 		},
