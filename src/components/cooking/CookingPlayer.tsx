@@ -2783,6 +2783,16 @@ export const CookingPlayer = () => {
 																						recipeId={recipe.id}
 																						ingredientName={ing.name}
 																						ingredientIdentity={ing.identity}
+															recipeAmount={(() => {
+																const matches = fullIngredients.filter(
+																	item => item.name.trim().toLowerCase() === ing.name.trim().toLowerCase(),
+																)
+																if (matches.length !== 1) return undefined
+																return [matches[0].quantity, matches[0].unit]
+																	.map(value => value?.trim())
+																	.filter(Boolean)
+																	.join(' ') || undefined
+															})()}
 																						recipeTitle={recipe.title}
 																						recipeIngredients={(
 																							recipe.fullIngredientList ?? []

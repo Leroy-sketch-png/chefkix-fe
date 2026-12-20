@@ -936,10 +936,16 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			expect(
 				await screen.findByTestId('recipe-listed-option'),
 			).toHaveTextContent('Tonnarelli or spaghetti')
-			expect(screen.getByTestId('recipe-listed-option')).not.toHaveTextContent(
+			expect(screen.getByTestId('recipe-listed-option')).toHaveTextContent(
 				'200 g',
 			)
-			expect(screen.getByText('cookStepAmountUnavailable')).toBeInTheDocument()
+			expect(
+				screen.getByText(
+					locale === 'en'
+						? 'This is the amount for the full recipe, not the amount remaining. Nothing has been substituted.'
+						: 'Đây là lượng cho toàn bộ công thức, không phải lượng còn cần thêm. Chưa có nguyên liệu nào được thay thế.',
+				),
+			).toBeInTheDocument()
 			expect(mockedSuggest).not.toHaveBeenCalled()
 			fireEvent.click(
 				screen.getByLabelText(

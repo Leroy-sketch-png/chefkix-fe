@@ -349,11 +349,11 @@ export function CookingSubstitutionButton({
 }: CookingSubstitutionButtonProps) {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
-	const stepAmount =
-		stepQuantity != null && String(stepQuantity).trim() && stepUnit?.trim()
+	const displayedAmount = confirmCookInputs
+		? stepQuantity != null && String(stepQuantity).trim() && stepUnit?.trim()
 			? `${String(stepQuantity).trim()} ${stepUnit.trim()}`
 			: undefined
-	const displayedAmount = confirmCookInputs ? stepAmount : recipeAmount
+		: recipeAmount
 	const hasIngredientLineOption = hasExplicitRecipeOption(ingredientName)
 	const isActiveStep =
 		stepNumber != null &&
@@ -1498,19 +1498,13 @@ export function CookingSubstitutionButton({
 						</p>
 						<p className='text-sm text-text-primary'>
 							{stepOption ??
-								[displayedAmount?.trim(), ingredientName.trim()]
+								[recipeAmount?.trim(), ingredientName.trim()]
 									.filter(Boolean)
 									.join(' ')}
 						</p>
 						{!stepOption && (
 							<p className='text-xs text-text-secondary'>
-								{t(
-									confirmCookInputs
-										? stepAmount
-											? 'cookStepAmountKnown'
-											: 'cookStepAmountUnavailable'
-										: 'recipeListedOptionFullAmount',
-								)}
+								{t('recipeListedOptionFullAmount')}
 							</p>
 						)}
 						<p className='text-xs text-text-secondary'>
