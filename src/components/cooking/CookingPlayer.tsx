@@ -16,6 +16,10 @@ import type {
 	PendingCookChoice,
 } from '@/store/cookingStore'
 import { useAuthStore } from '@/store/authStore'
+import {
+	COOKING_TIMER_COMPLETED_EVENT,
+	type CookingTimerCompleted,
+} from '@/lib/cooking/timer-events'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { useLocale, useTranslations } from 'next-intl'
 import { RoomParticipantsBar } from './RoomParticipantsBar'
@@ -565,6 +569,7 @@ export const CookingPlayer = () => {
 		sendStepNavigated,
 		sendStepCompleted,
 		sendTimerStarted,
+		sendTimerCompleted,
 		sendReaction,
 		sendSessionCompleted,
 		isConnected: isRoomConnected,
@@ -573,6 +578,28 @@ export const CookingPlayer = () => {
 		onEvent: () => {}, // Room page handles incoming events
 		enabled: isInRoom && isRoomRoute && !isPreviewMode,
 	})
+
+	useEffect(() => {
+		if (!isInRoom || !isRoomRoute || !roomCode) return
+		const onTimerCompleted = (event: Event) => {
+			const detail = (event as CustomEvent<CookingTimerCompleted>).detail
+			const current = useCookingStore.getState()
+			if (
+				!detail ||
+				detail.roomCode !== roomCode ||
+				current.session?.sessionId !== detail.sessionId ||
+				useAuthStore.getState().user?.userId !== detail.ownerId
+			)
+				return
+			sendTimerCompleted(detail.stepNumber)
+		}
+		window.addEventListener(COOKING_TIMER_COMPLETED_EVENT, onTimerCompleted)
+		return () =>
+			window.removeEventListener(
+				COOKING_TIMER_COMPLETED_EVENT,
+				onTimerCompleted,
+			)
+	}, [isInRoom, isRoomRoute, roomCode, sendTimerCompleted])
 
 	// Warn users before leaving page during active cooking session (skip in preview)
 	const hasActiveSession =

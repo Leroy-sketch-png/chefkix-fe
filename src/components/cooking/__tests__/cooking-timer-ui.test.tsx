@@ -7,6 +7,7 @@ import { useCookingStore } from '@/store/cookingStore'
 import { useUiStore } from '@/store/uiStore'
 import { useAuthStore } from '@/store/authStore'
 import { parseCommand } from '@/lib/voice/CommandParser'
+import { useTimerNotifications } from '@/hooks/useTimerNotifications'
 
 const mockRoom = {
 	sendStepNavigated: jest.fn(),
@@ -51,8 +52,13 @@ jest.mock('@/lib/voice', () => {
 	return {
 		useVoiceMode: () => voice,
 		useKitchenAudio: () => ({ guidanceChoiceMade: true, preferences: {} }),
+		isTTSSupported: () => false,
 	}
 })
+jest.mock('@/lib/audio', () => ({
+	isTimerChimeEnabled: () => false,
+	playTimerCompleteForStep: jest.fn(),
+}))
 jest.mock('@/components/ui/portal', () => ({
 	Portal: ({ children }: { children: React.ReactNode }) => children,
 }))
@@ -156,6 +162,41 @@ it('renders a finished timer without completing or moving the cook, even on remo
 	expect(useCookingStore.getState().session?.sessionId).toBe('gyoza-session')
 	fireEvent.click(screen.getByRole('button', { name: 'timerRestart' }))
 	expect(startTimer).toHaveBeenCalledWith(1)
+})
+
+function NotificationHarness() {
+	useTimerNotifications()
+	return null
+}
+
+it('broadcasts only the central natural transition, never a mounted zero or skip', () => {
+	useAuthStore.setState({
+		user: { userId: 'room-owner' } as never,
+		isAuthenticated: true,
+		isLoggingOut: false,
+	})
+	const view = render(
+		<>
+			<NotificationHarness />
+			<CookingPlayer />
+		</>,
+	)
+	act(() => setTimer(0))
+	expect(mockRoom.sendTimerCompleted).toHaveBeenCalledTimes(1)
+	expect(mockRoom.sendTimerCompleted).toHaveBeenCalledWith(1)
+	view.unmount()
+	render(
+		<>
+			<NotificationHarness />
+			<CookingPlayer />
+		</>,
+	)
+	expect(mockRoom.sendTimerCompleted).toHaveBeenCalledTimes(1)
+	act(() => setTimer(60))
+	act(() => useCookingStore.setState({ localTimers: new Map() }))
+	expect(mockRoom.sendTimerCompleted).toHaveBeenCalledTimes(1)
+	expect(completeStep).not.toHaveBeenCalled()
+	expect(navigateToStep).not.toHaveBeenCalled()
 })
 
 it('only starts a timer or advances after the corresponding explicit dock action', async () => {

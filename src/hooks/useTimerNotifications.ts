@@ -8,6 +8,10 @@ import { playTimerCompleteForStep, isTimerChimeEnabled } from '@/lib/audio'
 import { getKitchenAudioCoordinator, isTTSSupported } from '@/lib/voice'
 import { showTimerNotification } from '@/lib/pushNotifications'
 import { useTranslations } from 'next-intl'
+import {
+	COOKING_TIMER_COMPLETED_EVENT,
+	type CookingTimerCompleted,
+} from '@/lib/cooking/timer-events'
 
 export const playTimerChime = () => {
 	playTimerCompleteForStep(1)
@@ -145,6 +149,22 @@ export const useTimerNotifications = () => {
 					t('stepFallback', { number: stepNumber })
 
 				if (timer.remaining === 0 && remember(completedTimers, key)) {
+					const ownerId = useAuthStore.getState().user?.userId
+					if (state.isInRoom && state.roomCode && ownerId) {
+						window.dispatchEvent(
+							new CustomEvent<CookingTimerCompleted>(
+								COOKING_TIMER_COMPLETED_EVENT,
+								{
+									detail: {
+										ownerId,
+										sessionId: session.sessionId,
+										roomCode: state.roomCode,
+										stepNumber,
+									},
+								},
+							),
+						)
+					}
 					toast.success(t('timerComplete'), {
 						description: t('timerStepReady', { step: stepTitle }),
 						duration: 8000,
