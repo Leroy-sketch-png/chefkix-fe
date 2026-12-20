@@ -804,21 +804,21 @@ export const CookingPlayer = () => {
 			),
 		[currentCookChoiceNotes, currentStepNumber],
 	)
-	const activeStepCookChoiceActions = useMemo(() => {
-		const canDeriveGuidance = Boolean(
-			step &&
-				session?.sessionId &&
-				!isPreviewMode &&
-				!showCompletion &&
-				!completedSteps.has(currentStepNumber) &&
-				(session?.status === 'in_progress' || session?.status === 'paused'),
-		)
-		const guidanceFor = (
+	const guidanceForCurrentStep = useCallback(
+		(
 			originalIngredient: string,
 			substituteIngredient: string,
 			stepNumber: number,
 		) => {
-			if (!canDeriveGuidance || stepNumber !== currentStepNumber || !step)
+			if (
+				!step ||
+				!session?.sessionId ||
+				isPreviewMode ||
+				showCompletion ||
+				completedSteps.has(currentStepNumber) ||
+				(session.status !== 'in_progress' && session.status !== 'paused') ||
+				stepNumber !== currentStepNumber
+			)
 				return null
 			const matchingIngredients = (step.ingredients ?? []).filter(
 				ingredient =>
@@ -848,14 +848,28 @@ export const CookingPlayer = () => {
 				locale,
 				recipeTitle: recipe?.title,
 			})
-		}
+		},
+		[
+			step,
+			session?.sessionId,
+			session?.status,
+			isPreviewMode,
+			showCompletion,
+			completedSteps,
+			currentStepNumber,
+			currentAllergenFlags,
+			locale,
+			recipe?.title,
+		],
+	)
+	const activeStepCookChoiceActions = useMemo(() => {
 		return [
 			...activeStepSubstitutions.map(feedback => ({
 				originalIngredient: feedback.originalIngredient,
 				substituteIngredient: feedback.substituteIngredient!,
 				modelNote: feedback.modelNote,
 				inlineAction: (() => {
-					const guidance = guidanceFor(
+					const guidance = guidanceForCurrentStep(
 						feedback.originalIngredient,
 						feedback.substituteIngredient!,
 						feedback.stepNumber,
@@ -875,7 +889,7 @@ export const CookingPlayer = () => {
 				adjustment: note.adjustment,
 				inlineAction: (() => {
 					if (note.adjustment) return undefined
-					const guidance = guidanceFor(
+					const guidance = guidanceForCurrentStep(
 						note.originalIngredient,
 						note.substituteIngredient,
 						note.stepNumber,
@@ -893,15 +907,7 @@ export const CookingPlayer = () => {
 		activeStepSubstitutions,
 		activeStepCookChoiceNotes,
 		currentStepNumber,
-		step,
-		session?.sessionId,
-		session?.status,
-		isPreviewMode,
-		showCompletion,
-		completedSteps,
-		currentAllergenFlags,
-		locale,
-		recipe?.title,
+		guidanceForCurrentStep,
 	])
 	const cookChoiceNoteForStep = useCallback(
 		(stepNumber: number) => {
@@ -909,6 +915,38 @@ export const CookingPlayer = () => {
 				candidate => candidate.stepNumber === stepNumber,
 			)
 			const stepDescription = targetStep?.description
+			const guidedNote = (
+				originalIngredient: string,
+				substituteIngredient: string,
+				choiceStep: number,
+			) => {
+				if (choiceStep !== stepNumber) return null
+				const guidance = guidanceForCurrentStep(
+					originalIngredient,
+					substituteIngredient,
+					choiceStep,
+				)
+				if (!guidance) return null
+				return [
+					t('cookChoiceGuidedInstruction', {
+						substitute: getSavedUseIngredientDisplay(
+							locale,
+							substituteIngredient,
+							key => t(key),
+						),
+						original: getSavedUseIngredientDisplay(
+							locale,
+							originalIngredient,
+							key => t(key),
+						),
+					}),
+					guidance.amount,
+					guidance.action,
+					t('spokenOriginalRecipeFollows'),
+				]
+					.filter(Boolean)
+					.join(' ')
+			}
 			const choices = substitutionFeedbacks.filter(
 				feedback =>
 					!feedback.supersededByCookChoice &&
@@ -928,19 +966,25 @@ export const CookingPlayer = () => {
 						stepDescription,
 					),
 			)
-			const suggestedNotes = choices.map(feedback =>
-				t('spokenCookChoiceSelectedAlternative', {
-					substitute: getSavedUseIngredientDisplay(
-						locale,
-						feedback.substituteIngredient!,
-						key => t(key),
-					),
-					original: getSavedUseIngredientDisplay(
-						locale,
+			const suggestedNotes = choices.map(
+				feedback =>
+					guidedNote(
 						feedback.originalIngredient,
-						key => t(key),
-					),
-				}),
+						feedback.substituteIngredient!,
+						feedback.stepNumber,
+					) ??
+					t('spokenCookChoiceSelectedAlternative', {
+						substitute: getSavedUseIngredientDisplay(
+							locale,
+							feedback.substituteIngredient!,
+							key => t(key),
+						),
+						original: getSavedUseIngredientDisplay(
+							locale,
+							feedback.originalIngredient,
+							key => t(key),
+						),
+					}),
 			)
 			const ownNotes = currentCookChoiceNotes
 				.filter(
@@ -959,6 +1003,14 @@ export const CookingPlayer = () => {
 							alternative: note.authoredVariation.alternativeForm,
 							instruction: note.authoredVariation.instruction,
 						})
+					}
+					if (!note.adjustment) {
+						const guidance = guidedNote(
+							note.originalIngredient,
+							note.substituteIngredient,
+							note.stepNumber,
+						)
+						if (guidance) return guidance
 					}
 					const action = t('spokenOwnCookChoiceAction', {
 						substitute: getSavedUseIngredientDisplay(
@@ -1009,7 +1061,14 @@ export const CookingPlayer = () => {
 			const notes = [...suggestedNotes, ...ownNotes]
 			return notes.length > 0 ? notes.join(' ') : undefined
 		},
-		[substitutionFeedbacks, currentCookChoiceNotes, locale, recipe?.steps, t],
+		[
+			substitutionFeedbacks,
+			currentCookChoiceNotes,
+			locale,
+			recipe?.steps,
+			t,
+			guidanceForCurrentStep,
+		],
 	)
 
 	// Voice rereads lead with the cook's step-scoped action, then read the unchanged recipe instruction.

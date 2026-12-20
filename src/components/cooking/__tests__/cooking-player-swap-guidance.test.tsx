@@ -5,11 +5,25 @@ import { useCookingStore } from '@/store/cookingStore'
 import { useUiStore } from '@/store/uiStore'
 
 const mockShowImmediateRewards = jest.fn()
+const mockVoiceOptions = jest.fn()
 
 jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1' }))
 jest.mock('next-intl', () => ({
 	useLocale: () => 'en',
-	useTranslations: () => (key: string) => key,
+	useTranslations: () => (key: string, values?: Record<string, string>) => {
+		if (
+			key !== 'cookChoiceGuidedInstruction' &&
+			key !== 'spokenOriginalRecipeFollows'
+		)
+			return key
+		const template = require('../../../../messages/en.json').cooking[
+			key
+		] as string
+		return template.replace(
+			/\{([^}]+)\}/g,
+			(_match, name) => values?.[name] ?? '',
+		)
+	},
 }))
 jest.mock('@/components/providers/CelebrationProvider', () => ({
 	useCelebration: () => ({ showImmediateRewards: mockShowImmediateRewards }),
@@ -47,19 +61,22 @@ jest.mock('@/hooks/useStepPhotos', () => ({
 	}),
 }))
 jest.mock('@/lib/voice', () => ({
-	useVoiceMode: () => ({
-		hasTTS: false,
-		isContinuous: false,
-		isListening: false,
-		isSpeaking: false,
-		isSupported: false,
-		lastEvent: null,
-		setShowHelp: jest.fn(),
-		showHelp: false,
-		speak: jest.fn(),
-		startContinuous: jest.fn(),
-		stopContinuous: jest.fn(),
-	}),
+	useVoiceMode: (options: unknown) => {
+		mockVoiceOptions(options)
+		return {
+			hasTTS: false,
+			isContinuous: false,
+			isListening: false,
+			isSpeaking: false,
+			isSupported: false,
+			lastEvent: null,
+			setShowHelp: jest.fn(),
+			showHelp: false,
+			speak: jest.fn(),
+			startContinuous: jest.fn(),
+			stopContinuous: jest.fn(),
+		}
+	},
 }))
 jest.mock('@/services/cookingSession', () => ({
 	...jest.requireActual('@/services/cookingSession'),
@@ -195,6 +212,16 @@ it('routes a session-backed active-step shortcut through the smart swap contract
 				'1 cupAdd the coconut oil as the recipe fat at this baking step.',
 			),
 		)
+		const voiceOptions = mockVoiceOptions.mock.lastCall?.[0] as {
+			getStepNote: (step: number) => string | undefined
+		}
+		const spoken = voiceOptions.getStepNote(1)
+		expect(spoken).toContain('Use coconut oil instead of butter.')
+		expect(spoken).toContain('1 cup')
+		expect(spoken).toContain(
+			'The original recipe instruction follows unchanged.',
+		)
+		expect(spoken).not.toMatch(/no swap amount or method/i)
 	} finally {
 		view.unmount()
 		useCookingStore.setState(originalCooking)

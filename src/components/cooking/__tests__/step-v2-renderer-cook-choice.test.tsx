@@ -91,7 +91,7 @@ describe('StepV2Renderer cook choice guidance', () => {
 			const instruction = screen.getByTestId('cook-choice-step-instruction')
 			expect(
 				within(instruction).getByText(
-					'You selected olive oil as an alternative to butter for this step. No amount or method was specified; the original recipe instruction is unchanged.',
+					'You selected olive oil as an alternative to butter for this step. No swap amount or method has been verified; the original recipe instruction is unchanged.',
 				),
 			).toBeTruthy()
 			expect(instruction).toHaveTextContent(
@@ -116,7 +116,7 @@ describe('StepV2Renderer cook choice guidance', () => {
 		expect(
 			screen.getByTestId('cook-choice-step-instruction'),
 		).toHaveTextContent(
-			'Bạn đã chọn Bơ ghee như một lựa chọn thay cho bơ ở bước này. Chưa có lượng dùng hay cách làm được xác định; hướng dẫn gốc của công thức vẫn giữ nguyên.',
+			'Bạn đã chọn Bơ ghee như một lựa chọn thay cho bơ ở bước này. Chưa xác minh lượng dùng hay cách làm cho việc thay thế; hướng dẫn gốc của công thức vẫn giữ nguyên.',
 		)
 	})
 
@@ -135,7 +135,9 @@ describe('StepV2Renderer cook choice guidance', () => {
 				]}
 			/>,
 		)
-		expect(screen.getByText('Applied here from your choice in step 2')).toBeVisible()
+		expect(
+			screen.getByText('Applied here from your choice in step 2'),
+		).toBeVisible()
 		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
 			'Original recipe instruction (unchanged): Warm butter in a skillet over medium heat.',
 		)
@@ -156,7 +158,7 @@ describe('StepV2Renderer cook choice guidance', () => {
 		expect(
 			screen.getByTestId('cook-choice-step-instruction'),
 		).toHaveTextContent(
-			'Bạn đã chọn dầu dừa như một lựa chọn thay cho bơ ở bước này. Chưa có lượng dùng hay cách làm được xác định; hướng dẫn gốc của công thức vẫn giữ nguyên.',
+			'Bạn đã chọn dầu dừa như một lựa chọn thay cho bơ ở bước này. Chưa xác minh lượng dùng hay cách làm cho việc thay thế; hướng dẫn gốc của công thức vẫn giữ nguyên.',
 		)
 	})
 

@@ -524,6 +524,69 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		},
 	)
 
+	it('returns the scrolling dialog to its heading when recommendations arrive', async () => {
+		const pending = deferred<Awaited<ReturnType<typeof suggestSubstitutions>>>()
+		mockedSuggest.mockReturnValueOnce(pending.promise)
+		mockedResolvePairIdentities.mockResolvedValue([])
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Cake'
+				recipeIngredients={['butter']}
+				stepNumber={2}
+				activeStepNumber={2}
+				stepContext='Melt butter into the cake batter.'
+				activeStepContext='Melt butter into the cake batter.'
+				stepQuantity={1}
+				stepUnit='cup'
+				confirmCookInputs
+				onChoice={jest.fn()}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'findSubstituteForIngredient:butter',
+			}),
+		)
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+			target: { value: 'coconut oil' },
+		})
+		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+			target: { value: 'Nothing added.' },
+		})
+		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		const dialog = screen.getByRole('dialog')
+		dialog.scrollTop = 500
+		await act(async () => {
+			pending.resolve({
+				success: true,
+				statusCode: 200,
+				message: 'ok',
+				data: {
+					originalIngredient: 'butter',
+					reason: 'unavailable',
+					currentStepGrounded: true,
+					substitutions: [
+						{
+							name: 'coconut oil',
+							ratio: null,
+							notes: '',
+							confidenceScore: null,
+						},
+					],
+				},
+			})
+		})
+		expect(
+			await screen.findByRole('button', { name: 'useSubstitute' }),
+		).toBeVisible()
+		expect(dialog.scrollTop).toBe(0)
+		expect(
+			screen.getByRole('heading', { name: 'substitutionChoiceTitle:butter' }),
+		).toHaveFocus()
+	})
+
 	it.each(['en', 'vi'])(
 		'keeps a source quote separate from pantry and hides the repeat when finished or restricted in %s',
 		async locale => {

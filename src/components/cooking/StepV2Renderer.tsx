@@ -168,9 +168,11 @@ const StepInstruction = ({
 						)}
 						<p className={cn(className, 'font-semibold')}>
 							{t(
-								choice.cookOwned
-									? 'cookChoiceActionInstruction'
-									: 'cookChoiceSelectedAlternativeInstruction',
+								choice.inlineAction
+									? 'cookChoiceGuidedInstruction'
+									: choice.cookOwned
+										? 'cookChoiceActionInstruction'
+										: 'cookChoiceSelectedAlternativeInstruction',
 								{
 									substitute: getSavedUseIngredientDisplay(
 										locale,

@@ -379,6 +379,17 @@ export function CookingSubstitutionButton({
 	} | null>(null)
 	const [loading, setLoading] = useState(false)
 	const [substitutions, setSubstitutions] = useState<Substitution[]>([])
+	const dialogContentRef = useRef<HTMLDivElement>(null)
+	const dialogTitleRef = useRef<HTMLHeadingElement>(null)
+	const revealResultsRef = useRef(false)
+	useLayoutEffect(() => {
+		if (!revealResultsRef.current || loading || !substitutions.length || !open)
+			return
+		revealResultsRef.current = false
+		// The dialog content is the scroll container; focusing a card can hide the title.
+		dialogTitleRef.current?.focus({ preventScroll: true })
+		if (dialogContentRef.current) dialogContentRef.current.scrollTop = 0
+	}, [loading, substitutions, open])
 	const [confirmedPantry, setConfirmedPantry] = useState<string[]>([])
 	const [showSecondarySubstitutions, setShowSecondarySubstitutions] =
 		useState(false)
@@ -762,6 +773,7 @@ export function CookingSubstitutionButton({
 		contextOverride?: string | null,
 		confirmed?: { available: string[]; bowl: string },
 	) => {
+		revealResultsRef.current = false
 		setConfirmedPantry(confirmed?.available ?? [])
 		setShowSecondarySubstitutions(false)
 		const requestIdentity = { ...requestContextRef.current }
@@ -1023,6 +1035,9 @@ export function CookingSubstitutionButton({
 							candidateFoodId: null,
 						},
 					}))
+					revealResultsRef.current = Boolean(
+						confirmed && proposedSubstitutions.length,
+					)
 					setSubstitutions(proposedSubstitutions)
 					setCookInputsOpen(false)
 					const hypothesis =
@@ -1389,6 +1404,7 @@ export function CookingSubstitutionButton({
 				</button>
 			</>
 			<DialogContent
+				ref={dialogContentRef}
 				showClose={false}
 				onCloseAutoFocus={event => {
 					if (mode === 'saved') {
@@ -1413,7 +1429,11 @@ export function CookingSubstitutionButton({
 										? t('substitutionSuggestions')
 										: t('substitutionOptionsHeader')}
 						</p>
-						<DialogTitle className='mt-1 text-lg font-bold text-text-primary'>
+						<DialogTitle
+							ref={dialogTitleRef}
+							tabIndex={-1}
+							className='mt-1 text-lg font-bold text-text-primary'
+						>
 							{mode === 'saved'
 								? t('savedUseTitle', { ingredient: ingredientName })
 								: referenceOnly
