@@ -30,14 +30,14 @@ const body = {
 	dietary_restrictions: [],
 	mistake: 'Too thick',
 }
-const request = () =>
+const request = (payload: unknown = body) =>
 	new NextRequest('http://localhost/api/v1/pantry/recover-step', {
 		method: 'POST',
 		headers: {
 			Authorization: 'Bearer test-token',
 			'Content-Type': 'application/json',
 		},
-		body: JSON.stringify(body),
+		body: JSON.stringify(payload),
 	})
 const env = { ...process.env }
 beforeEach(() => {
@@ -109,5 +109,65 @@ it('withholds a profile exceeding the AI dietary limit rather than truncating it
 		}),
 	)
 	expect((await POST(request(), context)).status).toBe(503)
+	expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('preserves stricter current-session flags alongside both saved reads and accepted swaps', async () => {
+	const submission = {
+		...body,
+		allergen_flags: ['eggs', 'MILK'],
+		applied_swaps: ['cream -> oat cream'],
+		steps: [
+			{ step_index: 0, instruction: 'Mix.' },
+			{
+				step_index: 1,
+				instruction:
+					'Add oat cream.\nExisting cook choice: use oat cream instead of cream.',
+			},
+		],
+	}
+	const fetch = jest
+		.spyOn(global, 'fetch')
+		.mockImplementation(async (url, init) => {
+			if (
+				String(url) === 'http://backend.internal/api/v1/auth/settings/cooking'
+			)
+				return Response.json({
+					success: true,
+					data: { allergies: ['peanuts'], dietaryRestrictions: ['vegan'] },
+				})
+			expect(String(url)).toBe('http://ai.internal/api/v1/pantry/recover-step')
+			expect(JSON.parse(String(init?.body))).toEqual({
+				...submission,
+				allergen_flags: ['milk', 'peanuts', 'eggs'],
+				dietary_restrictions: ['vegan'],
+			})
+			return Response.json({
+				success: true,
+				data: { status: 'abstain', reason: 'unsafe' },
+			})
+		})
+	expect((await POST(request(submission), context)).status).toBe(200)
+	expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+it('rejects malformed or oversized restriction unions without calling AI', async () => {
+	const fetch = jest.spyOn(global, 'fetch').mockResolvedValue(
+		Response.json({
+			success: true,
+			data: {
+				allergies: Array.from({ length: 99 }, (_, i) => `saved-${i}`),
+				dietaryRestrictions: [],
+			},
+		}),
+	)
+	expect(
+		(await POST(request({ ...body, allergen_flags: [''] }), context)).status,
+	).toBe(400)
+	expect(fetch).not.toHaveBeenCalled()
+	expect(
+		(await POST(request({ ...body, allergen_flags: ['eggs'] }), context))
+			.status,
+	).toBe(503)
 	expect(fetch).toHaveBeenCalledTimes(1)
 })

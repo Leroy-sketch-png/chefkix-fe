@@ -426,6 +426,16 @@ async function proxyAiRequest(
 		) {
 			return jsonFailure('Please provide a JSON cooking request.', 400)
 		}
+		const clientFlags = (submission as Record<string, unknown>).allergen_flags
+		if (
+			!Array.isArray(clientFlags) ||
+			clientFlags.length > 100 ||
+			!clientFlags.every(
+				flag => typeof flag === 'string' && !!flag.trim() && flag.length <= 100,
+			)
+		) {
+			return jsonFailure('Please provide valid cooking restrictions.', 400)
+		}
 		const restrictions = await readConfirmedPantryRestrictions(
 			request.headers.get('authorization'),
 			backendUrl,
@@ -437,10 +447,25 @@ async function proxyAiRequest(
 				503,
 			)
 		}
+		const flags = [...restrictions.allergenFlags]
+		for (const flag of clientFlags) {
+			if (
+				!flags.some(
+					saved => saved.trim().toLowerCase() === flag.trim().toLowerCase(),
+				)
+			)
+				flags.push(flag.trim())
+		}
+		if (flags.length > 100) {
+			return jsonFailure(
+				'Could not verify your saved cooking restrictions.',
+				503,
+			)
+		}
 		usesSavedAllergenFlags = true
 		requestBody = JSON.stringify({
 			...submission,
-			allergen_flags: restrictions.allergenFlags,
+			allergen_flags: flags,
 			dietary_restrictions: restrictions.dietaryRestrictions,
 		})
 	}
