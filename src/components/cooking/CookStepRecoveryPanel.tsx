@@ -1,0 +1,202 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { RotateCcw, Wrench } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { recoverCookStep, type CookStepRecoveryRequest } from '@/services/ai'
+import {
+	parseRecoveryPantry,
+	parseRecoveryProposal,
+	type RecoveryProposal,
+} from '@/lib/cooking/step-recovery'
+
+type Props = {
+	request: Omit<CookStepRecoveryRequest, 'mistake'>
+	protectedIndices: ReadonlySet<number>
+	isCurrent: () => boolean
+	onApply: (proposal: RecoveryProposal) => boolean
+	onRevert: () => void
+	hasRecovery: boolean
+	canRequest: boolean
+}
+
+export function CookStepRecoveryPanel({
+	request,
+	protectedIndices,
+	isCurrent,
+	onApply,
+	onRevert,
+	hasRecovery,
+	canRequest,
+}: Props) {
+	const t = useTranslations('cooking')
+	const [open, setOpen] = useState(false)
+	const [mistake, setMistake] = useState('')
+	const [pantry, setPantry] = useState('')
+	const [pantryError, setPantryError] = useState(false)
+	const [state, setState] = useState<'idle' | 'loading' | 'abstain' | 'error'>(
+		'idle',
+	)
+	const [proposal, setProposal] = useState<RecoveryProposal | null>(null)
+	const mounted = useRef(false)
+	useEffect(() => {
+		mounted.current = true
+		return () => {
+			mounted.current = false
+		}
+	}, [])
+
+	async function propose(event: React.FormEvent<HTMLFormElement>) {
+		event.preventDefault()
+		if (!mistake.trim() || state === 'loading' || !isCurrent()) return
+		const confirmed = parseRecoveryPantry(pantry)
+		setPantryError(confirmed === null)
+		if (!confirmed) return
+		setProposal(null)
+		setState('loading')
+		try {
+			const response = await recoverCookStep({
+				...request,
+				confirmed_available: confirmed,
+				mistake: mistake.trim(),
+			})
+			if (!mounted.current || !isCurrent()) return
+			const parsed = parseRecoveryProposal(
+				response,
+				request.current_step_index,
+				request.steps.length,
+				protectedIndices,
+			)
+			if (parsed === 'abstain') setState('abstain')
+			else if (!parsed) setState('error')
+			else {
+				setProposal(parsed)
+				setState('idle')
+			}
+		} catch {
+			if (mounted.current && isCurrent()) setState('error')
+		}
+	}
+
+	return (
+		<section className='mx-auto mb-4 max-w-2xl space-y-3 rounded-lg border border-border-subtle bg-bg-card p-3 text-left'>
+			<div className='flex flex-wrap items-center gap-3'>
+				{canRequest && (
+					<button
+						type='button'
+						aria-expanded={open}
+						onClick={() => setOpen(value => !value)}
+						className='inline-flex min-h-11 items-center gap-2 font-semibold text-brand'
+					>
+						<Wrench className='size-4' aria-hidden />
+						{t('recoveryOpen')}
+					</button>
+				)}
+				{hasRecovery && (
+					<button
+						type='button'
+						onClick={onRevert}
+						className='inline-flex min-h-11 items-center gap-2 text-sm font-medium text-text-secondary'
+					>
+						<RotateCcw className='size-4' aria-hidden />
+						{t('recoveryRevert')}
+					</button>
+				)}
+			</div>
+			{canRequest && open && (
+				<form onSubmit={propose} className='space-y-3'>
+					<label className='block space-y-1 text-sm font-medium text-text-primary'>
+						<span>{t('recoveryMistake')}</span>
+						<textarea
+							value={mistake}
+							maxLength={500}
+							rows={2}
+							disabled={state === 'loading'}
+							onChange={event => {
+								setMistake(event.target.value)
+								setProposal(null)
+								setState('idle')
+							}}
+							placeholder={t('recoveryPlaceholder')}
+							className='block w-full rounded-md border border-border bg-bg p-2 text-text-primary'
+						/>
+					</label>
+					<label className='block space-y-1 text-sm font-medium text-text-primary'>
+						<span>{t('recoveryPantry')}</span>
+						<input
+							value={pantry}
+							maxLength={500}
+							disabled={state === 'loading'}
+							onChange={event => {
+								setPantry(event.target.value)
+								setPantryError(false)
+								setProposal(null)
+								setState('idle')
+							}}
+							placeholder={t('recoveryPantryPlaceholder')}
+							className='block w-full rounded-md border border-border bg-bg p-2 text-text-primary'
+						/>
+					</label>
+					{pantryError && (
+						<p role='alert' className='text-sm text-text-secondary'>
+							{t('recoveryPantryError')}
+						</p>
+					)}
+					<button
+						type='submit'
+						disabled={!mistake.trim() || state === 'loading'}
+						className='min-h-11 rounded-md bg-brand px-4 font-semibold text-white disabled:opacity-50'
+					>
+						{t(state === 'loading' ? 'recoveryLoading' : 'recoveryAsk')}
+					</button>
+					{(state === 'abstain' || state === 'error') && (
+						<p role='status' className='text-sm text-text-secondary'>
+							{t(state === 'abstain' ? 'recoveryAbstain' : 'recoveryError')}
+						</p>
+					)}
+					{proposal && (
+						<div className='space-y-2 rounded-md border border-border-subtle p-3'>
+							<p className='font-semibold text-text-primary'>
+								{t('recoveryProposal')}
+							</p>
+							<p>{proposal.summary}</p>
+							<details className='text-sm text-text-secondary'>
+								<summary className='cursor-pointer font-medium text-brand'>
+									{t('recoveryReviewSteps')}
+								</summary>
+								<ul className='mt-2 space-y-1'>
+									{proposal.steps.map(item => (
+										<li key={item.step_index}>
+											{t('recoveryStep', { number: item.step_index + 1 })}:{' '}
+											{item.instruction}
+										</li>
+									))}
+								</ul>
+							</details>
+							<p className='text-sm text-text-secondary'>
+								{t('recoveryApplyNote')}
+							</p>
+							<button
+								type='button'
+								onClick={() => {
+									if (isCurrent() && onApply(proposal)) {
+										setProposal(null)
+										setMistake('')
+										setPantry('')
+										setOpen(false)
+									} else {
+										setProposal(null)
+										setState('error')
+									}
+								}}
+								className='min-h-11 rounded-md bg-brand px-4 font-semibold text-white'
+							>
+								{t('recoveryApply')}
+							</button>
+						</div>
+					)}
+				</form>
+			)}
+		</section>
+	)
+}

@@ -31,6 +31,7 @@ const RESEARCH_KEY_PLACEHOLDERS = new Set([
 const MAX_RESEARCH_BODY_CHARS = 1024
 const MAX_FOOD_VISION_BODY_BYTES = 10 * 1024 * 1024 + 64 * 1024
 const MAX_SUBSTITUTION_INTENT_BODY_BYTES = 8 * 1024
+const MAX_RECOVERY_BODY_BYTES = 64 * 1024
 const OPAQUE_AI_TRACE_PATTERN = /^[A-Za-z0-9_-]{20,32}$/
 const ALLOWED_AI_PATHS = new Set([
 	'process_recipe',
@@ -41,6 +42,7 @@ const ALLOWED_AI_PATHS = new Set([
 	'moderate/rules-only',
 	'moderate/ai-only',
 	'suggest_substitutions',
+	'pantry/recover-step',
 	'remix_recipe',
 	'ml/calibrate-difficulty',
 	'ml/content-guard',
@@ -273,6 +275,8 @@ async function proxyAiRequest(
 		method === 'POST' && targetPath === 'food-vision/analyze'
 	const substitutionIntentParse =
 		method === 'POST' && targetPath === 'food-vision/parse-substitution-intent'
+	const recoveryRequest =
+		method === 'POST' && targetPath === 'pantry/recover-step'
 
 	const {
 		apiKey,
@@ -365,18 +369,31 @@ async function proxyAiRequest(
 	) {
 		return jsonFailure('Please provide a JSON cooking request.', 400)
 	}
+	if (
+		recoveryRequest &&
+		(!request.headers
+			.get('content-type')
+			?.toLowerCase()
+			.includes('application/json') ||
+			(Number.isFinite(declaredBodyLength) &&
+				declaredBodyLength > MAX_RECOVERY_BODY_BYTES))
+	) {
+		return jsonFailure('Please provide a bounded JSON cooking request.', 400)
+	}
 	let requestBody = researchRoute
 		? await createResearchRequestBody(request)
 		: foodVisionUpload
 			? await readRequestBytesAtMost(request, MAX_FOOD_VISION_BODY_BYTES)
-			: substitutionIntentParse
-				? await readRequestBytesAtMost(
-						request,
-						MAX_SUBSTITUTION_INTENT_BODY_BYTES,
-					)
-				: method === 'POST'
-					? await request.text()
-					: undefined
+			: recoveryRequest
+				? await readRequestBodyAtMost(request, MAX_RECOVERY_BODY_BYTES)
+				: substitutionIntentParse
+					? await readRequestBytesAtMost(
+							request,
+							MAX_SUBSTITUTION_INTENT_BODY_BYTES,
+						)
+					: method === 'POST'
+						? await request.text()
+						: undefined
 	if (researchRoute && !requestBody) {
 		return jsonFailure(
 			'Research substitution accepts only a source ingredient.',
@@ -389,7 +406,43 @@ async function proxyAiRequest(
 	if (substitutionIntentParse && !requestBody) {
 		return jsonFailure('The request is too long.', 413)
 	}
+	if (recoveryRequest && !requestBody) {
+		return jsonFailure('Please provide a bounded JSON cooking request.', 400)
+	}
 	let usesSavedAllergenFlags = false
+	if (method === 'POST' && targetPath === 'pantry/recover-step') {
+		let submission: unknown
+		try {
+			submission =
+				typeof requestBody === 'string' ? JSON.parse(requestBody) : null
+		} catch {
+			return jsonFailure('Please provide a JSON cooking request.', 400)
+		}
+		if (
+			!submission ||
+			typeof submission !== 'object' ||
+			Array.isArray(submission)
+		) {
+			return jsonFailure('Please provide a JSON cooking request.', 400)
+		}
+		const restrictions = await readConfirmedPantryRestrictions(
+			request.headers.get('authorization'),
+			backendUrl,
+			savedAllergenFlags,
+		)
+		if (!restrictions) {
+			return jsonFailure(
+				'Could not verify your saved cooking restrictions.',
+				503,
+			)
+		}
+		usesSavedAllergenFlags = true
+		requestBody = JSON.stringify({
+			...submission,
+			allergen_flags: restrictions.allergenFlags,
+			dietary_restrictions: restrictions.dietaryRestrictions,
+		})
+	}
 	let namedOilScope:
 		| { admitted: Map<string, string>; ingredient: string; reason: string }
 		| undefined

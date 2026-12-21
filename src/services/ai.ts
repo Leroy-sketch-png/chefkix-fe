@@ -640,6 +640,47 @@ export const suggestSubstitutions = async (
 	}
 }
 
+export interface CookStepRecoveryRequest {
+	recipe_id: string
+	session_id: string
+	current_step_index: number
+	steps: { step_index: number; instruction: string }[]
+	ingredients: string[]
+	confirmed_available: string[]
+	allergen_flags: string[]
+	dietary_restrictions: string[]
+	mistake: string
+}
+
+export type CookStepRecoveryResponse =
+	| {
+			status: 'proposed'
+			proposal: {
+				steps: { step_index: number; instruction: string }[]
+				summary: string
+			}
+	  }
+	| {
+			status: 'abstain'
+			reason:
+				| 'insufficient_context'
+				| 'unsafe'
+				| 'infeasible'
+				| 'invalid_proposal'
+	  }
+
+export async function recoverCookStep(
+	request: CookStepRecoveryRequest,
+): Promise<unknown> {
+	const response = await aiApi.post<ApiResponse<CookStepRecoveryResponse>>(
+		API_ENDPOINTS.AI.RECOVER_STEP,
+		request,
+	)
+	if (response.data?.success !== true)
+		throw new Error('Recovery request failed')
+	return response.data.data
+}
+
 /**
  * Fetch the source-only, purpose-authenticated research contract. The FE
  * proxy supplies the research credential and fixes the request reason.

@@ -79,6 +79,8 @@ import { SubstitutionOutcomeCard } from './SubstitutionOutcomeCard'
 import { IngredientCheck } from './IngredientCheck'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
+import { CookStepRecoveryPanel } from './CookStepRecoveryPanel'
+import { useCookStepRecovery } from './useCookStepRecovery'
 import { adaptedDisplayInstruction, StepV2Renderer } from './StepV2Renderer'
 import { PendingCookChoicePrompt } from './PendingCookChoicePrompt'
 import { CreatorPreviewStepVariations } from './CreatorPreviewStepVariations'
@@ -539,6 +541,7 @@ export const CookingPlayer = () => {
 	// Cooking store state
 	const {
 		session,
+		sessionOwnerId,
 		recipe,
 		isLoading,
 		error,
@@ -971,7 +974,9 @@ export const CookingPlayer = () => {
 				}
 				return (
 					swapGuidance(input) ??
-					(/^(?:prepare|make) (?:the )?filling$/iu.test(step.title?.trim() ?? '')
+					(/^(?:prepare|make) (?:the )?filling$/iu.test(
+						step.title?.trim() ?? '',
+					)
 						? swapGuidance({
 								...input,
 								step: `${step.title}. ${step.description}`,
@@ -1109,7 +1114,105 @@ export const CookingPlayer = () => {
 		recipe?.title,
 		locale,
 	])
+	// Recovery never replaces a step owned by an existing cook choice. Include
+	// those choices in context so later instructions can respect them.
+	const recoveryContext = useMemo(() => {
+		const protectedIndices = new Set<number>()
+		const steps = (recipe?.steps ?? []).map((item, index) => {
+			const choices: { original: string; substitute: string }[] = []
+			for (const note of currentCookChoiceNotes) {
+				if (
+					note.stepNumber === item.stepNumber ||
+					choiceAppliesToLaterStep(
+						note.stepNumber,
+						item.stepNumber,
+						item.ingredients,
+						note.originalIngredient,
+						item.description,
+					) ||
+					(note.screenedPantry &&
+						screenedFillingContinuation(
+							note.stepNumber,
+							item.stepNumber,
+							recipe?.steps ?? [],
+							note.originalIngredient,
+						))
+				) {
+					choices.push({
+						original: note.originalIngredient,
+						substitute: note.substituteIngredient,
+					})
+				}
+			}
+			for (const feedback of substitutionFeedbacks) {
+				if (
+					feedback.ownerId !== currentUserId ||
+					feedback.supersededByCookChoice ||
+					feedback.choice !== 'accept' ||
+					!feedback.substituteIngredient
+				)
+					continue
+				if (
+					feedback.stepNumber === item.stepNumber ||
+					choiceAppliesToLaterStep(
+						feedback.stepNumber,
+						item.stepNumber,
+						item.ingredients,
+						feedback.originalIngredient,
+						item.description,
+					) ||
+					!!fillingContinuationForFeedback(feedback, item.stepNumber)
+				) {
+					choices.push({
+						original: feedback.originalIngredient,
+						substitute: feedback.substituteIngredient,
+					})
+				}
+			}
+			if (choices.length) protectedIndices.add(index)
+			return {
+				step_index: index,
+				instruction: [
+					localizedStepText(item.description, locale),
+					...choices.map(choice => t('recoveryExistingChoice', choice)),
+				].join('\n'),
+			}
+		})
+		// A non-contiguous recipe cannot safely be mapped to the wire indices.
+		const contiguous = (recipe?.steps ?? []).every(
+			(item, index) => item.stepNumber === index + 1,
+		)
+		return { steps: contiguous ? steps : [], protectedIndices }
+	}, [
+		recipe?.steps,
+		currentCookChoiceNotes,
+		substitutionFeedbacks,
+		currentUserId,
+		fillingContinuationForFeedback,
+		locale,
+		t,
+	])
+	const recovery = useCookStepRecovery({
+		enabled:
+			isOpen &&
+			!isPreviewMode &&
+			!isInRoom &&
+			!showCompletion &&
+			session?.status === 'in_progress' &&
+			sessionOwnerId === currentUserId,
+		ownerId: currentUserId,
+		sessionId: session?.sessionId,
+		recipeId: recipe?.id,
+		currentIndex: currentStepNumber - 1,
+		steps: recoveryContext.steps,
+		ingredients: (recipe?.fullIngredientList ?? []).map(item => item.name),
+		allergenFlags: currentAllergenFlags,
+		protectedIndices: recoveryContext.protectedIndices,
+		locale,
+	})
+	const recoveryInstruction = recovery.instructions[currentStepNumber - 1]
 	const activeGuidedInstruction = useMemo(() => {
+		if (recoveryInstruction) return recoveryInstruction
 		if (!step || activeStepCookChoiceActions.length !== 1) return null
 		const choice = activeStepCookChoiceActions[0]
 		if (
@@ -1129,7 +1232,7 @@ export const CookingPlayer = () => {
 				choice.substituteIngredient,
 			) ?? choice.inlineAction.action
 		)
-	}, [step, activeStepCookChoiceActions, locale])
+	}, [step, activeStepCookChoiceActions, locale, recoveryInstruction])
 	const cookChoiceNoteForStep = useCallback(
 		(stepNumber: number) => {
 			const targetStep = recipe?.steps?.find(
@@ -3159,13 +3262,23 @@ export const CookingPlayer = () => {
 														/>
 													)}
 												<StepV2Renderer
-													step={step}
+													step={
+														recoveryInstruction
+															? {
+																	stepNumber: step.stepNumber,
+																	title: t('recoveryAdjustedStep'),
+																	description: recoveryInstruction,
+																}
+															: step
+													}
 													mode={effectiveRenderMode}
 													totalSteps={totalSteps}
 													cookChoiceActions={activeStepCookChoiceActions}
 													onUndoCookChoice={handleUndoCookChoice}
 													timerComponent={
-														step.timerSeconds && step.timerSeconds > 0 ? (
+														!recoveryInstruction &&
+														step.timerSeconds &&
+														step.timerSeconds > 0 ? (
 															<StepTimer
 																seconds={timerRemaining}
 																isRunning={timerRunning}
@@ -3175,7 +3288,9 @@ export const CookingPlayer = () => {
 														) : undefined
 													}
 													ingredientChecklistComponent={
-														step.ingredients && step.ingredients.length > 0 ? (
+														!recoveryInstruction &&
+														step.ingredients &&
+														step.ingredients.length > 0 ? (
 															<div className='mx-auto w-full max-w-md rounded-2xl border border-border-subtle/80 bg-gradient-to-br from-bg-card via-bg-card to-bg-elevated/60 p-4 shadow-card'>
 																<h4 className='mb-3 flex items-center gap-2 font-semibold text-text-primary'>
 																	<span className='text-lg'>🧾</span>{' '}
@@ -3415,6 +3530,27 @@ export const CookingPlayer = () => {
 													kitchenMode ? 'size-11 sm:size-14' : 'size-11'
 												}
 											/>
+											{recoveryInstruction && (
+												<details className='mx-auto mt-3 max-w-2xl text-sm text-text-secondary'>
+													<summary className='cursor-pointer font-medium text-brand'>
+														{t('originalRecipeInstruction')}
+													</summary>
+													<p>{localizedStepText(step.description, locale)}</p>
+												</details>
+											)}
+											{recovery.request &&
+												(recovery.canRequest || recovery.hasRecovery) && (
+													<CookStepRecoveryPanel
+														key={`${recovery.scope}:${currentStepNumber}`}
+														request={recovery.request}
+														protectedIndices={recoveryContext.protectedIndices}
+														isCurrent={recovery.isCurrent}
+														onApply={recovery.onApply}
+														onRevert={recovery.onRevert}
+														hasRecovery={recovery.hasRecovery}
+														canRequest={recovery.canRequest}
+													/>
+												)}
 											<KitchenAudioControl
 												className={
 													kitchenMode ? 'size-11 sm:size-14' : 'size-11'

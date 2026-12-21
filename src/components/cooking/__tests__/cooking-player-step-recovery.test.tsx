@@ -1,0 +1,291 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { CookingPlayer } from '../CookingPlayer'
+import { recoverCookStep } from '@/services/ai'
+import { useAuthStore } from '@/store/authStore'
+import { useCookingStore } from '@/store/cookingStore'
+import { useUiStore } from '@/store/uiStore'
+
+let mockLocale = 'en'
+jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1' }))
+jest.mock('next-intl', () => ({
+	useLocale: () => mockLocale,
+	useTranslations: () => (key: string, values?: Record<string, string>) => {
+		if (!key.startsWith('recovery')) return key
+		const messages =
+			mockLocale === 'vi'
+				? require('../../../../messages/vi.json')
+				: require('../../../../messages/en.json')
+		return (messages.cooking[key] as string).replace(
+			/\{([^}]+)\}/g,
+			(_match, name) => values?.[name] ?? '',
+		)
+	},
+}))
+jest.mock('@/services/ai', () => ({
+	...jest.requireActual('@/services/ai'),
+	recoverCookStep: jest.fn(),
+}))
+jest.mock('@/components/providers/CelebrationProvider', () => ({
+	useCelebration: () => ({ showImmediateRewards: jest.fn() }),
+}))
+jest.mock('@/components/providers/ReducedMotionProvider', () => ({
+	useReducedMotionPreference: () => ({ shouldReduceMotion: true }),
+}))
+jest.mock('@/components/providers/RuntimePreferencesProvider', () => ({
+	useRuntimePreferences: () => ({ preferences: {}, isReady: false }),
+}))
+jest.mock('@/lib/refresh-cooking-balance', () => ({
+	refreshCookingBalance: jest.fn(),
+}))
+jest.mock('@/hooks/useRoomSocket', () => ({ useRoomSocket: () => ({}) }))
+jest.mock('@/hooks/useClapDetection', () => ({ useClapDetection: () => {} }))
+jest.mock('@/hooks/useFocusTrap', () => ({
+	useFocusTrap: () => ({ current: null }),
+}))
+jest.mock('@/hooks/useStepPhotos', () => ({
+	useStepPhotos: () => ({
+		fileInputRef: { current: null },
+		totalCount: 0,
+		maxPhotos: 3,
+	}),
+}))
+jest.mock('@/lib/voice', () => ({
+	useVoiceMode: () => ({
+		hasTTS: false,
+		isContinuous: false,
+		isListening: false,
+		isSpeaking: false,
+		isSupported: false,
+		speak: jest.fn(),
+		startContinuous: jest.fn(),
+		stopContinuous: jest.fn(),
+	}),
+}))
+jest.mock('../CookingSubstitutionButton', () => ({
+	CookingSubstitutionButton: () => null,
+}))
+jest.mock('../FullIngredientListDialog', () => ({
+	FullIngredientListDialog: () => null,
+}))
+jest.mock('../PendingCookChoicePrompt', () => ({
+	PendingCookChoicePrompt: () => null,
+}))
+jest.mock('../CreatorPreviewStepVariations', () => ({
+	CreatorPreviewStepVariations: () => null,
+}))
+jest.mock('../AiAssistPanel', () => ({ AiAssistPanel: () => null }))
+jest.mock('../VoiceCommandToast', () => ({ VoiceCommandToast: () => null }))
+jest.mock('../VoiceHelpOverlay', () => ({ VoiceHelpOverlay: () => null }))
+jest.mock('../KitchenAudioChoiceDialog', () => ({
+	KitchenAudioChoiceDialog: () => null,
+}))
+jest.mock('../KitchenAudioControl', () => ({ KitchenAudioControl: () => null }))
+jest.mock('../OfflineBanner', () => ({ OfflineBanner: () => null }))
+jest.mock('../RoomParticipantsBar', () => ({ RoomParticipantsBar: () => null }))
+jest.mock('../RoomReactionControl', () => ({ RoomReactionControl: () => null }))
+jest.mock('../SubstitutionOutcomeCard', () => ({
+	SubstitutionOutcomeCard: () => null,
+}))
+jest.mock('../SessionRatingForm', () => ({ SessionRatingForm: () => null }))
+
+const initial = {
+	cooking: useCookingStore.getState(),
+	auth: useAuthStore.getState(),
+	ui: useUiStore.getState(),
+}
+const mockRecover = jest.mocked(recoverCookStep)
+const proposal = {
+	status: 'proposed',
+	proposal: {
+		summary: 'Add water to loosen the sauce.',
+		steps: [{ step_index: 1, instruction: 'Stir in a little water.' }],
+	},
+}
+
+function mountPlayer() {
+	useAuthStore.setState({
+		user: { userId: 'owner-1', allergenFlags: ['milk'] } as never,
+		isAuthenticated: true,
+	})
+	useCookingStore.setState({
+		sessionOwnerId: 'owner-1',
+		session: {
+			sessionId: 'session-1',
+			recipeId: 'recipe-1',
+			status: 'in_progress',
+			currentStep: 1,
+			completedSteps: [],
+			activeTimers: [],
+		} as never,
+		recipe: {
+			id: 'recipe-1',
+			title: 'Sauce',
+			fullIngredientList: [{ name: 'tomatoes' }],
+			steps: [
+				{ stepNumber: 1, title: 'Cook', description: 'Cook the tomatoes.' },
+				{ stepNumber: 2, title: 'Stir', description: 'Stir the sauce.' },
+				{ stepNumber: 3, title: 'Serve', description: 'Serve the sauce.' },
+			],
+		} as never,
+		cookChoiceNotes: [
+			{
+				sessionId: 'session-1',
+				recipeId: 'recipe-1',
+				ownerId: 'owner-1',
+				stepNumber: 3,
+				originalIngredient: 'cream',
+				substituteIngredient: 'oat cream',
+			},
+		],
+		isLoading: false,
+		isPreviewMode: false,
+		isInRoom: false,
+		interactionMode: 'ACTIVE',
+	})
+	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
+	return render(<CookingPlayer />)
+}
+
+afterEach(() => {
+	useCookingStore.setState(initial.cooking, true)
+	useAuthStore.setState(initial.auth, true)
+	useUiStore.setState(initial.ui, true)
+	mockRecover.mockReset()
+	mockLocale = 'en'
+})
+
+it('previews then applies only future instructions, retains the swap and reverts without advancing', async () => {
+	mockRecover.mockResolvedValue(proposal)
+	mountPlayer()
+	fireEvent.click(screen.getByRole('button', { name: 'Something went wrong?' }))
+	fireEvent.change(screen.getByLabelText('What happened?'), {
+		target: { value: 'The sauce is too thick' },
+	})
+	fireEvent.change(
+		screen.getByLabelText('Ingredients on hand (optional, comma-separated)'),
+		{ target: { value: 'water, tomatoes' } },
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
+	expect(
+		await screen.findByText('Add water to loosen the sauce.'),
+	).toBeInTheDocument()
+	expect(mockRecover).toHaveBeenCalledWith(
+		expect.objectContaining({
+			recipe_id: 'recipe-1',
+			session_id: 'session-1',
+			current_step_index: 0,
+			mistake: 'The sauce is too thick',
+			confirmed_available: ['water', 'tomatoes'],
+			allergen_flags: ['milk'],
+			steps: [
+				{ step_index: 0, instruction: 'Cook the tomatoes.' },
+				{ step_index: 1, instruction: 'Stir the sauce.' },
+				{ step_index: 2, instruction: expect.stringContaining('oat cream') },
+			],
+		}),
+	)
+	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+		'Cook the tomatoes.',
+	)
+	fireEvent.click(
+		screen.getByRole('button', { name: 'Apply to remaining steps' }),
+	)
+	expect(useCookingStore.getState().session?.currentStep).toBe(1)
+	act(() => {
+		const session = useCookingStore.getState().session!
+		useCookingStore.setState({ session: { ...session, currentStep: 2 } })
+	})
+	await waitFor(() =>
+		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+			'Stir in a little water.',
+		),
+	)
+	expect(screen.getByText('Stir the sauce.')).toBeInTheDocument()
+	expect(
+		useCookingStore.getState().cookChoiceNotes[0].substituteIngredient,
+	).toBe('oat cream')
+	fireEvent.click(screen.getByRole('button', { name: 'Undo recovery' }))
+	await waitFor(() =>
+		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+			'Stir the sauce.',
+		),
+	)
+	expect(useCookingStore.getState().session?.currentStep).toBe(2)
+})
+
+it.each(['account', 'session', 'step'] as const)(
+	'discards a late reply after a %s change',
+	async change => {
+		let resolve!: (value: unknown) => void
+		mockRecover.mockImplementationOnce(
+			() =>
+				new Promise(done => {
+					resolve = done
+				}),
+		)
+		mountPlayer()
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Something went wrong?' }),
+		)
+		fireEvent.change(screen.getByLabelText('What happened?'), {
+			target: { value: 'Too thick' },
+		})
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Find a recovery plan' }),
+		)
+		act(() => {
+			const session = useCookingStore.getState().session!
+			if (change === 'account')
+				useAuthStore.setState({
+					user: { userId: 'owner-2', allergenFlags: [] } as never,
+				})
+			else
+				useCookingStore.setState({
+					session: {
+						...session,
+						...(change === 'session'
+							? { sessionId: 'session-2' }
+							: { currentStep: 2 }),
+					},
+				})
+		})
+		await act(async () => {
+			resolve(proposal)
+		})
+		expect(
+			screen.queryByText('Add water to loosen the sauce.'),
+		).not.toBeInTheDocument()
+		expect(useCookingStore.getState().session?.currentStep).toBe(
+			change === 'step' ? 2 : 1,
+		)
+	},
+)
+
+it('shows localized abstention and rejects a proposal that overlaps a saved swap', async () => {
+	mockLocale = 'vi'
+	mockRecover
+		.mockResolvedValueOnce({ status: 'abstain', reason: 'unsafe' })
+		.mockResolvedValueOnce({
+			status: 'proposed',
+			proposal: {
+				summary: 'Change serving',
+				steps: [{ step_index: 2, instruction: 'Serve differently.' }],
+			},
+		})
+	mountPlayer()
+	fireEvent.click(screen.getByRole('button', { name: 'Gặp sự cố khi nấu?' }))
+	fireEvent.change(screen.getByLabelText('Bạn gặp chuyện gì?'), {
+		target: { value: 'Sốt quá đặc' },
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Tìm cách khắc phục' }))
+	expect(
+		await screen.findByText(/Chưa tìm được cách điều chỉnh phù hợp/),
+	).toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: 'Tìm cách khắc phục' }))
+	expect(
+		await screen.findByText(/Không lấy được phương án phù hợp/),
+	).toBeInTheDocument()
+	expect(
+		screen.queryByRole('button', { name: 'Áp dụng cho các bước sau' }),
+	).not.toBeInTheDocument()
+})
