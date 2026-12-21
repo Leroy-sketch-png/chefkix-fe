@@ -64,6 +64,8 @@ import {
 	screenedChoiceStepNumbers,
 	screenedFillingContinuation,
 	screenedFillingInstruction,
+	verifiedFillingContinuationInstruction,
+	verifiedFillingSourceGuidance,
 } from '@/lib/cooking/cook-choice-adaptation'
 import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
 import { localizedStepText } from '@/lib/cooking/localized-step'
@@ -163,6 +165,7 @@ const stepVariants = {
 }
 
 interface SessionSubstitutionFeedbackDraft {
+	ownerId: string | null
 	stepNumber: number
 	originalIngredient: string
 	substituteIngredient?: string
@@ -620,6 +623,7 @@ export const CookingPlayer = () => {
 	const [substitutionFeedbacks, setSubstitutionFeedbacks] = useState<
 		SessionSubstitutionFeedbackDraft[]
 	>([])
+	const currentUserId = useAuthStore(state => state.user?.userId ?? null)
 	const [substitutionTasteFeedback, setSubstitutionTasteFeedback] = useState<
 		SubstitutionTasteFeedback | undefined
 	>()
@@ -631,7 +635,7 @@ export const CookingPlayer = () => {
 	useEffect(() => {
 		setSubstitutionFeedbacks([])
 		setSubstitutionTasteFeedback(undefined)
-	}, [session?.sessionId, recipe?.id])
+	}, [session?.sessionId, recipe?.id, currentUserId])
 	const [showIngredientList, setShowIngredientList] = useState(false)
 	const ingredientDialogEscapeEvents = useRef(new WeakSet<KeyboardEvent>())
 	const [isNavigating, setIsNavigating] = useState(false)
@@ -725,7 +729,6 @@ export const CookingPlayer = () => {
 	)
 	const progress = totalSteps > 0 ? (completedSteps.size / totalSteps) * 100 : 0
 
-	const currentUserId = useAuthStore(state => state.user?.userId ?? null)
 	const currentAllergenFlags = useAuthStore(
 		state => state.user?.allergenFlags ?? EMPTY_ALLERGEN_FLAGS,
 	)
@@ -790,11 +793,44 @@ export const CookingPlayer = () => {
 				: null,
 		[applicablePendingCookChoice, currentAllergenFlags],
 	)
+	const fillingContinuationForFeedback = useCallback(
+		(feedback: SessionSubstitutionFeedbackDraft, target: number) => {
+			const candidate = feedback.substituteIngredient
+			const targetStep = recipe?.steps?.find(item => item.stepNumber === target)
+			if (
+				!currentUserId ||
+				feedback.ownerId !== currentUserId ||
+				!candidate ||
+				!targetStep ||
+				resolveAllergenSafety(
+					{ name: candidate, ratio: null, notes: '', confidenceScore: null },
+					currentAllergenFlags,
+				).status === 'blocked' ||
+				hasBatterLiquidConflict(
+					feedback.originalIngredient,
+					candidate,
+					targetStep.description,
+				)
+			)
+				return null
+			return verifiedFillingContinuationInstruction(
+				feedback.stepNumber,
+				target,
+				recipe?.steps ?? [],
+				feedback.originalIngredient,
+				candidate,
+				recipe?.title ?? '',
+				locale,
+			)
+		},
+		[currentUserId, currentAllergenFlags, recipe?.steps, recipe?.title, locale],
+	)
 	const activeStepSubstitutions = useMemo(() => {
 		if (!step) return []
 		return substitutionFeedbacks.filter(fb => {
 			const appliesToCurrentStep =
 				fb.stepNumber === currentStepNumber ||
+				!!fillingContinuationForFeedback(fb, currentStepNumber) ||
 				choiceAppliesToLaterStep(
 					fb.stepNumber,
 					currentStepNumber,
@@ -804,12 +840,19 @@ export const CookingPlayer = () => {
 				)
 			return (
 				!fb.supersededByCookChoice &&
+				fb.ownerId === currentUserId &&
 				fb.choice === 'accept' &&
 				appliesToCurrentStep &&
 				!!fb.substituteIngredient
 			)
 		})
-	}, [substitutionFeedbacks, currentStepNumber, step])
+	}, [
+		substitutionFeedbacks,
+		currentStepNumber,
+		step,
+		currentUserId,
+		fillingContinuationForFeedback,
+	])
 	const activeStepCookChoiceNotes = useMemo(() => {
 		const notes = currentCookChoiceNotes.filter(
 			note => note.stepNumber === currentStepNumber,
@@ -937,6 +980,15 @@ export const CookingPlayer = () => {
 						: null)
 				)
 			}
+			const fillingGuidance = verifiedFillingSourceGuidance(
+				stepNumber,
+				recipe?.steps ?? [],
+				originalIngredient,
+				substituteIngredient,
+				recipe?.title ?? '',
+				locale,
+			)
+			if (fillingGuidance) return fillingGuidance
 			if (matchingIngredients.length !== 1) return null
 			const ingredient = matchingIngredients[0]
 			return deriveSwapGuidance({
@@ -970,13 +1022,32 @@ export const CookingPlayer = () => {
 				substituteIngredient: feedback.substituteIngredient!,
 				modelNote: feedback.modelNote,
 				inlineAction: (() => {
+					const continuation = fillingContinuationForFeedback(
+						feedback,
+						currentStepNumber,
+					)
 					const guidance = guidanceForCurrentStep(
 						feedback.originalIngredient,
 						feedback.substituteIngredient!,
-						feedback.stepNumber,
+						continuation ? currentStepNumber : feedback.stepNumber,
+						continuation ? feedback.stepNumber : undefined,
 					)
 					return guidance
-						? { amount: guidance.amount, action: guidance.action }
+						? {
+								amount: guidance.amount,
+								action: guidance.action,
+								continuation: !!continuation,
+								verifiedFilling:
+									feedback.stepNumber === currentStepNumber &&
+									!!verifiedFillingSourceGuidance(
+										feedback.stepNumber,
+										recipe?.steps ?? [],
+										feedback.originalIngredient,
+										feedback.substituteIngredient!,
+										recipe?.title ?? '',
+										locale,
+									),
+							}
 						: undefined
 				})(),
 				adaptedFromStepNumber:
@@ -1005,6 +1076,17 @@ export const CookingPlayer = () => {
 								continuation:
 									note.screenedFromStepNumber != null &&
 									note.screenedFromStepNumber !== note.stepNumber,
+								verifiedFilling:
+									(note.screenedFromStepNumber == null ||
+										note.screenedFromStepNumber === note.stepNumber) &&
+									!!verifiedFillingSourceGuidance(
+										note.stepNumber,
+										recipe?.steps ?? [],
+										note.originalIngredient,
+										note.substituteIngredient,
+										recipe?.title ?? '',
+										locale,
+									),
 							}
 						: undefined
 				})(),
@@ -1023,6 +1105,10 @@ export const CookingPlayer = () => {
 		activeStepCookChoiceNotes,
 		currentStepNumber,
 		guidanceForCurrentStep,
+		fillingContinuationForFeedback,
+		recipe?.steps,
+		recipe?.title,
+		locale,
 	])
 	const activeGuidedInstruction = useMemo(() => {
 		if (!step || activeStepCookChoiceActions.length !== 1) return null
@@ -1069,18 +1155,21 @@ export const CookingPlayer = () => {
 					screenedFromStepNumber != null &&
 					screenedFromStepNumber !== choiceStep
 				)
-					return t('cookChoiceGuidedInstruction', {
-						substitute: getSavedUseIngredientDisplay(
-							locale,
-							substituteIngredient,
-							key => t(key),
-						),
-						original: getSavedUseIngredientDisplay(
-							locale,
-							originalIngredient,
-							key => t(key),
-						),
-					})
+					return [
+						t('cookChoiceGuidedInstruction', {
+							substitute: getSavedUseIngredientDisplay(
+								locale,
+								substituteIngredient,
+								key => t(key),
+							),
+							original: getSavedUseIngredientDisplay(
+								locale,
+								originalIngredient,
+								key => t(key),
+							),
+						}),
+						guidance.action,
+					].join(' ')
 				const adapted =
 					stepDescription &&
 					adaptedDisplayInstruction(
@@ -1114,8 +1203,10 @@ export const CookingPlayer = () => {
 				feedback =>
 					!feedback.supersededByCookChoice &&
 					feedback.choice === 'accept' &&
+					feedback.ownerId === currentUserId &&
 					!!feedback.substituteIngredient &&
 					(feedback.stepNumber === stepNumber ||
+						!!fillingContinuationForFeedback(feedback, stepNumber) ||
 						choiceAppliesToLaterStep(
 							feedback.stepNumber,
 							stepNumber,
@@ -1134,7 +1225,12 @@ export const CookingPlayer = () => {
 					guidedNote(
 						feedback.originalIngredient,
 						feedback.substituteIngredient!,
-						feedback.stepNumber,
+						fillingContinuationForFeedback(feedback, stepNumber)
+							? stepNumber
+							: feedback.stepNumber,
+						fillingContinuationForFeedback(feedback, stepNumber)
+							? feedback.stepNumber
+							: undefined,
 					) ??
 					t('spokenCookChoiceSelectedAlternative', {
 						substitute: getSavedUseIngredientDisplay(
@@ -1232,6 +1328,8 @@ export const CookingPlayer = () => {
 		},
 		[
 			substitutionFeedbacks,
+			currentUserId,
+			fillingContinuationForFeedback,
 			currentCookChoiceNotes,
 			activeStepCookChoiceNotes,
 			currentStepNumber,
@@ -1839,7 +1937,7 @@ export const CookingPlayer = () => {
 
 	const handleSubstitutionChoice = useCallback(
 		async (
-			feedback: Omit<SessionSubstitutionFeedbackDraft, 'stepNumber'>,
+			feedback: Omit<SessionSubstitutionFeedbackDraft, 'stepNumber' | 'ownerId'>,
 			stepNumber: number,
 			screenedPantry?: true,
 		): Promise<boolean> => {
@@ -1980,13 +2078,36 @@ export const CookingPlayer = () => {
 				}
 			}
 
+			const liveAuth = useAuthStore.getState()
+			if (
+				currentSessionIdRef.current !== sessionId ||
+				currentRecipeIdRef.current !== recipeId ||
+				(liveAuth.user?.userId ?? null) !== currentUserId ||
+				(feedback.choice === 'accept' &&
+					feedback.substituteIngredient &&
+					resolveAllergenSafety(
+						{
+							name: feedback.substituteIngredient,
+							ratio: null,
+							notes: '',
+							confidenceScore: null,
+						},
+						liveAuth.user?.allergenFlags,
+					).status === 'blocked')
+			)
+				return false
 			setSubstitutionFeedbacks(previous => [
 				...previous.filter(
 					item =>
 						item.stepNumber !== stepNumber ||
 						item.originalIngredient !== feedback.originalIngredient,
 				),
-				{ ...feedback, stepNumber, supersededByCookChoice: false },
+				{
+					...feedback,
+					ownerId: currentUserId,
+					stepNumber,
+					supersededByCookChoice: false,
+				},
 			])
 			if (feedback.choice === 'accept') {
 				removeCookChoiceNote({

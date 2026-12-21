@@ -885,275 +885,366 @@ it.each(['remove', 'account switch'] as const)(
 	},
 )
 
-it('applies the provider-unavailable Gyoza screened choice only to relevant unfinished steps', async () => {
-	const cooking = useCookingStore.getState()
-	const ui = useUiStore.getState()
-	const auth = useAuthStore.getState()
-	const description =
-		'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.'
-	const completedNote = {
-		sessionId: 'gyoza-session',
-		recipeId: 'gyoza',
-		ownerId: owner,
-		stepNumber: 1,
-		originalIngredient: 'Salt',
-		substituteIngredient: 'Sea salt',
-	}
-	useCookingStore.setState({
-		session: {
+it.each(['screened', 'ai'] as const)(
+	'applies the %s Gyoza choice only to relevant unfinished steps',
+	async provenance => {
+		const cooking = useCookingStore.getState()
+		const ui = useUiStore.getState()
+		const auth = useAuthStore.getState()
+		const description =
+			'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.'
+		const completedNote = {
 			sessionId: 'gyoza-session',
 			recipeId: 'gyoza',
-			status: 'in_progress',
-			currentStep: 2,
-			totalSteps: 5,
-			completedSteps: [1],
-			activeTimers: [],
-		} as never,
-		recipe: {
-			id: 'gyoza',
-			title: 'Japanese Gyoza',
-			fullIngredientList: [
-				{ name: 'Ground pork', quantity: '300', unit: 'g' },
-				{ name: 'Salt', quantity: '1', unit: 'tsp' },
-			],
-			steps: [
-				{
-					stepNumber: 1,
-					title: 'Salt',
-					description: 'Salt the cabbage.',
-					ingredients: [{ name: 'Salt' }],
-				},
-				{
-					stepNumber: 2,
-					title: 'Prepare filling',
-					description,
-					ingredients: [{ name: 'Ground pork', quantity: '300', unit: 'g' }],
-				},
-				{
-					stepNumber: 3,
-					title: 'Fold gyoza',
-					description:
-						'Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.',
-					ingredients: [],
-				},
-				{
-					stepNumber: 4,
-					title: 'Pan-fry',
-					description:
-						'Oil in hot pan, place gyoza flat-side down. Cook 2 min until golden. Add water, cover, steam 5 min. Uncover, cook until water evaporates and bottoms re-crisp.',
-					ingredients: [],
-				},
-				{
-					stepNumber: 5,
-					title: 'Finish',
-					description:
-						'Use ground pork from step 2 for the remaining dumplings.',
-					ingredients: [{ name: 'Ground pork' }],
-				},
-			],
-		} as never,
-		cookChoiceNotes: [completedNote],
-		isLoading: false,
-		error: null,
-		isPreviewMode: false,
-		interactionMode: 'ACTIVE',
-	})
-	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
-	const upstream = connectActualServiceToActualProxy()
-	let forwarded: unknown
-	upstream.mockImplementationOnce(async (_input, init) => {
-		forwarded = JSON.parse(String(init?.body))
-		// Wire shape returned by the screened route when the provider is unavailable.
-		return Response.json({
-			success: true,
-			statusCode: 200,
-			data: {
-				originalIngredient: 'Ground pork',
-				reason: 'unavailable',
-				currentStepGrounded: true,
-				suggestionProvenance: 'screened_pantry_v1',
-				substitutions: [
+			ownerId: owner,
+			stepNumber: 1,
+			originalIngredient: 'Salt',
+			substituteIngredient: 'Sea salt',
+		}
+		useCookingStore.setState({
+			session: {
+				sessionId: 'gyoza-session',
+				recipeId: 'gyoza',
+				status: 'in_progress',
+				currentStep: 2,
+				totalSteps: 5,
+				completedSteps: [1],
+				activeTimers: [],
+			} as never,
+			recipe: {
+				id: 'gyoza',
+				title: 'Japanese Gyoza',
+				fullIngredientList: [
+					{ name: 'Ground pork', quantity: '300', unit: 'g' },
+					{ name: 'Salt', quantity: '1', unit: 'tsp' },
+				],
+				steps: [
 					{
-						name: 'tofu',
-						source: 'screened_pantry',
-						ratio: null,
-						notes: '',
-						confidenceScore: null,
+						stepNumber: 1,
+						title: 'Salt',
+						description: 'Salt the cabbage.',
+						ingredients: [{ name: 'Salt' }],
+					},
+					{
+						stepNumber: 2,
+						title: 'Prepare filling',
+						description,
+						ingredients: [{ name: 'Ground pork', quantity: '300', unit: 'g' }],
+					},
+					{
+						stepNumber: 3,
+						title: 'Fold gyoza',
+						description:
+							'Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.',
+						ingredients: [],
+					},
+					{
+						stepNumber: 4,
+						title: 'Pan-fry',
+						description:
+							'Oil in hot pan, place gyoza flat-side down. Cook 2 min until golden. Add water, cover, steam 5 min. Uncover, cook until water evaporates and bottoms re-crisp.',
+						ingredients: [],
+					},
+					{
+						stepNumber: 5,
+						title: 'Finish',
+						description:
+							'Use ground pork from step 2 for the remaining dumplings.',
+						ingredients: [{ name: 'Ground pork' }],
 					},
 				],
-			},
+			} as never,
+			cookChoiceNotes: [completedNote],
+			isLoading: false,
+			error: null,
+			isPreviewMode: false,
+			interactionMode: 'ACTIVE',
 		})
-	})
-	const player = render(<CookingPlayer />)
-	try {
-		fireEvent.click(screen.getByRole('button', { name: 'allIngredients' }))
-		const porkRow = within(screen.getByRole('dialog'))
-			.getByText('Ground pork')
-			.closest('li')!
-		fireEvent.change(within(porkRow).getByRole('combobox'), {
-			target: { value: '2' },
-		})
-		fireEvent.click(
-			within(porkRow).getByRole('button', {
-				name: 'findSubstituteForIngredient',
-			}),
-		)
-		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
-		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
-			target: { value: 'tofu' },
-		})
-		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
-			target: { value: 'Nothing yet' },
-		})
-		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
-		await waitFor(() => expect(adapterStarted).toBe(true))
-		expect(adapterFailure).toBeNull()
-		expect(lastProxyStatus).toBe(200)
-		expect(forwarded).toMatchObject({
-			ingredient: 'Ground pork',
-			current_step: description,
-			recipe_title: 'Japanese Gyoza',
-			confirmed_available: ['tofu'],
-			ingredient_action_state: 'unfinished',
-		})
-		const use = await screen.findByRole('button', { name: 'useSubstitute' })
-		expect(screen.getByText('1 tsp combined filling per wrapper')).toBeVisible()
-		expect(
-			screen.getByText('Use firm tofu only. The filling will be softer.'),
-		).toBeVisible()
-		expect(
-			screen.getByText(
-				'Drain and crumble the tofu, then mix with the vegetables and seasonings.',
-			),
-		).toBeVisible()
-		fireEvent.click(use)
-		await waitFor(() =>
-			expect(useCookingStore.getState().cookChoiceNotes).toHaveLength(5),
-		)
-		expect(useCookingStore.getState().cookChoiceNotes).toEqual(
-			expect.arrayContaining([
-				completedNote,
-				expect.objectContaining({
-					stepNumber: 2,
-					substituteIngredient: 'tofu',
-					screenedPantry: true,
-				}),
-				expect.objectContaining({
-					stepNumber: 4,
-					substituteIngredient: 'tofu',
-					screenedFromStepNumber: 2,
-				}),
-			]),
-		)
-		expect(await screen.findByTestId('accepted-swap-action')).toHaveTextContent(
-			'Drain and crumble',
-		)
-		expect(
-			screen
-				.getAllByTestId('step-renderer-instruction')
-				.some(node => node.textContent?.includes(description)),
-		).toBe(true)
-		expect(submitSubstitutionFeedback).not.toHaveBeenCalled()
-		expect(upstream).toHaveBeenCalledTimes(1)
-		// Older restored sessions may contain only the source choice.
-		act(() => {
-			const state = useCookingStore.getState()
-			useCookingStore.setState({
-				session: { ...state.session!, currentStep: 3, completedSteps: [1, 2] },
-				cookChoiceNotes: state.cookChoiceNotes.filter(
-					note => note.stepNumber === 2,
-				),
-			})
-		})
-		await waitFor(() =>
-			expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
-				'Place 1 tsp firm tofu filling on wrapper.',
-			),
-		)
-		expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
-			'firm tofu filling',
-		)
-		act(() => {
-			const state = useCookingStore.getState()
-			useCookingStore.setState({
-				session: {
-					...state.session!,
-					currentStep: 4,
-					completedSteps: [1, 2, 3],
+		useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
+		const upstream = connectActualServiceToActualProxy()
+		let forwarded: unknown
+		upstream.mockImplementationOnce(async (_input, init) => {
+			forwarded = JSON.parse(String(init?.body))
+			// Wire shape returned by the screened route when the provider is unavailable.
+			return Response.json({
+				success: true,
+				statusCode: 200,
+				data: {
+					originalIngredient: 'Ground pork',
+					reason: 'unavailable',
+					currentStepGrounded: true,
+					suggestionProvenance:
+						provenance === 'screened' ? 'screened_pantry_v1' : undefined,
+					substitutions: [
+						{
+							name: 'tofu',
+							source: provenance === 'screened' ? 'screened_pantry' : 'ai',
+							...(provenance === 'ai' && {
+								candidateReceipt: 'signed-tofu',
+								suggestionId: 'suggestion-tofu',
+							}),
+							ratio: null,
+							notes: '',
+							confidenceScore: null,
+						},
+					],
 				},
 			})
 		})
-		await waitFor(() =>
-			expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
-				'place gyoza with firm tofu filling flat-side down. Cook 2 min until golden.',
-			),
-		)
-		expect(
-			screen.getByTestId('accepted-swap-action-text'),
-		).not.toHaveTextContent('Drain')
-		expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
-			'gyoza with firm tofu filling',
-		)
-		process.env.TEST_STEP_LOCALE = 'vi'
-		act(() => {
-			const state = useCookingStore.getState()
-			useCookingStore.setState({ session: { ...state.session!, currentStep: 3 } })
-		})
-		await waitFor(() => expect(screen.getByTestId('accepted-swap-action-text'))
-			.toHaveTextContent('1 thìa cà phê nhân đậu phụ cứng'))
-		expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('nhân đậu phụ cứng')
-		act(() => {
-			const state = useCookingStore.getState()
-			useCookingStore.setState({ session: { ...state.session!, currentStep: 4 } })
-		})
-		await waitFor(() => expect(screen.getByTestId('accepted-swap-action-text'))
-			.toHaveTextContent('gyoza nhân đậu phụ cứng'))
-		expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('gyoza nhân đậu phụ cứng')
-		process.env.TEST_STEP_LOCALE = 'en'
-		act(() =>
-			useAuthStore.setState({
-				user: {
-					...useAuthStore.getState().user,
-					userId: owner,
-					allergenFlags: ['soybeans'],
-				} as never,
-			}),
-		)
-		await waitFor(() =>
-			expect(screen.queryByTestId('accepted-swap-action')).toBeNull(),
-		)
-		act(() => {
-			useAuthStore.setState({
-				user: { ...auth.user, userId: 'other-cook', allergenFlags: [] } as never,
+		if (provenance === 'ai')
+			jest
+				.mocked(submitSubstitutionFeedback)
+				.mockResolvedValueOnce({ success: true } as never)
+		const player = render(<CookingPlayer />)
+		try {
+			fireEvent.click(screen.getByRole('button', { name: 'allIngredients' }))
+			const porkRow = within(screen.getByRole('dialog'))
+				.getByText('Ground pork')
+				.closest('li')!
+			fireEvent.change(within(porkRow).getByRole('combobox'), {
+				target: { value: '2' },
 			})
-		})
-		expect(screen.queryByTestId('accepted-swap-action-text')).toBeNull()
-		act(() => useAuthStore.setState(auth))
-		await waitFor(() => expect(screen.getByTestId('accepted-swap-action-text')).toBeVisible())
-		fireEvent.click(screen.getByRole('button', { name: 'undoCookChoice' }))
-		await waitFor(() => expect(useCookingStore.getState().cookChoiceNotes).toHaveLength(0))
-		act(() => {
-			const state = useCookingStore.getState()
-			useCookingStore.setState({ session: { ...state.session!, currentStep: 3 } })
-		})
-		expect(screen.queryByTestId('accepted-swap-action-text')).toBeNull()
-	} finally {
-		player.unmount()
-		useAuthStore.setState(auth)
-		useCookingStore.setState(cooking)
-		useUiStore.setState(ui)
-	}
-})
+			fireEvent.click(
+				within(porkRow).getByRole('button', {
+					name: 'findSubstituteForIngredient',
+				}),
+			)
+			fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+				target: { value: 'tofu' },
+			})
+			fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
+				target: { value: 'Nothing yet' },
+			})
+			fireEvent.click(
+				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
+			)
+			await waitFor(() => expect(adapterStarted).toBe(true))
+			expect(adapterFailure).toBeNull()
+			expect(lastProxyStatus).toBe(200)
+			expect(forwarded).toMatchObject({
+				ingredient: 'Ground pork',
+				current_step: description,
+				recipe_title: 'Japanese Gyoza',
+				confirmed_available: ['tofu'],
+				ingredient_action_state: 'unfinished',
+			})
+			const use = await screen.findByRole(
+				'button',
+				{ name: 'useSubstitute' },
+				{ timeout: 5000 },
+			)
+			if (provenance === 'screened') {
+				expect(
+					screen.getByText('1 tsp combined filling per wrapper'),
+				).toBeVisible()
+				expect(
+					screen.getByText('Use firm tofu only. The filling will be softer.'),
+				).toBeVisible()
+				expect(
+					screen.getByText(
+						'Drain and crumble the tofu, then mix with the vegetables and seasonings.',
+					),
+				).toBeVisible()
+			}
+			fireEvent.click(use)
+			if (provenance === 'screened') {
+				await waitFor(() =>
+					expect(useCookingStore.getState().cookChoiceNotes).toHaveLength(5),
+				)
+				expect(useCookingStore.getState().cookChoiceNotes).toEqual(
+					expect.arrayContaining([
+						completedNote,
+						expect.objectContaining({
+							stepNumber: 2,
+							substituteIngredient: 'tofu',
+							screenedPantry: true,
+						}),
+						expect.objectContaining({
+							stepNumber: 4,
+							substituteIngredient: 'tofu',
+							screenedFromStepNumber: 2,
+						}),
+					]),
+				)
+			} else {
+				await waitFor(() =>
+					expect(submitSubstitutionFeedback).toHaveBeenCalledTimes(1),
+				)
+				expect(submitSubstitutionFeedback).toHaveBeenCalledWith(
+					'gyoza-session',
+					expect.objectContaining({
+						originalIngredient: 'Ground pork',
+						substituteIngredient: 'tofu',
+						candidateReceipt: 'signed-tofu',
+						accepted: true,
+					}),
+				)
+			}
+			expect(
+				await screen.findByTestId('accepted-swap-action'),
+			).toHaveTextContent('Drain and crumble')
+			expect(
+				screen
+					.getAllByText(
+						/Finely chop cabbage, salt and squeeze out water.*Drain and crumble the firm tofu/,
+					)
+					.find(node => node.tagName === 'P'),
+			).toBeVisible()
+			expect(
+				screen
+					.getAllByTestId('step-renderer-instruction')
+					.some(node => node.textContent?.includes(description)),
+			).toBe(true)
+			process.env.TEST_STEP_LOCALE = 'vi'
+			act(() => {
+				const state = useCookingStore.getState()
+				useCookingStore.setState({ session: { ...state.session! } })
+			})
+			await waitFor(() =>
+				expect(
+					screen
+						.getAllByText(/Băm nhỏ bắp cải.*Để ráo, bóp vụn đậu phụ cứng/)
+						.find(node => node.tagName === 'P'),
+				).toBeVisible(),
+			)
+			process.env.TEST_STEP_LOCALE = 'en'
+			if (provenance === 'screened')
+				expect(submitSubstitutionFeedback).not.toHaveBeenCalled()
+			expect(upstream).toHaveBeenCalledTimes(1)
+			// Older restored sessions may contain only the source choice.
+			act(() => {
+				const state = useCookingStore.getState()
+				useCookingStore.setState({
+					session: {
+						...state.session!,
+						currentStep: 3,
+						completedSteps: [1, 2],
+					},
+					cookChoiceNotes: state.cookChoiceNotes.filter(
+						note => note.stepNumber === 2,
+					),
+				})
+			})
+			await waitFor(() =>
+				expect(
+					screen.getByTestId('accepted-swap-action-text'),
+				).toHaveTextContent('Place 1 tsp firm tofu filling on wrapper.'),
+			)
+			expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
+				'firm tofu filling',
+			)
+			act(() => {
+				const state = useCookingStore.getState()
+				useCookingStore.setState({
+					session: {
+						...state.session!,
+						currentStep: 4,
+						completedSteps: [1, 2, 3],
+					},
+				})
+			})
+			await waitFor(() =>
+				expect(
+					screen.getByTestId('accepted-swap-action-text'),
+				).toHaveTextContent(
+					'place gyoza with firm tofu filling flat-side down. Cook 2 min until golden.',
+				),
+			)
+			expect(
+				screen.getByTestId('accepted-swap-action-text'),
+			).not.toHaveTextContent('Drain')
+			expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
+				'gyoza with firm tofu filling',
+			)
+			process.env.TEST_STEP_LOCALE = 'vi'
+			act(() => {
+				const state = useCookingStore.getState()
+				useCookingStore.setState({
+					session: { ...state.session!, currentStep: 3 },
+				})
+			})
+			await waitFor(() =>
+				expect(
+					screen.getByTestId('accepted-swap-action-text'),
+				).toHaveTextContent('1 thìa cà phê nhân đậu phụ cứng'),
+			)
+			expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
+				'nhân đậu phụ cứng',
+			)
+			act(() => {
+				const state = useCookingStore.getState()
+				useCookingStore.setState({
+					session: { ...state.session!, currentStep: 4 },
+				})
+			})
+			await waitFor(() =>
+				expect(
+					screen.getByTestId('accepted-swap-action-text'),
+				).toHaveTextContent('gyoza nhân đậu phụ cứng'),
+			)
+			expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
+				'gyoza nhân đậu phụ cứng',
+			)
+			process.env.TEST_STEP_LOCALE = 'en'
+			act(() =>
+				useAuthStore.setState({
+					user: {
+						...useAuthStore.getState().user,
+						userId: owner,
+						allergenFlags: ['soybeans'],
+					} as never,
+				}),
+			)
+			await waitFor(() =>
+				expect(screen.queryByTestId('accepted-swap-action')).toBeNull(),
+			)
+			act(() => {
+				useAuthStore.setState({
+					user: {
+						...auth.user,
+						userId: 'other-cook',
+						allergenFlags: [],
+					} as never,
+				})
+			})
+			expect(screen.queryByTestId('accepted-swap-action-text')).toBeNull()
+			act(() => useAuthStore.setState(auth))
+			if (provenance === 'screened') {
+				await waitFor(() =>
+					expect(screen.getByTestId('accepted-swap-action-text')).toBeVisible(),
+				)
+				fireEvent.click(screen.getByRole('button', { name: 'undoCookChoice' }))
+				await waitFor(() =>
+					expect(useCookingStore.getState().cookChoiceNotes).toHaveLength(0),
+				)
+			} else {
+				expect(screen.queryByTestId('accepted-swap-action-text')).toBeNull()
+			}
+			act(() => {
+				const state = useCookingStore.getState()
+				useCookingStore.setState({
+					session: { ...state.session!, currentStep: 3 },
+				})
+			})
+			expect(screen.queryByTestId('accepted-swap-action-text')).toBeNull()
+		} finally {
+			player.unmount()
+			useAuthStore.setState(auth)
+			useCookingStore.setState(cooking)
+			useUiStore.setState(ui)
+		}
+	},
+	30000,
+)
 
 it('keeps matched pantry guidance informational and withholds it for a saved conflict', async () => {
 	const auth = useAuthStore.getState()
-	jest
-		.mocked(pantryMatch.checkPantry)
-		.mockResolvedValue({
-			status: 'matched',
-			candidate: 'tofu',
-			changesVegetarian: false,
-		})
+	jest.mocked(pantryMatch.checkPantry).mockResolvedValue({
+		status: 'matched',
+		candidate: 'tofu',
+		changesVegetarian: false,
+	})
 	const view = render(
 		<PantryCheck
 			recipeId='gyoza'

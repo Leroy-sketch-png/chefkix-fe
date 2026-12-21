@@ -63,6 +63,7 @@ interface StepV2RendererProps {
 			change?: string
 			action: string
 			continuation?: boolean
+			verifiedFilling?: boolean
 		}
 		modelNote?: string
 		adaptedFromStepNumber?: number
@@ -124,6 +125,20 @@ const StepInstruction = ({
 		)
 	}
 
+	const adapted =
+		continuation?.inlineAction?.verifiedFilling &&
+		!hasBatterLiquidConflict(
+			continuation.originalIngredient,
+			continuation.substituteIngredient,
+			step.description,
+		)
+			? adaptedDisplayInstruction(
+					step.description,
+					locale,
+					continuation.originalIngredient,
+					continuation.substituteIngredient,
+				)
+			: null
 	return (
 		<div
 			className='mx-auto max-w-2xl space-y-2'
@@ -202,25 +217,26 @@ const StepInstruction = ({
 							</div>
 						)}
 						<p className={cn(className, 'font-semibold')}>
-							{t(
-								choice.inlineAction
-									? 'cookChoiceGuidedInstruction'
-									: choice.cookOwned
-										? 'cookChoiceActionInstruction'
-										: 'cookChoiceSelectedAlternativeInstruction',
-								{
-									substitute: getSavedUseIngredientDisplay(
-										locale,
-										choice.substituteIngredient,
-										key => t(key),
-									),
-									original: getSavedUseIngredientDisplay(
-										locale,
-										choice.originalIngredient,
-										key => t(key),
-									),
-								},
-							)}
+							{adapted ??
+								t(
+									choice.inlineAction
+										? 'cookChoiceGuidedInstruction'
+										: choice.cookOwned
+											? 'cookChoiceActionInstruction'
+											: 'cookChoiceSelectedAlternativeInstruction',
+									{
+										substitute: getSavedUseIngredientDisplay(
+											locale,
+											choice.substituteIngredient,
+											key => t(key),
+										),
+										original: getSavedUseIngredientDisplay(
+											locale,
+											choice.originalIngredient,
+											key => t(key),
+										),
+									},
+								)}
 						</p>
 						{choice.inlineAction && (
 							<div
@@ -291,15 +307,26 @@ const StepInstruction = ({
 					</div>
 				),
 			)}
-			<p
-				className={cn(className, 'font-normal opacity-80')}
-				data-testid='step-renderer-instruction'
-			>
-				<span className='font-semibold'>
-					{t('originalRecipeInstruction')}:{' '}
-				</span>
-				{localizedStepText(step.description, locale)}
-			</p>
+			{adapted ? (
+				<details className='text-sm text-text-secondary'>
+					<summary className='min-h-11 cursor-pointer py-2 font-medium text-brand'>
+						{t('originalRecipeInstruction')}
+					</summary>
+					<p data-testid='step-renderer-instruction'>
+						{localizedStepText(step.description, locale)}
+					</p>
+				</details>
+			) : (
+				<p
+					className={cn(className, 'font-normal opacity-80')}
+					data-testid='step-renderer-instruction'
+				>
+					<span className='font-semibold'>
+						{t('originalRecipeInstruction')}:{' '}
+					</span>
+					{localizedStepText(step.description, locale)}
+				</p>
+			)}
 		</div>
 	)
 }

@@ -1,5 +1,6 @@
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import { localizedStepText } from './localized-step'
+import { swapGuidance } from './swap-guidance'
 
 type ChoiceStep = {
 	stepNumber: number
@@ -114,6 +115,74 @@ export function screenedFillingInstruction(
 		language === 'vi'
 			? `${continuation.item} nhân ${identity}`
 			: `${continuation.item} with ${identity} filling`,
+	)
+}
+
+/** Require the same reviewed source guidance for either AI or pantry choices. */
+export function verifiedFillingSourceGuidance(
+	sourceNumber: number,
+	steps: ChoiceStep[],
+	original: string,
+	candidate: string,
+	recipeTitle: string,
+	locale: string,
+) {
+	const source = steps.find(step => step.stepNumber === sourceNumber)
+	if (
+		!source ||
+		!screenedFillingContinuation(
+			sourceNumber,
+			sourceNumber + 1,
+			steps,
+			original,
+		)
+	)
+		return null
+	return swapGuidance({
+		original,
+		candidate,
+		step: `${source.title}. ${source.description}`,
+		recipeTitle,
+		amount: '',
+		unit: '',
+		locale,
+	})
+}
+
+export function verifiedFillingContinuationInstruction(
+	sourceNumber: number,
+	targetNumber: number,
+	steps: ChoiceStep[],
+	original: string,
+	candidate: string,
+	recipeTitle: string,
+	locale: string,
+) {
+	const continuation = screenedFillingContinuation(
+		sourceNumber,
+		targetNumber,
+		steps,
+		original,
+	)
+	const target = steps.find(step => step.stepNumber === targetNumber)
+	if (
+		!continuation ||
+		!target ||
+		!verifiedFillingSourceGuidance(
+			sourceNumber,
+			steps,
+			original,
+			candidate,
+			recipeTitle,
+			locale,
+		)
+	)
+		return null
+	return screenedFillingInstruction(
+		continuation,
+		target.description,
+		candidate,
+		locale,
 	)
 }
 
