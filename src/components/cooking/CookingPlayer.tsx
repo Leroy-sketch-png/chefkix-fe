@@ -971,8 +971,7 @@ export const CookingPlayer = () => {
 				}
 				return (
 					swapGuidance(input) ??
-					(screenedFromStepNumber === stepNumber &&
-					/^(?:prepare|make) (?:the )?filling$/iu.test(step.title?.trim() ?? '')
+					(/^(?:prepare|make) (?:the )?filling$/iu.test(step.title?.trim() ?? '')
 						? swapGuidance({
 								...input,
 								step: `${step.title}. ${step.description}`,
@@ -1937,7 +1936,10 @@ export const CookingPlayer = () => {
 
 	const handleSubstitutionChoice = useCallback(
 		async (
-			feedback: Omit<SessionSubstitutionFeedbackDraft, 'stepNumber' | 'ownerId'>,
+			feedback: Omit<
+				SessionSubstitutionFeedbackDraft,
+				'stepNumber' | 'ownerId'
+			>,
 			stepNumber: number,
 			screenedPantry?: true,
 		): Promise<boolean> => {
@@ -3240,6 +3242,7 @@ export const CookingPlayer = () => {
 																						confirmCookInputs
 																						stepNumber={currentStepNumber}
 																						stepContext={step.description}
+																						stepTitle={step.title}
 																						stepQuantity={ing.quantity}
 																						stepUnit={ing.unit}
 																						activeStepNumber={currentStepNumber}

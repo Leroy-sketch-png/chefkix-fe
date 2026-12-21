@@ -116,19 +116,19 @@ describe('screened filling continuity', () => {
 		expect(
 			screenedFillingInstruction(fold, steps[1].description, 'tofu', 'en'),
 		).toBe(
-			'Place 1 tsp firm tofu filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.',
+			'Use only if the tofu is firm. Place 1 tsp tofu filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.',
 		)
 		expect(
 			screenedFillingInstruction(pan, steps[2].description, 'tofu', 'en'),
 		).toBe(
-			'Oil in hot pan, place gyoza with firm tofu filling flat-side down. Cook 2 min until golden. Add water, cover, steam 5 min. Uncover, cook until water evaporates and bottoms re-crisp.',
+			'Use only if the tofu is firm. Oil in hot pan, place gyoza with tofu filling flat-side down. Cook 2 min until golden. Add water, cover, steam 5 min. Uncover, cook until water evaporates and bottoms re-crisp.',
 		)
 		expect(
 			screenedFillingInstruction(fold, steps[1].description, 'tofu', 'vi'),
-		).toContain('1 thìa cà phê nhân đậu phụ cứng')
+		).toContain('1 thìa cà phê nhân đậu phụ')
 		expect(
 			screenedFillingInstruction(pan, steps[2].description, 'tofu', 'vi'),
-		).toContain('gyoza nhân đậu phụ cứng')
+		).toContain('gyoza nhân đậu phụ')
 		expect(
 			screenedFillingInstruction(pan, steps[2].description, 'tofu', 'vi'),
 		).toContain('hấp 5 phút')

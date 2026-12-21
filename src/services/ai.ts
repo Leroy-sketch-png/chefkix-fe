@@ -263,6 +263,8 @@ type WireSubstitution = Omit<Substitution, 'source' | 'screenedPantry'> & {
 }
 
 export interface SubstitutionResponse {
+	confirmedPantryPolicyWithheldCount?: number
+	confirmedPantryPolicyWithheldReason?: string
 	savedDietOriginScope?: 'codex_named_oil'
 	suggestionProvenance?: 'screened_pantry_v1'
 	originalIngredient: string

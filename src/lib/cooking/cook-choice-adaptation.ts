@@ -80,8 +80,7 @@ export function screenedFillingInstruction(
 	if (language !== 'en' && language !== 'vi') return null
 	const localized = localizedStepText(description, locale)
 	if (language === 'vi' && localized === description) return null
-	// The screened Gyoza guidance permits firm tofu only, even when the
-	// confirmed pantry name is the unqualified "tofu".
+	// An unqualified pantry name does not establish firmness.
 	const tofu = candidate.normalize('NFC').trim().toLowerCase()
 	if (
 		!['tofu', 'firm tofu', 'extra firm tofu', 'extra-firm tofu'].includes(tofu)
@@ -92,17 +91,24 @@ export function screenedFillingInstruction(
 		language === 'vi'
 			? extraFirm
 				? 'đậu phụ rất cứng'
-				: 'đậu phụ cứng'
+				: tofu === 'firm tofu'
+					? 'đậu phụ cứng'
+					: 'đậu phụ'
 			: extraFirm
 				? 'extra-firm tofu'
-				: 'firm tofu'
+				: tofu === 'firm tofu'
+					? 'firm tofu'
+					: 'tofu'
 	if (continuation.kind === 'fold') {
 		const word = language === 'vi' ? 'nhân' : 'filling'
 		if (localized.toLowerCase().split(word).length !== 2) return null
-		return localized.replace(
+		const instruction = localized.replace(
 			new RegExp(word, 'iu'),
 			language === 'vi' ? `nhân ${identity}` : `${identity} filling`,
 		)
+		return tofu === 'tofu'
+			? `${language === 'vi' ? 'Chỉ dùng nếu đậu phụ chắc.' : 'Use only if the tofu is firm.'} ${instruction}`
+			: instruction
 	}
 	const escaped = continuation.item.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 	const pattern = new RegExp(
@@ -110,12 +116,15 @@ export function screenedFillingInstruction(
 		'giu',
 	)
 	if ([...localized.matchAll(pattern)].length !== 1) return null
-	return localized.replace(
+	const instruction = localized.replace(
 		pattern,
 		language === 'vi'
 			? `${continuation.item} nhân ${identity}`
 			: `${continuation.item} with ${identity} filling`,
 	)
+	return tofu === 'tofu'
+		? `${language === 'vi' ? 'Chỉ dùng nếu đậu phụ chắc.' : 'Use only if the tofu is firm.'} ${instruction}`
+		: instruction
 }
 
 /** Require the same reviewed source guidance for either AI or pantry choices. */

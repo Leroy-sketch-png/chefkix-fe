@@ -885,7 +885,7 @@ it.each(['remove', 'account switch'] as const)(
 	},
 )
 
-it.each(['screened', 'ai'] as const)(
+it.each(['screened', 'empty', 'ai'] as const)(
 	'applies the %s Gyoza choice only to relevant unfinished steps',
 	async provenance => {
 		const cooking = useCookingStore.getState()
@@ -973,21 +973,26 @@ it.each(['screened', 'ai'] as const)(
 					originalIngredient: 'Ground pork',
 					reason: 'unavailable',
 					currentStepGrounded: true,
+					suggestionDisposition: provenance === 'empty' ? 'abstain' : undefined,
 					suggestionProvenance:
 						provenance === 'screened' ? 'screened_pantry_v1' : undefined,
-					substitutions: [
-						{
-							name: 'tofu',
-							source: provenance === 'screened' ? 'screened_pantry' : 'ai',
-							...(provenance === 'ai' && {
-								candidateReceipt: 'signed-tofu',
-								suggestionId: 'suggestion-tofu',
-							}),
-							ratio: null,
-							notes: '',
-							confidenceScore: null,
-						},
-					],
+					substitutions:
+						provenance === 'empty'
+							? []
+							: [
+									{
+										name: 'tofu',
+										source:
+											provenance === 'screened' ? 'screened_pantry' : 'ai',
+										...(provenance === 'ai' && {
+											candidateReceipt: 'signed-tofu',
+											suggestionId: 'suggestion-tofu',
+										}),
+										ratio: null,
+										notes: '',
+										confidenceScore: null,
+									},
+								],
 				},
 			})
 		})
@@ -1013,9 +1018,7 @@ it.each(['screened', 'ai'] as const)(
 			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
 				target: { value: 'tofu' },
 			})
-			fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
-				target: { value: 'Nothing yet' },
-			})
+			fireEvent.click(screen.getByRole('button', { name: 'cookBowlEmptyShortcut' }))
 			fireEvent.click(
 				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
 			)
@@ -1034,21 +1037,20 @@ it.each(['screened', 'ai'] as const)(
 				{ name: 'useSubstitute' },
 				{ timeout: 5000 },
 			)
-			if (provenance === 'screened') {
+			{
 				expect(
-					screen.getByText('1 tsp combined filling per wrapper'),
-				).toBeVisible()
-				expect(
-					screen.getByText('Use firm tofu only. The filling will be softer.'),
+					screen.getByText(
+						'Use only if the tofu is firm; the filling may be softer.',
+					),
 				).toBeVisible()
 				expect(
 					screen.getByText(
-						'Drain and crumble the tofu, then mix with the vegetables and seasonings.',
+						'If firm, drain and crumble the tofu, then mix with the vegetables and seasonings.',
 					),
 				).toBeVisible()
 			}
 			fireEvent.click(use)
-			if (provenance === 'screened') {
+			if (provenance !== 'ai') {
 				await waitFor(() =>
 					expect(useCookingStore.getState().cookChoiceNotes).toHaveLength(5),
 				)
@@ -1083,11 +1085,11 @@ it.each(['screened', 'ai'] as const)(
 			}
 			expect(
 				await screen.findByTestId('accepted-swap-action'),
-			).toHaveTextContent('Drain and crumble')
+			).toHaveTextContent('If firm, drain and crumble')
 			expect(
 				screen
 					.getAllByText(
-						/Finely chop cabbage, salt and squeeze out water.*Drain and crumble the firm tofu/,
+						/Finely chop cabbage, salt and squeeze out water.*Use only if the tofu is firm.*Drain and crumble the tofu/,
 					)
 					.find(node => node.tagName === 'P'),
 			).toBeVisible()
@@ -1104,12 +1106,14 @@ it.each(['screened', 'ai'] as const)(
 			await waitFor(() =>
 				expect(
 					screen
-						.getAllByText(/Băm nhỏ bắp cải.*Để ráo, bóp vụn đậu phụ cứng/)
+						.getAllByText(
+							/Băm nhỏ bắp cải.*Chỉ dùng nếu đậu phụ chắc.*Để ráo, bóp vụn đậu phụ/,
+						)
 						.find(node => node.tagName === 'P'),
 				).toBeVisible(),
 			)
 			process.env.TEST_STEP_LOCALE = 'en'
-			if (provenance === 'screened')
+			if (provenance !== 'ai')
 				expect(submitSubstitutionFeedback).not.toHaveBeenCalled()
 			expect(upstream).toHaveBeenCalledTimes(1)
 			// Older restored sessions may contain only the source choice.
@@ -1129,10 +1133,12 @@ it.each(['screened', 'ai'] as const)(
 			await waitFor(() =>
 				expect(
 					screen.getByTestId('accepted-swap-action-text'),
-				).toHaveTextContent('Place 1 tsp firm tofu filling on wrapper.'),
+				).toHaveTextContent(
+					'Use only if the tofu is firm. Place 1 tsp tofu filling on wrapper.',
+				),
 			)
 			expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
-				'firm tofu filling',
+				'tofu filling',
 			)
 			act(() => {
 				const state = useCookingStore.getState()
@@ -1148,14 +1154,14 @@ it.each(['screened', 'ai'] as const)(
 				expect(
 					screen.getByTestId('accepted-swap-action-text'),
 				).toHaveTextContent(
-					'place gyoza with firm tofu filling flat-side down. Cook 2 min until golden.',
+					'place gyoza with tofu filling flat-side down. Cook 2 min until golden.',
 				),
 			)
 			expect(
 				screen.getByTestId('accepted-swap-action-text'),
 			).not.toHaveTextContent('Drain')
 			expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
-				'gyoza with firm tofu filling',
+				'gyoza with tofu filling',
 			)
 			process.env.TEST_STEP_LOCALE = 'vi'
 			act(() => {
@@ -1167,10 +1173,10 @@ it.each(['screened', 'ai'] as const)(
 			await waitFor(() =>
 				expect(
 					screen.getByTestId('accepted-swap-action-text'),
-				).toHaveTextContent('1 thìa cà phê nhân đậu phụ cứng'),
+				).toHaveTextContent('nhân đậu phụ'),
 			)
 			expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
-				'nhân đậu phụ cứng',
+				'nhân đậu phụ',
 			)
 			act(() => {
 				const state = useCookingStore.getState()
@@ -1181,10 +1187,10 @@ it.each(['screened', 'ai'] as const)(
 			await waitFor(() =>
 				expect(
 					screen.getByTestId('accepted-swap-action-text'),
-				).toHaveTextContent('gyoza nhân đậu phụ cứng'),
+				).toHaveTextContent('gyoza nhân đậu phụ'),
 			)
 			expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(
-				'gyoza nhân đậu phụ cứng',
+				'gyoza nhân đậu phụ',
 			)
 			process.env.TEST_STEP_LOCALE = 'en'
 			act(() =>
@@ -1210,7 +1216,7 @@ it.each(['screened', 'ai'] as const)(
 			})
 			expect(screen.queryByTestId('accepted-swap-action-text')).toBeNull()
 			act(() => useAuthStore.setState(auth))
-			if (provenance === 'screened') {
+			if (provenance !== 'ai') {
 				await waitFor(() =>
 					expect(screen.getByTestId('accepted-swap-action-text')).toBeVisible(),
 				)
@@ -1252,7 +1258,7 @@ it('keeps matched pantry guidance informational and withholds it for a saved con
 			ingredient='Ground pork'
 			available={['tofu']}
 			guidanceContext={{
-				step: 'Mix ground pork with cabbage.',
+				step: 'Prepare filling. Mix ground pork with cabbage, garlic and ginger.',
 				recipeTitle: 'Japanese Gyoza',
 				amount: '300',
 				unit: 'g',
@@ -1265,7 +1271,7 @@ it('keeps matched pantry guidance informational and withholds it for a saved con
 		})
 		fireEvent.click(screen.getByRole('button', { name: 'pantrySubmit' }))
 		expect(
-			await screen.findByText('1 tsp combined filling per wrapper'),
+			await screen.findByText('Use only if the tofu is firm; the filling may be softer.'),
 		).toBeVisible()
 		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
 		act(() =>
@@ -1280,7 +1286,7 @@ it('keeps matched pantry guidance informational and withholds it for a saved con
 		await waitFor(() =>
 			expect(screen.getByText('pantryWithheld')).toBeVisible(),
 		)
-		expect(screen.queryByText('1 tsp combined filling per wrapper')).toBeNull()
+		expect(screen.queryByText('Use only if the tofu is firm; the filling may be softer.')).toBeNull()
 	} finally {
 		view.unmount()
 		useAuthStore.setState(auth)

@@ -302,6 +302,7 @@ export function FullIngredientListDialog({
 												confirmCookInputs
 												stepNumber={targetStep.stepNumber}
 												stepContext={targetStep.description}
+												stepTitle={targetStep.title}
 												stepQuantity={stepIngredient?.quantity}
 												stepUnit={stepIngredient?.unit}
 												authoredReference={authoredReference}

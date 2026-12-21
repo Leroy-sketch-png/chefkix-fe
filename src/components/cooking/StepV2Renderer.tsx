@@ -772,7 +772,7 @@ export function adaptedDisplayInstruction(
 	original: string,
 	substitute: string,
 ): string | null {
-	// The reviewed Gyoza method inserts tofu preparation at the explicit mix
+	// Insert tofu preparation at the reviewed filling's explicit mix
 	// sentence, after any preceding cabbage preparation. Never rewrite a
 	// separate, conditional, negated, or multiply-mentioned ingredient.
 	if (
@@ -797,18 +797,32 @@ export function adaptedDisplayInstruction(
 	)
 		return null
 	const localized = localizedStepText(description, locale)
+	const generic = substitute.trim().toLowerCase() === 'tofu'
+	const extraFirm = substitute.trim().toLowerCase().startsWith('extra')
 	if (locale.split('-')[0] === 'vi' && localized !== description) {
 		const viMix =
 			/(^|[.!?]\s+)(Trộn\s+(?:với\s+)?)(thịt heo xay|thịt heo|thịt lợn xay|thịt lợn)(?=\s|,|\.)/u
 		if (!viMix.test(localized)) return null
+		const identity = generic
+			? 'đậu phụ'
+			: extraFirm
+				? 'đậu phụ rất cứng'
+				: 'đậu phụ cứng'
+		const preparation = generic ? 'Chỉ dùng nếu đậu phụ chắc. ' : ''
 		return localized.replace(
 			viMix,
-			'$1Để ráo, bóp vụn đậu phụ cứng. $2đậu phụ cứng',
+			`$1${preparation}Để ráo, bóp vụn ${identity}. $2${identity}`,
 		)
 	}
+	const identity = generic
+		? 'tofu'
+		: extraFirm
+			? 'extra-firm tofu'
+			: 'firm tofu'
+	const preparation = generic ? 'Use only if the tofu is firm. ' : ''
 	return description.replace(
 		mix,
-		'$1Drain and crumble the firm tofu. $2firm tofu',
+		`$1${preparation}Drain and crumble the ${identity}. $2${identity}`,
 	)
 }
 

@@ -528,13 +528,12 @@ export function swapGuidance({
 			: null
 	}
 
-	// Just One Cookbook: drain firm tofu; start with a loose teaspoon of combined filling.
+	// Reviewed filling technique: use firm tofu, not an assumed tofu texture.
 	// https://www.justonecookbook.com/napa-cabbage-gyoza/
 	// https://www.justonecookbook.com/vegetable-gyoza/
 	if (
 		['ground pork', 'pork mince', 'minced pork'].includes(from) &&
 		['tofu', 'firm tofu', 'extra firm tofu', 'extra-firm tofu'].includes(to) &&
-		has(title, 'gyoza', 'dumpling', 'dumplings', 'potsticker', 'potstickers') &&
 		!has(
 			instruction,
 			'fry',
@@ -549,20 +548,23 @@ export function swapGuidance({
 		sentence(
 			/^(?:mix|combine)\s+(?:with\s+)?(?:ground pork|pork|minced pork)\b/u,
 		) &&
-		has(instruction, 'cabbage', 'garlic', 'ginger', 'filling')
+		has(instruction, 'cabbage') &&
+		has(instruction, 'garlic') &&
+		has(instruction, 'ginger') &&
+		/^(?:prepare|make) (?:the )?filling\b/u.test(instruction)
 	) {
 		return language === 'en'
 			? {
-					amount: '1 tsp combined filling per wrapper',
-					change: 'Use firm tofu only. The filling will be softer.',
+					amount: '',
+					change: 'Use only if the tofu is firm; the filling may be softer.',
 					action:
-						'Drain and crumble the tofu, then mix with the vegetables and seasonings.',
+						'If firm, drain and crumble the tofu, then mix with the vegetables and seasonings.',
 				}
 			: {
-					amount: '1 muỗng cà phê nhân trộn mỗi vỏ',
-					change: 'Chỉ dùng đậu phụ cứng. Nhân sẽ mềm hơn.',
+					amount: '',
+					change: 'Chỉ dùng nếu đậu phụ chắc; nhân có thể mềm hơn.',
 					action:
-						'Để ráo, bóp vụn đậu phụ rồi trộn với rau và gia vị làm nhân.',
+						'Nếu đậu phụ chắc, để ráo, bóp vụn rồi trộn với rau và gia vị làm nhân.',
 				}
 	}
 

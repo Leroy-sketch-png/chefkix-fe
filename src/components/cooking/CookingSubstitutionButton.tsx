@@ -63,6 +63,7 @@ import type { IngredientSubstitution } from '@/lib/types/search'
 import type { IngredientIdentity } from '@/lib/types/recipe'
 import { rankSubstitutionsForPresentation } from '@/lib/cooking/presentation-ranking'
 import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
+import { reviewedFillingRecovery } from '@/lib/cooking/reviewed-filling-recovery'
 import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 import {
 	partitionSavedSubstitutions,
@@ -81,6 +82,7 @@ interface CookingSubstitutionButtonProps {
 	confirmCookInputs?: boolean
 	stepNumber?: number
 	stepContext?: string
+	stepTitle?: string
 	/** The selected step's own measure, not the recipe-wide ingredient amount. */
 	stepQuantity?: string | number | null
 	stepUnit?: string | null
@@ -112,7 +114,7 @@ function isFirmTofuFallback(original: string, replacement: string) {
 	const source = normalizeEvidencePairName(original)
 	const candidate = normalizeEvidencePairName(replacement)
 	return (
-		(source === 'ground pork' || source === 'pork mince') &&
+		['ground pork', 'pork mince', 'minced pork'].includes(source) &&
 		candidate === 'tofu'
 	)
 }
@@ -182,6 +184,7 @@ interface CookingRequestIdentity {
 	recipeIngredientsKey: string
 	stepNumber?: number
 	stepContext?: string
+	stepTitle?: string
 	activeStepNumber?: number
 	activeStepContext?: string
 	sessionId?: string
@@ -208,6 +211,7 @@ function sameCookingRequestIdentity(
 		left.recipeIngredientsKey === right.recipeIngredientsKey &&
 		left.stepNumber === right.stepNumber &&
 		left.stepContext === right.stepContext &&
+		left.stepTitle === right.stepTitle &&
 		left.activeStepNumber === right.activeStepNumber &&
 		left.activeStepContext === right.activeStepContext &&
 		left.sessionId === right.sessionId &&
@@ -354,6 +358,7 @@ export function CookingSubstitutionButton({
 	confirmCookInputs = false,
 	stepNumber,
 	stepContext,
+	stepTitle,
 	stepQuantity,
 	stepUnit,
 	authoredReference,
@@ -552,6 +557,7 @@ export function CookingSubstitutionButton({
 		recipeIngredientsKey,
 		stepNumber,
 		stepContext,
+		stepTitle,
 		activeStepNumber,
 		activeStepContext,
 		sessionId,
@@ -642,6 +648,7 @@ export function CookingSubstitutionButton({
 			recipeIngredientsKey,
 			stepNumber,
 			stepContext,
+			stepTitle,
 			activeStepNumber,
 			activeStepContext,
 			sessionId,
@@ -656,6 +663,7 @@ export function CookingSubstitutionButton({
 			previous.recipeIngredientsKey !== next.recipeIngredientsKey ||
 			previous.stepNumber !== next.stepNumber ||
 			previous.stepContext !== next.stepContext ||
+			previous.stepTitle !== next.stepTitle ||
 			previous.activeStepNumber !== next.activeStepNumber ||
 			previous.activeStepContext !== next.activeStepContext ||
 			previous.sessionId !== next.sessionId ||
@@ -675,6 +683,7 @@ export function CookingSubstitutionButton({
 			previous.recipeIngredientsKey === next.recipeIngredientsKey &&
 			previous.stepNumber === next.stepNumber &&
 			previous.stepContext === next.stepContext &&
+			previous.stepTitle === next.stepTitle &&
 			previous.activeStepNumber === next.activeStepNumber &&
 			previous.activeStepContext === next.activeStepContext &&
 			previous.sessionId === next.sessionId &&
@@ -708,6 +717,7 @@ export function CookingSubstitutionButton({
 		stepNumber,
 		sessionId,
 		stepContext,
+		stepTitle,
 		user?.userId,
 	])
 
@@ -954,6 +964,28 @@ export function CookingSubstitutionButton({
 						setError(t('substitutionSuggestionsUnavailable'))
 						return
 					}
+				}
+				const recovered =
+					confirmed && currentStep
+						? reviewedFillingRecovery({
+								response: response.data,
+								available: confirmed.available,
+								emptyBowl:
+									confirmed.bowl.trim().toLowerCase() ===
+									t('cookBowlEmptyShortcut').trim().toLowerCase(),
+								original: requestIdentity.ingredientName,
+								stepTitle: requestIdentity.stepTitle,
+								step: currentStep,
+								recipeTitle: requestIdentity.recipeTitle,
+								locale,
+								allergenFlags: user?.allergenFlags,
+							})
+						: null
+				if (recovered) {
+					revealResultsRef.current = true
+					setSubstitutions([recovered])
+					setCookInputsOpen(false)
+					return
 				}
 				const disposition = response.data.suggestionDisposition
 				if (disposition === 'abstain' || disposition === 'withheld') {
@@ -2312,7 +2344,26 @@ export function CookingSubstitutionButton({
 															recipeTitle,
 														})
 													: null
+											const reviewedTofuGuidance =
+												confirmCookInputs &&
+												stepContext &&
+												stepTitle &&
+												!blocked &&
+												!referenceOnly &&
+												isFirmTofuFallback(ingredientName, substitution.name) &&
+						confirmedPantry
+													? swapGuidance({
+															original: ingredientName,
+															candidate: substitution.name,
+															step: `${stepTitle}. ${stepContext}`,
+															recipeTitle,
+															amount: '',
+															unit: '',
+															locale,
+														})
+													: null
 											const guidance =
+												reviewedTofuGuidance ??
 												existingGuidance ??
 												(confirmCookInputs &&
 												stepContext &&
@@ -2542,16 +2593,18 @@ export function CookingSubstitutionButton({
 														enabled={confirmCookInputs}
 														label={t('cookSwapDetails')}
 													>
-											{guidance && 'source' in guidance && typeof guidance.source === 'string' && (
-															<a
-																href={guidance.source}
-																target='_blank'
-																rel='noopener noreferrer'
-																className='inline-block text-sm text-brand underline focus-visible:ring-2 focus-visible:ring-brand/50'
-															>
-																{t('cookSwapSource')}
-															</a>
-														)}
+														{guidance &&
+															'source' in guidance &&
+															typeof guidance.source === 'string' && (
+																<a
+																	href={guidance.source}
+																	target='_blank'
+																	rel='noopener noreferrer'
+																	className='inline-block text-sm text-brand underline focus-visible:ring-2 focus-visible:ring-brand/50'
+																>
+																	{t('cookSwapSource')}
+																</a>
+															)}
 														{!guidance &&
 															substitution.screenedPantry &&
 															isFirmTofuFallback(

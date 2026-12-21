@@ -5,7 +5,7 @@ const cases = [
 		'ground pork',
 		'firm tofu',
 		'Japanese Gyoza',
-		'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.',
+		'Prepare filling. Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.',
 	],
 	[
 		'butter',
@@ -105,8 +105,8 @@ describe('swapGuidance for screened Cook Now jobs', () => {
 				expect(guidance?.amount).toBe(
 					row[0] === 'ground pork'
 						? locale === 'en-US'
-							? '1 tsp combined filling per wrapper'
-							: '1 muỗng cà phê nhân trộn mỗi vỏ'
+							? ''
+							: ''
 						: locale === 'en-US'
 							? 'about 1 1/2 cup'
 							: 'about 1 1/2 cốc',
@@ -115,20 +115,20 @@ describe('swapGuidance for screened Cook Now jobs', () => {
 		},
 	)
 
-	it('conditions the actual tofu choice on firmness and measures combined filling, not tofu', () => {
+	it('conditions the tofu choice on firmness without inventing a measure', () => {
 		const base = input(cases[0])
 		expect(swapGuidance({ ...base, amount: '200', unit: 'g' })).toEqual({
-			amount: '1 tsp combined filling per wrapper',
-			change: 'Use firm tofu only. The filling will be softer.',
+			amount: '',
+			change: 'Use only if the tofu is firm; the filling may be softer.',
 			action:
-				'Drain and crumble the tofu, then mix with the vegetables and seasonings.',
+				'If firm, drain and crumble the tofu, then mix with the vegetables and seasonings.',
 		})
 		expect(
 			swapGuidance({ ...base, candidate: 'tofu', amount: '200', unit: 'g' }),
 		).toEqual(swapGuidance({ ...base, amount: '200', unit: 'g' }))
 		expect(
 			swapGuidance({ ...base, candidate: 'tofu', locale: 'vi' })?.change,
-		).toBe('Chỉ dùng đậu phụ cứng. Nhân sẽ mềm hơn.')
+		).toBe('Chỉ dùng nếu đậu phụ chắc; nhân có thể mềm hơn.')
 		expect(swapGuidance({ ...base, candidate: 'silken tofu' })).toBeNull()
 	})
 

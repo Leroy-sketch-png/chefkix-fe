@@ -141,17 +141,15 @@ afterEach(() => {
 it.each([
 	[
 		'en',
-		'Finely chop cabbage, salt and squeeze out water. Drain and crumble the firm tofu. Mix with firm tofu, garlic, ginger, soy, sesame oil.',
-		'1 tsp combined filling per wrapper',
+		'Finely chop cabbage, salt and squeeze out water. Use only if the tofu is firm. Drain and crumble the tofu. Mix with tofu, garlic, ginger, soy, sesame oil.',
 	],
 	[
 		'vi',
-		'Băm nhỏ bắp cải, trộn muối rồi vắt ráo nước. Để ráo, bóp vụn đậu phụ cứng. Trộn với đậu phụ cứng, tỏi, gừng, nước tương và dầu mè.',
-		'1 muỗng cà phê nhân trộn mỗi vỏ',
+		'Băm nhỏ bắp cải, trộn muối rồi vắt ráo nước. Chỉ dùng nếu đậu phụ chắc. Để ráo, bóp vụn đậu phụ. Trộn với đậu phụ, tỏi, gừng, nước tương và dầu mè.',
 	],
 ])(
 	'restores screened guidance for a completed current Gyoza step in %s without advancing',
-	(locale, instruction, amount) => {
+	(locale, instruction) => {
 		mockLocale = locale
 		jest.spyOn(window, 'matchMedia').mockReturnValue({
 			matches: true,
@@ -222,7 +220,7 @@ it.each([
 		expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
 			instruction,
 		)
-		expect(screen.getByTestId('accepted-swap-amount')).toHaveTextContent(amount)
+		expect(screen.queryByTestId('accepted-swap-amount')).toBeNull()
 		expect(
 			document.querySelector('[role=status][aria-live=assertive]'),
 		).toHaveTextContent(instruction)
