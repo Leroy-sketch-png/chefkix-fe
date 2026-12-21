@@ -18,6 +18,7 @@ const customJestConfig = {
 		'[/\\\\]node_modules[/\\\\]',
 		'[/\\\\]\\.next[/\\\\]',
 		'[/\\\\]tests[/\\\\]e2e[/\\\\]',
+		'[/\\\\]tests[/\\\\]browser-contract[/\\\\]',
 		'[/\\\\]tests[/\\\\]visual[/\\\\]',
 		'visual[\\\\/]visual-runner\\.spec\\.ts$',
 	],
