@@ -20,6 +20,8 @@ interface UsePostDraftAutosaveOptions {
 	sessionId?: string | null
 	content: string
 	photos: File[]
+	pendingCookPost?: boolean
+	acknowledgedCookPostId?: string
 	enabled: boolean
 	initiallyPersisted: boolean
 	delayMs?: number
@@ -31,6 +33,8 @@ interface DraftSnapshot {
 	sessionId?: string | null
 	content: string
 	photos: File[]
+	pendingCookPost: boolean
+	acknowledgedCookPostId?: string
 	contextKey: string
 	signature: string
 	hasDraftContent: boolean
@@ -51,10 +55,15 @@ export function createPostDraftSignature(
 	sessionId: string | null | undefined,
 	content: string,
 	photos: File[],
+	pendingCookPost = false,
+	acknowledgedCookPostId?: string,
 ) {
 	return JSON.stringify({
 		sessionId: sessionId ?? null,
 		content,
+		...(pendingCookPost && { pendingCookPost: true }),
+		...(pendingCookPost &&
+			acknowledgedCookPostId && { acknowledgedCookPostId }),
 		photos: photos.map(file => ({
 			identity: getFileIdentity(file),
 			name: file.name,
@@ -70,6 +79,8 @@ export function usePostDraftAutosave({
 	sessionId,
 	content,
 	photos,
+	pendingCookPost = false,
+	acknowledgedCookPostId,
 	enabled,
 	initiallyPersisted,
 	delayMs = 1500,
@@ -78,8 +89,15 @@ export function usePostDraftAutosave({
 	const [state, setState] = useState<PostDraftSaveState>('idle')
 	const contextKey = `${ownerId ?? ''}:${sessionId ?? 'general'}`
 	const signature = useMemo(
-		() => createPostDraftSignature(sessionId, content, photos),
-		[content, photos, sessionId],
+		() =>
+			createPostDraftSignature(
+				sessionId,
+				content,
+				photos,
+				pendingCookPost,
+				acknowledgedCookPostId,
+			),
+		[content, photos, sessionId, pendingCookPost, acknowledgedCookPostId],
 	)
 	const hasDraftContent = Boolean(content.trim() || photos.length || sessionId)
 
@@ -92,6 +110,8 @@ export function usePostDraftAutosave({
 		sessionId,
 		content,
 		photos,
+		pendingCookPost,
+		acknowledgedCookPostId,
 		contextKey,
 		signature,
 		hasDraftContent,
@@ -104,6 +124,8 @@ export function usePostDraftAutosave({
 		sessionId,
 		content,
 		photos,
+		pendingCookPost,
+		acknowledgedCookPostId,
 		contextKey,
 		signature,
 		hasDraftContent,
@@ -124,6 +146,11 @@ export function usePostDraftAutosave({
 						sessionId: snapshot.sessionId,
 						content: snapshot.content,
 						photos: snapshot.photos,
+						...(snapshot.pendingCookPost && { pendingCookPost: true }),
+						...(snapshot.pendingCookPost &&
+							snapshot.acknowledgedCookPostId && {
+								acknowledgedCookPostId: snapshot.acknowledgedCookPostId,
+							}),
 					})
 				} else {
 					await repository.clear(snapshot.ownerId, snapshot.sessionId)

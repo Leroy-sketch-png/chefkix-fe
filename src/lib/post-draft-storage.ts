@@ -17,6 +17,8 @@ interface StoredPostDraft {
 	sessionId: string | null
 	content: string
 	photos: StoredPostDraftPhoto[]
+	pendingCookPost?: boolean
+	acknowledgedCookPostId?: string
 	updatedAt: number
 }
 
@@ -36,12 +38,16 @@ export interface SavePostDraftInput {
 	sessionId?: string | null
 	content?: string
 	photos?: File[]
+	pendingCookPost?: boolean
+	acknowledgedCookPostId?: string
 }
 
 export interface PostDraftSnapshot {
 	sessionId: string | null
 	content: string
 	photos: File[]
+	pendingCookPost?: boolean
+	acknowledgedCookPostId?: string
 	updatedAt: number
 }
 
@@ -69,6 +75,11 @@ function hydrateDraft(record: StoredPostDraft): PostDraftSnapshot {
 	return {
 		sessionId: record.sessionId,
 		content: record.content,
+		...(record.pendingCookPost && { pendingCookPost: true }),
+		...(record.pendingCookPost &&
+			record.acknowledgedCookPostId && {
+				acknowledgedCookPostId: record.acknowledgedCookPostId,
+			}),
 		photos: record.photos.map(
 			photo =>
 				new File([photo.blob], photo.name, {
@@ -128,6 +139,11 @@ export function createPostDraftRepository(
 				sessionId: input.sessionId || null,
 				content: input.content ?? '',
 				photos: serializePhotos(input.photos ?? []),
+				...(input.pendingCookPost && { pendingCookPost: true }),
+				...(input.pendingCookPost &&
+					input.acknowledgedCookPostId && {
+						acknowledgedCookPostId: input.acknowledgedCookPostId,
+					}),
 				updatedAt: now(),
 			}
 

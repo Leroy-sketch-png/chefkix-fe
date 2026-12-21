@@ -30,7 +30,7 @@ import { PageTransition } from '@/components/layout/PageTransition'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StarRating } from '@/components/ui/star-rating'
-import { createPost } from '@/services/post'
+import { createPost, getCookingPost } from '@/services/post'
 import { getSessionById, linkPostToSession } from '@/services/cookingSession'
 import { guardContent } from '@/services/ml'
 import { trackEvent } from '@/lib/eventTracker'
@@ -135,6 +135,7 @@ function CreatePostContent() {
 		key: string
 		session: SessionInfo | null
 	} | null>(null)
+	const [sessionLoadAttempt, setSessionLoadAttempt] = useState(0)
 	const session =
 		sessionRequestKey && loadedSession?.key === sessionRequestKey
 			? loadedSession.session
@@ -144,6 +145,20 @@ function CreatePostContent() {
 
 	const [content, setContent] = useState('')
 	const [photos, setPhotos] = useState<LocalImagePreview[]>([])
+	const [pendingKey, setPendingKey] = useState<string | null>(null)
+	const [recoveryState, setRecoveryState] = useState<{
+		key: string
+		status: 'checking' | 'unresolved' | 'linked' | 'unverified'
+	} | null>(null)
+	const [knownPost, setKnownPost] = useState<{
+		key: string
+		id: string
+	} | null>(null)
+	const acknowledgedCookPostId =
+		knownPost?.key === draftRecoveryKey ? knownPost.id : undefined
+	const retryRecoveryRef = useRef<() => void>(() => {})
+	const autoRecoveryScope = useRef<typeof composerScope | null>(null)
+	const pendingCookPost = pendingKey === draftRecoveryKey && !!sessionId
 	const [submittingScope, setSubmittingScope] = useState<
 		typeof composerScope | null
 	>(null)
@@ -156,6 +171,8 @@ function CreatePostContent() {
 	const nextPhotoId = useRef(0)
 	const previewUrlRegistry = useRef(createLocalImagePreviewUrlRegistry())
 	const photoFiles = useMemo(() => photos.map(photo => photo.file), [photos])
+	const draftValuesRef = useRef({ content, photos: photoFiles })
+	draftValuesRef.current = { content, photos: photoFiles }
 	useEffect(() => {
 		const registry = previewUrlRegistry.current
 		return () => registry.releaseAll()
@@ -193,7 +210,7 @@ function CreatePostContent() {
 			try {
 				const response = await getSessionById(sessionId!)
 				if (cancelled) return
-				if (response.success && response.data) {
+				if (response.success && response.data?.sessionId === sessionId) {
 					const s = response.data
 
 					// Guard: Once the post XP was claimed, the session can no longer be linked again
@@ -240,7 +257,7 @@ function CreatePostContent() {
 		return () => {
 			cancelled = true
 		}
-	}, [ownerId, sessionId, sessionRequestKey, t])
+	}, [ownerId, sessionId, sessionRequestKey, sessionLoadAttempt, t])
 
 	// ── Guest authentication redirect ────────────────────────────────
 	useEffect(() => {
@@ -263,6 +280,9 @@ function CreatePostContent() {
 		setIsDraftHydrated(false)
 		setRecoveredDraftExists(false)
 		setContent('')
+		setPendingKey(null)
+		setKnownPost(null)
+		setRecoveryState(null)
 		setDraftSessionLink(null)
 		previewUrlRegistry.current.releaseAll()
 		setPhotos([])
@@ -286,6 +306,9 @@ function CreatePostContent() {
 				setPhotos(draft.photos.map(createPhotoPreview))
 				if (draft.sessionId) {
 					setDraftSessionLink({ key, sessionId: draft.sessionId })
+					if (draft.pendingCookPost) setPendingKey(key)
+					if (draft.pendingCookPost && draft.acknowledgedCookPostId)
+						setKnownPost({ key, id: draft.acknowledgedCookPostId })
 				}
 				setRecoveredDraftExists(true)
 			} catch (error) {
@@ -314,7 +337,9 @@ function CreatePostContent() {
 		sessionId,
 		content,
 		photos: photoFiles,
-		enabled: isDraftReadyForCurrentKey,
+		pendingCookPost,
+		acknowledgedCookPostId,
+		enabled: isDraftReadyForCurrentKey && !(sessionId && isSubmitting),
 		initiallyPersisted: isDraftReadyForCurrentKey && recoveredDraftExists,
 	})
 	useBeforeUnloadWarning(
@@ -343,8 +368,149 @@ function CreatePostContent() {
 		setPhotos(prev => removeLocalImagePreview(prev, photoId))
 	}
 
+	const preservePending = (scope: typeof composerScope, postId?: string) => {
+		setPendingKey(draftRecoveryKey)
+		if (postId) setKnownPost({ key: draftRecoveryKey, id: postId })
+		if (scope.ownerId) {
+			void postDraftRepository
+				.save({
+					ownerId: scope.ownerId,
+					sessionId: scope.sessionId,
+					...draftValuesRef.current,
+					pendingCookPost: true,
+					acknowledgedCookPostId: postId,
+				})
+				.catch(error =>
+					logDevError('Failed to preserve pending cook draft:', error),
+				)
+		}
+	}
+
+	const recoverCookingPost = async (
+		scope: typeof composerScope,
+		expectedPostId = acknowledgedCookPostId,
+	) => {
+		const current = () =>
+			composerScopeRef.current === scope && submitLock.current === scope
+		if (!scope.ownerId || !scope.sessionId || !current()) return
+		autoRecoveryScope.current = scope
+		setRecoveryState({ key: draftRecoveryKey, status: 'checking' })
+		const lookup = await getCookingPost(scope.sessionId, scope.ownerId).catch(
+			() => ({ kind: 'unavailable' as const }),
+		)
+		if (!current()) return
+		if (lookup.kind === 'absent' && !expectedPostId) {
+			setPendingKey(null)
+			setKnownPost(null)
+			setRecoveryState(null)
+			void postDraftRepository
+				.save({
+					ownerId: scope.ownerId,
+					sessionId: scope.sessionId,
+					...draftValuesRef.current,
+				})
+				.catch(error => logDevError('Failed to update cook draft:', error))
+			return
+		}
+		if (
+			lookup.kind !== 'found' ||
+			(expectedPostId && lookup.postId !== expectedPostId)
+		) {
+			setRecoveryState({ key: draftRecoveryKey, status: 'unresolved' })
+			return
+		}
+		const postId = lookup.postId
+		if (!expectedPostId) preservePending(scope, postId)
+		const latest = await getSessionById(scope.sessionId).catch(() => null)
+		if (!current()) return
+		if (
+			latest?.success &&
+			latest.data?.sessionId === scope.sessionId &&
+			latest.data.status === 'posted' &&
+			latest.data.postId === postId
+		) {
+			setRecoveryState({ key: draftRecoveryKey, status: 'linked' })
+			return
+		}
+		if (
+			!latest?.success ||
+			latest.data?.sessionId !== scope.sessionId ||
+			latest.data.status !== 'completed'
+		) {
+			setRecoveryState({ key: draftRecoveryKey, status: 'unverified' })
+			return
+		}
+		// A fresh completed-session read permits one link attempt in this recovery cycle.
+		const linked = await linkPostToSession(scope.sessionId, postId).catch(
+			() => null,
+		)
+		if (!current()) return
+		const readback =
+			linked?.success &&
+			linked.data?.sessionId === scope.sessionId &&
+			linked.data.postId === postId
+				? null
+				: await getSessionById(scope.sessionId).catch(() => null)
+		if (!current()) return
+		setRecoveryState({
+			key: draftRecoveryKey,
+			status:
+				(readback === null &&
+					linked?.success &&
+					linked.data?.sessionId === scope.sessionId &&
+					linked.data.postId === postId) ||
+				(readback?.success &&
+					readback.data?.sessionId === scope.sessionId &&
+					readback.data.status === 'posted' &&
+					readback.data.postId === postId)
+					? 'linked'
+					: 'unverified',
+		})
+	}
+
+	const retryRecovery = async () => {
+		const scope = composerScope
+		if (
+			!pendingCookPost ||
+			submitLock.current === scope ||
+			(recoveryState?.key === draftRecoveryKey &&
+				recoveryState.status === 'linked')
+		)
+			return
+		submitLock.current = scope
+		setSubmittingScope(scope)
+		await recoverCookingPost(scope)
+		if (composerScopeRef.current === scope && submitLock.current === scope) {
+			submitLock.current = null
+			setSubmittingScope(null)
+		}
+	}
+
+	retryRecoveryRef.current = () => {
+		void retryRecovery()
+	}
+	useEffect(() => {
+		if (!pendingCookPost || !isDraftReadyForCurrentKey) return
+		const reconcile = () => retryRecoveryRef.current()
+		const timer = window.setTimeout(() => {
+			if (autoRecoveryScope.current !== composerScope) reconcile()
+		}, 0)
+		window.addEventListener('online', reconcile)
+		return () => {
+			window.clearTimeout(timer)
+			window.removeEventListener('online', reconcile)
+		}
+	}, [pendingCookPost, isDraftReadyForCurrentKey, composerScope])
+
 	const handleSubmit = async () => {
-		if (submitLock.current === composerScope || isLoadingSession) return
+		if (
+			submitLock.current === composerScope ||
+			isLoadingSession ||
+			pendingCookPost ||
+			(sessionId && !session) ||
+			(sessionId && !isDraftReadyForCurrentKey)
+		)
+			return
 
 		if (!content.trim() && photoFiles.length === 0) {
 			toast.error(t('toastAddContent'))
@@ -402,17 +568,33 @@ function CreatePostContent() {
 							: ('RECENT_COOK' as const),
 					...(reviewRating > 0 && { reviewRating }),
 				}),
+			}).catch((error): Awaited<ReturnType<typeof createPost>> => {
+				if (!session?.id) throw error
+				return {
+					success: false,
+					statusCode: 500,
+					message: '',
+					cookCreationFailure: 'unknown',
+				}
 			})
 
 			if (!isCurrent()) return
-			if (response.success && response.data) {
-				if (user?.userId) {
-					await postDraftRepository
-						.clear(user.userId, sessionId)
-						.catch(error =>
-							logDevError('Failed to clear published post draft:', error),
-						)
+			if (
+				session?.id &&
+				(!response.success ||
+					!response.data?.id ||
+					response.cookCreationFailure)
+			) {
+				if (response.cookCreationFailure === 'refused') {
+					toast.error(t('toastCookPostRefused'))
+				} else {
+					preservePending(scope)
+					await recoverCookingPost(scope)
 				}
+				unlock()
+				return
+			}
+			if (response.success && response.data) {
 				const createdPost = response.data
 				const postId = createdPost.id
 				if (!isCurrent()) return
@@ -451,9 +633,13 @@ function CreatePostContent() {
 							latest.data?.sessionId === session.id &&
 							latest.data.status === 'posted' &&
 							latest.data.postId === postId
-						toast.warning(
-							t(matches ? 'toastPostXpClaiming' : 'toastPostLinkUnverified'),
-						)
+						if (!matches) {
+							preservePending(scope, postId)
+							await recoverCookingPost(scope, postId)
+							unlock()
+							return
+						}
+						toast.warning(t('toastPostXpClaiming'))
 						if (matches && scope.ownerId)
 							void refreshCookingBalance(scope.ownerId, 'settlement')
 					}
@@ -464,6 +650,14 @@ function CreatePostContent() {
 						toast.success(t('toastPostShared'))
 					}
 				}
+				if (user?.userId) {
+					await postDraftRepository
+						.clear(user.userId, sessionId)
+						.catch(error =>
+							logDevError('Failed to clear published post draft:', error),
+						)
+				}
+				if (!isCurrent()) return
 				router.push('/dashboard')
 			} else {
 				toast.error(t('toastPostFailed'))
@@ -865,6 +1059,57 @@ function CreatePostContent() {
 								)}
 							</div>
 
+							{sessionId &&
+								!isLoadingSession &&
+								!session &&
+								!pendingCookPost && (
+									<div
+										role='status'
+										className='space-y-2 border-t border-border-subtle p-4 text-sm text-text-primary'
+									>
+										<p>{t('cookSessionUnavailable')}</p>
+										<button
+											type='button'
+											onClick={() =>
+												setSessionLoadAttempt(attempt => attempt + 1)
+											}
+											className='font-semibold text-brand underline'
+										>
+											{t('retryCookSession')}
+										</button>
+									</div>
+								)}
+							{pendingCookPost && (
+								<div
+									role='status'
+									className='space-y-2 border-t border-border-subtle p-4 text-sm text-text-primary'
+								>
+									<p>
+										{t(
+											recoveryState?.key === draftRecoveryKey &&
+												recoveryState.status === 'linked'
+												? 'cookPostRecovered'
+												: recoveryState?.key === draftRecoveryKey &&
+													  recoveryState.status === 'checking'
+													? 'cookPostChecking'
+													: 'cookPostPending',
+										)}
+									</p>
+									{!(
+										recoveryState?.key === draftRecoveryKey &&
+										['checking', 'linked'].includes(recoveryState.status)
+									) && (
+										<button
+											type='button'
+											onClick={() => void retryRecovery()}
+											disabled={isSubmitting}
+											className='font-semibold text-brand underline'
+										>
+											{t('checkCookPostStatus')}
+										</button>
+									)}
+								</div>
+							)}
 							{/* Footer actions */}
 							<div className='flex items-center justify-between border-t border-border-subtle bg-bg-hover p-3'>
 								<label
@@ -895,6 +1140,9 @@ function CreatePostContent() {
 									onClick={handleSubmit}
 									disabled={
 										isSubmitting ||
+										pendingCookPost ||
+										(!!sessionId && !session) ||
+										(!!sessionId && !isDraftReadyForCurrentKey) ||
 										isLoadingSession ||
 										exceedsPostDraftPhotoLimit(photoFiles.length) ||
 										(!content.trim() && photoFiles.length === 0)

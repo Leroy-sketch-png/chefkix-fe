@@ -107,9 +107,36 @@ const mapPostPageResponse = (
  *    - Returns updated Post with new like count
  */
 
+type PostCreationResponse = ApiResponse<Post | PostWithXpResponse> & {
+	cookCreationFailure?: 'refused' | 'unknown'
+}
+
+const withCookFailure = (
+	body: ApiResponse<Post | PostWithXpResponse>,
+	status: number | undefined,
+	cooking: boolean,
+): PostCreationResponse => {
+	if (!cooking) return body
+	if (
+		status != null &&
+		status >= 200 &&
+		status < 300 &&
+		body?.success &&
+		typeof body.data?.id === 'string' &&
+		body.data.id.trim()
+	)
+		return body
+	const refused =
+		status != null &&
+		[400, 401, 403, 404, 413, 415, 422].includes(status) &&
+		body?.success === false &&
+		body.statusCode === status
+	return { ...body, cookCreationFailure: refused ? 'refused' : 'unknown' }
+}
+
 export const createPost = async (
 	data: CreatePostRequest,
-): Promise<ApiResponse<Post | PostWithXpResponse>> => {
+): Promise<PostCreationResponse> => {
 	try {
 		const formData = new FormData()
 		formData.append('content', data.content)
@@ -187,18 +214,57 @@ export const createPost = async (
 				},
 			},
 		)
-		return response.data
+		return withCookFailure(response.data, response.status, !!data.sessionId)
 	} catch (error) {
 		logDevError('response failed:', error)
 		const axiosError = error as AxiosError<ApiResponse<Post>>
-		if (axiosError.response) {
-			return axiosError.response.data
+		if (axiosError?.response?.data) {
+			return withCookFailure(
+				axiosError.response.data,
+				axiosError.response.status,
+				!!data.sessionId,
+			)
 		}
-		return {
-			success: false,
-			message: getUserFriendlyMessage(error),
-			statusCode: 500,
-		}
+		return withCookFailure(
+			{
+				success: false,
+				message: getUserFriendlyMessage(error),
+				statusCode: 500,
+			},
+			undefined,
+			!!data.sessionId,
+		)
+	}
+}
+
+export type CookingPostLookup =
+	| { kind: 'found'; postId: string }
+	| { kind: 'absent' }
+	| { kind: 'unavailable' }
+
+export const getCookingPost = async (
+	sessionId: string,
+	userId: string,
+): Promise<CookingPostLookup> => {
+	try {
+		const response = await api.get<
+			ApiResponse<{ postId: string; sessionId: string; userId: string }>
+		>(API_ENDPOINTS.POST.COOKING_SESSION(sessionId))
+		const data = response.data.data
+		if (
+			response.status < 200 ||
+			response.status >= 300 ||
+			!response.data.success ||
+			data?.sessionId !== sessionId ||
+			data.userId !== userId
+		)
+			return { kind: 'unavailable' }
+		if (data.postId == null) return { kind: 'absent' }
+		return typeof data.postId === 'string' && data.postId.trim()
+			? { kind: 'found', postId: data.postId }
+			: { kind: 'unavailable' }
+	} catch {
+		return { kind: 'unavailable' }
 	}
 }
 

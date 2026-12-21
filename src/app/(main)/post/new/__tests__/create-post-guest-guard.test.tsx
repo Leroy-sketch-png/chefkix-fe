@@ -7,7 +7,7 @@ import { PATHS } from '@/constants/paths'
 import { postDraftRepository } from '@/lib/post-draft-storage'
 import { screen } from '@testing-library/react'
 import { getSessionById, linkPostToSession } from '@/services/cookingSession'
-import { createPost } from '@/services/post'
+import { createPost, getCookingPost } from '@/services/post'
 import { guardContent } from '@/services/ml'
 import { api } from '@/lib/axios'
 import { AxiosHeaders } from 'axios'
@@ -66,6 +66,7 @@ jest.mock('@/services/cookingSession', () => ({
 }))
 jest.mock('@/services/post', () => ({
 	createPost: jest.fn(),
+	getCookingPost: jest.fn(),
 }))
 jest.mock('@/services/ml', () => ({
 	guardContent: jest.fn(),
@@ -418,6 +419,265 @@ describe('CreatePostPage Guest Guard', () => {
 			}
 		},
 	)
+
+	it.each([
+		['matched', 'post-1'],
+		['unresolved', null],
+	] as const)(
+		'recovers an uncertain cooking create: %s',
+		async (_label, postId) => {
+			mockUseAuth.mockReturnValue({
+				user: { userId: 'cook-1' },
+				isAuthenticated: true,
+				isLoading: false,
+				isHydrated: true,
+			})
+			mockUseSearchParams.mockReturnValue(
+				new URLSearchParams({ session: 'session-1' }),
+			)
+			jest.mocked(getSessionById).mockResolvedValue({
+				success: true,
+				data: {
+					sessionId: 'session-1',
+					status: 'completed',
+					recipe: { title: 'Test dish' },
+				},
+			} as never)
+			jest.mocked(guardContent).mockResolvedValue({
+				success: true,
+				data: { action: 'approve' },
+			} as never)
+			jest.mocked(createPost).mockResolvedValue({
+				success: false,
+				statusCode: 500,
+				message: '',
+				cookCreationFailure: 'unknown',
+			})
+			jest
+				.mocked(getCookingPost)
+				.mockResolvedValue(
+					postId ? { kind: 'found', postId } : { kind: 'unavailable' },
+				)
+			jest.mocked(linkPostToSession).mockResolvedValue({
+				success: true,
+				data: { sessionId: 'session-1', postId: 'post-1' },
+			} as never)
+			await renderPage()
+			expect(await screen.findByText('Test dish')).toBeInTheDocument()
+			fireEvent.change(screen.getByLabelText('postContentLabel'), {
+				target: { value: 'Draft text' },
+			})
+			fireEvent.click(screen.getByTestId('post-composer-submit'))
+			await waitFor(() =>
+				expect(getCookingPost).toHaveBeenCalledWith('session-1', 'cook-1'),
+			)
+			expect(await screen.findByRole('status')).toHaveTextContent(
+				postId ? 'cookPostRecovered' : 'cookPostPending',
+			)
+			expect(screen.getByTestId('post-composer-submit')).toBeDisabled()
+			expect(screen.getByLabelText('postContentLabel')).toHaveValue(
+				'Draft text',
+			)
+			expect(postDraftRepository.clear).not.toHaveBeenCalled()
+			expect(createPost).toHaveBeenCalledTimes(1)
+			expect(linkPostToSession).toHaveBeenCalledTimes(postId ? 1 : 0)
+			if (postId)
+				expect(linkPostToSession).toHaveBeenCalledWith('session-1', postId)
+		},
+	)
+
+	it('does not turn an unverified cooking session into an ordinary post', async () => {
+		mockUseAuth.mockReturnValue({
+			user: { userId: 'cook-1' },
+			isAuthenticated: true,
+			isLoading: false,
+			isHydrated: true,
+		})
+		mockUseSearchParams.mockReturnValue(
+			new URLSearchParams({ session: 'session-1' }),
+		)
+		jest.mocked(postDraftRepository.load).mockResolvedValue({
+			sessionId: 'session-1',
+			content: 'Draft',
+			photos: [],
+			updatedAt: Date.now(),
+		})
+		jest
+			.mocked(getSessionById)
+			.mockResolvedValueOnce({
+				success: false,
+				statusCode: 503,
+				message: 'unavailable',
+			})
+			.mockResolvedValue({
+				success: true,
+				data: {
+					sessionId: 'session-1',
+					status: 'completed',
+					recipe: { title: 'Test dish' },
+				},
+			} as never)
+		await renderPage()
+		await waitFor(() =>
+			expect(screen.getByTestId('post-composer-submit')).toBeDisabled(),
+		)
+		fireEvent.click(screen.getByText('retryCookSession'))
+		await waitFor(() =>
+			expect(screen.getByTestId('post-composer-submit')).toBeEnabled(),
+		)
+		expect(createPost).not.toHaveBeenCalled()
+	})
+
+	it('automatically reconciles a restored draft and permits retry only after verified absence', async () => {
+		mockUseAuth.mockReturnValue({
+			user: { userId: 'cook-1' },
+			isAuthenticated: true,
+			isLoading: false,
+			isHydrated: true,
+		})
+		mockUseSearchParams.mockReturnValue(
+			new URLSearchParams({ session: 'session-1' }),
+		)
+		jest.mocked(postDraftRepository.load).mockResolvedValue({
+			sessionId: 'session-1',
+			content: 'Draft',
+			photos: [],
+			updatedAt: Date.now(),
+			pendingCookPost: true,
+		})
+		jest.mocked(getSessionById).mockResolvedValue({
+			success: true,
+			data: {
+				sessionId: 'session-1',
+				status: 'completed',
+				recipe: { title: 'Test dish' },
+			},
+		} as never)
+		jest
+			.mocked(getCookingPost)
+			.mockReset()
+			.mockResolvedValueOnce({ kind: 'unavailable' })
+			.mockResolvedValue({ kind: 'absent' })
+		await renderPage()
+		await waitFor(() => expect(getCookingPost).toHaveBeenCalledTimes(1))
+		expect(screen.getByTestId('post-composer-submit')).toBeDisabled()
+		await act(async () => {
+			window.dispatchEvent(new Event('online'))
+		})
+		await waitFor(() =>
+			expect(screen.getByTestId('post-composer-submit')).toBeEnabled(),
+		)
+		expect(createPost).not.toHaveBeenCalled()
+	})
+
+	it('retains the draft and resumes a lost link after an acknowledged create', async () => {
+		mockUseAuth.mockReturnValue({
+			user: { userId: 'cook-1' },
+			isAuthenticated: true,
+			isLoading: false,
+			isHydrated: true,
+		})
+		mockUseSearchParams.mockReturnValue(
+			new URLSearchParams({ session: 'session-1' }),
+		)
+		jest.mocked(getSessionById).mockResolvedValue({
+			success: true,
+			data: {
+				sessionId: 'session-1',
+				status: 'completed',
+				recipe: { title: 'Test dish' },
+			},
+		} as never)
+		jest.mocked(guardContent).mockResolvedValue({
+			success: true,
+			data: { action: 'approve' },
+		} as never)
+		jest
+			.mocked(createPost)
+			.mockReset()
+			.mockResolvedValue({
+				success: true,
+				statusCode: 201,
+				data: { id: 'post-1' },
+			} as never)
+		jest
+			.mocked(getCookingPost)
+			.mockResolvedValue({ kind: 'found', postId: 'post-1' })
+		jest
+			.mocked(linkPostToSession)
+			.mockReset()
+			.mockRejectedValueOnce(new Error('timeout'))
+			.mockResolvedValue({
+				success: true,
+				data: { sessionId: 'session-1', postId: 'post-1' },
+			} as never)
+		await renderPage()
+		expect(await screen.findByText('Test dish')).toBeInTheDocument()
+		fireEvent.change(screen.getByLabelText('postContentLabel'), {
+			target: { value: 'Draft' },
+		})
+		fireEvent.click(screen.getByTestId('post-composer-submit'))
+		await waitFor(() => expect(linkPostToSession).toHaveBeenCalledTimes(2))
+		expect(linkPostToSession).toHaveBeenLastCalledWith('session-1', 'post-1')
+		expect(postDraftRepository.clear).not.toHaveBeenCalled()
+		expect(createPost).toHaveBeenCalledTimes(1)
+	})
+
+	it('ignores a late lookup after the owner changes', async () => {
+		let finish!: (value: Awaited<ReturnType<typeof getCookingPost>>) => void
+		mockUseAuth.mockReturnValue({
+			user: { userId: 'cook-1' },
+			isAuthenticated: true,
+			isLoading: false,
+			isHydrated: true,
+		})
+		mockUseSearchParams.mockReturnValue(
+			new URLSearchParams({ session: 'session-1' }),
+		)
+		jest.mocked(postDraftRepository.load).mockResolvedValueOnce({
+			sessionId: 'session-1',
+			content: 'Private draft',
+			photos: [],
+			updatedAt: Date.now(),
+			pendingCookPost: true,
+		})
+		jest.mocked(getSessionById).mockResolvedValue({
+			success: true,
+			data: {
+				sessionId: 'session-1',
+				status: 'completed',
+				recipe: { title: 'Test dish' },
+			},
+		} as never)
+		jest
+			.mocked(getCookingPost)
+			.mockReset()
+			.mockReturnValueOnce(
+				new Promise(resolve => {
+					finish = resolve
+				}),
+			)
+		const { rerender } = await renderPage()
+		await waitFor(() =>
+			expect(getCookingPost).toHaveBeenCalledWith('session-1', 'cook-1'),
+		)
+		mockUseAuth.mockReturnValue({
+			user: { userId: 'cook-2' },
+			isAuthenticated: true,
+			isLoading: false,
+			isHydrated: true,
+		})
+		mockUseSearchParams.mockReturnValue(new URLSearchParams())
+		await act(async () => {
+			rerender(<CreatePostPage />)
+		})
+		await act(async () => {
+			finish({ kind: 'found', postId: 'private-post' })
+		})
+		expect(linkPostToSession).not.toHaveBeenCalled()
+		expect(screen.queryByRole('status')).not.toBeInTheDocument()
+		expect(screen.getByLabelText('postContentLabel')).toHaveValue('')
+	})
 
 	it('does not show a prior session while a different session is being recovered', async () => {
 		let resolveSessionB:
