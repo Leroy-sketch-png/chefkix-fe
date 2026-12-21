@@ -649,6 +649,9 @@ export interface CookStepRecoveryRequest {
 	confirmed_available: string[]
 	allergen_flags: string[]
 	dietary_restrictions: string[]
+	completed_step_indices?: number[]
+	timer_remaining_seconds?: number | null
+	applied_swaps?: string[]
 	mistake: string
 }
 
@@ -656,6 +659,7 @@ export type CookStepRecoveryResponse =
 	| {
 			status: 'proposed'
 			proposal: {
+				immediate: string
 				steps: { step_index: number; instruction: string }[]
 				summary: string
 			}

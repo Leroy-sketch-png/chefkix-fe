@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { RotateCcw, Wrench } from 'lucide-react'
+import { isAxiosError } from 'axios'
 import { useTranslations } from 'next-intl'
 import { recoverCookStep, type CookStepRecoveryRequest } from '@/services/ai'
 import {
@@ -12,6 +13,7 @@ import {
 
 type Props = {
 	request: Omit<CookStepRecoveryRequest, 'mistake'>
+	snapshotRequest: () => Omit<CookStepRecoveryRequest, 'mistake'> | null
 	protectedIndices: ReadonlySet<number>
 	isCurrent: () => boolean
 	onApply: (proposal: RecoveryProposal) => boolean
@@ -22,6 +24,7 @@ type Props = {
 
 export function CookStepRecoveryPanel({
 	request,
+	snapshotRequest,
 	protectedIndices,
 	isCurrent,
 	onApply,
@@ -34,9 +37,9 @@ export function CookStepRecoveryPanel({
 	const [mistake, setMistake] = useState('')
 	const [pantry, setPantry] = useState('')
 	const [pantryError, setPantryError] = useState(false)
-	const [state, setState] = useState<'idle' | 'loading' | 'abstain' | 'error'>(
-		'idle',
-	)
+	const [state, setState] = useState<
+		'idle' | 'loading' | 'abstain' | 'error' | 'unavailable'
+	>('idle')
 	const [proposal, setProposal] = useState<RecoveryProposal | null>(null)
 	const mounted = useRef(false)
 	useEffect(() => {
@@ -58,11 +61,16 @@ export function CookStepRecoveryPanel({
 		const confirmed = parseRecoveryPantry(pantry)
 		setPantryError(confirmed === null)
 		if (!confirmed) return
+		const snapshot = snapshotRequest()
+		if (!snapshot) {
+			setState('error')
+			return
+		}
 		setProposal(null)
 		setState('loading')
 		try {
 			const response = await recoverCookStep({
-				...request,
+				...snapshot,
 				confirmed_available: confirmed,
 				mistake: mistake.trim(),
 			})
@@ -79,8 +87,14 @@ export function CookStepRecoveryPanel({
 				setProposal(parsed)
 				setState('idle')
 			}
-		} catch {
-			if (mounted.current && isCurrent()) setState('error')
+		} catch (error) {
+			if (mounted.current && isCurrent())
+				setState(
+					isAxiosError(error) &&
+						[422, 502].includes(error.response?.status ?? 0)
+						? 'error'
+						: 'unavailable',
+				)
 		}
 	}
 
@@ -163,9 +177,17 @@ export function CookStepRecoveryPanel({
 					>
 						{t(state === 'loading' ? 'recoveryLoading' : 'recoveryAsk')}
 					</button>
-					{(state === 'abstain' || state === 'error') && (
+					{(state === 'abstain' ||
+						state === 'error' ||
+						state === 'unavailable') && (
 						<p role='status' className='text-sm text-text-secondary'>
-							{t(state === 'abstain' ? 'recoveryAbstain' : 'recoveryError')}
+							{t(
+								state === 'abstain'
+									? 'recoveryAbstain'
+									: state === 'unavailable'
+										? 'recoveryUnavailable'
+										: 'recoveryError',
+							)}
 						</p>
 					)}
 					{proposal && (
@@ -173,20 +195,25 @@ export function CookStepRecoveryPanel({
 							<p className='font-semibold text-text-primary'>
 								{t('recoveryProposal')}
 							</p>
+							<p className='font-medium text-text-primary'>
+								{proposal.immediate}
+							</p>
 							<p>{proposal.summary}</p>
-							<details className='text-sm text-text-secondary'>
-								<summary className='cursor-pointer font-medium text-brand'>
-									{t('recoveryReviewSteps')}
-								</summary>
-								<ul className='mt-2 space-y-1'>
-									{proposal.steps.map(item => (
-										<li key={item.step_index}>
-											{t('recoveryStep', { number: item.step_index + 1 })}:{' '}
-											{item.instruction}
-										</li>
-									))}
-								</ul>
-							</details>
+							{proposal.steps.length > 0 && (
+								<details className='text-sm text-text-secondary'>
+									<summary className='cursor-pointer font-medium text-brand'>
+										{t('recoveryReviewSteps')}
+									</summary>
+									<ul className='mt-2 space-y-1'>
+										{proposal.steps.map(item => (
+											<li key={item.step_index}>
+												{t('recoveryStep', { number: item.step_index + 1 })}:{' '}
+												{item.instruction}
+											</li>
+										))}
+									</ul>
+								</details>
+							)}
 							<p className='text-sm text-text-secondary'>
 								{t('recoveryApplyNote')}
 							</p>

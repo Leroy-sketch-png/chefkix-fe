@@ -97,6 +97,7 @@ const mockRecover = jest.mocked(recoverCookStep)
 const proposal = {
 	status: 'proposed',
 	proposal: {
+		immediate: 'Pause adding seasoning.',
 		summary: 'Add water to loosen the sauce.',
 		steps: [{ step_index: 1, instruction: 'Stir in a little water.' }],
 	},
@@ -187,9 +188,7 @@ it('previews then applies only future instructions, retains the swap and reverts
 	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
 		'Cook the tomatoes.',
 	)
-	fireEvent.click(
-		screen.getByRole('button', { name: 'Apply to remaining steps' }),
-	)
+	fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' }))
 	expect(useCookingStore.getState().session?.currentStep).toBe(1)
 	act(() => {
 		const session = useCookingStore.getState().session!
@@ -268,6 +267,7 @@ it('shows localized abstention and rejects a proposal that overlaps a saved swap
 		.mockResolvedValueOnce({
 			status: 'proposed',
 			proposal: {
+				immediate: 'Dừng lại.',
 				summary: 'Change serving',
 				steps: [{ step_index: 2, instruction: 'Serve differently.' }],
 			},
@@ -286,7 +286,7 @@ it('shows localized abstention and rejects a proposal that overlaps a saved swap
 		await screen.findByText(/Không lấy được phương án phù hợp/),
 	).toBeInTheDocument()
 	expect(
-		screen.queryByRole('button', { name: 'Áp dụng cho các bước sau' }),
+		screen.queryByRole('button', { name: 'Áp dụng cách khắc phục' }),
 	).not.toBeInTheDocument()
 })
 
@@ -345,4 +345,128 @@ it('does not silently truncate an overlong mistake or submit it', () => {
 		screen.getByRole('button', { name: 'Find a recovery plan' }),
 	).toBeDisabled()
 	expect(mockRecover).not.toHaveBeenCalled()
+})
+
+it('snapshots the current timer and known progress without invalidating a pending cue or undo', async () => {
+	let resolve!: (value: unknown) => void
+	mockRecover.mockImplementationOnce(
+		() =>
+			new Promise(done => {
+				resolve = done
+			}),
+	)
+	mountPlayer()
+	act(() => {
+		const session = useCookingStore.getState().session!
+		useCookingStore.setState({
+			session: { ...session, currentStep: 2, completedSteps: [] },
+			localTimers: new Map([
+				[2, { initialDuration: 60, startedAt: 1000, remaining: 45 }],
+			]),
+		})
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Something went wrong?' }))
+	fireEvent.change(screen.getByLabelText('What happened?'), {
+		target: { value: 'Too salty' },
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
+	expect(mockRecover).toHaveBeenCalledWith(
+		expect.objectContaining({
+			current_step_index: 1,
+			timer_remaining_seconds: 45,
+			applied_swaps: ['cream -> oat cream'],
+		}),
+	)
+	act(() => {
+		const session = useCookingStore.getState().session!
+		useCookingStore.setState({
+			session: { ...session, completedSteps: [1] },
+			localTimers: new Map([
+				[2, { initialDuration: 60, startedAt: 1000, remaining: 44 }],
+			]),
+		})
+	})
+	await act(async () =>
+		resolve({ ...proposal, proposal: { ...proposal.proposal, steps: [] } }),
+	)
+	expect(await screen.findByText('Pause adding seasoning.')).toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' }))
+	expect(screen.getByText('Recovery cue for this step')).toBeInTheDocument()
+	act(() => {
+		useCookingStore.setState({
+			localTimers: new Map([
+				[2, { initialDuration: 60, startedAt: 1000, remaining: 43 }],
+			]),
+		})
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Undo recovery' }))
+	expect(
+		screen.queryByText('Recovery cue for this step'),
+	).not.toBeInTheDocument()
+	expect(useCookingStore.getState().session?.currentStep).toBe(2)
+	expect(useCookingStore.getState().session?.completedSteps).toEqual([1])
+	expect(useCookingStore.getState().localTimers.get(2)?.remaining).toBe(43)
+	expect(
+		useCookingStore.getState().cookChoiceNotes[0].substituteIngredient,
+	).toBe('oat cream')
+})
+
+it('applies and undoes a cue-only response on the final step in Vietnamese', async () => {
+	mockLocale = 'vi'
+	mockRecover.mockResolvedValue({
+		status: 'proposed',
+		proposal: {
+			immediate: 'Tạm dừng nêm thêm.',
+			summary: 'Kiểm tra trước khi dùng.',
+			steps: [],
+		},
+	})
+	mountPlayer()
+	act(() => {
+		const session = useCookingStore.getState().session!
+		useCookingStore.setState({
+			session: { ...session, currentStep: 3, completedSteps: [1, 2] },
+		})
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Gặp sự cố khi nấu?' }))
+	fireEvent.change(screen.getByLabelText('Bạn gặp chuyện gì?'), {
+		target: { value: 'Quá mặn' },
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Tìm cách khắc phục' }))
+	expect(await screen.findByText('Tạm dừng nêm thêm.')).toBeInTheDocument()
+	expect(mockRecover).toHaveBeenCalledWith(
+		expect.objectContaining({
+			current_step_index: 2,
+			completed_step_indices: [0, 1],
+			timer_remaining_seconds: null,
+		}),
+	)
+	fireEvent.click(
+		screen.getByRole('button', { name: 'Áp dụng cách khắc phục' }),
+	)
+	expect(screen.getByText('Gợi ý khắc phục cho bước này')).toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: 'Hoàn tác điều chỉnh' }))
+	expect(
+		screen.queryByText('Gợi ý khắc phục cho bước này'),
+	).not.toBeInTheDocument()
+	expect(useCookingStore.getState().session?.currentStep).toBe(3)
+})
+
+it('distinguishes an unavailable service from a policy abstention', async () => {
+	mockRecover
+		.mockRejectedValueOnce(new Error('unavailable'))
+		.mockResolvedValueOnce({ status: 'abstain', reason: 'unsafe' })
+	mountPlayer()
+	fireEvent.click(screen.getByRole('button', { name: 'Something went wrong?' }))
+	fireEvent.change(screen.getByLabelText('What happened?'), {
+		target: { value: 'Too salty' },
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
+	expect(
+		await screen.findByText(/Recovery is unavailable right now/),
+	).toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
+	expect(
+		await screen.findByText(/No suitable adjustment was found/),
+	).toBeInTheDocument()
 })

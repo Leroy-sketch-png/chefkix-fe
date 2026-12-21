@@ -3,6 +3,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useCookingStore } from '@/store/cookingStore'
 import {
 	parseRecoveryProposal,
+	recoverySessionFacts,
 	validRecoveryContext,
 	type RecoveryProposal,
 } from '@/lib/cooking/step-recovery'
@@ -10,6 +11,7 @@ import type { CookStepRecoveryRequest } from '@/services/ai'
 
 type Options = {
 	enabled: boolean
+	active: boolean
 	ownerId: string | null
 	sessionId?: string
 	recipeId?: string
@@ -17,13 +19,20 @@ type Options = {
 	steps: CookStepRecoveryRequest['steps']
 	ingredients: string[]
 	allergenFlags: string[]
+	appliedSwaps: string[]
 	protectedIndices: ReadonlySet<number>
 	locale: string
+}
+
+type Overlay = {
+	instructions: Record<number, string>
+	cues: Record<number, string>
 }
 
 export function useCookStepRecovery(options: Options) {
 	const {
 		enabled,
+		active,
 		ownerId,
 		sessionId,
 		recipeId,
@@ -31,6 +40,7 @@ export function useCookStepRecovery(options: Options) {
 		steps,
 		ingredients,
 		allergenFlags,
+		appliedSwaps,
 		protectedIndices,
 		locale,
 	} = options
@@ -46,7 +56,9 @@ export function useCookStepRecovery(options: Options) {
 			steps,
 			ingredients,
 			allergenFlags,
-		})
+		}) &&
+		appliedSwaps.length <= 40 &&
+		appliedSwaps.every(swap => !!swap.trim() && swap.length <= 1200)
 	const scope = valid
 		? JSON.stringify([
 				ownerId,
@@ -55,26 +67,35 @@ export function useCookStepRecovery(options: Options) {
 				steps,
 				ingredients,
 				allergenFlags,
+				appliedSwaps,
 				[...protectedIndices],
 				locale,
 			])
 		: null
-	const live = useRef({ scope, currentIndex })
-	live.current = { scope, currentIndex }
 	const [applied, setApplied] = useState<{
 		scope: string
-		instructions: Record<number, string>
+		overlay: Overlay
+		history: Overlay[]
 	} | null>(null)
 	useEffect(() => {
 		setApplied(null)
 	}, [scope])
+	const overlay: Overlay =
+		applied?.scope === scope ? applied.overlay : { instructions: {}, cues: {} }
+	const { instructions, cues } = overlay
+	const revision = JSON.stringify(overlay)
+	const live = useRef({ scope, currentIndex, revision, active })
+	live.current = { scope, currentIndex, revision, active }
 	const isCurrent = useCallback(() => {
 		const state = useCookingStore.getState()
 		const auth = useAuthStore.getState()
 		return (
 			!!scope &&
+			active &&
+			live.current.active &&
 			live.current.scope === scope &&
 			live.current.currentIndex === currentIndex &&
+			live.current.revision === revision &&
 			auth.user?.userId === ownerId &&
 			JSON.stringify(auth.user?.allergenFlags ?? []) ===
 				JSON.stringify(allergenFlags) &&
@@ -85,8 +106,16 @@ export function useCookStepRecovery(options: Options) {
 			state.session.status === 'in_progress' &&
 			!state.isPreviewMode
 		)
-	}, [scope, currentIndex, ownerId, sessionId, recipeId, allergenFlags])
-	const instructions = applied?.scope === scope ? applied.instructions : {}
+	}, [
+		scope,
+		currentIndex,
+		revision,
+		active,
+		ownerId,
+		sessionId,
+		recipeId,
+		allergenFlags,
+	])
 	const onApply = (proposal: RecoveryProposal) => {
 		if (!scope || !isCurrent()) return false
 		const parsed = parseRecoveryProposal(
@@ -96,19 +125,44 @@ export function useCookStepRecovery(options: Options) {
 			protectedIndices,
 		)
 		if (!parsed || parsed === 'abstain') return false
-		setApplied(previous => ({
-			scope,
-			instructions: {
-				...(previous?.scope === scope ? previous.instructions : {}),
-				...Object.fromEntries(
-					parsed.steps.map(step => [step.step_index, step.instruction]),
-				),
-			},
-		}))
+		setApplied(previous => {
+			const prior =
+				previous?.scope === scope
+					? previous.overlay
+					: { instructions: {}, cues: {} }
+			return {
+				scope,
+				history: [
+					...(previous?.scope === scope ? previous.history : []),
+					prior,
+				],
+				overlay: {
+					instructions: {
+						...prior.instructions,
+						...Object.fromEntries(
+							parsed.steps.map(step => [step.step_index, step.instruction]),
+						),
+					},
+					cues: { ...prior.cues, [currentIndex]: parsed.immediate },
+				},
+			}
+		})
 		return true
 	}
 	const onRevert = () => {
-		if (isCurrent()) setApplied(null)
+		if (!isCurrent()) return
+		setApplied(previous => {
+			if (!previous || previous.scope !== scope || !previous.history.length)
+				return null
+			const history = previous.history.slice(0, -1)
+			return history.length
+				? {
+						...previous,
+						overlay: previous.history[previous.history.length - 1],
+						history,
+					}
+				: null
+		})
 	}
 	const request: Omit<CookStepRecoveryRequest, 'mistake'> | null = valid
 		? {
@@ -117,22 +171,49 @@ export function useCookStepRecovery(options: Options) {
 				current_step_index: currentIndex,
 				steps: steps.map(step => ({
 					...step,
-					instruction: instructions[step.step_index] ?? step.instruction,
+					instruction: [
+						instructions[step.step_index] ?? step.instruction,
+						cues[step.step_index],
+					]
+						.filter(Boolean)
+						.join('\n'),
 				})),
 				ingredients,
 				confirmed_available: [],
 				allergen_flags: allergenFlags,
 				dietary_restrictions: [],
+				applied_swaps: appliedSwaps,
 			}
 		: null
+	// Time and completed steps are request facts, not identity. Countdown ticks or
+	// completing an earlier step must not invalidate an accepted or pending cue.
+	const snapshotRequest = () => {
+		if (
+			!request ||
+			!isCurrent() ||
+			request.steps.some(step => step.instruction.length > 1200)
+		)
+			return null
+		const state = useCookingStore.getState()
+		return {
+			...request,
+			...recoverySessionFacts(
+				state.session?.completedSteps,
+				currentIndex,
+				state.localTimers.get(currentIndex + 1)?.remaining,
+			),
+		}
+	}
 	return {
 		scope,
 		request,
 		instructions,
+		cues,
+		snapshotRequest,
 		isCurrent,
 		onApply,
 		onRevert,
-		canRequest: currentIndex < steps.length - 1,
-		hasRecovery: Object.keys(instructions).length > 0,
+		canRequest: valid && active,
+		hasRecovery: Object.keys(cues).length > 0,
 	}
 }

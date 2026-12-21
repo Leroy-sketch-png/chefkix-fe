@@ -69,7 +69,10 @@ import {
 } from '@/lib/cooking/cook-choice-adaptation'
 import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
 import { localizedStepText } from '@/lib/cooking/localized-step'
-import { collectRecoveryIngredients } from '@/lib/cooking/step-recovery'
+import {
+	collectRecoveryIngredients,
+	effectiveRecoveryInstruction,
+} from '@/lib/cooking/step-recovery'
 import { PATHS } from '@/constants/paths'
 import {
 	getSavedUseIngredientDisplay,
@@ -169,6 +172,8 @@ const stepVariants = {
 
 interface SessionSubstitutionFeedbackDraft {
 	ownerId: string | null
+	sessionId: string
+	recipeId: string
 	stepNumber: number
 	originalIngredient: string
 	substituteIngredient?: string
@@ -1119,6 +1124,23 @@ export const CookingPlayer = () => {
 	// those choices in context so later instructions can respect them.
 	const recoveryContext = useMemo(() => {
 		const protectedIndices = new Set<number>()
+		const swaps = new Set<string>()
+		for (const note of currentCookChoiceNotes) {
+			swaps.add(`${note.originalIngredient} -> ${note.substituteIngredient}`)
+		}
+		for (const feedback of substitutionFeedbacks) {
+			if (
+				feedback.ownerId === currentUserId &&
+				feedback.sessionId === session?.sessionId &&
+				feedback.recipeId === recipe?.id &&
+				!feedback.supersededByCookChoice &&
+				feedback.choice === 'accept' &&
+				feedback.substituteIngredient
+			)
+				swaps.add(
+					`${feedback.originalIngredient} -> ${feedback.substituteIngredient}`,
+				)
+		}
 		const steps = (recipe?.steps ?? []).map((item, index) => {
 			const choices: { original: string; substitute: string }[] = []
 			for (const note of currentCookChoiceNotes) {
@@ -1148,6 +1170,8 @@ export const CookingPlayer = () => {
 			for (const feedback of substitutionFeedbacks) {
 				if (
 					feedback.ownerId !== currentUserId ||
+					feedback.sessionId !== session?.sessionId ||
+					feedback.recipeId !== recipe?.id ||
 					feedback.supersededByCookChoice ||
 					feedback.choice !== 'accept' ||
 					!feedback.substituteIngredient
@@ -1175,13 +1199,7 @@ export const CookingPlayer = () => {
 				step_index: index,
 				// The policy checks exact ingredient identities. Do not send display
 				// translations in place of the source instruction or ingredient names.
-				instruction: [
-					item.description,
-					...choices.map(
-						choice =>
-							`Existing cook choice: use ${choice.substitute} instead of ${choice.original}.`,
-					),
-				].join('\n'),
+				instruction: effectiveRecoveryInstruction(item.description, choices),
 			}
 		})
 		// A non-contiguous recipe cannot safely be mapped to the wire indices.
@@ -1191,22 +1209,28 @@ export const CookingPlayer = () => {
 				typeof item.description === 'string' &&
 				!!item.description.trim(),
 		)
-		return { steps: contiguous ? steps : [], protectedIndices }
+		return {
+			steps: contiguous ? steps : [],
+			protectedIndices,
+			swaps: [...swaps],
+		}
 	}, [
 		recipe?.steps,
 		currentCookChoiceNotes,
 		substitutionFeedbacks,
 		currentUserId,
+		session?.sessionId,
+		recipe?.id,
 		fillingContinuationForFeedback,
 	])
 	const recovery = useCookStepRecovery({
 		enabled:
-			isOpen &&
 			!isPreviewMode &&
 			!isInRoom &&
 			!showCompletion &&
-			session?.status === 'in_progress' &&
+			(session?.status === 'in_progress' || session?.status === 'paused') &&
 			sessionOwnerId === currentUserId,
+		active: isOpen && session?.status === 'in_progress',
 		ownerId: currentUserId,
 		sessionId: session?.sessionId,
 		recipeId: recipe?.id,
@@ -1217,6 +1241,7 @@ export const CookingPlayer = () => {
 			recipe?.steps ?? [],
 		),
 		allergenFlags: currentAllergenFlags,
+		appliedSwaps: recoveryContext.swaps,
 		protectedIndices: recoveryContext.protectedIndices,
 		locale,
 	})
@@ -2051,7 +2076,7 @@ export const CookingPlayer = () => {
 		async (
 			feedback: Omit<
 				SessionSubstitutionFeedbackDraft,
-				'stepNumber' | 'ownerId'
+				'stepNumber' | 'ownerId' | 'sessionId' | 'recipeId'
 			>,
 			stepNumber: number,
 			screenedPantry?: true,
@@ -2220,6 +2245,8 @@ export const CookingPlayer = () => {
 				{
 					...feedback,
 					ownerId: currentUserId,
+					sessionId,
+					recipeId,
 					stepNumber,
 					supersededByCookChoice: false,
 				},
@@ -3271,10 +3298,22 @@ export const CookingPlayer = () => {
 															}
 														/>
 													)}
+												{recovery.cues[currentStepNumber - 1] && (
+													<div
+														role='status'
+														className='mx-auto mb-3 max-w-2xl rounded-lg border border-border-subtle bg-bg-card p-3 text-text-primary'
+													>
+														<p className='text-sm font-semibold text-brand'>
+															{t('recoveryCurrentCue')}
+														</p>
+														<p>{recovery.cues[currentStepNumber - 1]}</p>
+													</div>
+												)}
 												<StepV2Renderer
 													step={
 														recoveryInstruction
 															? {
+																	...step,
 																	stepNumber: step.stepNumber,
 																	title: t('recoveryAdjustedStep'),
 																	description: recoveryInstruction,
@@ -3286,9 +3325,7 @@ export const CookingPlayer = () => {
 													cookChoiceActions={activeStepCookChoiceActions}
 													onUndoCookChoice={handleUndoCookChoice}
 													timerComponent={
-														!recoveryInstruction &&
-														step.timerSeconds &&
-														step.timerSeconds > 0 ? (
+														step.timerSeconds && step.timerSeconds > 0 ? (
 															<StepTimer
 																seconds={timerRemaining}
 																isRunning={timerRunning}
@@ -3298,9 +3335,7 @@ export const CookingPlayer = () => {
 														) : undefined
 													}
 													ingredientChecklistComponent={
-														!recoveryInstruction &&
-														step.ingredients &&
-														step.ingredients.length > 0 ? (
+														step.ingredients && step.ingredients.length > 0 ? (
 															<div className='mx-auto w-full max-w-md rounded-2xl border border-border-subtle/80 bg-gradient-to-br from-bg-card via-bg-card to-bg-elevated/60 p-4 shadow-card'>
 																<h4 className='mb-3 flex items-center gap-2 font-semibold text-text-primary'>
 																	<span className='text-lg'>🧾</span>{' '}
@@ -3549,10 +3584,12 @@ export const CookingPlayer = () => {
 												</details>
 											)}
 											{recovery.request &&
+												session?.status === 'in_progress' &&
 												(recovery.canRequest || recovery.hasRecovery) && (
 													<CookStepRecoveryPanel
 														key={`${recovery.scope}:${currentStepNumber}`}
 														request={recovery.request}
+														snapshotRequest={recovery.snapshotRequest}
 														protectedIndices={recoveryContext.protectedIndices}
 														isCurrent={recovery.isCurrent}
 														onApply={recovery.onApply}

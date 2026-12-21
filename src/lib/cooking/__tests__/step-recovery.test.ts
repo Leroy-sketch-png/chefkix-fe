@@ -1,7 +1,9 @@
 import {
 	collectRecoveryIngredients,
+	effectiveRecoveryInstruction,
 	parseRecoveryPantry,
 	parseRecoveryProposal,
+	recoverySessionFacts,
 	validRecoveryContext,
 } from '../step-recovery'
 
@@ -77,6 +79,7 @@ it('enforces pantry and proposal limits and ordered future indices', () => {
 	const proposal = {
 		status: 'proposed',
 		proposal: {
+			immediate: 'Pause.',
 			summary: 'Adjust',
 			steps: [
 				{ step_index: 2, instruction: 'Stir.' },
@@ -85,4 +88,75 @@ it('enforces pantry and proposal limits and ordered future indices', () => {
 		},
 	}
 	expect(parseRecoveryProposal(proposal, 0, 3, new Set())).toBeNull()
+})
+
+it('accepts a current-only cue on the final step and rejects unsafe indices', () => {
+	const response = {
+		status: 'proposed',
+		proposal: { immediate: 'Pause.', summary: 'Check first.', steps: [] },
+	}
+	expect(parseRecoveryProposal(response, 2, 3, new Set())).toEqual(
+		response.proposal,
+	)
+	expect(
+		parseRecoveryProposal(
+			{ ...response, proposal: { ...response.proposal, immediate: '' } },
+			2,
+			3,
+			new Set(),
+		),
+	).toBeNull()
+	expect(
+		parseRecoveryProposal(
+			{
+				...response,
+				proposal: {
+					...response.proposal,
+					steps: [{ step_index: 2, instruction: 'Change.' }],
+				},
+			},
+			2,
+			3,
+			new Set(),
+		),
+	).toBeNull()
+	expect(
+		parseRecoveryProposal(
+			{
+				...response,
+				proposal: {
+					...response.proposal,
+					steps: [{ step_index: 1, instruction: 'Change.' }],
+				},
+			},
+			0,
+			3,
+			new Set([1]),
+		),
+	).toBeNull()
+})
+
+it('reports only known earlier completed steps and the active current timer', () => {
+	expect(recoverySessionFacts([1, 1, 2, 3, 0, 9], 2, 14)).toEqual({
+		completed_step_indices: [0, 1],
+		timer_remaining_seconds: 14,
+	})
+	expect(recoverySessionFacts(undefined, 0, undefined)).toEqual({
+		timer_remaining_seconds: null,
+	})
+})
+
+it('sends exact accepted substitutions without rewriting ambiguous mentions', () => {
+	const choices = [{ original: 'cream', substitute: 'oat cream' }]
+	expect(effectiveRecoveryInstruction('Add cream.', choices)).toBe(
+		'Add oat cream.\nExisting cook choice: use oat cream instead of cream.',
+	)
+	expect(
+		effectiveRecoveryInstruction('Add cream, then taste cream.', choices),
+	).toBe(
+		'Add cream, then taste cream.\nExisting cook choice: use oat cream instead of cream.',
+	)
+	expect(effectiveRecoveryInstruction('Add oat cream.', choices)).toBe(
+		'Add oat cream.\nExisting cook choice: use oat cream instead of cream.',
+	)
 })
