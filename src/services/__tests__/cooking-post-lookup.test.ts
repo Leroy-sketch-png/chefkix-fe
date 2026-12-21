@@ -24,6 +24,7 @@ it.each([
 			data: { success: true, data },
 		} as never)
 		expect(await getCookingPost('s', 'u')).toEqual(expected)
+		expect(get).toHaveBeenCalledWith('/api/v1/posts/cooking-session/s')
 	},
 )
 

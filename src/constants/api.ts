@@ -60,7 +60,7 @@ export const API_ENDPOINTS = {
 	},
 	POST: {
 		COOKING_SESSION: (sessionId: string) =>
-			`/posts/cooking-session/${encodeURIComponent(sessionId)}`,
+			`${POST_SERVICE_PREFIX}/cooking-session/${encodeURIComponent(sessionId)}`,
 		CREATE: POST_SERVICE_PREFIX,
 		GET_BY_ID: (postId: string) => `${POST_SERVICE_PREFIX}/${postId}`,
 		UPDATE: (postId: string) => `${POST_SERVICE_PREFIX}/${postId}`,
