@@ -167,6 +167,53 @@ export interface LinkPostResponse {
 	creatorBonusAwarded: boolean
 }
 
+export interface CookingXpCredit {
+	sessionId: string
+	postId: string
+	cook: {
+		completion: CookingCredit
+		link: CookingCredit
+	}
+}
+
+export interface CookingCredit {
+	state: 'RECORDED' | 'UNCONFIRMED' | 'LEGACY_UNKNOWN'
+	creditedXp: number | null
+}
+
+const isCookingCredit = (value: CookingCredit | null | undefined) =>
+	!!value &&
+	(['RECORDED', 'UNCONFIRMED', 'LEGACY_UNKNOWN'] as const).includes(value.state) &&
+	(value.creditedXp == null ||
+		(value.state === 'RECORDED' &&
+			Number.isFinite(value.creditedXp) &&
+			value.creditedXp >= 0))
+
+/** Read-only receipt; link responses and profile balances do not prove credit. */
+export const getCookingXpCredit = async (
+	sessionId: string,
+	postId: string,
+): Promise<CookingXpCredit | null> => {
+	try {
+		const response = await api.get<ApiResponse<CookingXpCredit>>(
+			API_ENDPOINTS.COOKING_SESSIONS.XP_CREDIT(sessionId),
+			{ params: { postId }, timeout: 3000 },
+		)
+		const data = response.data.data
+		return response.status >= 200 &&
+			response.status < 300 &&
+			response.data.success &&
+			data?.sessionId === sessionId &&
+			data.postId === postId &&
+			isCookingCredit(data.cook?.completion) &&
+			isCookingCredit(data.cook?.link)
+			? data
+			: null
+	} catch {
+		return null
+	}
+}
+
 export interface SubstitutionFeedbackCommand {
 	clientFeedbackId: string
 	originalIngredient: string

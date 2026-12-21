@@ -37,9 +37,11 @@ import { trackEvent } from '@/lib/eventTracker'
 import { PATHS } from '@/constants/paths'
 import { navigateBackOrFallback } from '@/lib/safe-navigation'
 import { useAuth } from '@/hooks/useAuth'
+import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
 import { hasClaimablePostXp } from '@/lib/cookingXp'
 import { refreshCookingBalance } from '@/lib/refresh-cooking-balance'
+import { waitForCookingShareCredit } from '@/lib/cooking-share-credit'
 import {
 	exceedsPostDraftPhotoLimit,
 	MAX_POST_DRAFT_PHOTOS,
@@ -386,6 +388,36 @@ function CreatePostContent() {
 		}
 	}
 
+	const confirmShareCredit = async (
+		scope: typeof composerScope,
+		postId: string,
+	) => {
+		if (!scope.ownerId || !scope.sessionId) return false
+		const current = () =>
+			composerScopeRef.current === scope && submitLock.current === scope
+		const credit = await waitForCookingShareCredit(
+			scope.ownerId,
+			scope.sessionId,
+			postId,
+			current,
+		)
+		if (credit.kind === 'stale' || !current()) return false
+		if (credit.kind === 'recorded') {
+			toast.success(
+				credit.creditedXp == null
+					? t('toastPostXpRecorded')
+					: t('toastPostXpRecordedAmount', { xp: credit.creditedXp }),
+			)
+			// Refresh the displayed balance, never use it as the credit receipt.
+			void refreshCookingBalance(scope.ownerId)
+		} else {
+			toast.warning(
+				t(credit.kind === 'pending' ? 'toastPostXpPending' : 'toastPostXpClaiming'),
+			)
+		}
+		return true
+	}
+
 	const recoverCookingPost = async (
 		scope: typeof composerScope,
 		expectedPostId = acknowledgedCookPostId,
@@ -430,6 +462,7 @@ function CreatePostContent() {
 			latest.data.postId === postId
 		) {
 			setRecoveryState({ key: draftRecoveryKey, status: 'linked' })
+			await confirmShareCredit(scope, postId)
 			return
 		}
 		if (
@@ -452,20 +485,20 @@ function CreatePostContent() {
 				? null
 				: await getSessionById(scope.sessionId).catch(() => null)
 		if (!current()) return
+		const isLinked =
+			(readback === null &&
+				linked?.success &&
+				linked.data?.sessionId === scope.sessionId &&
+				linked.data.postId === postId) ||
+			(readback?.success &&
+				readback.data?.sessionId === scope.sessionId &&
+				readback.data.status === 'posted' &&
+				readback.data.postId === postId)
 		setRecoveryState({
 			key: draftRecoveryKey,
-			status:
-				(readback === null &&
-					linked?.success &&
-					linked.data?.sessionId === scope.sessionId &&
-					linked.data.postId === postId) ||
-				(readback?.success &&
-					readback.data?.sessionId === scope.sessionId &&
-					readback.data.status === 'posted' &&
-					readback.data.postId === postId)
-					? 'linked'
-					: 'unverified',
+			status: isLinked ? 'linked' : 'unverified',
 		})
+		if (isLinked) await confirmShareCredit(scope, postId)
 	}
 
 	const retryRecovery = async () => {
@@ -612,19 +645,7 @@ function CreatePostContent() {
 						response.data.postId === postId
 							? response.data
 							: null
-					if (matchingLink) {
-						// Link data describes the reward request, not applied account XP.
-						if (
-							matchingLink.xpAwarded > 0 ||
-							matchingLink.badgesEarned?.length
-						) {
-							toast.warning(t('toastPostXpClaiming'))
-							if (scope.ownerId)
-								void refreshCookingBalance(scope.ownerId, 'settlement')
-						} else {
-							toast.success(t('toastPostShared'))
-						}
-					} else {
+					if (!matchingLink) {
 						// The write may have committed before a timeout. Observe once; never replay the write.
 						const latest = await getSessionById(session.id).catch(() => null)
 						if (!isCurrent()) return
@@ -639,9 +660,16 @@ function CreatePostContent() {
 							unlock()
 							return
 						}
-						toast.warning(t('toastPostXpClaiming'))
-						if (matches && scope.ownerId)
-							void refreshCookingBalance(scope.ownerId, 'settlement')
+					}
+					if (!(await confirmShareCredit(scope, postId))) {
+						if (
+							isCurrent() &&
+							useAuthStore.getState().user?.userId === scope.ownerId
+						) {
+							preservePending(scope, postId)
+							unlock()
+						}
+						return
 					}
 				} else {
 					if (sessionId) {

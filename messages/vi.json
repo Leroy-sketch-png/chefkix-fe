@@ -1,13 +1,16 @@
 {
 	"post": {
 		"toastCookPostRefused": "Bài nấu chưa được chấp nhận. Hãy kiểm tra lại trước khi thử đăng.",
-		"cookPostRecovered": "Đã liên kết bài nấu hiện có. Bản nháp được giữ lại và có thể khác bài đã đăng. Chưa xác nhận điểm XP.",
+		"cookPostRecovered": "Đã liên kết bài nấu hiện có. Bản nháp được giữ lại và có thể khác bài đã đăng.",
 		"cookPostChecking": "Đang kiểm tra bài nấu hiện có. Bản nháp được giữ lại.",
 		"cookPostPending": "Chưa thể xác nhận bài nấu hoặc liên kết. Bản nháp được giữ lại; hãy kiểm tra trạng thái trước khi tiếp tục.",
 		"checkCookPostStatus": "Kiểm tra lại trạng thái",
 		"cookSessionUnavailable": "Chưa thể xác minh buổi nấu này. Bản nháp được giữ lại.",
 		"retryCookSession": "Tải lại buổi nấu",
-		"toastPostXpClaiming": "Đã đăng và liên kết bài viết. Chưa xác nhận được điểm XP nấu ăn.",
+		"toastPostXpClaiming": "Đã liên kết bài viết. Không thể xác minh XP nấu ăn; không cần đăng lại.",
+		"toastPostXpPending": "Đã liên kết bài viết. XP nấu ăn chưa được xác nhận; không cần đăng lại.",
+		"toastPostXpRecorded": "Hệ thống đã ghi nhận XP nấu ăn cho bài được liên kết.",
+		"toastPostXpRecordedAmount": "XP nấu ăn đã cộng cho bài được liên kết: {xp}.",
 		"toastPostLinkUnverified": "Đã đăng bài, nhưng chưa xác nhận được liên kết với buổi nấu. Hãy xem bài đã đăng thay vì đăng lại.",
 		"toastPostLinkNotAttempted": "Đã đăng bài mà không liên kết với buổi nấu."
 	},

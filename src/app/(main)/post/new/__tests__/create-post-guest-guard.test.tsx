@@ -16,10 +16,15 @@ import { toast } from 'sonner'
 const mockTranslate = (key: string) => key
 const mockShowPostSuccess = jest.fn()
 const mockRefreshCookingBalance = jest.fn()
+const mockWaitForCookingShareCredit = jest.fn()
 
 jest.mock('@/lib/refresh-cooking-balance', () => ({
 	refreshCookingBalance: (...args: unknown[]) =>
 		mockRefreshCookingBalance(...args),
+}))
+jest.mock('@/lib/cooking-share-credit', () => ({
+	waitForCookingShareCredit: (...args: unknown[]) =>
+		mockWaitForCookingShareCredit(...args),
 }))
 const withData = (data: unknown) => ({
 	data,
@@ -97,6 +102,7 @@ describe('CreatePostPage Guest Guard', () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks()
+		mockWaitForCookingShareCredit.mockResolvedValue({ kind: 'unverified' })
 		sessionStorage.clear()
 		mockUseRouter.mockReturnValue({
 			replace: mockReplace,
@@ -115,7 +121,7 @@ describe('CreatePostPage Guest Guard', () => {
 	})
 	;(process.env.COOK_SHARE_WIRE_TEST === '1' ? it.each : it.skip.each)([
 		['linked', 'linked', 'completed', 'toastPostXpClaiming'],
-		['linked with no reward', 'noReward', 'completed', 'toastPostShared'],
+		['linked with no reward', 'noReward', 'completed', 'toastPostXpClaiming'],
 		['lost response, same post', 'timeout', 'posted', 'toastPostXpClaiming'],
 		[
 			'lost response, no reward inferred',
@@ -248,17 +254,8 @@ describe('CreatePostPage Guest Guard', () => {
 					return
 				}
 				expect(mockShowPostSuccess).not.toHaveBeenCalled()
-				if (expectedToast === 'toastPostXpClaiming') {
-					expect(mockRefreshCookingBalance).toHaveBeenCalledTimes(1)
-					expect(mockRefreshCookingBalance).toHaveBeenCalledWith(
-						'user-1',
-						'settlement',
-					)
-				} else {
-					expect(mockRefreshCookingBalance).not.toHaveBeenCalled()
-				}
-				const toastMethod =
-					outcome === 'noReward' ? toast.success : toast.warning
+				expect(mockRefreshCookingBalance).not.toHaveBeenCalled()
+				const toastMethod = toast.warning
 				await waitFor(() =>
 					expect(toastMethod).toHaveBeenCalledWith(expectedToast),
 				)
@@ -288,6 +285,61 @@ describe('CreatePostPage Guest Guard', () => {
 			} finally {
 				clear()
 			}
+		},
+	)
+
+	it.each([
+		[{ kind: 'recorded', creditedXp: 35 }, 'toastPostXpRecordedAmount', true],
+		[{ kind: 'recorded', creditedXp: null }, 'toastPostXpRecorded', true],
+		[{ kind: 'pending' }, 'toastPostXpPending', false],
+		[{ kind: 'unverified' }, 'toastPostXpClaiming', false],
+	] as const)(
+		'uses the linked credit receipt after a manual share: %s',
+		async (credit, message, recorded) => {
+			mockWaitForCookingShareCredit.mockResolvedValue(credit)
+			mockUseAuth.mockReturnValue({
+				user: { userId: 'cook-1' },
+				isAuthenticated: true,
+				isLoading: false,
+				isHydrated: true,
+			})
+			mockUseSearchParams.mockReturnValue(
+				new URLSearchParams({ session: 'session-1' }),
+			)
+			jest.mocked(getSessionById).mockResolvedValue({
+				success: true,
+				data: {
+					sessionId: 'session-1',
+					status: 'completed',
+					recipe: { title: 'Test dish' },
+				},
+			} as never)
+			jest.mocked(guardContent).mockResolvedValue({
+				success: true,
+				data: { action: 'approve' },
+			} as never)
+			jest.mocked(createPost).mockResolvedValue({
+				success: true,
+				data: { id: 'post-1' },
+			} as never)
+			jest.mocked(linkPostToSession).mockResolvedValue({
+				success: true,
+				data: { sessionId: 'session-1', postId: 'post-1', xpAwarded: 999 },
+			} as never)
+			await renderPage()
+			expect(await screen.findByText('Test dish')).toBeInTheDocument()
+			fireEvent.change(screen.getByLabelText('postContentLabel'), {
+				target: { value: 'My dish' },
+			})
+			fireEvent.click(screen.getByTestId('post-composer-submit'))
+			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard'))
+			expect(createPost).toHaveBeenCalledTimes(1)
+			expect(linkPostToSession).toHaveBeenCalledTimes(1)
+			expect(mockWaitForCookingShareCredit).toHaveBeenCalledWith(
+				'cook-1', 'session-1', 'post-1', expect.any(Function),
+			)
+			expect(recorded ? toast.success : toast.warning).toHaveBeenCalledWith(message)
+			expect(mockRefreshCookingBalance).toHaveBeenCalledTimes(recorded ? 1 : 0)
 		},
 	)
 

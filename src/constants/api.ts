@@ -164,6 +164,8 @@ export const API_ENDPOINTS = {
 			`${API_PREFIX}/cooking-sessions/${sessionId}/abandon`,
 		LINK_POST: (sessionId: string) =>
 			`${API_PREFIX}/cooking-sessions/${sessionId}/link-post`,
+		XP_CREDIT: (sessionId: string) =>
+			`${API_PREFIX}/cooking-sessions/${encodeURIComponent(sessionId)}/xp-credit`,
 		FRIENDS_ACTIVE: `${API_PREFIX}/cooking-sessions/friends-active`,
 		COOK_CARD: (sessionId: string) =>
 			`${API_PREFIX}/cooking-sessions/${sessionId}/cook-card`,
