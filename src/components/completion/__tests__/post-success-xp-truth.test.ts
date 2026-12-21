@@ -14,7 +14,9 @@ describe('post success XP truth', () => {
 		expect(composerSource).toContain('linkPostToSession(')
 		expect(composerSource).not.toMatch(/\b(?:showPostSuccess|xpRows|totalXp|xpEarned)\b/)
 		expect(composerSource).not.toMatch(/xpAwarded\s*\*\s*0\.[46]/)
-		expect(composerSource).toContain("toast.warning(t('toastPostXpClaiming'))")
+		expect(composerSource).toContain('await waitForCookingShareCredit(')
+		expect(composerSource).toContain("credit.kind === 'recorded'")
+		expect(composerSource).toContain("'toastPostXpPending' : 'toastPostXpClaiming'")
 	})
 
 	it('continues to show the authoritative total and supports real rows when available', () => {

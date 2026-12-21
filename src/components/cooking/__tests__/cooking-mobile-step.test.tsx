@@ -38,11 +38,11 @@ afterEach(() => jest.restoreAllMocks())
 it.each([
 	[
 		'en',
-		'Finely chop cabbage, salt and squeeze out water. Drain and crumble the firm tofu. Mix with firm tofu, garlic, ginger, soy, sesame oil.',
+		'Finely chop cabbage, salt and squeeze out water. Use only if the tofu is firm. Drain and crumble the tofu. Mix with tofu, garlic, ginger, soy, sesame oil.',
 	],
 	[
 		'vi',
-		'Băm nhỏ bắp cải, trộn muối rồi vắt ráo nước. Để ráo, bóp vụn đậu phụ cứng. Trộn với đậu phụ cứng, tỏi, gừng, nước tương và dầu mè.',
+		'Băm nhỏ bắp cải, trộn muối rồi vắt ráo nước. Chỉ dùng nếu đậu phụ chắc. Để ráo, bóp vụn đậu phụ. Trộn với đậu phụ, tỏi, gừng, nước tương và dầu mè.',
 	],
 ])(
 	'shows one ordered adapted instruction and a single timer in %s',
