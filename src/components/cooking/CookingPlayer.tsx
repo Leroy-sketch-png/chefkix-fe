@@ -69,6 +69,7 @@ import {
 } from '@/lib/cooking/cook-choice-adaptation'
 import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
 import { localizedStepText } from '@/lib/cooking/localized-step'
+import { collectRecoveryIngredients } from '@/lib/cooking/step-recovery'
 import { PATHS } from '@/constants/paths'
 import {
 	getSavedUseIngredientDisplay,
@@ -1172,15 +1173,23 @@ export const CookingPlayer = () => {
 			if (choices.length) protectedIndices.add(index)
 			return {
 				step_index: index,
+				// The policy checks exact ingredient identities. Do not send display
+				// translations in place of the source instruction or ingredient names.
 				instruction: [
-					localizedStepText(item.description, locale),
-					...choices.map(choice => t('recoveryExistingChoice', choice)),
+					item.description,
+					...choices.map(
+						choice =>
+							`Existing cook choice: use ${choice.substitute} instead of ${choice.original}.`,
+					),
 				].join('\n'),
 			}
 		})
 		// A non-contiguous recipe cannot safely be mapped to the wire indices.
 		const contiguous = (recipe?.steps ?? []).every(
-			(item, index) => item.stepNumber === index + 1,
+			(item, index) =>
+				item.stepNumber === index + 1 &&
+				typeof item.description === 'string' &&
+				!!item.description.trim(),
 		)
 		return { steps: contiguous ? steps : [], protectedIndices }
 	}, [
@@ -1189,8 +1198,6 @@ export const CookingPlayer = () => {
 		substitutionFeedbacks,
 		currentUserId,
 		fillingContinuationForFeedback,
-		locale,
-		t,
 	])
 	const recovery = useCookStepRecovery({
 		enabled:
@@ -1205,7 +1212,10 @@ export const CookingPlayer = () => {
 		recipeId: recipe?.id,
 		currentIndex: currentStepNumber - 1,
 		steps: recoveryContext.steps,
-		ingredients: (recipe?.fullIngredientList ?? []).map(item => item.name),
+		ingredients: collectRecoveryIngredients(
+			recipe?.fullIngredientList,
+			recipe?.steps ?? [],
+		),
 		allergenFlags: currentAllergenFlags,
 		protectedIndices: recoveryContext.protectedIndices,
 		locale,

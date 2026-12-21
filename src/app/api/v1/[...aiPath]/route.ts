@@ -31,7 +31,8 @@ const RESEARCH_KEY_PLACEHOLDERS = new Set([
 const MAX_RESEARCH_BODY_CHARS = 1024
 const MAX_FOOD_VISION_BODY_BYTES = 10 * 1024 * 1024 + 64 * 1024
 const MAX_SUBSTITUTION_INTENT_BODY_BYTES = 8 * 1024
-const MAX_RECOVERY_BODY_BYTES = 64 * 1024
+// Covers the bounded AI model, including escaped Unicode and control characters.
+const MAX_RECOVERY_BODY_BYTES = 1024 * 1024
 const OPAQUE_AI_TRACE_PATTERN = /^[A-Za-z0-9_-]{20,32}$/
 const ALLOWED_AI_PATHS = new Set([
 	'process_recipe',
@@ -430,7 +431,7 @@ async function proxyAiRequest(
 			backendUrl,
 			savedAllergenFlags,
 		)
-		if (!restrictions) {
+		if (!restrictions || restrictions.dietaryRestrictions.length > 20) {
 			return jsonFailure(
 				'Could not verify your saved cooking restrictions.',
 				503,

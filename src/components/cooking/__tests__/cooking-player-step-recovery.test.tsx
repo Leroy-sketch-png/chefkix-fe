@@ -289,3 +289,60 @@ it('shows localized abstention and rejects a proposal that overlaps a saved swap
 		screen.queryByRole('button', { name: 'Áp dụng cho các bước sau' }),
 	).not.toBeInTheDocument()
 })
+
+it('sends source instructions with exact ingredient identities even in the Vietnamese UI', async () => {
+	mockLocale = 'vi'
+	mockRecover.mockResolvedValue({
+		status: 'abstain',
+		reason: 'insufficient_context',
+	})
+	mountPlayer()
+	const source =
+		'Strain broth. Add fish sauce, rock sugar, and salt. The broth should be slightly saltier than you want - noodles will dilute it.'
+	act(() => {
+		const recipe = useCookingStore.getState().recipe!
+		useCookingStore.setState({
+			recipe: {
+				...recipe,
+				fullIngredientList: [
+					{ name: 'fish sauce' },
+					{ name: 'rock sugar' },
+					{ name: 'salt' },
+				],
+				steps: recipe.steps.map((step, index) =>
+					index === 0 ? { ...step, description: source } : step,
+				),
+			} as never,
+		})
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Gặp sự cố khi nấu?' }))
+	fireEvent.change(screen.getByLabelText('Bạn gặp chuyện gì?'), {
+		target: { value: 'Quá mặn' },
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Tìm cách khắc phục' }))
+	await waitFor(() =>
+		expect(mockRecover).toHaveBeenCalledWith(
+			expect.objectContaining({
+				steps: expect.arrayContaining([{ step_index: 0, instruction: source }]),
+				ingredients: ['fish sauce', 'rock sugar', 'salt'],
+				mistake: 'Quá mặn',
+			}),
+		),
+	)
+})
+
+it('does not silently truncate an overlong mistake or submit it', () => {
+	mountPlayer()
+	fireEvent.click(screen.getByRole('button', { name: 'Something went wrong?' }))
+	const mistake = 'x'.repeat(1201)
+	const input = screen.getByLabelText('What happened?')
+	fireEvent.change(input, { target: { value: mistake } })
+	expect(input).toHaveValue(mistake)
+	expect(screen.getByRole('alert')).toHaveTextContent(
+		'at most 1,200 characters',
+	)
+	expect(
+		screen.getByRole('button', { name: 'Find a recovery plan' }),
+	).toBeDisabled()
+	expect(mockRecover).not.toHaveBeenCalled()
+})

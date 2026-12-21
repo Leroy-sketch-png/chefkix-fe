@@ -3,6 +3,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useCookingStore } from '@/store/cookingStore'
 import {
 	parseRecoveryProposal,
+	validRecoveryContext,
 	type RecoveryProposal,
 } from '@/lib/cooking/step-recovery'
 import type { CookStepRecoveryRequest } from '@/services/ai'
@@ -38,11 +39,14 @@ export function useCookStepRecovery(options: Options) {
 		!!ownerId &&
 		!!sessionId &&
 		!!recipeId &&
-		currentIndex >= 0 &&
-		currentIndex < steps.length &&
-		steps.every(
-			(step, index) => step.step_index === index && !!step.instruction.trim(),
-		)
+		validRecoveryContext({
+			recipeId,
+			sessionId,
+			currentIndex,
+			steps,
+			ingredients,
+			allergenFlags,
+		})
 	const scope = valid
 		? JSON.stringify([
 				ownerId,

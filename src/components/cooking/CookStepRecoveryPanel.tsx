@@ -48,7 +48,13 @@ export function CookStepRecoveryPanel({
 
 	async function propose(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault()
-		if (!mistake.trim() || state === 'loading' || !isCurrent()) return
+		if (
+			!mistake.trim() ||
+			mistake.trim().length > 1200 ||
+			state === 'loading' ||
+			!isCurrent()
+		)
+			return
 		const confirmed = parseRecoveryPantry(pantry)
 		setPantryError(confirmed === null)
 		if (!confirmed) return
@@ -109,7 +115,7 @@ export function CookStepRecoveryPanel({
 						<span>{t('recoveryMistake')}</span>
 						<textarea
 							value={mistake}
-							maxLength={500}
+							aria-invalid={mistake.trim().length > 1200}
 							rows={2}
 							disabled={state === 'loading'}
 							onChange={event => {
@@ -121,11 +127,15 @@ export function CookStepRecoveryPanel({
 							className='block w-full rounded-md border border-border bg-bg p-2 text-text-primary'
 						/>
 					</label>
+					{mistake.trim().length > 1200 && (
+						<p role='alert' className='text-sm text-text-secondary'>
+							{t('recoveryMistakeError')}
+						</p>
+					)}
 					<label className='block space-y-1 text-sm font-medium text-text-primary'>
 						<span>{t('recoveryPantry')}</span>
 						<input
 							value={pantry}
-							maxLength={500}
 							disabled={state === 'loading'}
 							onChange={event => {
 								setPantry(event.target.value)
@@ -144,7 +154,11 @@ export function CookStepRecoveryPanel({
 					)}
 					<button
 						type='submit'
-						disabled={!mistake.trim() || state === 'loading'}
+						disabled={
+							!mistake.trim() ||
+							mistake.trim().length > 1200 ||
+							state === 'loading'
+						}
 						className='min-h-11 rounded-md bg-brand px-4 font-semibold text-white disabled:opacity-50'
 					>
 						{t(state === 'loading' ? 'recoveryLoading' : 'recoveryAsk')}

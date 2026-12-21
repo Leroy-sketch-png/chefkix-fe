@@ -100,3 +100,14 @@ it('does not call AI when saved restrictions cannot be verified or caller is den
 	expect((await POST(request(), context)).status).toBe(401)
 	expect(fetch).toHaveBeenCalledTimes(1)
 })
+
+it('withholds a profile exceeding the AI dietary limit rather than truncating it', async () => {
+	const fetch = jest.spyOn(global, 'fetch').mockResolvedValue(
+		Response.json({
+			success: true,
+			data: { allergies: [], dietaryRestrictions: Array(21).fill('vegan') },
+		}),
+	)
+	expect((await POST(request(), context)).status).toBe(503)
+	expect(fetch).toHaveBeenCalledTimes(1)
+})
