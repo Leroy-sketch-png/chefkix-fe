@@ -181,6 +181,10 @@ export interface CookingCredit {
 	creditedXp: number | null
 }
 
+export type CookingXpCreditRead =
+	| { kind: 'receipt'; data: CookingXpCredit }
+	| { kind: 'unavailable'; retryable: boolean }
+
 const isCookingCredit = (value: CookingCredit | null | undefined) =>
 	!!value &&
 	(['RECORDED', 'UNCONFIRMED', 'LEGACY_UNKNOWN'] as const).includes(value.state) &&
@@ -193,7 +197,7 @@ const isCookingCredit = (value: CookingCredit | null | undefined) =>
 export const getCookingXpCredit = async (
 	sessionId: string,
 	postId: string,
-): Promise<CookingXpCredit | null> => {
+): Promise<CookingXpCreditRead> => {
 	try {
 		const response = await api.get<ApiResponse<CookingXpCredit>>(
 			API_ENDPOINTS.COOKING_SESSIONS.XP_CREDIT(sessionId),
@@ -207,10 +211,15 @@ export const getCookingXpCredit = async (
 			data.postId === postId &&
 			isCookingCredit(data.cook?.completion) &&
 			isCookingCredit(data.cook?.link)
-			? data
-			: null
-	} catch {
-		return null
+			? { kind: 'receipt', data }
+			: { kind: 'unavailable', retryable: false }
+	} catch (error) {
+		const status = (error as AxiosError | null)?.response?.status
+		// Older servers have no receipt endpoint. Do not retry a 4xx or infer credit.
+		return {
+			kind: 'unavailable',
+			retryable: status == null || status === 429 || status >= 500,
+		}
 	}
 }
 

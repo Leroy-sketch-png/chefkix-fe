@@ -30,7 +30,12 @@ export async function waitForCookingShareCredit(
 		if (!current()) return { kind: 'stale' }
 		const receipt = await getCookingXpCredit(sessionId, postId)
 		if (!current()) return { kind: 'stale' }
-		const link = receipt?.cook.link
+		if (receipt.kind === 'unavailable') {
+			if (!receipt.retryable) return { kind: 'unverified' }
+			pending = false
+			continue
+		}
+		const link = receipt.data.cook.link
 		pending = link?.state === 'UNCONFIRMED'
 		if (link?.state === 'RECORDED')
 			return { kind: 'recorded', creditedXp: link.creditedXp ?? null }

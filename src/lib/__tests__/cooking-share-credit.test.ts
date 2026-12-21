@@ -63,17 +63,29 @@ it('bounds pending reads and never promotes a completion receipt', async () => {
 	expect(get).toHaveBeenCalledTimes(3)
 })
 
-it('rejects mismatched or malformed receipts without inferring credit', async () => {
-	get
-		.mockResolvedValueOnce(credit('RECORDED', 35, 'other-session') as never)
-		.mockResolvedValueOnce(
-			credit('RECORDED', 35, 'session-1', 'other-post') as never,
-		)
-		.mockResolvedValueOnce(credit('RECORDED', -1) as never)
+it.each([
+	credit('RECORDED', 35, 'other-session'),
+	credit('RECORDED', 35, 'session-1', 'other-post'),
+	credit('RECORDED', -1),
+])('rejects a mismatched or malformed receipt without retrying', async response => {
+	get.mockResolvedValue(response as never)
+	await expect(wait()).resolves.toEqual({ kind: 'unverified' })
+	expect(get).toHaveBeenCalledTimes(1)
+})
+
+it('treats an older server without the endpoint as unverified', async () => {
+	get.mockRejectedValue({ response: { status: 404 } })
+	await expect(wait()).resolves.toEqual({ kind: 'unverified' })
+	expect(get).toHaveBeenCalledTimes(1)
+})
+
+it('retries a transient failure within the same read budget', async () => {
+	get.mockRejectedValueOnce({ response: { status: 503 } })
+	get.mockResolvedValueOnce(credit('RECORDED', 12) as never)
 	const result = wait()
-	await jest.advanceTimersByTimeAsync(4000)
-	await expect(result).resolves.toEqual({ kind: 'unverified' })
-	expect(get).toHaveBeenCalledTimes(3)
+	await jest.advanceTimersByTimeAsync(1200)
+	await expect(result).resolves.toEqual({ kind: 'recorded', creditedXp: 12 })
+	expect(get).toHaveBeenCalledTimes(2)
 })
 
 it('does not invent an amount for a legacy recorded receipt', async () => {
