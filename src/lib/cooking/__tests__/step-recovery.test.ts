@@ -34,6 +34,20 @@ it('collects only declared recipe and step ingredients without losing identity',
 	).toEqual(['Water'])
 })
 
+it('adds only exact maintained identities found in step prose', () => {
+		expect(
+			collectRecoveryIngredients(
+				[{ name: 'Cabbage' }],
+				[
+					{
+						instruction:
+							'Finely chop cabbage, salt and squeeze out water. Mix with pork.',
+					},
+				],
+			),
+		).toEqual(['Cabbage', 'salt'])
+	})
+
 it('rejects out-of-contract context instead of truncating it', () => {
 	expect(validRecoveryContext(context)).toBe(true)
 	expect(validRecoveryContext({ ...context, ingredients: [] })).toBe(false)
@@ -67,6 +81,30 @@ it('rejects out-of-contract context instead of truncating it', () => {
 			})),
 		}),
 	).toBe(false)
+})
+
+it('recognizes an exact maintained identity from the active step when the list omits it', () => {
+	const steps = [
+		{
+			instruction:
+				'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic.',
+		},
+	]
+	const ingredients = collectRecoveryIngredients(
+		[{ name: 'Cabbage' }],
+		steps,
+	)
+	const result = deterministicRecoveryProposal(
+		{
+			currentIndex: 0,
+			steps: [{ step_index: 0, instruction: steps[0].instruction }],
+			ingredients,
+			allergenFlags: [],
+		},
+		'I added too much salt; it is already mixed into the filling.',
+	)
+	expect(ingredients).toContain('salt')
+	expect(result?.immediate).toMatch(/do not guess an amount of water/i)
 })
 
 it('enforces pantry and proposal limits and ordered future indices', () => {

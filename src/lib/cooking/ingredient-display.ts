@@ -72,3 +72,24 @@ export function cookingIngredientDisplay(
 	if (language === 'vi') return pair[1]
 	return normalize(pair[0]) === name ? value : pair[0]
 }
+
+/** Return only maintained ingredient identities occurring as complete words. */
+export function cookingIngredientSourceNames(value: string): string[] {
+	if (typeof value !== 'string' || !value.trim()) return []
+	const normalized = value.normalize('NFC')
+	const found: string[] = []
+	for (const [en, vi] of NAMES) {
+		if (
+			[en, vi].some(alias => {
+				const escaped = alias.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')
+				return new RegExp(
+					`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`,
+					'iu',
+				).test(normalized)
+			})
+		) {
+			found.push(en)
+		}
+	}
+	return [...new Set(found)]
+}

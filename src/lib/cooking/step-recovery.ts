@@ -1,4 +1,7 @@
-import { cookingIngredientDisplay } from './ingredient-display'
+import {
+	cookingIngredientDisplay,
+	cookingIngredientSourceNames,
+} from './ingredient-display'
 
 export type RecoveryStep = { step_index: number; instruction: string }
 export type RecoveryProposal = {
@@ -71,7 +74,10 @@ export function recoverySessionFacts(
 
 export function collectRecoveryIngredients(
 	full: ReadonlyArray<{ name: string }> | undefined,
-	steps: ReadonlyArray<{ ingredients?: ReadonlyArray<{ name: string }> }>,
+	steps: ReadonlyArray<{
+		ingredients?: ReadonlyArray<{ name: string }>
+		instruction?: string
+	}>,
 ): string[] {
 	const names = new Map<string, string>()
 	for (const item of [
@@ -82,6 +88,12 @@ export function collectRecoveryIngredients(
 		const name = item.name.trim()
 		const key = name.normalize('NFC').toLowerCase().replace(/\s+/g, ' ')
 		if (!names.has(key)) names.set(key, name)
+	}
+	for (const step of steps) {
+		for (const name of cookingIngredientSourceNames(step.instruction ?? '')) {
+			const key = name.normalize('NFC').toLowerCase().replace(/\s+/g, ' ')
+			if (!names.has(key)) names.set(key, name)
+		}
 	}
 	return [...names.values()]
 }
