@@ -171,12 +171,10 @@ export function useCookStepRecovery(options: Options) {
 				current_step_index: currentIndex,
 				steps: steps.map(step => ({
 					...step,
-					instruction: [
-						instructions[step.step_index] ?? step.instruction,
-						cues[step.step_index],
-					]
-						.filter(Boolean)
-						.join('\n'),
+				// A recovery cue is a local, current-step display only. Never
+				// rewrite the current or completed source instruction sent to
+				// another planner; only accepted future edits are serialized.
+				instruction: instructions[step.step_index] ?? step.instruction,
 				})),
 				ingredients,
 				confirmed_available: [],

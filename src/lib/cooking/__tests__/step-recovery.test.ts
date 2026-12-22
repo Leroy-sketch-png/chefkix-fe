@@ -188,7 +188,7 @@ it('fails closed for ambiguity, restrictions, protected steps, and non-addition 
 	const base = {
 		currentIndex: 0,
 		steps: [
-			{ step_index: 0, instruction: 'Mix.' },
+			{ step_index: 0, instruction: 'Mix salt.' },
 			{ step_index: 1, instruction: 'Add salt.' },
 		],
 		ingredients: ['salt'],
@@ -196,7 +196,11 @@ it('fails closed for ambiguity, restrictions, protected steps, and non-addition 
 	}
 	expect(
 		deterministicRecoveryProposal(base, 'I added too much salt.'),
-	).not.toBeNull()
+	).toEqual(
+		expect.objectContaining({
+		steps: [{ step_index: 1, instruction: expect.stringContaining('Do not add more salt') }],
+	}),
+	)
 	expect(
 		deterministicRecoveryProposal(
 			{ ...base, protectedIndices: new Set([1]) },
@@ -219,6 +223,74 @@ it('fails closed for ambiguity, restrictions, protected steps, and non-addition 
 		),
 	).toBeNull()
 	expect(deterministicRecoveryProposal(base, 'I spilled some salt.')).toBeNull()
+})
+
+it('understands loose versus mixed excess without inventing dilution or raw tasting', () => {
+	const base = {
+		currentIndex: 0,
+		steps: [{ step_index: 0, instruction: 'Season with salt, then mix the filling.' }],
+		ingredients: ['salt'],
+		allergenFlags: [],
+	}
+	const loose = deterministicRecoveryProposal(
+		base,
+		'I added too much salt; it is still loose and visible.',
+	)
+	expect(loose?.immediate).toContain('remove what you can before mixing')
+	expect(loose?.immediate).toContain('Do not guess an amount of water')
+	expect(loose?.immediate).toContain('taste it raw')
+	const mixed = deterministicRecoveryProposal(
+		base,
+		'I added too much salt and it is already mixed into the filling.',
+	)
+	expect(mixed?.immediate).toContain('already mixed in')
+	expect(mixed?.immediate).not.toContain('add water')
+	expect(mixed?.immediate).toContain('taste it raw')
+	const ambiguous = deterministicRecoveryProposal(
+		{ ...base, ingredients: ['salt', 'sea salt'] },
+		'I added too much salt and sea salt.',
+	)
+	expect(ambiguous).toBeNull()
+})
+
+it('handles the current step without replacing its compound instruction', () => {
+	const result = deterministicRecoveryProposal(
+		{
+			currentIndex: 0,
+			steps: [
+				{
+					step_index: 0,
+					instruction:
+						'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.',
+				},
+			],
+			ingredients: ['Salt', 'Ground pork', 'Cabbage'],
+			allergenFlags: [],
+			locale: 'en-US',
+		},
+		'I added too much salt; it is already mixed into the filling.',
+	)
+	expect(result).toMatchObject({ steps: [] })
+	expect(result?.immediate).toContain('already mixed in')
+	expect(result?.summary).toContain('current and completed steps are unchanged')
+	const vi = deterministicRecoveryProposal(
+		{
+			currentIndex: 0,
+			steps: [
+				{
+					step_index: 0,
+					instruction:
+						'Finely chop cabbage, salt and squeeze out water. Mix with pork.',
+				},
+			],
+			ingredients: ['Salt', 'Ground pork'],
+			allergenFlags: [],
+			locale: 'vi-VN',
+		},
+		'Mình lỡ cho quá nhiều muối; đã trộn vào hỗn hợp.',
+	)
+	expect(vi?.immediate).toContain('muối')
+	expect(vi?.immediate).toContain('không nếm khi còn sống')
 })
 
 it('renders the explicit excess recovery in Vietnamese without touching the current step', () => {

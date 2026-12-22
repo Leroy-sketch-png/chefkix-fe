@@ -3596,6 +3596,7 @@ export const CookingPlayer = () => {
 														onRevert={recovery.onRevert}
 														hasRecovery={recovery.hasRecovery}
 														canRequest={recovery.canRequest}
+																locale={locale}
 													/>
 												)}
 											<KitchenAudioControl

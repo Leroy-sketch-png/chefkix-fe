@@ -21,6 +21,7 @@ type Props = {
 	onRevert: () => void
 	hasRecovery: boolean
 	canRequest: boolean
+	locale: string
 }
 
 export function CookStepRecoveryPanel({
@@ -32,6 +33,7 @@ export function CookStepRecoveryPanel({
 	onRevert,
 	hasRecovery,
 	canRequest,
+	locale,
 }: Props) {
 	const t = useTranslations('cooking')
 	const [open, setOpen] = useState(false)
@@ -68,6 +70,23 @@ export function CookStepRecoveryPanel({
 			return
 		}
 		setProposal(null)
+		const localProposal = deterministicRecoveryProposal(
+			{
+				currentIndex: snapshot.current_step_index,
+				steps: snapshot.steps,
+				ingredients: snapshot.ingredients,
+				allergenFlags: snapshot.allergen_flags,
+				confirmedAvailable: confirmed,
+				protectedIndices,
+				locale,
+			},
+			mistake.trim(),
+		)
+		if (localProposal) {
+			setProposal(localProposal)
+			setState('idle')
+			return
+		}
 		setState('loading')
 		try {
 			const response = await recoverCookStep({
@@ -100,7 +119,9 @@ export function CookStepRecoveryPanel({
 								steps: snapshot.steps,
 								ingredients: snapshot.ingredients,
 								allergenFlags: snapshot.allergen_flags,
+											confirmedAvailable: confirmed,
 								protectedIndices,
+											locale,
 							},
 							mistake.trim(),
 						)

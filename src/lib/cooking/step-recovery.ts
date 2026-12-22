@@ -1,3 +1,5 @@
+import { cookingIngredientDisplay } from './ingredient-display'
+
 export type RecoveryStep = { step_index: number; instruction: string }
 export type RecoveryProposal = {
 	immediate: string
@@ -134,6 +136,8 @@ type DeterministicRecoveryContext = {
 	ingredients: ReadonlyArray<string>
 	allergenFlags: ReadonlyArray<string>
 	protectedIndices?: ReadonlySet<number>
+	confirmedAvailable?: ReadonlyArray<string>
+	locale?: string
 }
 
 const escapedRecoveryName = (value: string) =>
@@ -177,6 +181,108 @@ function repeatedAdditionStep(instruction: string, ingredient: string) {
 	return null
 }
 
+export type RecoveryReportState = 'loose' | 'mixed' | 'unknown'
+
+export type RecoveryReportUnderstanding = {
+	ingredient: string
+	displayIngredient: string
+	state: RecoveryReportState
+}
+
+const recoveryWordPattern = (value: string) =>
+	new RegExp(
+		`(?<![\\p{L}\\p{N}_])${escapedRecoveryName(
+			value.normalize('NFC').trim().toLocaleLowerCase(),
+		)}(?![\\p{L}\\p{N}_])`,
+		'iu',
+	)
+
+function localeIsVietnamese(locale?: string) {
+	return locale?.toLocaleLowerCase().startsWith('vi') ?? false
+}
+
+function hasExcessLanguage(text: string) {
+	return [
+		/\b(?:added|put|poured|used)\s+(?:too much|too many|all of|all the)\b/iu,
+		/\btoo much\b/iu,
+		/\b(?:already|just)\s+added\b/iu,
+		/(?:đã|lỡ)\s+(?:cho|thêm)\s+(?:quá nhiều|hết)/iu,
+		/\bquá nhiều\b/iu,
+	].some(pattern => pattern.test(text))
+}
+
+/**
+ * Extracts only an ingredient identity already present in recipe facts. It
+ * never treats arbitrary words in the cook's report as an ingredient.
+ */
+export function understandRecoveryReport(
+	mistake: string,
+	ingredients: ReadonlyArray<string>,
+	locale?: string,
+): RecoveryReportUnderstanding | null {
+	const text = mistake.normalize('NFC').trim()
+	if (!text || !hasExcessLanguage(text)) return null
+	const candidates = ingredients.filter(ingredient => {
+		if (typeof ingredient !== 'string' || !ingredient.trim()) return false
+		return [ingredient, cookingIngredientDisplay(locale ?? 'en', ingredient)].some(
+			name => recoveryWordPattern(name).test(text),
+		)
+	})
+	if (candidates.length !== 1) return null
+	const state: RecoveryReportState =
+		/(?:still\s+loose|not\s+mixed|before\s+mix|visible|spilled|loose|còn\s+rời|chưa\s+trộn|chưa\s+khuấy|trước\s+khi\s+trộn)/iu.test(
+			text,
+		)
+			? 'loose'
+			: /(?:already\s+(?:mixed|combined|stirred|incorporated)|in\s+the\s+(?:mixture|bowl)|mixed\s+in|trộn\s+vào|đã\s+trộn|đã\s+hòa|đã\s+cho\s+vào)/iu.test(
+					text,
+			  )
+				? 'mixed'
+				: 'unknown'
+	return {
+		ingredient: candidates[0],
+		displayIngredient: cookingIngredientDisplay(
+			locale ?? 'en',
+			candidates[0],
+		),
+		state,
+	}
+}
+
+function recoveryGuidance(
+	understanding: RecoveryReportUnderstanding,
+	locale?: string,
+) {
+	const { displayIngredient: ingredient, state } = understanding
+	if (localeIsVietnamese(locale)) {
+		if (state === 'loose')
+			return `Nếu ${ingredient} vẫn còn rời và nhìn thấy được, hãy lấy phần có thể lấy ra trước khi trộn. Không tự đoán để thêm nước và không nếm khi còn sống.`
+		if (state === 'mixed')
+			return `Nếu ${ingredient} đã trộn vào hỗn hợp, không tự đoán để thêm nước và không nếm khi còn sống. Không thêm ${ingredient} nữa; chỉ đánh giá lại sau khi món đã được nấu an toàn.`
+		return `Nếu ${ingredient} vẫn còn rời và nhìn thấy được, hãy lấy phần có thể lấy ra trước khi trộn. Nếu đã trộn vào hỗn hợp, không tự đoán để thêm nước và không nếm khi còn sống; không thêm ${ingredient} nữa.`
+	}
+	if (state === 'loose')
+		return `If ${ingredient} is still loose and visible, remove what you can before mixing. Do not guess an amount of water or taste it raw.`
+	if (state === 'mixed')
+		return `If ${ingredient} is already mixed in, do not guess an amount of water or taste it raw. Do not add more ${ingredient}; reassess only after the food is safely cooked.`
+	return `If ${ingredient} is still loose and visible, remove what you can before mixing. If it is already mixed in, do not guess an amount of water or taste it raw; do not add more ${ingredient}.`
+}
+
+function recoverySummary(
+	understanding: RecoveryReportUnderstanding,
+	hasFutureEdit: boolean,
+	locale?: string,
+) {
+	if (localeIsVietnamese(locale)) {
+		return hasFutureEdit
+		? `Chỉ bỏ qua lần thêm ${understanding.displayIngredient} lặp lại ở bước phía sau; bước hiện tại và các bước đã làm không thay đổi.`
+			: 'Không thay đổi bước hiện tại hoặc các bước đã hoàn tất; chỉ hiển thị hướng dẫn an toàn có điều kiện.'
+	}
+	return hasFutureEdit
+		? `Only the repeated addition of ${understanding.displayIngredient} in a later step is omitted; the current and completed steps are unchanged.`
+		: 'The current and completed steps are unchanged; only conditional safety guidance is shown.'
+}
+
 /**
  * A no-provider, fail-closed recovery for one explicit state fact. It only
  * removes a single future repeat of an ingredient the cook explicitly says
@@ -190,24 +296,70 @@ export function deterministicRecoveryProposal(
 	if (
 		!mistake.trim() ||
 		context.currentIndex < 0 ||
-		context.currentIndex >= context.steps.length - 1 ||
+		context.currentIndex >= context.steps.length ||
 		context.allergenFlags.length > 0
 	)
 		return null
-	const candidates = context.ingredients.filter(
-		ingredient =>
-			typeof ingredient === 'string' &&
-			!!ingredient.trim() &&
-			explicitlyReportedExcess(mistake, ingredient),
-	)
-	if (candidates.length !== 1) return null
-	const ingredient = candidates[0]
-	const matches = context.steps
-		.filter(
-			step =>
-				step.step_index > context.currentIndex &&
-				!context.protectedIndices?.has(step.step_index),
+	const legacyExact =
+		/^(?:i|we) (?:already added all (?:of )?(?:the )?[^.!?;]+|added all (?:of )?(?:the )?[^.!?;]+ (?:early|already))[.!?]?$/iu.test(
+			mistake.normalize('NFC').trim(),
+		) ||
+		/^(?:tôi|mình) (?:đã cho|lỡ cho) (?:quá nhiều|hết) [^.!?;]+[.!?]?$/iu.test(
+			mistake.normalize('NFC').trim(),
 		)
+	const understanding = legacyExact
+		? null
+		: understandRecoveryReport(mistake, context.ingredients, context.locale)
+	if (!understanding) {
+		// Preserve the narrow legacy omission for the exact, already-supported
+		// phrasing. Broader reports must go through the fail-closed understanding
+		// path above.
+		const candidates = context.ingredients.filter(
+			ingredient =>
+				typeof ingredient === 'string' &&
+				!!ingredient.trim() &&
+				explicitlyReportedExcess(mistake, ingredient),
+		)
+		if (candidates.length !== 1) return null
+		const ingredient = candidates[0]
+		const matches = context.steps
+			.filter(
+				step =>
+					step.step_index > context.currentIndex &&
+					!context.protectedIndices?.has(step.step_index),
+			)
+			.map(step => ({
+				step,
+				instruction: repeatedAdditionStep(step.instruction, ingredient),
+			}))
+			.filter(
+				(item): item is { step: RecoveryStep; instruction: string } =>
+					!!item.instruction,
+			)
+		if (matches.length !== 1) return null
+		const vietnamese =
+			/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(mistake)
+		return {
+			immediate: vietnamese
+				? `Không thêm ${ingredient} nữa.`
+				: `Do not add more ${ingredient}.`,
+			summary: vietnamese
+				? 'Chỉ bỏ qua lần thêm lặp lại ở bước phía sau; các bước đã làm không thay đổi.'
+				: 'Only the repeated addition in a later step is omitted; completed steps are unchanged.',
+			steps: [
+				{
+					step_index: matches[0].step.step_index,
+					instruction: matches[0].instruction,
+				},
+			],
+		}
+	}
+	const ingredient = understanding.ingredient
+	const displayIngredient = understanding.displayIngredient
+	const currentInstruction = context.steps[context.currentIndex]?.instruction ?? ''
+	if (!recoveryWordPattern(ingredient).test(currentInstruction)) return null
+	const futureMatches = context.steps
+		.filter(step => step.step_index > context.currentIndex)
 		.map(step => ({
 			step,
 			instruction: repeatedAdditionStep(step.instruction, ingredient),
@@ -216,22 +368,32 @@ export function deterministicRecoveryProposal(
 			(item): item is { step: RecoveryStep; instruction: string } =>
 				!!item.instruction,
 		)
-	if (matches.length !== 1) return null
-	const vietnamese =
-		/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(mistake)
+	if (futureMatches.length > 1) return null
+	if (
+		futureMatches.some(item =>
+			context.protectedIndices?.has(item.step.step_index),
+		)
+	)
+		return null
+	const matches = futureMatches
+		.filter(
+			item => !context.protectedIndices?.has(item.step.step_index),
+		)
 	return {
-		immediate: vietnamese
-			? `Không thêm ${ingredient} nữa.`
-			: `Do not add more ${ingredient}.`,
-		summary: vietnamese
-			? 'Chỉ bỏ qua lần thêm lặp lại ở bước phía sau; các bước đã làm không thay đổi.'
-			: 'Only the repeated addition in a later step is omitted; completed steps are unchanged.',
-		steps: [
-			{
-				step_index: matches[0].step.step_index,
-				instruction: matches[0].instruction,
-			},
-		],
+		immediate: matches.length === 1
+			? localeIsVietnamese(context.locale)
+				? `Không thêm ${displayIngredient} nữa. ${recoveryGuidance(understanding, context.locale)}`
+				: `Do not add more ${displayIngredient}. ${recoveryGuidance(understanding, context.locale)}`
+			: recoveryGuidance(understanding, context.locale),
+		summary: recoverySummary(understanding, matches.length === 1, context.locale),
+		steps: matches.length === 1
+			? [
+					{
+						step_index: matches[0].step.step_index,
+						instruction: matches[0].instruction,
+					},
+				]
+			: [],
 	}
 }
 
