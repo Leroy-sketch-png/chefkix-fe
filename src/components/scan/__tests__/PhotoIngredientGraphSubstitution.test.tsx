@@ -14,6 +14,73 @@ jest.mock('@/services/photo-substitution', () => ({
 
 beforeEach(() => jest.clearAllMocks())
 
+it('filters only authored cooking-use tags and keeps unclassified links reviewable', async () => {
+	const result: PhotoSubstitutionResult = {
+		status: 'recommendations',
+		dishName: '',
+		sourceIngredient: 'butter',
+		allergenConstraints: [],
+		candidates: [
+			{
+				alternative: 'Coconut oil',
+				context: 'baking',
+				ratio: 1,
+				targetResolved: true,
+				culinaryUses: ['BAKING'],
+			},
+			{
+				alternative: 'Olive oil',
+				context: 'roasting',
+				ratio: 1,
+				targetResolved: true,
+				culinaryUses: ['ROASTING'],
+			},
+			{
+				alternative: 'Ghee',
+				context: 'baking',
+				ratio: 1,
+				targetResolved: true,
+			},
+		],
+		withheldCount: 0,
+		blockedCount: 0,
+		graphScope: 'ingredient_level',
+	}
+	jest.mocked(findIngredientGraphSubstitutions).mockResolvedValue(result)
+	render(
+		<PhotoIngredientGraphSubstitution
+			ingredientName='butter'
+			ingredients={['butter']}
+		/>,
+	)
+	const toggle = screen.getByRole('button', {
+		name: 'scanFindGraphSubstitutionsForIngredient:butter',
+	})
+	fireEvent.click(toggle)
+	const select = await screen.findByRole('combobox', {
+		name: 'scanSubstitutionUseLabel',
+	})
+	expect(screen.getByText('Ghee')).toBeInTheDocument()
+	fireEvent.change(select, { target: { value: 'BAKING' } })
+	expect(screen.getByText('Coconut oil')).toBeInTheDocument()
+	expect(screen.queryByText('Olive oil')).not.toBeInTheDocument()
+	expect(screen.queryByText('Ghee')).not.toBeInTheDocument()
+	expect(screen.getByText('scanSubstitutionUseCounts')).toHaveAttribute(
+		'role',
+		'status',
+	)
+	fireEvent.change(select, { target: { value: 'SAUTEING' } })
+	expect(screen.getByText('scanSubstitutionUseNoMatch')).toBeInTheDocument()
+	fireEvent.change(select, { target: { value: '' } })
+	expect(screen.getByText('Ghee')).toBeInTheDocument()
+	fireEvent.change(select, { target: { value: 'ROASTING' } })
+	fireEvent.click(toggle)
+	fireEvent.click(toggle)
+	expect(
+		await screen.findByRole('combobox', { name: 'scanSubstitutionUseLabel' }),
+	).toHaveValue('')
+})
+
 const recommendation = (
 	sourceIngredient: string,
 	alternative: string,

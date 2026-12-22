@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import type { PhotoGraphSubstitution } from '@/lib/types/photo-intelligence'
 import { PhotoGraphPairEvidence } from './PhotoGraphPairEvidence'
+import { PhotoSubstitutionContextSources } from './PhotoSubstitutionContextSources'
 
 export function PhotoGraphSubstitutionCard({
 	sourceIngredient,
@@ -37,6 +38,9 @@ export function PhotoGraphSubstitutionCard({
 				<p className='mt-1 text-xs text-warning-vivid'>
 					{t('scanSubstitutionTargetUnresolved')}
 				</p>
+			)}
+			{candidate.contextSources && candidate.contextSources.length > 0 && (
+				<PhotoSubstitutionContextSources sources={candidate.contextSources} />
 			)}
 			{identity && (
 				<div

@@ -45,7 +45,14 @@ catalog(
 				size: 20,
 			})
 			return {
-				data: read('/api/v1/recipes?' + new URLSearchParams(options?.params)),
+				data: read(
+					'/api/v1/recipes?' +
+						new URLSearchParams(
+							Object.entries(
+								options?.params as Record<string, string | number>,
+							).map(([key, value]) => [key, String(value)]),
+						),
+				),
 			} as Awaited<ReturnType<typeof api.get>>
 		})
 		const { container } = render(<DishPhotoRetrievalPanel />)

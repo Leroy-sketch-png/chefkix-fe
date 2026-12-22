@@ -4,6 +4,7 @@ import {
 	useCallback,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 	type FormEvent,
 } from 'react'
@@ -21,8 +22,24 @@ import { PhotoIntelligencePanel } from './PhotoIntelligencePanel'
 
 /** Connects confirmed or manually entered ingredients to recipe search and matching. */
 export function ScanIngredientWorkspace() {
-	const [manualDraft, setManualDraft] = useState('')
 	const ownerId = useAuthStore(state => state.user?.userId ?? null)
+	const isLoggingOut = useAuthStore(state => state.isLoggingOut)
+	if (isLoggingOut) return null
+	return (
+		<ScanIngredientWorkspaceContent
+			key={ownerId === null ? 'guest' : `user:${ownerId}`}
+			ownerId={ownerId}
+		/>
+	)
+}
+
+function ScanIngredientWorkspaceContent({
+	ownerId,
+}: {
+	ownerId: string | null
+}) {
+	const [manualDraft, setManualDraft] = useState('')
+	const manualInputRef = useRef<HTMLInputElement>(null)
 	const setOwnerId = useScanIngredientDraftStore(state => state.setOwnerId)
 	const setConfirmedScanIngredients = useScanIngredientDraftStore(
 		state => state.setConfirmedScanIngredients,
@@ -88,6 +105,12 @@ export function ScanIngredientWorkspace() {
 					ingredients.length >= MAX_SCAN_INGREDIENTS
 				}
 				onConfirmedIngredientsChange={handleConfirmedIngredientsChange}
+				canPrefillManualEntry={!manualDraft.trim()}
+				onRequestManualEntry={suggestedName => {
+					if (suggestedName && !manualDraft.trim())
+						setManualDraft(suggestedName)
+					manualInputRef.current?.focus()
+				}}
 			/>
 			{scannedIngredients.length > 0 && (
 				<div className='mt-4'>
@@ -134,6 +157,7 @@ export function ScanIngredientWorkspace() {
 				>
 					<input
 						id='manual-ingredient'
+						ref={manualInputRef}
 						value={manualDraft}
 						onChange={event => setManualDraft(event.target.value)}
 						maxLength={120}

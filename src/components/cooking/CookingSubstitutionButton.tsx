@@ -318,12 +318,6 @@ function hasGheeAndCoconutOil(candidates: readonly { name: string }[]) {
 	)
 	return names.has('ghee') && names.has('coconut oil')
 }
-function confidenceClass(score: number) {
-	if (score >= 0.8) return 'bg-success/15 text-success'
-	if (score >= 0.5) return 'bg-warning/15 text-warning'
-	return 'bg-destructive/15 text-destructive'
-}
-
 function CookEvidenceDisclosure({
 	enabled,
 	label,
@@ -2351,7 +2345,7 @@ export function CookingSubstitutionButton({
 												!blocked &&
 												!referenceOnly &&
 												isFirmTofuFallback(ingredientName, substitution.name) &&
-						confirmedPantry
+												confirmedPantry
 													? swapGuidance({
 															original: ingredientName,
 															candidate: substitution.name,
@@ -2493,23 +2487,6 @@ export function CookingSubstitutionButton({
 																</p>
 															)}
 														</div>
-														{!confirmCookInputs &&
-															substitution.confidenceScore != null && (
-																<span
-																	className={cn(
-																		'rounded-full px-2 py-1 text-xs font-semibold',
-																		confidenceClass(
-																			substitution.confidenceScore,
-																		),
-																	)}
-																>
-																	{t('substitutionConfidence')}{' '}
-																	{Math.round(
-																		substitution.confidenceScore * 100,
-																	)}
-																	%
-																</span>
-															)}
 													</div>
 													{!substitution.screenedPantry || blocked ? (
 														<AllergenSafetyIndicator safety={safety} />

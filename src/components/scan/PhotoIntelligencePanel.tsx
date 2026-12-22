@@ -7,6 +7,7 @@ import { parseError, type ApiError } from '@/lib/error-utils'
 import type { PhotoRecipeMatch } from '@/lib/types/photo-intelligence'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
 import { ALLERGEN_PROFILE_CHANGE_KEY } from '@/lib/allergen-profile-change'
+import { useAuthStore } from '@/store/authStore'
 import { PhotoIngredientGraphSubstitution } from './PhotoIngredientGraphSubstitution'
 import { PhotoRecipeMatches } from './PhotoRecipeMatches'
 
@@ -34,6 +35,20 @@ export function PhotoIntelligencePanel({
 	const [retryKey, setRetryKey] = useState(0)
 	const loadingRef = useRef(false)
 	const [profileRevision, setProfileRevision] = useState(0)
+	const profileOwner = useAuthStore(state => state.user?.userId ?? null)
+	const profileFlags = useAuthStore(state =>
+		JSON.stringify(state.user?.allergenFlags ?? null),
+	)
+	const authenticated = useAuthStore(state => state.isAuthenticated)
+	const loggingOut = useAuthStore(state => state.isLoggingOut)
+	// Invalidate graph results when the current session or its safety profile changes.
+	const profileContext = JSON.stringify([
+		profileOwner,
+		profileFlags,
+		authenticated,
+		loggingOut,
+		profileRevision,
+	])
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
 			if (event.key === ALLERGEN_PROFILE_CHANGE_KEY)
@@ -143,9 +158,9 @@ export function PhotoIntelligencePanel({
 								{ingredients.map(ingredient => (
 									<li
 										key={ingredientIdentityKey(ingredient)}
-										className='flex items-center justify-between gap-2 rounded-lg bg-bg-card px-3 py-2 text-sm text-text-primary'
+										className='flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-bg-card px-3 py-2 text-sm text-text-primary'
 									>
-										<span className='flex min-w-0 flex-col'>
+										<span className='flex min-w-0 flex-col [overflow-wrap:anywhere]'>
 											<span>{ingredient}</span>
 											<span className='text-[11px] text-text-muted'>
 												{photoIngredientKeys.has(
@@ -156,6 +171,7 @@ export function PhotoIntelligencePanel({
 											</span>
 										</span>
 										<PhotoIngredientGraphSubstitution
+											profileContext={profileContext}
 											ingredientName={ingredient}
 											ingredients={ingredients}
 											profileRevision={profileRevision}

@@ -25,6 +25,7 @@ import {
 import { getUserMediaBounded } from '@/lib/media/get-user-media-bounded'
 import {
 	chooseSingleIngredient,
+	reviewableIngredientNames,
 	SINGLE_SCAN_DETECTOR_THRESHOLD,
 } from '@/lib/single-ingredient-scan'
 import {
@@ -46,6 +47,8 @@ interface IngredientScannerProps {
 	confirmedIngredients?: string[]
 	disableAdditionalConfirmations?: boolean
 	onConfirmedIngredientsChange?: (ingredients: string[]) => void
+	canPrefillManualEntry?: boolean
+	onRequestManualEntry?: (suggestedName?: string) => void
 }
 
 const getCameraError = (error: unknown) => {
@@ -73,6 +76,8 @@ export function IngredientScanner({
 	confirmedIngredients,
 	disableAdditionalConfirmations = false,
 	onConfirmedIngredientsChange,
+	canPrefillManualEntry = true,
+	onRequestManualEntry,
 }: IngredientScannerProps) {
 	const t = useTranslations('cooking')
 	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
@@ -132,6 +137,10 @@ export function IngredientScanner({
 		confidenceThreshold,
 		singleIngredientMode,
 	])
+	const reviewNames = useMemo(
+		() => reviewableIngredientNames(detections),
+		[detections],
+	)
 	const confirmedNames = useMemo(() => {
 		const seen = new Set<string>()
 		return displayedDetections.flatMap(detection => {
@@ -708,12 +717,39 @@ export function IngredientScanner({
 				!error &&
 				!isScanning &&
 				displayedDetections.length === 0 && (
-					<p
-						role='status'
-						className='rounded-xl border border-border-subtle bg-bg-card p-3 text-sm text-text-secondary'
-					>
-						{t('scanSingleIngredientUncertain')}
-					</p>
+					<div className='space-y-2 rounded-xl border border-border-subtle bg-bg-card p-3 text-sm text-text-secondary'>
+						<p role='status'>{t('scanSingleIngredientUncertain')}</p>
+						{onRequestManualEntry && reviewNames.length > 0 && (
+							<div className='space-y-2'>
+								<p>{t('scanReviewPossibleNames')}</p>
+								<div className='flex flex-wrap gap-2'>
+									{reviewNames.map(name => (
+										<button
+											key={ingredientIdentityKey(name)}
+											type='button'
+											disabled={!canPrefillManualEntry}
+											onClick={() => onRequestManualEntry(name)}
+											className='min-h-10 rounded-lg border border-border px-3 text-brand disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand/50'
+										>
+											{t('scanReviewPossibleName', { ingredient: name })}
+										</button>
+									))}
+								</div>
+								{!canPrefillManualEntry && (
+									<p>{t('scanReviewFinishManualEntry')}</p>
+								)}
+							</div>
+						)}
+						{onRequestManualEntry && (
+							<button
+								type='button'
+								onClick={() => onRequestManualEntry()}
+								className='min-h-10 rounded-lg px-2 font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+							>
+								{t('scanEnterIngredientManually')}
+							</button>
+						)}
+					</div>
 				)}
 			{imageUrl &&
 				!isScanning &&

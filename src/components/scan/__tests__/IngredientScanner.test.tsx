@@ -17,6 +17,7 @@ jest.mock('next-intl', () => ({
 	useTranslations:
 		() => (key: string, values?: Record<string, string | number>) => {
 			const messages: Record<string, string> = {
+				scanReviewPossibleName: 'Review {ingredient}',
 				scanUseDetection: 'Use {ingredient} in recipe search',
 				scanModelDetection: 'Model detected: {ingredient}',
 				scanModelScore: 'Model score: {score}',
@@ -566,6 +567,73 @@ describe('IngredientScanner camera controls', () => {
 			)
 			expect(container.textContent).toContain(`Model detected: ${nfd}`)
 			expect(container.textContent).toContain(`Model detected: ${nfc}`)
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
+	it('offers uncertain names for manual review without confirming a scan', async () => {
+		const onRequestManualEntry = jest.fn()
+		const onConfirmedIngredientsChange = jest.fn()
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:review')
+		URL.revokeObjectURL = jest.fn()
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			detections: [
+				{
+					id: '1',
+					name: 'carrot',
+					confidence: 0.43,
+					boundingBox: { x: 0, y: 0, width: 1, height: 1 },
+				},
+				{
+					id: '2',
+					name: 'potato',
+					confidence: 0.35,
+					boundingBox: { x: 0, y: 0, width: 1, height: 1 },
+				},
+			],
+		})
+		try {
+			const { rerender } = render(
+				<IngredientScanner
+					onRequestManualEntry={onRequestManualEntry}
+					onConfirmedIngredientsChange={onConfirmedIngredientsChange}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('checkbox', { name: 'scanSingleIngredientMode' }),
+			)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'fixture.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByText('scanSingleIngredientUncertain')
+			const review = screen.getByRole('button', { name: 'Review carrot' })
+			fireEvent.click(review)
+			expect(onRequestManualEntry).toHaveBeenCalledWith('carrot')
+			expect(onConfirmedIngredientsChange).not.toHaveBeenCalledWith(['carrot'])
+			expect(
+				screen.queryByRole('checkbox', { name: /Use carrot/ }),
+			).not.toBeInTheDocument()
+			rerender(
+				<IngredientScanner
+					canPrefillManualEntry={false}
+					onRequestManualEntry={onRequestManualEntry}
+					onConfirmedIngredientsChange={onConfirmedIngredientsChange}
+				/>,
+			)
+			expect(
+				screen.getByRole('button', { name: 'Review carrot' }),
+			).toBeDisabled()
+			expect(
+				screen.getByText('scanReviewFinishManualEntry'),
+			).toBeInTheDocument()
 		} finally {
 			cleanup()
 			URL.createObjectURL = create

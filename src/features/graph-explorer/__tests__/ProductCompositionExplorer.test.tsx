@@ -375,21 +375,25 @@ it('connects a prefilled Butter to Coconut oil fixture only after exact source r
 				? [food('Butter, unsalted', '901'), food('Butter oil', '902')]
 				: [food('Coconut oil', '903')],
 	}))
-	jest.mocked(getProductFoodComposition).mockImplementation(async id =>
-		id === '901'
-			? composition('Butter, unsalted', id, [relation('Lauric acid', '90')])
-			: composition('Coconut oil', id, [relation('Lauric acid', '90')]),
-	)
+	jest
+		.mocked(getProductFoodComposition)
+		.mockImplementation(async id =>
+			id === '901'
+				? composition('Butter, unsalted', id, [relation('Lauric acid', '90')])
+				: composition('Coconut oil', id, [relation('Lauric acid', '90')]),
+		)
 
-	render(<GraphExplorer initialOriginal='Butter' initialCandidate='Coconut oil' />)
+	render(
+		<GraphExplorer initialOriginal='Butter' initialCandidate='Coconut oil' />,
+	)
 
 	expect(screen.getByRole('tab', { name: 'Compare' })).toHaveAttribute(
 		'aria-selected',
 		'true',
 	)
-	expect(screen.getByRole('textbox', { name: 'Search first food' })).toHaveValue(
-		'Butter',
-	)
+	expect(
+		screen.getByRole('textbox', { name: 'Search first food' }),
+	).toHaveValue('Butter')
 	expect(
 		screen.getByRole('textbox', { name: 'Search second food' }),
 	).toHaveValue('Coconut oil')
@@ -924,19 +928,19 @@ it('requires two distinct selected source records', async () => {
 	).toBeDisabled()
 })
 
-it('does not expose record IDs until the source disclosure is opened', async () => {
+it('does not display source hashes before a record response is loaded', async () => {
 	render(<GraphExplorer />)
 	const disclosure = screen
 		.getByText('Where these records come from')
 		.closest('details')
 	expect(disclosure).not.toHaveAttribute('open')
 	expect(
-		within(disclosure as HTMLElement).getByText(PRODUCT_GRAPH_MANIFEST_SHA256),
+		within(disclosure as HTMLElement).getByText(/Select a food and load/),
 	).toBeInTheDocument()
+	expect(
+		screen.queryByText(PRODUCT_GRAPH_MANIFEST_SHA256),
+	).not.toBeInTheDocument()
 	fireEvent.click(screen.getByText('Where these records come from'))
-	await waitFor(() =>
-		expect(screen.getByText(PRODUCT_GRAPH_MANIFEST_SHA256)).toBeInTheDocument(),
-	)
 })
 
 it('renders a one-hop recorded-presence graph from the selected detail response', async () => {
@@ -944,16 +948,16 @@ it('renders a one-hop recorded-presence graph from the selected detail response'
 		provenance,
 		foods: [food('Rice', '2')],
 	})
-	jest
-		.mocked(getProductFoodComposition)
-		.mockResolvedValue(
-			composition(
-				'Rice',
-				'2',
-				[relation('Amylose', '42'), relation('Water', '43')],
-				1,
-			),
-		)
+	jest.mocked(getProductFoodComposition).mockResolvedValue({
+		...composition(
+			'Rice',
+			'2',
+			[relation('Amylose', '42'), relation('Water', '43')],
+			1,
+		),
+		// The mocked service bypasses pin validation to verify the view uses its response.
+		provenance: { ...provenance, manifestSha256: 'b'.repeat(64) },
+	})
 	render(<GraphExplorer />)
 	fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
 	fireEvent.change(
@@ -979,7 +983,10 @@ it('renders a one-hop recorded-presence graph from the selected detail response'
 	)
 	expect(canvas).toHaveTextContent('foodb:1.0:food-id:2')
 	expect(canvas).toHaveTextContent('foodb:1.0:compound-id:42')
-	expect(screen.getAllByText(PRODUCT_GRAPH_MANIFEST_SHA256)).toHaveLength(1)
+	expect(await screen.findByText('b'.repeat(64))).toBeInTheDocument()
+	expect(
+		screen.queryByText(PRODUCT_GRAPH_MANIFEST_SHA256),
+	).not.toBeInTheDocument()
 	expect(
 		screen.getByText(/FooDB 1.0 · released 2020-04-07 · CC BY-NC 4.0/),
 	).toBeInTheDocument()
