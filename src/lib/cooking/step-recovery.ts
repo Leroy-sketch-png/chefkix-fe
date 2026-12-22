@@ -128,6 +128,113 @@ export function parseRecoveryPantry(value: string): string[] | null {
 	return names
 }
 
+type DeterministicRecoveryContext = {
+	currentIndex: number
+	steps: ReadonlyArray<RecoveryStep>
+	ingredients: ReadonlyArray<string>
+	allergenFlags: ReadonlyArray<string>
+	protectedIndices?: ReadonlySet<number>
+}
+
+const escapedRecoveryName = (value: string) =>
+	value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+function explicitlyReportedExcess(mistake: string, ingredient: string) {
+	const text = mistake.normalize('NFC').trim().toLocaleLowerCase()
+	const name = escapedRecoveryName(
+		ingredient.normalize('NFC').trim().toLocaleLowerCase(),
+	)
+	return [
+		new RegExp(
+			`^(?:i|we) (?:already added all (?:of )?(?:the )?${name}|added all (?:of )?(?:the )?${name} (?:early|already)|added too much ${name})[.!]?$`,
+			'iu',
+		),
+		new RegExp(
+			`^(?:tôi|mình) (?:đã cho|lỡ cho) (?:quá nhiều|hết) ${name}[.!]?$`,
+			'iu',
+		),
+	].some(pattern => pattern.test(text))
+}
+
+function repeatedAdditionStep(instruction: string, ingredient: string) {
+	const name = escapedRecoveryName(
+		ingredient.normalize('NFC').trim().toLocaleLowerCase(),
+	)
+	const english = new RegExp(
+		`^add (?:the )?${name}(?: and (stir|mix|fold))?[.!]?$`,
+		'iu',
+	).exec(instruction.normalize('NFC').trim())
+	if (english) {
+		return `Do not add more ${ingredient}.${english[1] ? ` ${english[1][0].toUpperCase()}${english[1].slice(1)}.` : ''}`
+	}
+	const vietnamese = new RegExp(
+		`^thêm ${name}(?: và (khuấy|trộn))?[.!]?$`,
+		'iu',
+	).exec(instruction.normalize('NFC').trim())
+	if (vietnamese) {
+		return `Không thêm ${ingredient} nữa.${vietnamese[1] ? ` ${vietnamese[1][0].toLocaleUpperCase()}${vietnamese[1].slice(1)}.` : ''}`
+	}
+	return null
+}
+
+/**
+ * A no-provider, fail-closed recovery for one explicit state fact. It only
+ * removes a single future repeat of an ingredient the cook explicitly says
+ * was already added in excess. It never edits the current/completed step,
+ * introduces supplies, or crosses an allergen boundary.
+ */
+export function deterministicRecoveryProposal(
+	context: DeterministicRecoveryContext,
+	mistake: string,
+): RecoveryProposal | null {
+	if (
+		!mistake.trim() ||
+		context.currentIndex < 0 ||
+		context.currentIndex >= context.steps.length - 1 ||
+		context.allergenFlags.length > 0
+	)
+		return null
+	const candidates = context.ingredients.filter(
+		ingredient =>
+			typeof ingredient === 'string' &&
+			!!ingredient.trim() &&
+			explicitlyReportedExcess(mistake, ingredient),
+	)
+	if (candidates.length !== 1) return null
+	const ingredient = candidates[0]
+	const matches = context.steps
+		.filter(
+			step =>
+				step.step_index > context.currentIndex &&
+				!context.protectedIndices?.has(step.step_index),
+		)
+		.map(step => ({
+			step,
+			instruction: repeatedAdditionStep(step.instruction, ingredient),
+		}))
+		.filter(
+			(item): item is { step: RecoveryStep; instruction: string } =>
+				!!item.instruction,
+		)
+	if (matches.length !== 1) return null
+	const vietnamese =
+		/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(mistake)
+	return {
+		immediate: vietnamese
+			? `Không thêm ${ingredient} nữa.`
+			: `Do not add more ${ingredient}.`,
+		summary: vietnamese
+			? 'Chỉ bỏ qua lần thêm lặp lại ở bước phía sau; các bước đã làm không thay đổi.'
+			: 'Only the repeated addition in a later step is omitted; completed steps are unchanged.',
+		steps: [
+			{
+				step_index: matches[0].step.step_index,
+				instruction: matches[0].instruction,
+			},
+		],
+	}
+}
+
 // The current cue is separate from the recipe. Only future, unprotected
 // instructions may be replaced by the same accepted proposal.
 export function parseRecoveryProposal(

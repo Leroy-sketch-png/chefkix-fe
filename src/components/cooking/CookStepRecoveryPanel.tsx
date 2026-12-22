@@ -6,6 +6,7 @@ import { isAxiosError } from 'axios'
 import { useTranslations } from 'next-intl'
 import { recoverCookStep, type CookStepRecoveryRequest } from '@/services/ai'
 import {
+	deterministicRecoveryProposal,
 	parseRecoveryPantry,
 	parseRecoveryProposal,
 	type RecoveryProposal,
@@ -88,13 +89,33 @@ export function CookStepRecoveryPanel({
 				setState('idle')
 			}
 		} catch (error) {
-			if (mounted.current && isCurrent())
-				setState(
-					isAxiosError(error) &&
-						[422, 502].includes(error.response?.status ?? 0)
-						? 'error'
-						: 'unavailable',
-				)
+			if (mounted.current && isCurrent()) {
+				const providerFailure =
+					!isAxiosError(error) ||
+					[502, 503, 504].includes(error.response?.status ?? 0)
+				const localProposal = providerFailure
+					? deterministicRecoveryProposal(
+							{
+								currentIndex: snapshot.current_step_index,
+								steps: snapshot.steps,
+								ingredients: snapshot.ingredients,
+								allergenFlags: snapshot.allergen_flags,
+								protectedIndices,
+							},
+							mistake.trim(),
+						)
+					: null
+				if (localProposal) {
+					setProposal(localProposal)
+					setState('idle')
+				} else {
+					setState(
+						isAxiosError(error) && error.response?.status === 422
+							? 'error'
+							: 'unavailable',
+					)
+				}
+			}
 		}
 	}
 
