@@ -4,7 +4,9 @@ import {
 	effectiveRecoveryInstruction,
 	parseRecoveryPantry,
 	parseRecoveryProposal,
+	recoveryProposalFromSimulation,
 	recoverySessionFacts,
+	simulateRecovery,
 	validRecoveryContext,
 } from '../step-recovery'
 
@@ -408,4 +410,32 @@ it('rejects negated and multi-object excess reports', () => {
 	expect(deterministicRecoveryProposal(base, 'I did not add too much salt.')).toBeNull()
 	expect(deterministicRecoveryProposal(base, 'I added too much salt and water.')).toBeNull()
 	expect(deterministicRecoveryProposal(base, 'I already resolved the salt issue.')).toBeNull()
+})
+
+it('simulates typed actions before rendering and carries pantry evidence without adding supplies', () => {
+	const simulation = simulateRecovery(
+		{
+			currentIndex: 0,
+			steps: [
+				{
+					step_index: 0,
+					instruction: 'Mix salt into the filling.',
+				},
+			],
+			ingredients: ['salt'],
+			allergenFlags: [],
+			confirmedAvailable: ['water'],
+		},
+		'I added too much salt; it is already mixed into the filling.',
+	)
+	expect(simulation?.actions[0]).toMatchObject({
+		kind: 'conditional_safety',
+		ingredient: 'salt',
+		state: 'mixed',
+	})
+	expect(simulation?.confirmedAvailable).toEqual(['water'])
+	expect(simulation?.actions.some(action => action.kind === 'omit_future_repeat')).toBe(
+		false,
+	)
+	expect(recoveryProposalFromSimulation(simulation!)).toEqual(simulation?.proposal)
 })

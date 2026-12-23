@@ -6,9 +6,10 @@ import { isAxiosError } from 'axios'
 import { useTranslations } from 'next-intl'
 import { recoverCookStep, type CookStepRecoveryRequest } from '@/services/ai'
 import {
-	deterministicRecoveryProposal,
 	parseRecoveryPantry,
 	parseRecoveryProposal,
+	recoveryProposalFromSimulation,
+	simulateRecovery,
 	type RecoveryProposal,
 } from '@/lib/cooking/step-recovery'
 
@@ -70,7 +71,7 @@ export function CookStepRecoveryPanel({
 			return
 		}
 		setProposal(null)
-		const localProposal = deterministicRecoveryProposal(
+		const localSimulation = simulateRecovery(
 			{
 				currentIndex: snapshot.current_step_index,
 				steps: snapshot.steps,
@@ -82,6 +83,9 @@ export function CookStepRecoveryPanel({
 			},
 			mistake.trim(),
 		)
+		const localProposal = localSimulation
+			? recoveryProposalFromSimulation(localSimulation)
+			: null
 		if (localProposal) {
 			setProposal(localProposal)
 			setState('idle')
@@ -112,19 +116,22 @@ export function CookStepRecoveryPanel({
 				const providerFailure =
 					!isAxiosError(error) ||
 					[502, 503, 504].includes(error.response?.status ?? 0)
-				const localProposal = providerFailure
-					? deterministicRecoveryProposal(
+				const localSimulation = providerFailure
+					? simulateRecovery(
 							{
 								currentIndex: snapshot.current_step_index,
 								steps: snapshot.steps,
 								ingredients: snapshot.ingredients,
 								allergenFlags: snapshot.allergen_flags,
-											confirmedAvailable: confirmed,
+								confirmedAvailable: confirmed,
 								protectedIndices,
-											locale,
+								locale,
 							},
 							mistake.trim(),
 						)
+					: null
+				const localProposal = localSimulation
+					? recoveryProposalFromSimulation(localSimulation)
 					: null
 				if (localProposal) {
 					setProposal(localProposal)

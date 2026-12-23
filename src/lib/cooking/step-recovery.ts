@@ -10,6 +10,21 @@ export type RecoveryProposal = {
 	summary: string
 }
 
+export type RecoverySimulationAction = {
+	kind: 'conditional_safety' | 'omit_future_repeat'
+	ingredient: string
+	state: RecoveryReportState
+	step_index?: number
+	instruction?: string
+}
+
+export type RecoverySimulation = {
+	understanding: RecoveryReportUnderstanding
+	confirmedAvailable: string[]
+	actions: RecoverySimulationAction[]
+	proposal: RecoveryProposal
+}
+
 // Keep exact accepted identities visible to the planner. Ambiguous mentions stay
 // annotated rather than being rewritten by a partial or repeated match.
 export function effectiveRecoveryInstruction(
@@ -387,7 +402,7 @@ function recoverySummary(
  * was already added in excess. It never edits the current/completed step,
  * introduces supplies, or crosses an allergen boundary.
  */
-export function deterministicRecoveryProposal(
+function buildRecoveryProposal(
 	context: DeterministicRecoveryContext,
 	mistake: string,
 ): RecoveryProposal | null {
@@ -494,6 +509,86 @@ export function deterministicRecoveryProposal(
 				]
 			: [],
 	}
+}
+
+function validSimulation(simulation: RecoverySimulation) {
+	return (
+		simulation.actions.length > 0 &&
+		simulation.actions.every(action =>
+			action.kind === 'conditional_safety'
+				? !!action.ingredient.trim() && !('step_index' in action)
+				: Number.isInteger(action.step_index) &&
+					!!action.instruction?.trim(),
+		) &&
+		simulation.proposal.steps.every(step =>
+			Number.isInteger(step.step_index) && !!step.instruction.trim(),
+		)
+	)
+}
+
+/**
+ * Pure simulation boundary. It produces typed actions first and keeps the
+ * confirmed pantry as evidence only; no action is allowed to add an
+ * unconfirmed supply or guess a quantity.
+ */
+export function simulateRecovery(
+	context: DeterministicRecoveryContext,
+	mistake: string,
+): RecoverySimulation | null {
+	const proposal = buildRecoveryProposal(context, mistake)
+	if (!proposal) return null
+	const understanding = understandRecoveryReport(
+		mistake,
+		context.ingredients,
+		context.locale,
+	)
+	const ingredient = understanding?.ingredient ??
+		context.ingredients.find(item => explicitlyReportedExcess(mistake, item))
+	if (!ingredient) return null
+	const resolvedUnderstanding: RecoveryReportUnderstanding =
+		understanding ?? {
+			ingredient,
+			displayIngredient: cookingIngredientDisplay(
+				context.locale ?? 'en',
+				ingredient,
+			),
+			state: 'unknown',
+		}
+	const actions: RecoverySimulationAction[] = [
+		{
+			kind: 'conditional_safety',
+			ingredient: resolvedUnderstanding.ingredient,
+			state: resolvedUnderstanding.state,
+		},
+		...proposal.steps.map(step => ({
+			kind: 'omit_future_repeat' as const,
+			ingredient: resolvedUnderstanding.ingredient,
+			state: resolvedUnderstanding.state,
+			step_index: step.step_index,
+			instruction: step.instruction,
+		})),
+	]
+	const simulation: RecoverySimulation = {
+		understanding: resolvedUnderstanding,
+		confirmedAvailable: [...(context.confirmedAvailable ?? [])],
+		actions,
+		proposal,
+	}
+	return validSimulation(simulation) ? simulation : null
+}
+
+export function recoveryProposalFromSimulation(
+	simulation: RecoverySimulation,
+): RecoveryProposal | null {
+	return validSimulation(simulation) ? simulation.proposal : null
+}
+
+export function deterministicRecoveryProposal(
+	context: DeterministicRecoveryContext,
+	mistake: string,
+): RecoveryProposal | null {
+	const simulation = simulateRecovery(context, mistake)
+	return simulation ? recoveryProposalFromSimulation(simulation) : null
 }
 
 // The current cue is separate from the recipe. Only future, unprotected
