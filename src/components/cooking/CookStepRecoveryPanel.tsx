@@ -10,7 +10,6 @@ import {
 	parseRecoveryProposal,
 	recoveryProposalFromSimulation,
 	simulateRecovery,
-	understandRecoveryReport,
 	type RecoveryProposal,
 } from '@/lib/cooking/step-recovery'
 
@@ -97,10 +96,7 @@ export function CookStepRecoveryPanel({
 		}
 		// A restricted profile must fail closed locally. Never send a recovery
 		// report to the provider when the local safety-only path abstains.
-		if (
-			snapshot.allergen_flags.length > 0 &&
-			understandRecoveryReport(mistake.trim(), snapshot.ingredients, locale)
-		) {
+		if (snapshot.allergen_flags.length > 0) {
 			setState('abstain')
 			return
 		}

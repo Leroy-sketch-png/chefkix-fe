@@ -476,6 +476,7 @@ export function simulateRecovery(
 			context.locale,
 		)
 	) {
+		if (context.allergenFlags.length > 0) return null
 		// Preserve the narrow legacy omission for the exact, already-supported
 		// phrasing. Broader reports must go through the fail-closed understanding
 		// path above.
@@ -502,26 +503,22 @@ export function simulateRecovery(
 					!!item.instruction,
 			)
 		if (matches.length !== 1) return null
+		const detectedLocale =
+			context.locale ??
+			(/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(mistake)
+				? 'vi'
+				: undefined)
 		return {
 			understanding: {
 				ingredient,
 				displayIngredient: cookingIngredientDisplay(
-					context.locale ??
-						(/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(
-							mistake,
-						)
-							? 'vi'
-							: 'en'),
+					detectedLocale ?? 'en',
 					ingredient,
 				),
 				state: 'unknown',
 			},
 			confirmedAvailable: [...(context.confirmedAvailable ?? [])],
-			locale:
-				(context.locale ??
-				/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(mistake))
-					? 'vi'
-					: undefined,
+			locale: detectedLocale,
 			actions: [
 				{
 					kind: 'omit_future_repeat',

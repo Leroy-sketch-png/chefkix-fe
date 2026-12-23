@@ -107,7 +107,7 @@ function mountPlayer(options?: { recipe?: unknown; allergenFlags?: string[] }) {
 	useAuthStore.setState({
 		user: {
 			userId: 'owner-1',
-			allergenFlags: options?.allergenFlags ?? ['milk'],
+			allergenFlags: options?.allergenFlags ?? [],
 		} as never,
 		isAuthenticated: true,
 	})
@@ -180,7 +180,7 @@ it('previews then applies only future instructions, retains the swap and reverts
 			current_step_index: 0,
 			mistake: 'The sauce is too thick',
 			confirmed_available: ['water', 'tomatoes'],
-			allergen_flags: ['milk'],
+			allergen_flags: [],
 			steps: [
 				{ step_index: 0, instruction: 'Cook the tomatoes.' },
 				{ step_index: 1, instruction: 'Stir the sauce.' },
