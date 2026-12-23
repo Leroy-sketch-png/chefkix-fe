@@ -37,18 +37,26 @@ it('collects only declared recipe and step ingredients without losing identity',
 })
 
 it('adds only exact maintained identities found in step prose', () => {
-		expect(
-			collectRecoveryIngredients(
-				[{ name: 'Cabbage' }],
-				[
-					{
-						instruction:
-							'Finely chop cabbage, salt and squeeze out water. Mix with pork.',
-					},
-				],
-			),
-		).toEqual(['Cabbage', 'salt'])
-	})
+	expect(
+		collectRecoveryIngredients(
+			[{ name: 'Cabbage' }],
+			[
+				{
+					instruction:
+						'Finely chop cabbage, salt and squeeze out water. Mix with pork.',
+				},
+			],
+		),
+	).toEqual(['Cabbage', 'salt'])
+})
+
+it('extracts maintained identities from the recipe description field used by CookingPlayer', () => {
+	expect(
+		collectRecoveryIngredients(undefined, [
+			{ description: 'Mix salt with cabbage, then squeeze it dry.' },
+		]),
+	).toContain('salt')
+})
 
 it('rejects out-of-contract context instead of truncating it', () => {
 	expect(validRecoveryContext(context)).toBe(true)
@@ -92,10 +100,7 @@ it('recognizes an exact maintained identity from the active step when the list o
 				'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic.',
 		},
 	]
-	const ingredients = collectRecoveryIngredients(
-		[{ name: 'Cabbage' }],
-		steps,
-	)
+	const ingredients = collectRecoveryIngredients([{ name: 'Cabbage' }], steps)
 	const result = deterministicRecoveryProposal(
 		{
 			currentIndex: 0,
@@ -224,7 +229,7 @@ it('offers only a future omission for an explicit excess report', () => {
 	})
 })
 
-it('fails closed for ambiguity, restrictions, protected steps, and non-addition text', () => {
+it('fails closed for ambiguity, protected steps, and non-addition text', () => {
 	const base = {
 		currentIndex: 0,
 		steps: [
@@ -234,12 +239,15 @@ it('fails closed for ambiguity, restrictions, protected steps, and non-addition 
 		ingredients: ['salt'],
 		allergenFlags: [],
 	}
-	expect(
-		deterministicRecoveryProposal(base, 'I added too much salt.'),
-	).toEqual(
+	expect(deterministicRecoveryProposal(base, 'I added too much salt.')).toEqual(
 		expect.objectContaining({
-		steps: [{ step_index: 1, instruction: expect.stringContaining('Do not add more salt') }],
-	}),
+			steps: [
+				{
+					step_index: 1,
+					instruction: expect.stringContaining('Do not add more salt'),
+				},
+			],
+		}),
 	)
 	expect(
 		deterministicRecoveryProposal(
@@ -247,12 +255,16 @@ it('fails closed for ambiguity, restrictions, protected steps, and non-addition 
 			'I added too much salt.',
 		),
 	).toBeNull()
-	expect(
-		deterministicRecoveryProposal(
-			{ ...base, allergenFlags: ['salt'] },
-			'I added too much salt.',
-		),
-	).toBeNull()
+	const restricted = deterministicRecoveryProposal(
+		{ ...base, allergenFlags: ['salt'] },
+		'I added too much salt.',
+	)
+	expect(restricted).toEqual(
+		expect.objectContaining({
+			steps: [],
+			immediate: expect.stringContaining('do not guess an amount of water'),
+		}),
+	)
 	expect(
 		deterministicRecoveryProposal(
 			{
@@ -268,7 +280,9 @@ it('fails closed for ambiguity, restrictions, protected steps, and non-addition 
 it('understands loose versus mixed excess without inventing dilution or raw tasting', () => {
 	const base = {
 		currentIndex: 0,
-		steps: [{ step_index: 0, instruction: 'Season with salt, then mix the filling.' }],
+		steps: [
+			{ step_index: 0, instruction: 'Season with salt, then mix the filling.' },
+		],
 		ingredients: ['salt'],
 		allergenFlags: [],
 	}
@@ -407,9 +421,15 @@ it('rejects negated and multi-object excess reports', () => {
 		ingredients: ['salt', 'water'],
 		allergenFlags: [],
 	}
-	expect(deterministicRecoveryProposal(base, 'I did not add too much salt.')).toBeNull()
-	expect(deterministicRecoveryProposal(base, 'I added too much salt and water.')).toBeNull()
-	expect(deterministicRecoveryProposal(base, 'I already resolved the salt issue.')).toBeNull()
+	expect(
+		deterministicRecoveryProposal(base, 'I did not add too much salt.'),
+	).toBeNull()
+	expect(
+		deterministicRecoveryProposal(base, 'I added too much salt and water.'),
+	).toBeNull()
+	expect(
+		deterministicRecoveryProposal(base, 'I already resolved the salt issue.'),
+	).toBeNull()
 })
 
 it('simulates typed actions before rendering and carries pantry evidence without adding supplies', () => {
@@ -434,9 +454,9 @@ it('simulates typed actions before rendering and carries pantry evidence without
 		state: 'mixed',
 	})
 	expect(simulation?.confirmedAvailable).toEqual(['water'])
-	expect(simulation?.actions.some(action => action.kind === 'omit_future_repeat')).toBe(
-		false,
-	)
+	expect(
+		simulation?.actions.some(action => action.kind === 'omit_future_repeat'),
+	).toBe(false)
 	expect(recoveryProposalFromSimulation(simulation!)?.immediate).toContain(
 		'do not guess an amount',
 	)

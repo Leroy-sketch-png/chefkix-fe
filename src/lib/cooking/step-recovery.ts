@@ -93,6 +93,7 @@ export function collectRecoveryIngredients(
 	steps: ReadonlyArray<{
 		ingredients?: ReadonlyArray<{ name: string }>
 		instruction?: string
+		description?: string
 	}>,
 ): string[] {
 	const names = new Map<string, string>()
@@ -106,8 +107,19 @@ export function collectRecoveryIngredients(
 		if (!names.has(key)) names.set(key, name)
 	}
 	for (const step of steps) {
-		for (const name of cookingIngredientSourceNames(step.instruction ?? '')) {
+		for (const name of cookingIngredientSourceNames(
+			step.instruction ?? step.description ?? '',
+		)) {
 			const key = name.normalize('NFC').toLowerCase().replace(/\s+/g, ' ')
+			const alreadyCoveredBySpecificIdentity = [...names.keys()].some(
+				existing =>
+					existing !== key &&
+					new RegExp(
+						`(?:^| )${key.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}(?: |$)`,
+						'u',
+					).test(existing),
+			)
+			if (alreadyCoveredBySpecificIdentity) continue
 			if (!names.has(key)) names.set(key, name)
 		}
 	}
@@ -274,7 +286,10 @@ function hasMultipleExcessObjects(
 }
 
 function directExcessObject(text: string, ingredient: string, locale?: string) {
-	const names = [ingredient, cookingIngredientDisplay(locale ?? 'en', ingredient)]
+	const names = [
+		ingredient,
+		cookingIngredientDisplay(locale ?? 'en', ingredient),
+	]
 	return names.some(name => {
 		const escaped = escapedRecoveryName(
 			name.normalize('NFC').trim().toLocaleLowerCase(),
@@ -305,9 +320,10 @@ function ingredientInInstruction(
 	instruction: string,
 	locale?: string,
 ) {
-	return [ingredient, cookingIngredientDisplay(locale ?? 'en', ingredient)].some(
-	name => recoveryWordPattern(name).test(instruction),
-	)
+	return [
+		ingredient,
+		cookingIngredientDisplay(locale ?? 'en', ingredient),
+	].some(name => recoveryWordPattern(name).test(instruction))
 }
 
 /**
@@ -325,7 +341,9 @@ export function understandRecoveryReport(
 		!hasExcessLanguage(text) ||
 		hasNegatedExcess(text) ||
 		hasMultipleExcessObjects(text, ingredients, locale) ||
-		/(?:already|just)\s+(?:fixed|resolved|sorted)|(?:đã)\s+(?:sửa|xử lý)\s+(?:xong)/iu.test(text)
+		/(?:already|just)\s+(?:fixed|resolved|sorted)|(?:đã)\s+(?:sửa|xử lý)\s+(?:xong)/iu.test(
+			text,
+		)
 	)
 		return null
 	const candidates = ingredients.filter(ingredient => {
@@ -339,16 +357,13 @@ export function understandRecoveryReport(
 		)
 			? 'loose'
 			: /(?:already\s+(?:mixed|combined|stirred|incorporated)|in\s+the\s+(?:mixture|bowl)|mixed\s+in|trộn\s+vào|đã\s+trộn|đã\s+hòa|đã\s+cho\s+vào)/iu.test(
-					text,
-			  )
+						text,
+				  )
 				? 'mixed'
 				: 'unknown'
 	return {
 		ingredient: candidates[0],
-		displayIngredient: cookingIngredientDisplay(
-			locale ?? 'en',
-			candidates[0],
-		),
+		displayIngredient: cookingIngredientDisplay(locale ?? 'en', candidates[0]),
 		state,
 	}
 }
@@ -389,7 +404,7 @@ function recoverySummary(
 ) {
 	if (localeIsVietnamese(locale)) {
 		return hasFutureEdit
-		? `Chỉ bỏ qua lần thêm ${understanding.displayIngredient} lặp lại ở bước phía sau; bước hiện tại và các bước đã làm không thay đổi.`
+			? `Chỉ bỏ qua lần thêm ${understanding.displayIngredient} lặp lại ở bước phía sau; bước hiện tại và các bước đã làm không thay đổi.`
 			: 'Không thay đổi bước hiện tại hoặc các bước đã hoàn tất; chỉ hiển thị hướng dẫn an toàn có điều kiện.'
 	}
 	return hasFutureEdit
@@ -412,11 +427,7 @@ function futureRepeatEdits(
 				!!item.instruction,
 		)
 	if (matches.length > 1) return null
-	if (
-		matches.some(item =>
-			context.protectedIndices?.has(item.step.step_index),
-		)
-	)
+	if (matches.some(item => context.protectedIndices?.has(item.step.step_index)))
 		return null
 	return matches.filter(
 		item => !context.protectedIndices?.has(item.step.step_index),
@@ -425,16 +436,13 @@ function futureRepeatEdits(
 
 function confirmedUnseasonedBase(context: DeterministicRecoveryContext) {
 	for (const available of context.confirmedAvailable ?? []) {
-		const match = /^(?:unseasoned|unsalted)\s+(.+)$/iu.exec(
-			available.trim(),
-		)
+		const match = /^(?:unseasoned|unsalted)\s+(.+)$/iu.exec(available.trim())
 		if (!match) continue
 		const base = match[1].trim()
 		if (
 			context.ingredients.some(
 				ingredient =>
-					ingredient.trim().toLocaleLowerCase() ===
-					base.toLocaleLowerCase(),
+					ingredient.trim().toLocaleLowerCase() === base.toLocaleLowerCase(),
 			)
 		)
 			return base
@@ -450,8 +458,7 @@ export function simulateRecovery(
 	if (
 		!mistake.trim() ||
 		context.currentIndex < 0 ||
-		context.currentIndex >= context.steps.length ||
-		context.allergenFlags.length > 0
+		context.currentIndex >= context.steps.length
 	)
 		return null
 	const understanding = understandRecoveryReport(
@@ -459,7 +466,8 @@ export function simulateRecovery(
 		context.ingredients,
 		context.locale,
 	)
-	const currentInstruction = context.steps[context.currentIndex]?.instruction ?? ''
+	const currentInstruction =
+		context.steps[context.currentIndex]?.instruction ?? ''
 	if (
 		!understanding ||
 		!ingredientInInstruction(
@@ -495,48 +503,60 @@ export function simulateRecovery(
 			)
 		if (matches.length !== 1) return null
 		return {
-				understanding: {
-					ingredient,
-					displayIngredient: cookingIngredientDisplay(
-						context.locale ??
-							(/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(
-								mistake,
-							)
-								? 'vi'
-								: 'en'),
-						ingredient,
-					),
-					state: 'unknown',
-				},
-				confirmedAvailable: [...(context.confirmedAvailable ?? [])],
-				locale:
+			understanding: {
+				ingredient,
+				displayIngredient: cookingIngredientDisplay(
 					context.locale ??
-					/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(
-						mistake,
-					)
-						? 'vi'
-						: undefined,
-				actions: [
-					{
-						kind: 'omit_future_repeat',
-						ingredient,
-						state: 'unknown',
-						step_index: matches[0].step.step_index,
-						instruction: matches[0].instruction,
-					},
-				],
-			}
+						(/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(
+							mistake,
+						)
+							? 'vi'
+							: 'en'),
+					ingredient,
+				),
+				state: 'unknown',
+			},
+			confirmedAvailable: [...(context.confirmedAvailable ?? [])],
+			locale:
+				(context.locale ??
+				/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(mistake))
+					? 'vi'
+					: undefined,
+			actions: [
+				{
+					kind: 'omit_future_repeat',
+					ingredient,
+					state: 'unknown',
+					step_index: matches[0].step.step_index,
+					instruction: matches[0].instruction,
+				},
+			],
+		}
 	}
 	const ingredient = understanding.ingredient
+	// A restricted profile may receive only non-consumptive safety guidance.
+	// Never carry pantry suggestions or future edits across this boundary.
+	if (context.allergenFlags.length > 0) {
+		return {
+			understanding,
+			confirmedAvailable: [],
+			locale: context.locale,
+			actions: [
+				{
+					kind: 'conditional_safety',
+					ingredient,
+					state: understanding.state,
+				},
+			],
+		}
+	}
 	const matches = futureRepeatEdits(context, ingredient)
 	if (!matches) return null
 	const actions: RecoverySimulationAction[] = [
 		{ kind: 'conditional_safety', ingredient, state: understanding.state },
 	]
 	const base =
-		understanding.state === 'mixed'
-			? confirmedUnseasonedBase(context)
-			: null
+		understanding.state === 'mixed' ? confirmedUnseasonedBase(context) : null
 	if (base)
 		actions.push({
 			kind: 'gradual_combine',

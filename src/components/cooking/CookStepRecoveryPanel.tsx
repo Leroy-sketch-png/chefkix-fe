@@ -10,6 +10,7 @@ import {
 	parseRecoveryProposal,
 	recoveryProposalFromSimulation,
 	simulateRecovery,
+	understandRecoveryReport,
 	type RecoveryProposal,
 } from '@/lib/cooking/step-recovery'
 
@@ -45,6 +46,7 @@ export function CookStepRecoveryPanel({
 		'idle' | 'loading' | 'abstain' | 'error' | 'unavailable'
 	>('idle')
 	const [proposal, setProposal] = useState<RecoveryProposal | null>(null)
+	const [safetyOnly, setSafetyOnly] = useState(false)
 	const mounted = useRef(false)
 	useEffect(() => {
 		mounted.current = true
@@ -71,6 +73,7 @@ export function CookStepRecoveryPanel({
 			return
 		}
 		setProposal(null)
+		setSafetyOnly(false)
 		const localSimulation = simulateRecovery(
 			{
 				currentIndex: snapshot.current_step_index,
@@ -88,7 +91,17 @@ export function CookStepRecoveryPanel({
 			: null
 		if (localProposal) {
 			setProposal(localProposal)
+			setSafetyOnly(snapshot.allergen_flags.length > 0)
 			setState('idle')
+			return
+		}
+		// A restricted profile must fail closed locally. Never send a recovery
+		// report to the provider when the local safety-only path abstains.
+		if (
+			snapshot.allergen_flags.length > 0 &&
+			understandRecoveryReport(mistake.trim(), snapshot.ingredients, locale)
+		) {
+			setState('abstain')
 			return
 		}
 		setState('loading')
@@ -109,6 +122,7 @@ export function CookStepRecoveryPanel({
 			else if (!parsed) setState('error')
 			else {
 				setProposal(parsed)
+				setSafetyOnly(false)
 				setState('idle')
 			}
 		} catch (error) {
@@ -135,6 +149,7 @@ export function CookStepRecoveryPanel({
 					: null
 				if (localProposal) {
 					setProposal(localProposal)
+					setSafetyOnly(snapshot.allergen_flags.length > 0)
 					setState('idle')
 				} else {
 					setState(
@@ -184,6 +199,7 @@ export function CookStepRecoveryPanel({
 							onChange={event => {
 								setMistake(event.target.value)
 								setProposal(null)
+								setSafetyOnly(false)
 								setState('idle')
 							}}
 							placeholder={t('recoveryPlaceholder')}
@@ -204,6 +220,7 @@ export function CookStepRecoveryPanel({
 								setPantry(event.target.value)
 								setPantryError(false)
 								setProposal(null)
+								setSafetyOnly(false)
 								setState('idle')
 							}}
 							placeholder={t('recoveryPantryPlaceholder')}
@@ -263,26 +280,30 @@ export function CookStepRecoveryPanel({
 									</ul>
 								</details>
 							)}
-							<p className='text-sm text-text-secondary'>
-								{t('recoveryApplyNote')}
-							</p>
-							<button
-								type='button'
-								onClick={() => {
-									if (isCurrent() && onApply(proposal)) {
-										setProposal(null)
-										setMistake('')
-										setPantry('')
-										setOpen(false)
-									} else {
-										setProposal(null)
-										setState('error')
-									}
-								}}
-								className='min-h-11 rounded-md bg-brand px-4 font-semibold text-white'
-							>
-								{t('recoveryApply')}
-							</button>
+							{!safetyOnly && (
+								<>
+									<p className='text-sm text-text-secondary'>
+										{t('recoveryApplyNote')}
+									</p>
+									<button
+										type='button'
+										onClick={() => {
+											if (isCurrent() && onApply(proposal)) {
+												setProposal(null)
+												setMistake('')
+												setPantry('')
+												setOpen(false)
+											} else {
+												setProposal(null)
+												setState('error')
+											}
+										}}
+										className='min-h-11 rounded-md bg-brand px-4 font-semibold text-white'
+									>
+										{t('recoveryApply')}
+									</button>
+								</>
+							)}
 						</div>
 					)}
 				</form>

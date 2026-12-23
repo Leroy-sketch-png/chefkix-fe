@@ -103,9 +103,12 @@ const proposal = {
 	},
 }
 
-function mountPlayer() {
+function mountPlayer(options?: { recipe?: unknown; allergenFlags?: string[] }) {
 	useAuthStore.setState({
-		user: { userId: 'owner-1', allergenFlags: ['milk'] } as never,
+		user: {
+			userId: 'owner-1',
+			allergenFlags: options?.allergenFlags ?? ['milk'],
+		} as never,
 		isAuthenticated: true,
 	})
 	useCookingStore.setState({
@@ -118,7 +121,7 @@ function mountPlayer() {
 			completedSteps: [],
 			activeTimers: [],
 		} as never,
-		recipe: {
+		recipe: (options?.recipe ?? {
 			id: 'recipe-1',
 			title: 'Sauce',
 			fullIngredientList: [{ name: 'tomatoes' }],
@@ -127,7 +130,7 @@ function mountPlayer() {
 				{ stepNumber: 2, title: 'Stir', description: 'Stir the sauce.' },
 				{ stepNumber: 3, title: 'Serve', description: 'Serve the sauce.' },
 			],
-		} as never,
+		}) as never,
 		cookChoiceNotes: [
 			{
 				sessionId: 'session-1',
@@ -210,6 +213,39 @@ it('previews then applies only future instructions, retains the swap and reverts
 		),
 	)
 	expect(useCookingStore.getState().session?.currentStep).toBe(2)
+})
+
+it('keeps a restricted direct excess report local and never sends it to the provider', async () => {
+	mockRecover.mockResolvedValue(proposal)
+	mountPlayer({
+		recipe: {
+			id: 'recipe-1',
+			title: 'Japanese Gyoza',
+			fullIngredientList: [{ name: 'salt' }],
+			steps: [
+				{ stepNumber: 1, title: 'Prepare filling', description: 'Mix salt.' },
+				{ stepNumber: 2, title: 'Shape', description: 'Shape the filling.' },
+				{ stepNumber: 3, title: 'Cook', description: 'Cook the gyoza.' },
+			],
+		},
+		allergenFlags: ['milk'],
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Something went wrong?' }))
+	fireEvent.change(screen.getByLabelText('What happened?'), {
+		target: { value: 'I added too much salt.' },
+	})
+	fireEvent.change(
+		screen.getByLabelText('Ingredients on hand (optional, comma-separated)'),
+		{ target: { value: 'water' } },
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
+	expect(
+		await screen.findByText(/do not guess an amount of water/i),
+	).toBeInTheDocument()
+	expect(mockRecover).not.toHaveBeenCalled()
+	expect(
+		screen.queryByRole('button', { name: 'Apply recovery' }),
+	).not.toBeInTheDocument()
 })
 
 it.each(['account', 'session', 'step'] as const)(

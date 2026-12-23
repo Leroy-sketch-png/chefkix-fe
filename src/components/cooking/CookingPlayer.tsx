@@ -3536,56 +3536,137 @@ export const CookingPlayer = () => {
 
 								{/* Navigation */}
 								{interactionMode !== 'PREP' && (
-									<div className='flex shrink-0 items-center justify-between gap-1 border-t border-border-subtle/60 bg-bg-card p-2 sm:gap-3 sm:p-4'>
-										<motion.button
-											type='button'
-											onClick={handlePrevStep}
-											disabled={currentStepNumber === 1 || isNavigating}
-											whileHover={
-												currentStepNumber > 1 && !isNavigating
-													? BUTTON_HOVER
-													: undefined
-											}
-											whileTap={
-												currentStepNumber > 1 && !isNavigating
-													? BUTTON_TAP
-													: undefined
-											}
-											className={cn(
-												'flex shrink-0 items-center justify-center gap-1 rounded-full font-bold transition-all focus-visible:ring-2 focus-visible:ring-brand/50 sm:gap-2',
-												kitchenMode || interactionMode === 'MESSY_HANDS'
-													? 'min-h-12 px-2 py-2 text-sm sm:min-h-16 sm:px-8 sm:py-4 sm:text-lg'
-													: 'min-h-11 px-2 py-2 text-sm sm:px-6 sm:py-3',
-												currentStepNumber === 1 || isNavigating
-													? 'cursor-not-allowed bg-border/50 text-text-muted'
-													: 'bg-border text-text-primary hover:bg-border-medium',
-											)}
-											title={t('previousStepShortcut')}
-										>
-											<ChevronLeft className='size-5' /> {t('back')}
-											<kbd className='ml-1 hidden rounded bg-black/10 px-1.5 py-0.5 text-xs font-normal md:inline'>
-												←
-											</kbd>
-										</motion.button>
-
-										<div className='flex min-w-0 items-center justify-center gap-0.5 sm:gap-2'>
-											<VoiceModeButton
-												voice={voice}
-												className={
-													kitchenMode ? 'size-11 sm:size-14' : 'size-11'
+									<div className='shrink-0 border-t border-border-subtle/60 bg-bg-card'>
+										<div className='flex items-center justify-between gap-1 p-2 sm:gap-3 sm:p-4'>
+											<motion.button
+												type='button'
+												onClick={handlePrevStep}
+												disabled={currentStepNumber === 1 || isNavigating}
+												whileHover={
+													currentStepNumber > 1 && !isNavigating
+														? BUTTON_HOVER
+														: undefined
 												}
-											/>
-											{recoveryInstruction && (
-												<details className='mx-auto mt-3 max-w-2xl text-sm text-text-secondary'>
-													<summary className='cursor-pointer font-medium text-brand'>
-														{t('originalRecipeInstruction')}
-													</summary>
-													<p>{localizedStepText(step.description, locale)}</p>
-												</details>
-											)}
-											{recovery.request &&
-												session?.status === 'in_progress' &&
-												(recovery.canRequest || recovery.hasRecovery) && (
+												whileTap={
+													currentStepNumber > 1 && !isNavigating
+														? BUTTON_TAP
+														: undefined
+												}
+												className={cn(
+													'flex shrink-0 items-center justify-center gap-1 rounded-full font-bold transition-all focus-visible:ring-2 focus-visible:ring-brand/50 sm:gap-2',
+													kitchenMode || interactionMode === 'MESSY_HANDS'
+														? 'min-h-12 px-2 py-2 text-sm sm:min-h-16 sm:px-8 sm:py-4 sm:text-lg'
+														: 'min-h-11 px-2 py-2 text-sm sm:px-6 sm:py-3',
+													currentStepNumber === 1 || isNavigating
+														? 'cursor-not-allowed bg-border/50 text-text-muted'
+														: 'bg-border text-text-primary hover:bg-border-medium',
+												)}
+												title={t('previousStepShortcut')}
+											>
+												<ChevronLeft className='size-5' /> {t('back')}
+												<kbd className='ml-1 hidden rounded bg-black/10 px-1.5 py-0.5 text-xs font-normal md:inline'>
+													←
+												</kbd>
+											</motion.button>
+
+											<div className='flex min-w-0 items-center justify-center gap-0.5 sm:gap-2'>
+												<VoiceModeButton
+													voice={voice}
+													className={
+														kitchenMode ? 'size-11 sm:size-14' : 'size-11'
+													}
+												/>
+												{recoveryInstruction && (
+													<details className='mx-auto mt-3 max-w-2xl text-sm text-text-secondary'>
+														<summary className='cursor-pointer font-medium text-brand'>
+															{t('originalRecipeInstruction')}
+														</summary>
+														<p>{localizedStepText(step.description, locale)}</p>
+													</details>
+												)}
+												<KitchenAudioControl
+													className={
+														kitchenMode ? 'size-11 sm:size-14' : 'size-11'
+													}
+												/>
+
+												{/* Messy Hands toggle (Kitchen Protocol: Task 8) */}
+												<motion.button
+													type='button'
+													onClick={() =>
+														setInteractionMode(
+															interactionMode === 'MESSY_HANDS'
+																? 'ACTIVE'
+																: 'MESSY_HANDS',
+														)
+													}
+													whileHover={ICON_BUTTON_HOVER}
+													whileTap={ICON_BUTTON_TAP}
+													title={
+														interactionMode === 'MESSY_HANDS'
+															? t('titleCleanHands')
+															: t('titleMessyHands')
+													}
+													aria-label={
+														interactionMode === 'MESSY_HANDS'
+															? t('titleCleanHands')
+															: t('titleMessyHands')
+													}
+													className={cn(
+														'grid place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-brand/50',
+														kitchenMode ? 'size-11 sm:size-14' : 'size-10',
+														interactionMode === 'MESSY_HANDS'
+															? 'bg-warning/30 text-warning ring-2 ring-warning/50'
+															: 'bg-bg-elevated text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+													)}
+												>
+													<Hand className={kitchenMode ? 'size-7' : 'size-5'} />
+												</motion.button>
+											</div>
+
+											<motion.button
+												type='button'
+												onClick={handleNextStep}
+												disabled={isNavigating}
+												whileHover={isNavigating ? undefined : BUTTON_HOVER}
+												whileTap={isNavigating ? undefined : BUTTON_TAP}
+												className={cn(
+													'flex shrink-0 items-center justify-center gap-1 rounded-full bg-brand font-bold text-white shadow-warm transition-opacity focus-visible:ring-2 focus-visible:ring-brand/50 sm:gap-2',
+													kitchenMode || interactionMode === 'MESSY_HANDS'
+														? 'min-h-12 px-2 py-2 text-sm sm:min-h-16 sm:px-10 sm:py-4 sm:text-lg'
+														: 'min-h-11 px-2 py-2 text-sm sm:px-8 sm:py-3',
+													isNavigating && 'cursor-wait opacity-80',
+												)}
+												title={
+													currentStepNumber === totalSteps
+														? t('titleCompleteRecipe')
+														: t('titleNextStep')
+												}
+											>
+												{isNavigating ? (
+													<>
+														<Loader2 className='size-5 animate-spin' />
+														{t('processing')}
+													</>
+												) : currentStepNumber === totalSteps ? (
+													<>
+														<Trophy className='size-5' /> {t('complete')}
+													</>
+												) : (
+													<>
+														{t('nextStep')}
+														<kbd className='ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-xs font-normal md:inline'>
+															→
+														</kbd>
+														<ChevronRight className='size-5' />
+													</>
+												)}
+											</motion.button>
+										</div>
+										{recovery.request &&
+											session?.status === 'in_progress' &&
+											(recovery.canRequest || recovery.hasRecovery) && (
+												<div className='px-2 pb-3 sm:px-4'>
 													<CookStepRecoveryPanel
 														key={`${recovery.scope}:${currentStepNumber}`}
 														request={recovery.request}
@@ -3596,87 +3677,10 @@ export const CookingPlayer = () => {
 														onRevert={recovery.onRevert}
 														hasRecovery={recovery.hasRecovery}
 														canRequest={recovery.canRequest}
-																locale={locale}
+														locale={locale}
 													/>
-												)}
-											<KitchenAudioControl
-												className={
-													kitchenMode ? 'size-11 sm:size-14' : 'size-11'
-												}
-											/>
-
-											{/* Messy Hands toggle (Kitchen Protocol: Task 8) */}
-											<motion.button
-												type='button'
-												onClick={() =>
-													setInteractionMode(
-														interactionMode === 'MESSY_HANDS'
-															? 'ACTIVE'
-															: 'MESSY_HANDS',
-													)
-												}
-												whileHover={ICON_BUTTON_HOVER}
-												whileTap={ICON_BUTTON_TAP}
-												title={
-													interactionMode === 'MESSY_HANDS'
-														? t('titleCleanHands')
-														: t('titleMessyHands')
-												}
-												aria-label={
-													interactionMode === 'MESSY_HANDS'
-														? t('titleCleanHands')
-														: t('titleMessyHands')
-												}
-												className={cn(
-													'grid place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-brand/50',
-													kitchenMode ? 'size-11 sm:size-14' : 'size-10',
-													interactionMode === 'MESSY_HANDS'
-														? 'bg-warning/30 text-warning ring-2 ring-warning/50'
-														: 'bg-bg-elevated text-text-secondary hover:bg-bg-hover hover:text-text-primary',
-												)}
-											>
-												<Hand className={kitchenMode ? 'size-7' : 'size-5'} />
-											</motion.button>
-										</div>
-
-										<motion.button
-											type='button'
-											onClick={handleNextStep}
-											disabled={isNavigating}
-											whileHover={isNavigating ? undefined : BUTTON_HOVER}
-											whileTap={isNavigating ? undefined : BUTTON_TAP}
-											className={cn(
-												'flex shrink-0 items-center justify-center gap-1 rounded-full bg-brand font-bold text-white shadow-warm transition-opacity focus-visible:ring-2 focus-visible:ring-brand/50 sm:gap-2',
-												kitchenMode || interactionMode === 'MESSY_HANDS'
-													? 'min-h-12 px-2 py-2 text-sm sm:min-h-16 sm:px-10 sm:py-4 sm:text-lg'
-													: 'min-h-11 px-2 py-2 text-sm sm:px-8 sm:py-3',
-												isNavigating && 'cursor-wait opacity-80',
+												</div>
 											)}
-											title={
-												currentStepNumber === totalSteps
-													? t('titleCompleteRecipe')
-													: t('titleNextStep')
-											}
-										>
-											{isNavigating ? (
-												<>
-													<Loader2 className='size-5 animate-spin' />
-													{t('processing')}
-												</>
-											) : currentStepNumber === totalSteps ? (
-												<>
-													<Trophy className='size-5' /> {t('complete')}
-												</>
-											) : (
-												<>
-													{t('nextStep')}
-													<kbd className='ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-xs font-normal md:inline'>
-														→
-													</kbd>
-													<ChevronRight className='size-5' />
-												</>
-											)}
-										</motion.button>
 									</div>
 								)}
 							</motion.div>
