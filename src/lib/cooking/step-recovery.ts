@@ -223,6 +223,77 @@ function hasExcessLanguage(text: string) {
 	].some(pattern => pattern.test(text))
 }
 
+function hasNegatedExcess(text: string) {
+	return [
+		/(?:didn't|did not|not|never)\s+(?:add|put|pour|use)\s+(?:too much|too many|all)/iu,
+		/(?:không|chưa|đừng|không hề)\s+(?:cho|thêm|đổ|dùng)\s+(?:quá nhiều|hết)/iu,
+	].some(pattern => pattern.test(text))
+}
+
+function hasMultipleExcessObjects(
+	text: string,
+	ingredients: ReadonlyArray<string>,
+	locale?: string,
+) {
+	const names = ingredients.flatMap(ingredient =>
+		typeof ingredient === 'string' && ingredient.trim()
+			? [ingredient, cookingIngredientDisplay(locale ?? 'en', ingredient)]
+			: [],
+	)
+	for (const first of names) {
+		for (const second of names) {
+			if (first === second) continue
+			const left = escapedRecoveryName(first.normalize('NFC').trim())
+			const right = escapedRecoveryName(second.normalize('NFC').trim())
+			if (
+				new RegExp(
+					`(?:too\\s+much|too\\s+many|all(?:\\s+of)?(?:\\s+the)?|quá\\s+nhiều|hết)\\s+${left}\\s+(?:and|và)\\s+${right}(?![\\p{L}\\p{N}_])`,
+					'iu',
+				).test(text)
+			)
+				return true
+		}
+	}
+	return false
+}
+
+function directExcessObject(text: string, ingredient: string, locale?: string) {
+	const names = [ingredient, cookingIngredientDisplay(locale ?? 'en', ingredient)]
+	return names.some(name => {
+		const escaped = escapedRecoveryName(
+			name.normalize('NFC').trim().toLocaleLowerCase(),
+		)
+		return [
+			new RegExp(
+				`(?:added|put|poured|used)\\s+(?:(?:too\\s+much)|(?:too\\s+many)|(?:all(?:\\s+of)?(?:\\s+the)?))\\s+${escaped}(?![\\p{L}\\p{N}_])`,
+				'iu',
+			),
+			new RegExp(`too\\s+much\\s+${escaped}(?![\\p{L}\\p{N}_])`, 'iu'),
+			new RegExp(
+				`(?:cho|thêm|đổ|dùng)\\s+(?:quá\\s+nhiều|hết)\\s+${escaped}(?![\\p{L}\\p{N}_])`,
+				'iu',
+			),
+		].some(pattern => pattern.test(text))
+	})
+}
+
+function isLiquidIngredient(value: string) {
+	const normalized = value.normalize('NFC').trim().toLocaleLowerCase()
+	return /(?:water|broth|milk|oil|juice|sauce|nước|sữa|dầu|nước dùng|nước cốt)$/iu.test(
+		normalized,
+	)
+}
+
+function ingredientInInstruction(
+	ingredient: string,
+	instruction: string,
+	locale?: string,
+) {
+	return [ingredient, cookingIngredientDisplay(locale ?? 'en', ingredient)].some(
+	name => recoveryWordPattern(name).test(instruction),
+	)
+}
+
 /**
  * Extracts only an ingredient identity already present in recipe facts. It
  * never treats arbitrary words in the cook's report as an ingredient.
@@ -233,12 +304,17 @@ export function understandRecoveryReport(
 	locale?: string,
 ): RecoveryReportUnderstanding | null {
 	const text = mistake.normalize('NFC').trim()
-	if (!text || !hasExcessLanguage(text)) return null
+	if (
+		!text ||
+		!hasExcessLanguage(text) ||
+		hasNegatedExcess(text) ||
+		hasMultipleExcessObjects(text, ingredients, locale) ||
+		/(?:already|just)\s+(?:fixed|resolved|sorted)|(?:đã)\s+(?:sửa|xử lý)\s+(?:xong)/iu.test(text)
+	)
+		return null
 	const candidates = ingredients.filter(ingredient => {
 		if (typeof ingredient !== 'string' || !ingredient.trim()) return false
-		return [ingredient, cookingIngredientDisplay(locale ?? 'en', ingredient)].some(
-			name => recoveryWordPattern(name).test(text),
-		)
+		return directExcessObject(text, ingredient, locale)
 	})
 	if (candidates.length !== 1) return null
 	const state: RecoveryReportState =
@@ -266,6 +342,16 @@ function recoveryGuidance(
 	locale?: string,
 ) {
 	const { displayIngredient: ingredient, state } = understanding
+	if (isLiquidIngredient(understanding.ingredient)) {
+		if (localeIsVietnamese(locale)) {
+			if (state === 'mixed')
+				return `Nếu ${ingredient} đã trộn vào hỗn hợp, không tự đoán để thêm hoặc rút bớt chất lỏng và không nếm khi còn sống; chỉ đánh giá lại sau khi món đã được nấu an toàn.`
+			return `Không tự ý rút bớt hoặc thêm ${ingredient} khi chưa biết trạng thái chính xác; không nếm khi còn sống và chỉ đánh giá lại sau khi món đã được nấu an toàn.`
+		}
+		if (state === 'mixed')
+			return `If ${ingredient} is already mixed in, do not guess an amount to add or remove and do not taste it raw; reassess only after the food is safely cooked.`
+		return `Do not remove or add ${ingredient} without a verified state and amount; do not taste it raw, and reassess only after the food is safely cooked.`
+	}
 	if (localeIsVietnamese(locale)) {
 		if (state === 'loose')
 			return `Nếu ${ingredient} vẫn còn rời và nhìn thấy được, hãy lấy phần có thể lấy ra trước khi trộn. Không tự đoán để thêm nước và không nếm khi còn sống.`
@@ -312,17 +398,20 @@ export function deterministicRecoveryProposal(
 		context.allergenFlags.length > 0
 	)
 		return null
-	const legacyExact =
-		/^(?:i|we) (?:already added all (?:of )?(?:the )?[^.!?;]+|added all (?:of )?(?:the )?[^.!?;]+ (?:early|already))[.!?]?$/iu.test(
-			mistake.normalize('NFC').trim(),
-		) ||
-		/^(?:tôi|mình) (?:đã cho|lỡ cho) (?:quá nhiều|hết) [^.!?;]+[.!?]?$/iu.test(
-			mistake.normalize('NFC').trim(),
+	const understanding = understandRecoveryReport(
+		mistake,
+		context.ingredients,
+		context.locale,
+	)
+	const currentInstruction = context.steps[context.currentIndex]?.instruction ?? ''
+	if (
+		!understanding ||
+		!ingredientInInstruction(
+			understanding.ingredient,
+			currentInstruction,
+			context.locale,
 		)
-	const understanding = legacyExact
-		? null
-		: understandRecoveryReport(mistake, context.ingredients, context.locale)
-	if (!understanding) {
+	) {
 		// Preserve the narrow legacy omission for the exact, already-supported
 		// phrasing. Broader reports must go through the fail-closed understanding
 		// path above.
@@ -368,8 +457,6 @@ export function deterministicRecoveryProposal(
 	}
 	const ingredient = understanding.ingredient
 	const displayIngredient = understanding.displayIngredient
-	const currentInstruction = context.steps[context.currentIndex]?.instruction ?? ''
-	if (!recoveryWordPattern(ingredient).test(currentInstruction)) return null
 	const futureMatches = context.steps
 		.filter(step => step.step_index > context.currentIndex)
 		.map(step => ({

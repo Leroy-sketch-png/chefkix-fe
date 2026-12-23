@@ -349,3 +349,63 @@ it('renders the explicit excess recovery in Vietnamese without touching the curr
 		{ step_index: 1, instruction: 'Không thêm muối nữa. Khuấy.' },
 	])
 })
+
+it('binds excess to the direct object and never treats loose liquid as removable', () => {
+	const gyoza = {
+		currentIndex: 0,
+		steps: [
+			{
+				step_index: 0,
+				instruction:
+					'Finely chop cabbage, salt and squeeze out water. Mix with pork.',
+			},
+		],
+		ingredients: ['Cabbage', 'salt'],
+		allergenFlags: [],
+	}
+	const en = deterministicRecoveryProposal(gyoza, 'I added too much salt.')
+	expect(en?.immediate).toContain('salt')
+	expect(en?.immediate).toMatch(/do not guess an amount of water/i)
+	const vi = deterministicRecoveryProposal(
+		{ ...gyoza, locale: 'vi-VN' },
+		'Tôi đã cho quá nhiều muối.',
+	)
+	expect(vi?.immediate).toContain('muối')
+	const viInstruction = deterministicRecoveryProposal(
+		{
+			...gyoza,
+			locale: 'vi-VN',
+			steps: [{ step_index: 0, instruction: 'Băm bắp cải và cho muối vào.' }],
+		},
+		'Tôi đã cho quá nhiều muối.',
+	)
+	expect(viInstruction?.immediate).toContain('muối')
+	const wrongNoun = deterministicRecoveryProposal(
+		gyoza,
+		'I added too much salt; water is still loose and visible.',
+	)
+	expect(wrongNoun?.immediate).toContain('salt')
+	expect(wrongNoun?.immediate).not.toContain('water is still loose')
+	const water = deterministicRecoveryProposal(
+		{
+			...gyoza,
+			ingredients: ['water'],
+			steps: [{ step_index: 0, instruction: 'Add water.' }],
+		},
+		'I added too much water; it is still loose and visible.',
+	)
+	expect(water?.immediate).toContain('Do not remove or add water')
+	expect(water?.immediate).not.toContain('remove what you can')
+})
+
+it('rejects negated and multi-object excess reports', () => {
+	const base = {
+		currentIndex: 0,
+		steps: [{ step_index: 0, instruction: 'Mix salt and water.' }],
+		ingredients: ['salt', 'water'],
+		allergenFlags: [],
+	}
+	expect(deterministicRecoveryProposal(base, 'I did not add too much salt.')).toBeNull()
+	expect(deterministicRecoveryProposal(base, 'I added too much salt and water.')).toBeNull()
+	expect(deterministicRecoveryProposal(base, 'I already resolved the salt issue.')).toBeNull()
+})
