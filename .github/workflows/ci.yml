@@ -45,6 +45,9 @@ jobs:
       - name: Test
         run: npm run test
 
+      - name: Verify USDA index generator contract
+        run: node --test scripts/generate-usda-foundation-index.contract.mjs
+
       - name: Build
         run: npm run build
 

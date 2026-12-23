@@ -747,7 +747,8 @@
 			"presenceNodeDescription": "Đây là định danh Food hoặc Compound trong nguồn; không phải nhãn về tính tương thích hay an toàn.",
 			"presenceEdgeDescription": "Nguồn chỉ ghi nhận quan hệ hiện diện của hợp chất. Quan hệ này không cho biết lượng, mức độ, độ tương đồng hóa học, an toàn hay khả năng dùng để thay thế.",
 			"presencePredicateLabel": "Mệnh đề được ghi trong nguồn:"
-		}
+		},
+		"pairOverlapIncomplete": "Bản xuất nguồn đã giữ lại một số liên kết đã biết của một hoặc cả hai thực phẩm. Phần giao có thể chưa đầy đủ."
 	},
 	"auth": {
 		"brandName": "ChefKix",
@@ -1508,7 +1509,8 @@
 		"titleViewMode_standard": "Chế độ xem: Tiêu chuẩn",
 		"titleViewMode_condensed": "Chế độ xem: Rút gọn (cho người có kinh nghiệm)",
 		"abandonDesc": "Phiên nấu này sẽ kết thúc và không thể tiếp tục lại.",
-		"previewAbandonDesc": "Bản xem thử sẽ kết thúc. Tiến độ nấu và XP sẽ không được lưu."
+		"previewAbandonDesc": "Bản xem thử sẽ kết thúc. Tiến độ nấu và XP sẽ không được lưu.",
+		"scanSubstitutionPairEvidenceIncomplete": "Bản xuất nguồn đã giữ lại một số liên kết đã biết của một hoặc cả hai thực phẩm. Phần giao có thể chưa đầy đủ."
 	},
 	"usdaFoundation": {
 		"inlineTitle": "Tham chiếu dinh dưỡng USDA Foundation",
@@ -1528,7 +1530,8 @@
 			"reported": "đã báo cáo",
 			"reportedZero": "đã báo cáo bằng 0",
 			"unknown": "chưa biết",
-			"loq": "dưới ngưỡng định lượng"
+			"loq": "dưới ngưỡng định lượng",
+			"reportedNegative": "giá trị âm từ nguồn"
 		},
 		"nutrients": {
 			"1003": "Chất đạm",
@@ -1537,6 +1540,15 @@
 			"1008": "Năng lượng",
 			"1089": "Sắt",
 			"1093": "Natri"
-		}
+		},
+		"basisLabel": "Trên 100 g của mỗi thực phẩm tham chiếu",
+		"referenceOnly": "Giá trị từ nguồn tham chiếu, không phải tổng dinh dưỡng của công thức hoặc khẩu phần này.",
+		"sourceJsonHash": "SHA-256 tệp JSON nguồn: {hash}",
+		"loadError": "Chưa tải được dữ liệu tham chiếu USDA.",
+		"retry": "Thử lại",
+		"negativeSourceValue": "Giữ nguyên giá trị âm từ nguồn. Không tính chênh lệch chính xác cho các dòng này.",
+		"sameReference": "Chọn hai bản ghi tham chiếu USDA khác nhau.",
+		"ambiguousReference": "Mô tả này khớp nhiều bản ghi USDA. Chưa chọn bản ghi và chưa thực hiện so sánh. Hãy chọn dạng tham chiếu không nhập nhằng.",
+		"noSharedNutrients": "Hai bản ghi nguồn không có chất dinh dưỡng được chọn đủ điều kiện so sánh, cùng đơn vị và cơ sở 100 g. Không coi dữ liệu thiếu là 0."
 	}
 }

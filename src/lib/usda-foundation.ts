@@ -55,7 +55,13 @@ export function findExactFoundationFood(
 	const matches = foods.filter(
 		food => normalizeFoundationLabel(food.description) === normalized,
 	)
-	return matches.length === 1 ? matches[0] : undefined
+	const match = matches.length === 1 ? matches[0] : undefined
+	return match &&
+		Number.isSafeInteger(match.fdcId) &&
+		match.fdcId > 0 &&
+		foods.filter(food => food.fdcId === match.fdcId).length === 1
+		? match
+		: undefined
 }
 
 // These are exact, reversible catalog inversions observed between maintained
@@ -125,6 +131,10 @@ export function compareExactFoundationFoods(
 	if (!first || !second || first.fdcId === second.fdcId) return null
 	if (first.basis !== '100 g' || second.basis !== '100 g') return null
 	const rows = Object.keys(first.nutrients)
+		.filter(nutrientId => {
+			const row = first.nutrients[nutrientId]
+			return String(row.nutrientId) === nutrientId
+		})
 		.map(nutrientId => ({
 			first: first.nutrients[nutrientId],
 			second: second.nutrients[nutrientId],
@@ -137,6 +147,13 @@ export function compareExactFoundationFoods(
 				second: UsdaFoundationNutrient
 			} =>
 				Boolean(row.second) &&
+				Number.isSafeInteger(row.first.foodNutrientId) &&
+				row.first.foodNutrientId > 0 &&
+				Number.isSafeInteger(row.second.foodNutrientId) &&
+				row.second.foodNutrientId > 0 &&
+				Number.isSafeInteger(row.first.nutrientId) &&
+				row.first.nutrientId > 0 &&
+				Boolean(row.first.unitName.trim()) &&
 				row.first.unitName === row.second.unitName &&
 				row.first.nutrientId === row.second.nutrientId,
 		)
@@ -144,17 +161,54 @@ export function compareExactFoundationFoods(
 }
 
 export function nutrientDisplayState(nutrient: UsdaFoundationNutrient) {
-	if (nutrient.amount === null || Number.isNaN(nutrient.amount))
+	if (typeof nutrient.amount !== 'number' || !Number.isFinite(nutrient.amount))
 		return 'unknown' as const
-	if (nutrient.limitOfQuantification !== null) return 'loq' as const
+	if (nutrient.limitOfQuantification !== null) {
+		// FDC stores a censored component amount as zero and its positive bound
+		// separately. Zero/invalid thresholds do not establish an exact amount.
+		return Number.isFinite(nutrient.limitOfQuantification) &&
+			nutrient.limitOfQuantification > 0 &&
+			nutrient.amount === 0
+			? ('loq' as const)
+			: ('unknown' as const)
+	}
+	// Preserve unusual finite source values visibly instead of clamping to zero.
+	// They are not eligible for the exact-difference presentation.
+	if (nutrient.amount < 0) return 'reportedNegative' as const
 	return nutrient.amount === 0
 		? ('reportedZero' as const)
 		: ('reported' as const)
 }
 
-export function formatFoundationAmount(nutrient: UsdaFoundationNutrient) {
+/** Exact differences require two uncensored, finite values in the same unit. */
+export function formatFoundationDelta(
+	first: UsdaFoundationNutrient,
+	second: UsdaFoundationNutrient,
+) {
+	const exact = (nutrient: UsdaFoundationNutrient) => {
+		const state = nutrientDisplayState(nutrient)
+		return state === 'reported' || state === 'reportedZero'
+	}
+	if (
+		!exact(first) ||
+		!exact(second) ||
+		!first.unitName.trim() ||
+		first.unitName !== second.unitName ||
+		first.nutrientId !== second.nutrientId
+	)
+		return null
+	const delta = (second.amount as number) - (first.amount as number)
+	if (!Number.isFinite(delta)) return null
+	const rounded = Number(delta.toFixed(4))
+	return `${rounded > 0 ? '+' : ''}${rounded}`
+}
+
+export function formatFoundationAmount(
+	nutrient: UsdaFoundationNutrient,
+	unknown = 'unknown',
+) {
 	const state = nutrientDisplayState(nutrient)
-	if (state === 'unknown') return 'unknown'
+	if (state === 'unknown') return unknown
 	if (state === 'loq') {
 		return `< ${nutrient.limitOfQuantification ?? 'threshold'} ${nutrient.unitName}`
 	}

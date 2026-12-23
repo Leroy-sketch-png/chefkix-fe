@@ -747,3 +747,34 @@ it('uses the same source-score boundary in legacy comparison cards', () => {
 	expect(comparison).not.toHaveTextContent(/strong match|workable match/)
 	expect(comparison).not.toHaveTextContent(/confidence|suitability/)
 })
+it.each(['en', 'vi'])(
+	'shows the source incompleteness warning on the recipe card in %s',
+	async locale => {
+		mockLocale = locale
+		mockedPairEvidence.mockResolvedValue({
+			...coconutEvidence(),
+			overlapMayBeIncomplete: true,
+		} as PairEvidence)
+		render(
+			<CompoundExplanation
+				originalIngredient='Butter'
+				substitution={{
+					...candidate,
+					name: 'Coconut oil',
+					productGraphIdentity: {
+						status: 'resolved',
+						originalFoodId: '667',
+						candidateFoodId: '973',
+					},
+				}}
+			/>,
+		)
+		expect(
+			await screen.findByText(
+				locale === 'en'
+					? 'The source export withheld additional known links for one or both foods. This overlap may be incomplete.'
+					: 'Bản xuất nguồn đã giữ lại một số liên kết đã biết của một hoặc cả hai thực phẩm. Phần giao có thể chưa đầy đủ.',
+			),
+		).toBeVisible()
+	},
+)

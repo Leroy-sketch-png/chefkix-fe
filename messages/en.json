@@ -551,7 +551,8 @@
 			"presenceNodeDescription": "This is a source Food or Compound identity; it is not a compatibility or safety label.",
 			"presenceEdgeDescription": "The source records a compound-presence relation only. It does not indicate quantity, strength, chemical similarity, safety, or substitution suitability.",
 			"presencePredicateLabel": "Recorded source predicate:"
-		}
+		},
+		"pairOverlapIncomplete": "The source export withheld additional known links for one or both foods. This overlap may be incomplete."
 	},
 	"auth": {
 		"productPositioning": "Social media for food",
@@ -2463,7 +2464,8 @@
 		"storeFailedCreateRoom": "Failed to create room",
 		"storeFailedJoinRoom": "Failed to join room",
 		"storeFailedLeaveRoom": "Failed to leave room",
-		"storeSessionNotFound": "Session not found"
+		"storeSessionNotFound": "Session not found",
+		"scanSubstitutionPairEvidenceIncomplete": "The source export withheld additional known links for one or both foods. This overlap may be incomplete."
 	},
 	"gamification": {
 		"xpEarned": "{amount} XP earned!",
@@ -6784,7 +6786,8 @@
 			"reported": "reported",
 			"reportedZero": "reported zero",
 			"unknown": "unknown",
-			"loq": "below quantification threshold"
+			"loq": "below quantification threshold",
+			"reportedNegative": "negative source value"
 		},
 		"nutrients": {
 			"1003": "Protein",
@@ -6793,7 +6796,16 @@
 			"1008": "Energy",
 			"1089": "Iron",
 			"1093": "Sodium"
-		}
+		},
+		"basisLabel": "Per 100 g of each reference food",
+		"referenceOnly": "Source reference values; not totals for this recipe or serving.",
+		"sourceJsonHash": "Source JSON SHA-256: {hash}",
+		"loadError": "USDA reference data could not be loaded.",
+		"retry": "Try again",
+		"negativeSourceValue": "Negative source values are preserved. No exact difference is calculated for these rows.",
+		"sameReference": "Choose two different USDA reference records.",
+		"ambiguousReference": "This description identifies multiple USDA records. No record was chosen and no comparison was made. Choose an unambiguous reference form.",
+		"noSharedNutrients": "These source records have no comparable selected nutrients in matching units on the same 100 g basis. Missing nutrients are not zero."
 	},
 	"chat": {
 		"ariaReactToMessage": "React to message",

@@ -210,6 +210,9 @@ const SourcePairEvidence = ({
 				<p>{t('pairEvidenceUnavailable')}</p>
 			) : evidence.status === 'available' ? (
 				<>
+					{evidence.overlapMayBeIncomplete && (
+						<p role='status'>{t('pairOverlapIncomplete')}</p>
+					)}
 					<p>
 						{evidence.originalName} · foodb:1.0:food-id:
 						{evidence.originalFoodId}

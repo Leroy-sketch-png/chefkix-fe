@@ -1,13 +1,15 @@
 'use client'
 
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
 	compareExactFoundationFoods,
-	findExactFoundationFood,
 	formatFoundationAmount,
+	formatFoundationDelta,
 	hasMeasuredRawGarlicContext,
 	nutrientDisplayState,
+	normalizeFoundationLabel,
+	resolveFoundationFood,
 	type UsdaFoundationFood,
 	type UsdaFoundationIndex,
 	type UsdaFoundationPair,
@@ -34,7 +36,7 @@ function hasExactLabel(value: string, context?: string) {
 	const normalized = value.trim().toLocaleLowerCase('en-US')
 	const hasDirectLabel =
 		labels.some(
-			label => label.description.toLocaleLowerCase('en-US') === normalized,
+			label => normalizeFoundationLabel(label.description) === normalized,
 		) || reversibleInversionLabels.has(normalized)
 	if (hasDirectLabel) return true
 	return normalized === 'garlic' && hasMeasuredRawGarlicContext(context)
@@ -61,7 +63,13 @@ function Amount({
 	)
 }
 
-function PairRows({ pair }: { pair: UsdaFoundationPair }) {
+function PairRows({
+	pair,
+	source,
+}: {
+	pair: UsdaFoundationPair
+	source: UsdaFoundationIndex['source']
+}) {
 	const t = useTranslations('usdaFoundation')
 	const headlineNutrients = new Set(['1008', '1003', '1004'])
 	const headlineRows = pair.rows.filter(row =>
@@ -70,39 +78,27 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 	const additionalRows = pair.rows.filter(
 		row => !headlineNutrients.has(String(row.first.nutrientId)),
 	)
-	const formatDelta = (first: number | null, second: number | null) => {
-		if (
-			first === null ||
-			second === null ||
-			Number.isNaN(first) ||
-			Number.isNaN(second)
-		) {
-			return null
-		}
-		const delta = second - first
-		return `${delta > 0 ? '+' : ''}${Number(delta.toFixed(4))}`
-	}
 	const renderRow = (row: UsdaFoundationPair['rows'][number]) => (
 		<div
 			key={row.first.nutrientId}
 			className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-2 rounded-lg border border-border-subtle bg-bg-elevated/40 px-2 py-1.5 text-xs text-text-secondary'
 		>
 			<Amount
-				amount={formatFoundationAmount(row.first)}
+				amount={formatFoundationAmount(row.first, t('states.unknown'))}
 				stateLabel={t(`states.${nutrientDisplayState(row.first)}`)}
 			/>
 			<span className='text-center text-2xs text-text-muted'>
 				{t(`nutrients.${row.first.nutrientId}`)}
-				{formatDelta(row.first.amount, row.second.amount) !== null && (
+				{formatFoundationDelta(row.first, row.second) !== null && (
 					<span className='block'>
 						{t('delta', {
-							value: formatDelta(row.first.amount, row.second.amount),
+							value: formatFoundationDelta(row.first, row.second),
 						})}
 					</span>
 				)}
 			</span>
 			<Amount
-				amount={formatFoundationAmount(row.second)}
+				amount={formatFoundationAmount(row.second, t('states.unknown'))}
 				stateLabel={t(`states.${nutrientDisplayState(row.second)}`)}
 			/>
 		</div>
@@ -113,6 +109,17 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 			className='mt-3 space-y-2'
 			data-testid='usda-foundation-inline-difference'
 		>
+			<p className='font-semibold text-text-primary'>{t('basisLabel')}</p>
+			<p className='text-2xs text-text-muted'>{t('referenceOnly')}</p>
+			{pair.rows.some(row =>
+				[row.first, row.second].some(
+					value => nutrientDisplayState(value) === 'reportedNegative',
+				),
+			) && (
+				<p className='text-2xs text-text-secondary'>
+					{t('negativeSourceValue')}
+				</p>
+			)}
 			<div className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 text-xs font-semibold text-text-primary'>
 				<span>{pair.first.description}</span>
 				<span aria-hidden='true'>↔</span>
@@ -132,6 +139,10 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 					{t('sourceDetails')}
 				</summary>
 				<div className='mt-2 space-y-1 break-words'>
+					<p>{source.release}</p>
+					<p className='break-all'>
+						{t('sourceJsonHash', { hash: source.jsonSha256 })}
+					</p>
 					<p>
 						{t('foodIdPair', {
 							first: pair.first.fdcId,
@@ -154,7 +165,13 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 	)
 }
 
-export function USDAFoundationInlineDifference({
+export function USDAFoundationInlineDifference({ ...props }: Props) {
+	// Explicit choices belong to one ingredient pair and preparation context.
+	// Remounting prevents an old reference from appearing on a newly selected pair.
+	return <FoundationReference key={JSON.stringify(props)} {...props} />
+}
+
+function FoundationReference({
 	originalIngredient,
 	candidateIngredient,
 	context,
@@ -164,6 +181,8 @@ export function USDAFoundationInlineDifference({
 	const [index, setIndex] = useState<UsdaFoundationIndex | null>(null)
 	const [open, setOpen] = useState(false)
 	const [loading, setLoading] = useState(false)
+	const [loadError, setLoadError] = useState(false)
+	const loadingRef = useRef(false)
 	const [originalReference, setOriginalReference] = useState(originalIngredient)
 	const [candidateReference, setCandidateReference] =
 		useState(candidateIngredient)
@@ -180,11 +199,16 @@ export function USDAFoundationInlineDifference({
 	)
 
 	const load = async () => {
-		if (index || loading) return
+		if (index || loadingRef.current) return
+		loadingRef.current = true
 		setLoading(true)
+		setLoadError(false)
 		try {
 			setIndex(await loadFoundationIndex())
+		} catch {
+			setLoadError(true)
 		} finally {
+			loadingRef.current = false
 			setLoading(false)
 		}
 	}
@@ -209,6 +233,29 @@ export function USDAFoundationInlineDifference({
 				sourceContext,
 			)
 		: null
+	const unavailableMessage = () => {
+		if (!index) return 'noComparablePair'
+		if (
+			[originalReference, candidateReference].some(
+				label =>
+					index.foods.filter(
+						food =>
+							normalizeFoundationLabel(food.description) ===
+							normalizeFoundationLabel(label),
+					).length > 1,
+			)
+		)
+			return 'ambiguousReference'
+		const first = resolveFoundationFood(
+			index.foods,
+			originalReference,
+			sourceContext,
+		)
+		const second = resolveFoundationFood(index.foods, candidateReference)
+		if (!first || !second) return 'noComparablePair'
+		if (first.fdcId === second.fdcId) return 'sameReference'
+		return 'noSharedNutrients'
+	}
 
 	const filteredFoods = (query: string) => {
 		const normalized = query.trim().toLocaleLowerCase('en-US')
@@ -250,9 +297,9 @@ export function USDAFoundationInlineDifference({
 				))}
 			</datalist>
 			{pair ? (
-				<PairRows pair={pair} />
+				<PairRows pair={pair} source={index!.source} />
 			) : (
-				<p className='text-xs text-text-muted'>{t('noComparablePair')}</p>
+				<p className='text-xs text-text-muted'>{t(unavailableMessage())}</p>
 			)}
 		</div>
 	)
@@ -262,7 +309,7 @@ export function USDAFoundationInlineDifference({
 			{exactPairPossible && pair ? (
 				<>
 					<p className='font-semibold text-text-primary'>{t('inlineTitle')}</p>
-					<PairRows pair={pair} />
+					<PairRows pair={pair} source={index!.source} />
 				</>
 			) : (
 				<details
@@ -279,6 +326,18 @@ export function USDAFoundationInlineDifference({
 					{loading && <p className='mt-2 text-text-muted'>{t('loading')}</p>}
 					{index && renderReferencePicker()}
 				</details>
+			)}
+			{loadError && (
+				<div role='alert' className='mt-2 space-y-1 text-text-secondary'>
+					<p>{t('loadError')}</p>
+					<button
+						type='button'
+						onClick={() => void load()}
+						className='min-h-10 font-semibold text-brand'
+					>
+						{t('retry')}
+					</button>
+				</div>
 			)}
 		</div>
 	)
