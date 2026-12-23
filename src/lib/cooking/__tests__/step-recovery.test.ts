@@ -437,5 +437,23 @@ it('simulates typed actions before rendering and carries pantry evidence without
 	expect(simulation?.actions.some(action => action.kind === 'omit_future_repeat')).toBe(
 		false,
 	)
-	expect(recoveryProposalFromSimulation(simulation!)).toEqual(simulation?.proposal)
+	expect(recoveryProposalFromSimulation(simulation!)?.immediate).toContain(
+		'do not guess an amount',
+	)
+	const grounded = simulateRecovery(
+		{
+			currentIndex: 0,
+			steps: [{ step_index: 0, instruction: 'Mix salt into dough.' }],
+			ingredients: ['salt', 'dough'],
+			allergenFlags: [],
+			confirmedAvailable: ['unseasoned dough'],
+		},
+		'I added too much salt; it is already mixed into the dough.',
+	)
+	expect(
+		grounded?.actions.some(action => action.kind === 'gradual_combine'),
+	).toBe(true)
+	expect(recoveryProposalFromSimulation(grounded!)?.immediate).toContain(
+		'confirmed unseasoned dough',
+	)
 })

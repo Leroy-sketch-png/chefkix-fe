@@ -11,9 +11,10 @@ export type RecoveryProposal = {
 }
 
 export type RecoverySimulationAction = {
-	kind: 'conditional_safety' | 'omit_future_repeat'
+	kind: 'conditional_safety' | 'omit_future_repeat' | 'gradual_combine'
 	ingredient: string
 	state: RecoveryReportState
+	base?: string
 	step_index?: number
 	instruction?: string
 }
@@ -21,8 +22,8 @@ export type RecoverySimulationAction = {
 export type RecoverySimulation = {
 	understanding: RecoveryReportUnderstanding
 	confirmedAvailable: string[]
+	locale?: string
 	actions: RecoverySimulationAction[]
-	proposal: RecoveryProposal
 }
 
 // Keep exact accepted identities visible to the planner. Ambiguous mentions stay
@@ -396,16 +397,56 @@ function recoverySummary(
 		: 'The current and completed steps are unchanged; only conditional safety guidance is shown.'
 }
 
-/**
- * A no-provider, fail-closed recovery for one explicit state fact. It only
- * removes a single future repeat of an ingredient the cook explicitly says
- * was already added in excess. It never edits the current/completed step,
- * introduces supplies, or crosses an allergen boundary.
- */
-function buildRecoveryProposal(
+function futureRepeatEdits(
+	context: DeterministicRecoveryContext,
+	ingredient: string,
+) {
+	const matches = context.steps
+		.filter(step => step.step_index > context.currentIndex)
+		.map(step => ({
+			step,
+			instruction: repeatedAdditionStep(step.instruction, ingredient),
+		}))
+		.filter(
+			(item): item is { step: RecoveryStep; instruction: string } =>
+				!!item.instruction,
+		)
+	if (matches.length > 1) return null
+	if (
+		matches.some(item =>
+			context.protectedIndices?.has(item.step.step_index),
+		)
+	)
+		return null
+	return matches.filter(
+		item => !context.protectedIndices?.has(item.step.step_index),
+	)
+}
+
+function confirmedUnseasonedBase(context: DeterministicRecoveryContext) {
+	for (const available of context.confirmedAvailable ?? []) {
+		const match = /^(?:unseasoned|unsalted)\s+(.+)$/iu.exec(
+			available.trim(),
+		)
+		if (!match) continue
+		const base = match[1].trim()
+		if (
+			context.ingredients.some(
+				ingredient =>
+					ingredient.trim().toLocaleLowerCase() ===
+					base.toLocaleLowerCase(),
+			)
+		)
+			return base
+	}
+	return null
+}
+
+/** Pure simulation: derive typed actions, never presentation strings. */
+export function simulateRecovery(
 	context: DeterministicRecoveryContext,
 	mistake: string,
-): RecoveryProposal | null {
+): RecoverySimulation | null {
 	if (
 		!mistake.trim() ||
 		context.currentIndex < 0 ||
@@ -453,61 +494,69 @@ function buildRecoveryProposal(
 					!!item.instruction,
 			)
 		if (matches.length !== 1) return null
-		const vietnamese =
-			/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(mistake)
 		return {
-			immediate: vietnamese
-				? `Không thêm ${ingredient} nữa.`
-				: `Do not add more ${ingredient}.`,
-			summary: vietnamese
-				? 'Chỉ bỏ qua lần thêm lặp lại ở bước phía sau; các bước đã làm không thay đổi.'
-				: 'Only the repeated addition in a later step is omitted; completed steps are unchanged.',
-			steps: [
-				{
-					step_index: matches[0].step.step_index,
-					instruction: matches[0].instruction,
+				understanding: {
+					ingredient,
+					displayIngredient: cookingIngredientDisplay(
+						context.locale ??
+							(/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(
+								mistake,
+							)
+								? 'vi'
+								: 'en'),
+						ingredient,
+					),
+					state: 'unknown',
 				},
-			],
-		}
-	}
-	const ingredient = understanding.ingredient
-	const displayIngredient = understanding.displayIngredient
-	const futureMatches = context.steps
-		.filter(step => step.step_index > context.currentIndex)
-		.map(step => ({
-			step,
-			instruction: repeatedAdditionStep(step.instruction, ingredient),
-		}))
-		.filter(
-			(item): item is { step: RecoveryStep; instruction: string } =>
-				!!item.instruction,
-		)
-	if (futureMatches.length > 1) return null
-	if (
-		futureMatches.some(item =>
-			context.protectedIndices?.has(item.step.step_index),
-		)
-	)
-		return null
-	const matches = futureMatches
-		.filter(
-			item => !context.protectedIndices?.has(item.step.step_index),
-		)
-	return {
-		immediate: matches.length === 1
-			? localeIsVietnamese(context.locale)
-				? `Không thêm ${displayIngredient} nữa. ${recoveryGuidance(understanding, context.locale)}`
-				: `Do not add more ${displayIngredient}. ${recoveryGuidance(understanding, context.locale)}`
-			: recoveryGuidance(understanding, context.locale),
-		summary: recoverySummary(understanding, matches.length === 1, context.locale),
-		steps: matches.length === 1
-			? [
+				confirmedAvailable: [...(context.confirmedAvailable ?? [])],
+				locale:
+					context.locale ??
+					/(?:tôi|mình)\s+(?:đã cho|lỡ cho)\s+(?:quá nhiều|hết)/iu.test(
+						mistake,
+					)
+						? 'vi'
+						: undefined,
+				actions: [
 					{
+						kind: 'omit_future_repeat',
+						ingredient,
+						state: 'unknown',
 						step_index: matches[0].step.step_index,
 						instruction: matches[0].instruction,
 					},
-				]
-			: [],
+				],
+			}
+	}
+	const ingredient = understanding.ingredient
+	const matches = futureRepeatEdits(context, ingredient)
+	if (!matches) return null
+	const actions: RecoverySimulationAction[] = [
+		{ kind: 'conditional_safety', ingredient, state: understanding.state },
+	]
+	const base =
+		understanding.state === 'mixed'
+			? confirmedUnseasonedBase(context)
+			: null
+	if (base)
+		actions.push({
+			kind: 'gradual_combine',
+			ingredient,
+			state: understanding.state,
+			base,
+		})
+	if (matches.length === 1)
+		actions.push({
+			kind: 'omit_future_repeat',
+			ingredient,
+			state: understanding.state,
+			step_index: matches[0].step.step_index,
+			instruction: matches[0].instruction,
+		})
+	return {
+		understanding,
+		confirmedAvailable: [...(context.confirmedAvailable ?? [])],
+		locale: context.locale,
+		actions,
 	}
 }
 
@@ -517,70 +566,55 @@ function validSimulation(simulation: RecoverySimulation) {
 		simulation.actions.every(action =>
 			action.kind === 'conditional_safety'
 				? !!action.ingredient.trim() && !('step_index' in action)
-				: Number.isInteger(action.step_index) &&
-					!!action.instruction?.trim(),
+				: action.kind === 'gradual_combine'
+					? !!action.base?.trim() && !('step_index' in action)
+					: Number.isInteger(action.step_index) && !!action.instruction?.trim(),
 		) &&
-		simulation.proposal.steps.every(step =>
-			Number.isInteger(step.step_index) && !!step.instruction.trim(),
+		simulation.confirmedAvailable.every(
+			available => typeof available === 'string' && !!available.trim(),
 		)
 	)
-}
-
-/**
- * Pure simulation boundary. It produces typed actions first and keeps the
- * confirmed pantry as evidence only; no action is allowed to add an
- * unconfirmed supply or guess a quantity.
- */
-export function simulateRecovery(
-	context: DeterministicRecoveryContext,
-	mistake: string,
-): RecoverySimulation | null {
-	const proposal = buildRecoveryProposal(context, mistake)
-	if (!proposal) return null
-	const understanding = understandRecoveryReport(
-		mistake,
-		context.ingredients,
-		context.locale,
-	)
-	const ingredient = understanding?.ingredient ??
-		context.ingredients.find(item => explicitlyReportedExcess(mistake, item))
-	if (!ingredient) return null
-	const resolvedUnderstanding: RecoveryReportUnderstanding =
-		understanding ?? {
-			ingredient,
-			displayIngredient: cookingIngredientDisplay(
-				context.locale ?? 'en',
-				ingredient,
-			),
-			state: 'unknown',
-		}
-	const actions: RecoverySimulationAction[] = [
-		{
-			kind: 'conditional_safety',
-			ingredient: resolvedUnderstanding.ingredient,
-			state: resolvedUnderstanding.state,
-		},
-		...proposal.steps.map(step => ({
-			kind: 'omit_future_repeat' as const,
-			ingredient: resolvedUnderstanding.ingredient,
-			state: resolvedUnderstanding.state,
-			step_index: step.step_index,
-			instruction: step.instruction,
-		})),
-	]
-	const simulation: RecoverySimulation = {
-		understanding: resolvedUnderstanding,
-		confirmedAvailable: [...(context.confirmedAvailable ?? [])],
-		actions,
-		proposal,
-	}
-	return validSimulation(simulation) ? simulation : null
 }
 
 export function recoveryProposalFromSimulation(
 	simulation: RecoverySimulation,
 ): RecoveryProposal | null {
-	return validSimulation(simulation) ? simulation.proposal : null
+	if (!validSimulation(simulation)) return null
+	const omitted = simulation.actions.find(
+		action => action.kind === 'omit_future_repeat',
+	)
+	const combined = simulation.actions.find(
+		action => action.kind === 'gradual_combine',
+	)
+	const legacyOnly = simulation.actions.every(
+		action => action.kind === 'omit_future_repeat',
+	)
+	const locale = simulation.locale
+	const immediate = legacyOnly
+		? localeIsVietnamese(locale)
+			? `Không thêm ${simulation.understanding.displayIngredient} nữa.`
+			: `Do not add more ${simulation.understanding.displayIngredient}.`
+		: combined
+			? localeIsVietnamese(locale)
+				? `Chỉ trộn dần phần ${combined.base} không nêm đã được xác nhận; không đoán lượng và không nếm khi còn sống.`
+				: `Only combine the confirmed unseasoned ${combined.base} gradually; do not guess an amount or taste it raw.`
+			: omitted
+				? localeIsVietnamese(locale)
+					? `Không thêm ${simulation.understanding.displayIngredient} nữa. ${recoveryGuidance(simulation.understanding, locale)}`
+					: `Do not add more ${simulation.understanding.displayIngredient}. ${recoveryGuidance(simulation.understanding, locale)}`
+				: recoveryGuidance(simulation.understanding, locale)
+	return {
+		immediate,
+		steps:
+			omitted?.step_index !== undefined && omitted.instruction
+				? [{ step_index: omitted.step_index, instruction: omitted.instruction }]
+				: [],
+		summary: legacyOnly
+			? localeIsVietnamese(locale)
+				? 'Chỉ bỏ qua lần thêm lặp lại ở bước phía sau; các bước đã làm không thay đổi.'
+				: 'Only the repeated addition in a later step is omitted; completed steps are unchanged.'
+			: recoverySummary(simulation.understanding, !!omitted, locale),
+	}
 }
 
 export function deterministicRecoveryProposal(
