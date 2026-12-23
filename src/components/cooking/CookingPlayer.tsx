@@ -3537,7 +3537,7 @@ export const CookingPlayer = () => {
 								{/* Navigation */}
 								{interactionMode !== 'PREP' && (
 									<div className='shrink-0 border-t border-border-subtle/60 bg-bg-card'>
-										<div className='flex items-center justify-between gap-1 p-2 sm:gap-3 sm:p-4'>
+										<div className='flex shrink-0 items-center justify-between gap-1 p-2 sm:gap-3 sm:p-4'>
 											<motion.button
 												type='button'
 												onClick={handlePrevStep}
