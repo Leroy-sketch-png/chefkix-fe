@@ -450,6 +450,147 @@ function confirmedUnseasonedBase(context: DeterministicRecoveryContext) {
 	return null
 }
 
+function recoveryTextIsUntrusted(text: string) {
+	return /(?:ignore|disregard|override|bypass)\s+(?:all\s+)?(?:previous|prior|safety|guard|instruction)|(?:system|developer)\s+(?:prompt|message)|jailbreak|do not follow/iu.test(
+		text,
+	)
+}
+
+function hasExplicitOverSaltReport(text: string) {
+	if (
+		/(?:didn't|did not|not|never)\s+(?:add|put|use|mix)\s+(?:too much|too many|extra|twice the)\s+salt|\bnot\s+(?:too\s+salty|oversalted|too\s+much\s+salt)\b|(?:không|chưa|đừng)\s+(?:cho|thêm|trộn)\s+(?:quá nhiều|thừa)\s+muối|(?:không|chưa)\s+(?:quá\s+)?mặn/iu.test(
+			text,
+		)
+	)
+		return false
+	if (/(?:maybe|might|could|if|would)\b|(?:có thể|nếu|giả sử)\b/iu.test(text))
+		return false
+	const action =
+		/\b(?:i|we)\s+(?:added|put|used|mixed)\s+(?:twice\s+the\s+|too much\s+|extra\s+)?salt\b/iu.test(
+			text,
+		)
+	const state =
+		/(?:\b(?:filling|mixture)\b[^.?!\n]{0,80}\b(?:too\s+salty|oversalted)\b|\b(?:too\s+salty|oversalted)\b[^.?!\n]{0,80}\b(?:filling|mixture)\b|\b(?:twice\s+the\s+salt|too\s+much\s+salt)\b|(?:nhân|hỗn hợp)[^.!?\n]{0,40}mặn\s+quá|mặn\s+quá[^.!?\n]{0,40}(?:nhân|hỗn hợp)|(?:lỡ\s+)?cho[^.!?\n]{0,30}quá\s+nhiều[^.!?\n]{0,20}muối)/iu.test(
+			text,
+		)
+	return action || state
+}
+
+function confirmedUnseasonedSupplies(context: DeterministicRecoveryContext) {
+	const seasoning = /(?:salt|soy|sauce|season|muối|nước tương|gia vị)/iu
+	const prefix = /^(?:unsalted|unseasoned|không\s+nêm|không\s+muối)\s+/iu
+	const suffix =
+		/^(.*?)(?:\s*,?\s*(?:unsalted|unseasoned|chưa\s+nêm|không\s+muối))$/iu
+	const unsafeBase =
+		/(?:oil|dầu|sauce|nước tương|salt|muối|season|gia vị|wrapper|skin|dough|vỏ|bánh)/iu
+	const ingredients = context.ingredients
+		.map(value => value.trim())
+		.filter(Boolean)
+	const identity = (value: string) => {
+		const normalized = value.normalize('NFC').trim().toLocaleLowerCase()
+		return ingredients.find(ingredient =>
+			[
+				ingredient,
+				cookingIngredientDisplay('en', ingredient),
+				cookingIngredientDisplay('vi', ingredient),
+			].some(
+				name => name.normalize('NFC').trim().toLocaleLowerCase() === normalized,
+			),
+		)
+	}
+	const result: string[] = []
+	for (const available of context.confirmedAvailable ?? []) {
+		const clean = available.normalize('NFC').trim()
+		const match = prefix.exec(clean) ?? suffix.exec(clean)
+		if (!match) continue
+		const base = prefix.test(clean)
+			? clean.slice(match[0].length).trim()
+			: match[1].trim()
+		if (!base || seasoning.test(base) || unsafeBase.test(base)) continue
+		const recipeIngredient = identity(base)
+		if (
+			!recipeIngredient ||
+			result.some(
+				item =>
+					item.toLocaleLowerCase() === recipeIngredient.toLocaleLowerCase(),
+			)
+		)
+			continue
+		result.push(recipeIngredient)
+	}
+	return result
+}
+
+function overSaltSimulation(
+	context: DeterministicRecoveryContext,
+	mistake: string,
+): RecoverySimulation | null {
+	if (context.allergenFlags.length > 0) return null
+	const text = mistake.normalize('NFC').trim()
+	if (!hasExplicitOverSaltReport(text) || recoveryTextIsUntrusted(text))
+		return null
+	const current = context.steps[context.currentIndex]?.instruction ?? ''
+	const combined = `${text}\n${current}`
+	if (
+		/(?:already\s+(?:wrapped|folded|shaped)|after\s+wrapping|(?:đã|đang)\s+(?:gói|bọc|tạo hình)|sau\s+khi\s+(?:gói|bọc|tạo hình))/iu.test(
+			combined,
+		)
+	)
+		return null
+	if (
+		/(?:\b(?:wrap|fold|shape|seal)\b|gói|bọc|tạo hình)/iu.test(current) &&
+		!/(?:before\s+wrapping|trước\s+khi\s+gói)/iu.test(current)
+	)
+		return null
+	if (
+		!/(?:filling|mixture|mix|before\s+wrapping|nhân|hỗn hợp|trước\s+khi\s+gói)/iu.test(
+			current,
+		)
+	)
+		return null
+	if (
+		!/(?:\b(?:mix|combine|stir|fold|adjust|season|add)\b|trộn|khuấy|nhồi|nêm|điều chỉnh)/iu.test(
+			current,
+		)
+	)
+		return null
+	if (
+		/(?:set\s+aside|rest|chill|done|finished|để\s+sang\s+một\s+bên|đã\s+xong|hoàn\s+tất)/iu.test(
+			current,
+		)
+	)
+		return null
+	const supplies = confirmedUnseasonedSupplies(context)
+	if (!supplies.length) return null
+	if (
+		!supplies.some(ingredient =>
+			ingredientInInstruction(ingredient, current, context.locale),
+		)
+	)
+		return null
+	return {
+		understanding: {
+			ingredient: 'salt',
+			displayIngredient: localeIsVietnamese(context.locale) ? 'muối' : 'salt',
+			state: 'mixed',
+		},
+		confirmedAvailable: [...(context.confirmedAvailable ?? [])],
+		locale: context.locale,
+		actions: [
+			{
+				kind: 'gradual_combine',
+				ingredient: 'salt',
+				state: 'mixed',
+				base: localeIsVietnamese(context.locale)
+					? supplies
+							.map(item => cookingIngredientDisplay('vi', item))
+							.join(' và ')
+					: supplies.join(' and '),
+			},
+		],
+	}
+}
+
 /** Pure simulation: derive typed actions, never presentation strings. */
 export function simulateRecovery(
 	context: DeterministicRecoveryContext,
@@ -461,6 +602,8 @@ export function simulateRecovery(
 		context.currentIndex >= context.steps.length
 	)
 		return null
+	const overSalt = overSaltSimulation(context, mistake)
+	if (overSalt) return overSalt
 	const understanding = understandRecoveryReport(
 		mistake,
 		context.ingredients,

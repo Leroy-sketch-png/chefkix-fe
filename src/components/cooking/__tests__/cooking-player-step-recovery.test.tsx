@@ -248,6 +248,51 @@ it('keeps a restricted direct excess report local and never sends it to the prov
 	).not.toBeInTheDocument()
 })
 
+it('applies the pre-wrap over-salt filling recovery locally with one tap', async () => {
+	mockRecover.mockResolvedValue(proposal)
+	mountPlayer({
+		recipe: {
+			id: 'recipe-1',
+			title: 'Tofu Gyoza',
+			fullIngredientList: [
+				{ name: 'tofu' },
+				{ name: 'cabbage' },
+				{ name: 'salt' },
+			],
+			steps: [
+				{
+					stepNumber: 1,
+					title: 'Prepare filling',
+					description: 'Mix the tofu filling before wrapping.',
+				},
+				{ stepNumber: 2, title: 'Wrap', description: 'Wrap the gyoza.' },
+			],
+		},
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Something went wrong?' }))
+	fireEvent.change(screen.getByLabelText('What happened?'), {
+		target: {
+			value: 'I added too much salt to the tofu filling before wrapping.',
+		},
+	})
+	fireEvent.change(
+		screen.getByLabelText('Ingredients on hand (optional, comma-separated)'),
+		{ target: { value: 'unsalted tofu, unsalted cabbage' } },
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
+	expect(
+		await screen.findByText(
+			/Only combine the confirmed unseasoned tofu and cabbage gradually/i,
+		),
+	).toBeInTheDocument()
+	expect(mockRecover).not.toHaveBeenCalled()
+	fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' }))
+	expect(mockRecover).not.toHaveBeenCalled()
+	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+		'Mix the tofu filling before wrapping.',
+	)
+})
+
 it.each(['account', 'session', 'step'] as const)(
 	'discards a late reply after a %s change',
 	async change => {
