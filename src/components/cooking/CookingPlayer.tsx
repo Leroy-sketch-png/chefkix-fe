@@ -3359,12 +3359,25 @@ export const CookingPlayer = () => {
 																	...step,
 																	stepNumber: step.stepNumber,
 																	title: t('recoveryAdjustedStep'),
+																	// Recovery guidance is the active instruction. Keep the
+																	// original recipe details available below, but do not
+																	// stack stale goals, tips, or cues above the action.
+																	goal: undefined,
+																	microSteps: undefined,
+																	visualCues: undefined,
+																	commonMistake: undefined,
+																	chefTip: undefined,
+																	tips: undefined,
 																	description:
 																		displayedActiveRecoveryInstruction,
 																}
 															: step
 													}
-													mode={effectiveRenderMode}
+													mode={
+														displayedActiveRecoveryInstruction
+															? 'quick'
+															: effectiveRenderMode
+													}
 													totalSteps={totalSteps}
 													cookChoiceActions={activeStepCookChoiceActions}
 													onUndoCookChoice={handleUndoCookChoice}

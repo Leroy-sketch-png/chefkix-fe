@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CookingPlayer } from '../CookingPlayer'
+import { recoveryPlansShareCanonicalText } from '../CookStepRecoveryPanel'
 import { recoverCookStep } from '@/services/ai'
 import { useAuthStore } from '@/store/authStore'
 import { useCookingStore } from '@/store/cookingStore'
@@ -102,6 +103,20 @@ const proposal = {
 		steps: [{ step_index: 1, instruction: 'Stir in a little water.' }],
 	},
 }
+
+it('rejects same-step recovery text when the action changes', () => {
+	const accepted = {
+		immediate: 'Only combine the confirmed unseasoned cabbage gradually.',
+		steps: [{ step_index: 1, instruction: 'Test-fold one wrapper first.' }],
+		summary: 'Keep the filling safe.',
+	}
+	const differentAction = {
+		immediate: 'Add water gradually.',
+		steps: [{ step_index: 1, instruction: 'Test-fold one wrapper first.' }],
+		summary: 'Keep the filling safe.',
+	}
+	expect(recoveryPlansShareCanonicalText(accepted, differentAction)).toBe(false)
+})
 
 function mountPlayer(options?: { recipe?: unknown; allergenFlags?: string[] }) {
 	useAuthStore.setState({
@@ -318,6 +333,88 @@ it('hands pre-wrap over-salt filling to the intent route before applying it', as
 	)
 	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
 		'Use the adjusted filling and test-fold one wrapper first. Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.',
+	)
+})
+
+it('uses the deterministic Vietnamese variant after an English provider proposal', async () => {
+	mockRecover.mockResolvedValue({
+		...proposal,
+		proposal: {
+			...proposal.proposal,
+			immediate:
+				'Only combine the confirmed unseasoned Cabbage gradually; do not guess an amount or taste it raw.',
+			steps: [
+				{
+					step_index: 1,
+					instruction:
+						"Use the adjusted filling. Make one test fold first to confirm the wrapper seals; keep the recipe's stated filling amount and reduce only if needed for a seal. Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.",
+				},
+			],
+		},
+	})
+	const view = mountPlayer({
+		recipe: {
+			id: 'recipe-1',
+			title: 'Tofu Gyoza',
+			fullIngredientList: [
+				{ name: 'tofu' },
+				{ name: 'cabbage' },
+				{ name: 'salt' },
+			],
+			steps: [
+				{
+					stepNumber: 1,
+					title: 'Prepare filling',
+					description:
+						'Mix salt into the tofu and cabbage filling before wrapping.',
+				},
+				{
+					stepNumber: 2,
+					title: 'Wrap',
+					description:
+						'Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.',
+				},
+			],
+		},
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Something went wrong?' }))
+	fireEvent.change(screen.getByLabelText('What happened?'), {
+		target: {
+			value:
+				'I salted the filling twice and it is way too salty before wrapping.',
+		},
+	})
+	fireEvent.change(
+		screen.getByLabelText('Ingredients on hand (optional, comma-separated)'),
+		{ target: { value: 'unsalted cabbage' } },
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
+	expect(
+		await screen.findByText(
+			'Only combine the confirmed unseasoned Cabbage gradually; do not guess an amount or taste it raw.',
+		),
+	).toBeInTheDocument()
+	mockLocale = 'vi'
+	act(() => {
+		// Locale changes rerender the same active panel; no provider replay occurs.
+		view.rerender(<CookingPlayer />)
+	})
+	const viImmediate = await screen.findByText(
+		/Chỉ trộn dần phần .*không nêm đã được xác nhận/u,
+	)
+	expect(viImmediate).toBeInTheDocument()
+	expect(mockRecover).toHaveBeenCalledTimes(1)
+	fireEvent.click(
+		screen.getByRole('button', { name: 'Áp dụng cách khắc phục' }),
+	)
+	act(() => {
+		const session = useCookingStore.getState().session!
+		useCookingStore.setState({ session: { ...session, currentStep: 2 } })
+	})
+	await waitFor(() =>
+		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+			/ Dùng phần nhân đã điều chỉnh|Gấp thử một cái trước/u,
+		),
 	)
 })
 

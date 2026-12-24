@@ -29,6 +29,41 @@ type Props = {
 	locale: string
 }
 
+function localeKey(locale: string) {
+	return locale.trim().toLowerCase().split(/[-_]/)[0] || 'en'
+}
+
+// A provider response has no structured intent field. Keep deterministic
+// translations only when they affect exactly the same steps as the accepted
+// response; otherwise the accepted provider plan must remain untouched.
+
+function normalizedPlanText(value: string) {
+	return value
+		.normalize('NFC')
+		.toLocaleLowerCase()
+		.replace(/[’']/gu, "'")
+		.replace(/[^\p{L}\p{N}']+/gu, ' ')
+		.trim()
+}
+
+export function recoveryPlansShareCanonicalText(
+	a: RecoveryProposal,
+	b: RecoveryProposal,
+) {
+	const aSteps = [...a.steps].sort((x, y) => x.step_index - y.step_index)
+	const bSteps = [...b.steps].sort((x, y) => x.step_index - y.step_index)
+	return (
+		aSteps.length === bSteps.length &&
+		normalizedPlanText(a.immediate) === normalizedPlanText(b.immediate) &&
+		aSteps.every(
+			(step, index) =>
+				step.step_index === bSteps[index].step_index &&
+				normalizedPlanText(step.instruction) ===
+					normalizedPlanText(bSteps[index].instruction),
+		)
+	)
+}
+
 export function CookStepRecoveryPanel({
 	request,
 	snapshotRequest,
@@ -52,6 +87,7 @@ export function CookStepRecoveryPanel({
 	const localizedProposalsRef = useRef<
 		Partial<Record<string, RecoveryProposal>> | undefined
 	>(undefined)
+	const proposalLocaleRef = useRef<string | null>(null)
 	const [safetyOnly, setSafetyOnly] = useState(false)
 	const mounted = useRef(false)
 	useEffect(() => {
@@ -80,6 +116,7 @@ export function CookStepRecoveryPanel({
 		}
 		setProposal(null)
 		localizedProposalsRef.current = undefined
+		proposalLocaleRef.current = null
 		setSafetyOnly(false)
 		const localSimulation = simulateRecovery(
 			{
@@ -96,6 +133,7 @@ export function CookStepRecoveryPanel({
 		const localProposal = localSimulation
 			? recoveryProposalFromSimulation(localSimulation)
 			: null
+		proposalLocaleRef.current = localProposal ? localeKey(locale) : null
 		const localProposals = localProposal
 			? Object.fromEntries(
 					(['en', 'vi'] as const).flatMap(variantLocale => {
@@ -157,7 +195,14 @@ export function CookStepRecoveryPanel({
 			else if (!parsed) setState('error')
 			else {
 				setProposal(parsed)
-				localizedProposalsRef.current = undefined
+				const variants = localizedProposalsRef.current ?? {}
+				const hasCanonicalMatch = Object.values(variants).some(variant =>
+					recoveryPlansShareCanonicalText(parsed, variant),
+				)
+				// A matching source-language template proves that all locale variants
+				// came from the same typed simulation. Keep the complete set only then;
+				// same step indexes with different action text are not equivalent.
+				localizedProposalsRef.current = hasCanonicalMatch ? variants : undefined
 				setSafetyOnly(false)
 				setState('idle')
 			}
@@ -198,6 +243,11 @@ export function CookStepRecoveryPanel({
 			}
 		}
 	}
+
+	const displayedProposal =
+		(localeKey(locale) !== proposalLocaleRef.current
+			? localizedProposalsRef.current?.[localeKey(locale)]
+			: undefined) ?? proposal
 
 	return (
 		<section className='mx-auto mb-4 max-w-2xl space-y-3 rounded-lg border border-border-subtle bg-bg-card p-3 text-left'>
@@ -293,22 +343,22 @@ export function CookStepRecoveryPanel({
 							)}
 						</p>
 					)}
-					{proposal && (
+					{displayedProposal && (
 						<div className='space-y-2 rounded-md border border-border-subtle p-3'>
 							<p className='font-semibold text-text-primary'>
 								{t('recoveryProposal')}
 							</p>
 							<p className='font-medium text-text-primary'>
-								{proposal.immediate}
+								{displayedProposal.immediate}
 							</p>
-							<p>{proposal.summary}</p>
-							{proposal.steps.length > 0 && (
+							<p>{displayedProposal.summary}</p>
+							{displayedProposal.steps.length > 0 && (
 								<details className='text-sm text-text-secondary'>
 									<summary className='cursor-pointer font-medium text-brand'>
 										{t('recoveryReviewSteps')}
 									</summary>
 									<ul className='mt-2 space-y-1'>
-										{proposal.steps.map(item => (
+										{displayedProposal.steps.map(item => (
 											<li key={item.step_index}>
 												{t('recoveryStep', { number: item.step_index + 1 })}:{' '}
 												{localizedRecoveryInstruction(
@@ -331,7 +381,10 @@ export function CookStepRecoveryPanel({
 										onClick={() => {
 											if (
 												isCurrent() &&
-												onApply(proposal, localizedProposalsRef.current)
+												onApply(
+													displayedProposal,
+													localizedProposalsRef.current,
+												)
 											) {
 												setProposal(null)
 												localizedProposalsRef.current = undefined
