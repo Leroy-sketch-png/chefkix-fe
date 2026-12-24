@@ -19,8 +19,11 @@ describe('cooking mode overlay stacking', () => {
 		expect(
 			playerSource.indexOf('<StepV2Renderer', stepRenderGuard),
 		).toBeGreaterThan(stepRenderGuard)
-		expect(playerSource.indexOf('<StepTimer', stepRenderGuard)).toBeGreaterThan(
-			stepRenderGuard,
+		const timerRowGuard = playerSource.indexOf("data-testid='active-timer-row'")
+		expect(timerRowGuard).toBeGreaterThanOrEqual(0)
+		expect(timerRowGuard).toBeLessThan(stepRenderGuard)
+		expect(playerSource.indexOf('<StepTimer', timerRowGuard)).toBeGreaterThan(
+			timerRowGuard,
 		)
 		expect(playerSource).toContain(
 			'min-h-24 max-h-[40vh] w-full max-w-sm shrink-0 overflow-y-auto',
