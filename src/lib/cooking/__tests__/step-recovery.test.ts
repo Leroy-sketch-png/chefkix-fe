@@ -610,3 +610,256 @@ it('simulates typed actions before rendering and carries pantry evidence without
 		'confirmed unseasoned dough',
 	)
 })
+
+it.each([
+	[
+		'en',
+		'The sauce is too thin.',
+		'cornstarch slurry gradually',
+		['sauce', 'cornstarch'],
+		'Whisk cornstarch slurry into the sauce.',
+	],
+	[
+		'vi',
+		'Nước dùng loãng quá.',
+		'Thêm dần hỗn hợp bột ngô đã hòa',
+		['nước dùng', 'bột ngô'],
+		'Hòa bột ngô với nước lạnh rồi khuấy nước dùng.',
+	],
+	[
+		'en',
+		'The filling is too bland.',
+		'Add salt gradually',
+		['tofu', 'salt'],
+		'Mix tofu and season the filling.',
+	],
+	[
+		'vi',
+		'Bột khô quá khi nhào.',
+		'Trộn dần water theo quy trình bột',
+		['flour', 'water'],
+		'Nhào bột với nước.',
+	],
+	[
+		'en',
+		'The cream is grainy early.',
+		'Slowly fold in heavy cream',
+		['heavy cream'],
+		'Whip heavy cream until soft peaks.',
+	],
+])(
+	'handles deterministic job %s without provider-shaped output',
+	(locale, mistake, expected, confirmedAvailable, instruction) => {
+		const proposal = deterministicRecoveryProposal(
+			{
+				currentIndex: 0,
+				locale,
+				steps: [{ step_index: 0, instruction }],
+				ingredients: [...confirmedAvailable],
+				allergenFlags: [],
+				confirmedAvailable,
+			},
+			mistake,
+		)
+		expect(proposal?.immediate).toContain(expected)
+		expect(proposal?.steps).toEqual([])
+		expect(proposal?.immediate).toMatch(/coats|bám|smooth|mịn|cohesive|kết dính|ribbon|dải|balance|cân bằng/i)
+	},
+)
+
+it.each([
+	'I did not make the broth too hot.',
+	'Maybe the dough is too dry.',
+	'The cream is too soft after it was finished.',
+	'The wrappers are too soft.',
+	'The dough is too dry.',
+])('fails closed for deterministic job negative controls: %s', mistake => {
+		expect(
+			deterministicRecoveryProposal(
+				{
+					currentIndex: 0,
+					steps: [{ step_index: 0, instruction: 'Mix the dough and water.' }],
+					ingredients: ['dough', 'water'],
+					allergenFlags: [],
+					confirmedAvailable: mistake === 'The dough is too dry.' ? [] : ['dough'],
+				},
+				mistake,
+			),
+		).toBeNull()
+})
+
+it('does not create a job action for a completed or protected current process', () => {
+		const context = {
+			currentIndex: 0,
+			steps: [{ step_index: 0, instruction: 'Whip cream until stiff.' }],
+			ingredients: ['cream'],
+			allergenFlags: [],
+			confirmedAvailable: ['cream'],
+		}
+		expect(
+			deterministicRecoveryProposal(
+				{ ...context, protectedIndices: new Set([0]) },
+				'The cream is too soft.',
+			),
+		).toBeNull()
+		expect(
+			deterministicRecoveryProposal(
+				{ ...context, steps: [{ step_index: 0, instruction: 'Whip cream; finished.' }] },
+				'The cream is too soft.',
+			),
+		).toBeNull()
+})
+
+it('handles thick liquid with a confirmed recipe liquid and gives a viscosity endpoint', () => {
+	const proposal = deterministicRecoveryProposal(
+		{
+			currentIndex: 0,
+			steps: [{ step_index: 0, instruction: 'Stir the sauce.' }],
+			ingredients: ['sauce', 'water'],
+			allergenFlags: [],
+			confirmedAvailable: ['sauce', 'water'],
+		},
+		'The sauce is too thick.',
+	)
+	expect(proposal?.immediate).toContain('water')
+	expect(proposal?.immediate).toContain('continuous ribbon')
+})
+
+it('uses uncovered reduction for a thin non-dairy simmering soup without pantry thickener', () => {
+	const proposal = deterministicRecoveryProposal(
+		{
+			currentIndex: 0,
+			steps: [{ step_index: 0, instruction: 'Simmer the soup uncovered.' }],
+			ingredients: ['soup', 'water'],
+			allergenFlags: [],
+			confirmedAvailable: ['soup'],
+		},
+		'The soup is too thin.',
+	)
+	expect(proposal?.immediate).toContain('uncovered at a gentle simmer')
+	expect(proposal?.immediate).toContain('lightly coats the spoon')
+})
+
+it('dilutes over-seasoned hot soup with exact water and omits only a future salt addition', () => {
+	const proposal = deterministicRecoveryProposal(
+		{
+			currentIndex: 0,
+			steps: [
+				{ step_index: 0, instruction: 'Simmer the hot soup.' },
+				{ step_index: 1, instruction: 'Add salt and stir.' },
+			],
+			ingredients: ['soup', 'water', 'salt'],
+			allergenFlags: [],
+			confirmedAvailable: ['soup', 'water'],
+		},
+		'The soup is too salty.',
+	)
+	expect(proposal?.immediate).toContain('water')
+	expect(proposal?.immediate).toContain('do not taste it while hot')
+	expect(proposal?.steps).toEqual([
+		{ step_index: 1, instruction: 'Do not add more salt. Stir.' },
+	])
+})
+
+it('requires exact heavy cream and rejects separated cream, generic stir, and saltwater substring facts', () => {
+	const base = {
+		currentIndex: 0,
+		steps: [{ step_index: 0, instruction: 'Stir.' }],
+		ingredients: ['sauce', 'water', 'heavy cream'],
+		allergenFlags: [],
+		confirmedAvailable: ['saltwater'],
+	}
+	expect(deterministicRecoveryProposal(base, 'The sauce is too thin.')).toBeNull()
+	expect(
+		deterministicRecoveryProposal(
+			{ ...base, steps: [{ step_index: 0, instruction: 'Whip heavy cream.' }], confirmedAvailable: ['heavy cream'] },
+			'The cream is grainy early but separated into liquid and butter.',
+		),
+	).toBeNull()
+	expect(
+		deterministicRecoveryProposal(
+			{ ...base, steps: [{ step_index: 0, instruction: 'Whip heavy cream.' }], confirmedAvailable: ['heavy cream'] },
+			'The cream is grainy early.',
+		)?.immediate,
+	).toContain('Slowly fold in heavy cream')
+})
+
+it('distinguishes negated separation from a later asserted butter conflict in EN and VI', () => {
+	const base = {
+		currentIndex: 0,
+		steps: [{ step_index: 0, instruction: 'Whip heavy cream.' }],
+		ingredients: ['heavy cream'],
+		allergenFlags: [],
+		confirmedAvailable: ['heavy cream'],
+	}
+	expect(
+		deterministicRecoveryProposal(
+			base,
+			'No liquid has separated, but now there are butter chunks.',
+			'early_grainy_cream',
+		),
+	).toBeNull()
+	expect(
+		deterministicRecoveryProposal(
+			{
+				...base,
+				locale: 'vi',
+				steps: [{ step_index: 0, instruction: 'Đánh kem tươi.' }],
+				ingredients: ['kem tươi'],
+				confirmedAvailable: ['kem tươi'],
+			},
+			'Không tách nước nhưng có bơ.',
+			'early_grainy_cream',
+		),
+	).toBeNull()
+})
+
+it('does not rewrite an arbitrary future seasoning step for under-seasoning', () => {
+	const proposal = deterministicRecoveryProposal(
+		{
+			currentIndex: 0,
+			steps: [
+				{ step_index: 0, instruction: 'Mix the filling.' },
+				{ step_index: 1, instruction: 'Add salt and stir.' },
+			],
+			ingredients: ['filling', 'salt'],
+			allergenFlags: [],
+			confirmedAvailable: ['filling', 'salt'],
+		},
+		'The filling is too bland.',
+	)
+	expect(proposal?.steps).toEqual([])
+})
+
+it('skips exact future salt clauses while retaining a garnish action after over-salting', () => {
+	const proposal = deterministicRecoveryProposal(
+		{
+			currentIndex: 0,
+			steps: [
+				{ step_index: 0, instruction: 'Mix the filling.' },
+				{ step_index: 1, instruction: 'Add salt and sesame seeds.' },
+			],
+			ingredients: ['filling', 'salt', 'sesame seeds', 'tofu'],
+			allergenFlags: [],
+			confirmedAvailable: ['unsalted tofu'],
+		},
+		'I added twice the salt to the filling before wrapping.',
+	)
+	expect(proposal?.steps).toEqual([
+		{ step_index: 1, instruction: 'Do not add more salt. Sesame seeds.' },
+	])
+})
+
+it('recognizes a named kneading process without requiring flour or water in the instruction', () => {
+	const proposal = deterministicRecoveryProposal(
+		{
+			currentIndex: 0,
+			steps: [{ step_index: 0, instruction: 'Knead the dough until smooth.' }],
+			ingredients: ['flour', 'water', 'dough'],
+			allergenFlags: [],
+			confirmedAvailable: ['water'],
+		},
+		'The dough is too dry.',
+	)
+	expect(proposal?.immediate).toContain('water')
+})

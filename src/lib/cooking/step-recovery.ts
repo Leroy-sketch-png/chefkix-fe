@@ -11,13 +11,35 @@ export type RecoveryProposal = {
 }
 
 export type RecoverySimulationAction = {
-	kind: 'conditional_safety' | 'omit_future_repeat' | 'gradual_combine'
+	kind:
+		| 'conditional_safety'
+		| 'omit_future_repeat'
+		| 'gradual_combine'
+		| 'job_guidance'
 	ingredient: string
 	state: RecoveryReportState
 	base?: string
 	step_index?: number
 	instruction?: string
+	stepInstruction?: string
+	job?: RecoveryJob
+	supply?: string
+	stopCondition?: string
 }
+
+export type RecoveryJob =
+	| 'liquid_consistency'
+	| 'seasoning_balance'
+	| 'dough_hydration'
+	| 'whipped_cream_texture'
+
+export type RecoveryIntent =
+	| 'liquid_thin'
+	| 'liquid_thick'
+	| 'oversalted'
+	| 'dry_dough'
+	| 'early_grainy_cream'
+	| 'abstain'
 
 export type RecoverySimulation = {
 	understanding: RecoveryReportUnderstanding
@@ -170,7 +192,7 @@ export function parseRecoveryPantry(value: string): string[] | null {
 	return names
 }
 
-type DeterministicRecoveryContext = {
+export type DeterministicRecoveryContext = {
 	currentIndex: number
 	steps: ReadonlyArray<RecoveryStep>
 	ingredients: ReadonlyArray<string>
@@ -320,9 +342,21 @@ function ingredientInInstruction(
 	instruction: string,
 	locale?: string,
 ) {
+	const normalized = ingredient.normalize('NFC').trim().toLocaleLowerCase()
+	const aliases: Record<string, string[]> = {
+		water: ['nước'],
+		broth: ['nước dùng'],
+		flour: ['bột mì'],
+		cream: ['kem', 'kem tươi'],
+		milk: ['sữa'],
+		salt: ['muối'],
+		cabbage: ['bắp cải'],
+		tofu: ['đậu phụ'],
+	}
 	return [
 		ingredient,
 		cookingIngredientDisplay(locale ?? 'en', ingredient),
+		...(aliases[normalized] ?? []),
 	].some(name => recoveryWordPattern(name).test(instruction))
 }
 
@@ -543,13 +577,13 @@ function overSaltSimulation(
 	)
 		return null
 	if (
-		!/(?:filling|mixture|mix|before\s+wrapping|nhân|hỗn hợp|trước\s+khi\s+gói)/iu.test(
+		!/(?:filling|mixture|before\s+wrapping|nhân|hỗn hợp|trước\s+khi\s+gói)/iu.test(
 			current,
 		)
 	)
 		return null
 	if (
-		!/(?:\b(?:mix|combine|stir|fold|adjust|season|add)\b|trộn|khuấy|nhồi|nêm|điều chỉnh)/iu.test(
+		!/(?:\b(?:mix|combine|fold|adjust|season|add)\b|trộn|nhồi|nêm|điều chỉnh)/iu.test(
 			current,
 		)
 	)
@@ -562,11 +596,17 @@ function overSaltSimulation(
 		return null
 	const supplies = confirmedUnseasonedSupplies(context)
 	if (!supplies.length) return null
-	if (
-		!supplies.some(ingredient =>
-			ingredientInInstruction(ingredient, current, context.locale),
+	const future = context.steps
+		.filter(step => step.step_index > context.currentIndex)
+		.map(step => ({
+			step,
+			instruction: futureSaltEdit(step.instruction, context.locale),
+		}))
+		.filter(
+			(item): item is { step: RecoveryStep; instruction: string } =>
+				!!item.instruction,
 		)
-	)
+	if (future.some(item => context.protectedIndices?.has(item.step.step_index)))
 		return null
 	return {
 		understanding: {
@@ -587,14 +627,368 @@ function overSaltSimulation(
 							.join(' và ')
 					: supplies.join(' and '),
 			},
+			...future.map(item => ({
+				kind: 'omit_future_repeat' as const,
+				ingredient: 'salt',
+				state: 'mixed' as const,
+				step_index: item.step.step_index,
+				instruction: item.instruction,
+			})),
 		],
 	}
+}
+
+function currentStepIsEditable(context: DeterministicRecoveryContext) {
+	return (
+		!context.protectedIndices?.has(context.currentIndex) &&
+		!/(?:already\s+(?:wrapped|folded|shaped|sealed)|(?:đã|đang)\s+(?:gói|bọc|tạo hình)|completed|finished|done|hoàn tất|đã xong)/iu.test(
+			context.steps[context.currentIndex]?.instruction ?? '',
+		)
+	)
+}
+
+function confirmedRecipeSupplies(
+	context: DeterministicRecoveryContext,
+	role?: RegExp,
+) {
+	const exactRole = new RegExp(`^(?:${role.source})$`, role.flags)
+	const aliases: Record<string, string[]> = {
+		water: ['nước'],
+		broth: ['nước dùng'],
+		flour: ['bột'],
+		cornstarch: ['bột ngô', 'bột bắp'],
+		cream: ['kem', 'kem tươi'],
+		milk: ['sữa'],
+		salt: ['muối'],
+		soy: ['đậu nành'],
+		'soy sauce': ['nước tương'],
+	}
+	const identity = (value: string) => {
+		const normalized = value.normalize('NFC').trim().toLocaleLowerCase()
+		return context.ingredients.find(ingredient => {
+			const key = ingredient.normalize('NFC').trim().toLocaleLowerCase()
+			return (
+				[
+					key,
+					cookingIngredientDisplay('en', ingredient),
+					cookingIngredientDisplay('vi', ingredient),
+					...(aliases[key] ?? []),
+				]
+					.map(item => item.normalize('NFC').trim().toLocaleLowerCase())
+					.includes(normalized) && exactRole.test(key)
+			)
+		})
+	}
+	return [
+		...new Set(
+			(context.confirmedAvailable ?? [])
+				.map(identity)
+				.filter((item): item is string => !!item),
+		),
+	]
+}
+
+function namedProcessInCurrentStep(
+	context: DeterministicRecoveryContext,
+	process: RegExp,
+	role?: RegExp,
+) {
+	const current = context.steps[context.currentIndex]?.instruction ?? ''
+	return (
+		process.test(current) &&
+		(!role || confirmedRecipeSupplies(context, role).length > 0)
+	)
+}
+
+function hasAssertedSeparation(text: string) {
+	for (const match of text.matchAll(
+		/(?:separated|split|butter|tách\s+nước|bơ)/giu,
+	)) {
+		const prefix = text
+			.slice(0, match.index ?? 0)
+			.split(/[.!?;,]|\b(?:but|nhưng)\b/iu)
+			.pop() ?? ''
+		if (/(?:no|not|without)\b[^.!?;]{0,28}$/iu.test(prefix)) continue
+		if (/(?:không|chưa)\b[^.!?;]{0,28}$/iu.test(prefix)) continue
+		return true
+	}
+	return false
+}
+
+function futureSaltEdit(instruction: string, locale?: string) {
+	const text = instruction.normalize('NFC').trim()
+	const match =
+		/^(?:add|season\s+with|sprinkle|thêm|nêm)\s+(?:the\s+)?(?:salt|muối)(?:\s*(?:,|then|and|và|rồi)\s*(.+?))?[.!]?$/iu.exec(
+			text,
+		)
+	if (!match || /(?:salt|muối)/iu.test(match[1] ?? '')) return null
+	const remainder = match[1]?.trim()
+	const vietnamese = localeIsVietnamese(locale)
+	const prefix = vietnamese ? 'Không thêm muối nữa.' : 'Do not add more salt.'
+	return remainder
+		? `${prefix} ${remainder[0].toLocaleUpperCase()}${remainder.slice(1).replace(/[.!]?$/, '.')}`
+		: prefix
+}
+
+function deterministicJob(
+	context: DeterministicRecoveryContext,
+	mistake: string,
+	forcedIntent?: RecoveryIntent,
+): RecoverySimulation | null {
+	if (context.allergenFlags.length > 0 || !currentStepIsEditable(context))
+		return null
+	const text = mistake.normalize('NFC').trim()
+	if (!text || recoveryTextIsUntrusted(text)) return null
+	if (/(?:maybe|might|could|if|would|có thể|nếu|giả sử|perhaps)/iu.test(text))
+		return null
+	if (
+		/(?:didn't|did not|never)\b|\bnot\s+(?:too|over|much)|(?:không|chưa|đừng)\s+(?:quá|đủ)/iu.test(
+			text,
+		)
+	)
+		return null
+	const current = context.steps[context.currentIndex]?.instruction ?? ''
+	const confirmed = context.confirmedAvailable ?? []
+	const intentIs = (...intents: RecoveryIntent[]) =>
+		!forcedIntent || intents.includes(forcedIntent)
+	const cueMatches = (pattern: RegExp) => !!forcedIntent || pattern.test(text)
+	if (!confirmedRecipeSupplies(context, /.+/u).length) return null
+	const has = (pattern: RegExp) => pattern.test(text)
+	const result = (
+		job: RecoveryJob,
+		ingredientPattern: RegExp,
+		messageEn: string,
+		messageVi: string,
+		state: RecoveryReportState = 'unknown',
+		supply?: string,
+		futureStep?: { step_index: number; instruction: string },
+	): RecoverySimulation | null => {
+		if (!ingredientPattern.test(current)) return null
+		return {
+			understanding: {
+				ingredient: job,
+				displayIngredient: localeIsVietnamese(context.locale)
+					? job
+					: job.replace(/_/g, ' '),
+				state,
+			},
+			confirmedAvailable: [...(context.confirmedAvailable ?? [])],
+			locale: context.locale,
+			actions: [
+				{
+					kind: 'job_guidance',
+					ingredient: job,
+					state,
+					job,
+					instruction: localeIsVietnamese(context.locale)
+						? messageVi
+						: messageEn,
+					supply,
+					step_index: futureStep?.step_index,
+					stepInstruction: futureStep?.instruction,
+				},
+			],
+		}
+	}
+
+	const liquidCurrent =
+		/(?:water|broth|milk|soup|sauce|liquid|nước|sữa|nước dùng|súp|canh|sốt|chất lỏng)/iu
+	const liquidRole =
+		/(?:water|broth|milk|soup|sauce|liquid|nước|sữa|nước dùng|súp|canh|sốt|chất lỏng)/iu
+	const liquidSupply = confirmedRecipeSupplies(context, liquidRole)
+	if (
+		intentIs('liquid_thin') &&
+		cueMatches(/(?:too\s+thin|runny|watery|loãng|lỏng|nhạt nước)/iu) &&
+		namedProcessInCurrentStep(context, liquidCurrent, liquidRole)
+	) {
+		const reductionContext =
+			/(?:soup|sauce|súp|canh|sốt)/iu.test(current) &&
+			/(?:simmer|gentle\s+boil|reduce|đun\s+nhẹ|đun\s+liu\s+riu|đun\s+nhỏ\s+lửa|trên\s+lửa\s+nhỏ|sôi\s+nhẹ|cô\s+lại)/iu.test(
+				current,
+			)
+		const dairyInRecipe = context.ingredients.some(ingredient =>
+			/(?:milk|cream|dairy|sữa|kem)/iu.test(ingredient),
+		)
+		if (reductionContext && !dairyInRecipe) {
+			return result(
+				'liquid_consistency',
+				liquidCurrent,
+				'Keep the soup or sauce uncovered at a gentle simmer and stir occasionally; stop when it lightly coats the spoon and matches the recipe consistency.',
+				'Để súp hoặc sốt không đậy nắp, nấu liu riu và khuấy thỉnh thoảng; dừng khi hỗn hợp bám nhẹ trên thìa và đạt độ sệt theo công thức.',
+			)
+		}
+		const thickener = confirmedRecipeSupplies(
+			context,
+			/(?:cornstarch|bột ngô|bột bắp)/iu,
+		)[0]
+		if (
+			!thickener ||
+			!/(?:slurry|cold\s+water|nước\s+lạnh|hòa\s+bột)/iu.test(current)
+		)
+			return null
+		return result(
+			'liquid_consistency',
+			liquidCurrent,
+			`Add the ${thickener} slurry gradually; stop when it coats the spoon in a continuous layer.`,
+			`Thêm dần hỗn hợp ${thickener} đã hòa; dừng khi hỗn hợp bám thành lớp liên tục trên thìa.`,
+			'unknown',
+			thickener,
+		)
+	}
+	if (
+		intentIs('liquid_thick') &&
+		cueMatches(/(?:too\s+thick|clumpy|stiff|sệt\s+quá|đặc\s+quá|vón)/iu) &&
+		namedProcessInCurrentStep(context, liquidCurrent, liquidRole)
+	) {
+		const liquid =
+			liquidSupply.find(
+				item => !ingredientInInstruction(item, current, context.locale),
+			) ?? liquidSupply[0]
+		if (!liquid) return null
+		return result(
+			'liquid_consistency',
+			liquidCurrent,
+			`Loosen the liquid gradually with ${liquid}; stop when it pours in a continuous ribbon.`,
+			`Thêm dần ${liquid}; dừng khi hỗn hợp chảy thành dải liên tục.`,
+			'unknown',
+			liquid,
+		)
+	}
+	if (
+		intentIs('oversalted') &&
+		cueMatches(
+			/(?:too\s+salty|over[- ]seasoned|mặn\s+quá|quá\s+mặn|nêm\s+quá\s+tay)/iu,
+		) &&
+		namedProcessInCurrentStep(
+			context,
+			/(?:soup|broth|sauce|súp|canh|nước dùng|sốt)/iu,
+		)
+	) {
+		const water = confirmedRecipeSupplies(context, /(?:water|nước)/iu)[0]
+		if (!water) return null
+		const future = context.steps.find(step => {
+			if (
+				step.step_index <= context.currentIndex ||
+				context.protectedIndices?.has(step.step_index)
+			)
+				return false
+			return !!futureSaltEdit(step.instruction, context.locale)
+		})
+		return result(
+			'seasoning_balance',
+			/(?:soup|broth|sauce|súp|canh|nước dùng|sốt)/iu,
+			`Dilute the hot soup gradually with ${water}; stop when the broth returns to the recipe balance, and do not taste it while hot.`,
+			`Thêm dần ${water} vào súp nóng; dừng khi nước dùng trở lại độ cân bằng theo công thức và không nếm khi còn nóng.`,
+			'unknown',
+			water,
+			future
+				? {
+						step_index: future.step_index,
+						instruction: futureSaltEdit(future.instruction, context.locale)!,
+					}
+				: undefined,
+		)
+	}
+	if (
+		!forcedIntent &&
+		cueMatches(
+			/(?:too\s+bland|under[- ]seasoned|needs?\s+more\s+seasoning|nhạt\s+quá|chưa\s+đủ\s+nêm|thiếu\s+gia\s+vị)/iu,
+		) &&
+		namedProcessInCurrentStep(
+			context,
+			/(?:season|seasoning|salt|soy|sauce|nêm|muối|nước tương|gia vị|filling|mixture|hỗn hợp|nhân)/iu,
+			/(?:salt|soy|sauce|season|muối|nước tương|gia vị|filling|mixture|hỗn hợp|nhân)/iu,
+		)
+	) {
+		const seasoning = confirmedRecipeSupplies(
+			context,
+			/(?:salt|soy|sauce|season|muối|nước tương|gia vị)/iu,
+		)[0]
+		if (!seasoning) return null
+		return result(
+			'seasoning_balance',
+			/(?:season|salt|soy|sauce|nêm|muối|nước tương|gia vị|filling|mixture|hỗn hợp|nhân)/iu,
+			`Add ${seasoning} gradually at the seasoning step; stop when the mixture reaches the recipe balance.`,
+			`Thêm dần ${seasoning} ở bước nêm; dừng khi hỗn hợp đạt độ cân bằng theo công thức.`,
+			'unknown',
+			seasoning,
+		)
+	}
+	if (
+		intentIs('dry_dough') &&
+		cueMatches(
+			/(?:too\s+dry|too\s+wet|too\s+stiff|too\s+runny|not\s+hydrated|khô\s+quá|ướt\s+quá|cứng\s+quá|lỏng\s+quá|thiếu\s+nước)/iu,
+		) &&
+		namedProcessInCurrentStep(
+			context,
+			/(?:dough|batter|knead|hydration|bột|nhào|bột nhào)/iu,
+			/(?:flour|water|dough|batter|bột mì|bột ngô|bột bắp|nước)/iu,
+		) &&
+		context.ingredients.some(ingredient =>
+			/(?:flour|water|bột|nước)/iu.test(ingredient),
+		)
+	) {
+		const dry =
+			forcedIntent === 'dry_dough' ||
+			has(/(?:too\s+dry|too\s+stiff|khô\s+quá|cứng\s+quá|thiếu\s+nước)/iu)
+		const supply = confirmedRecipeSupplies(
+			context,
+			dry ? /(?:water|nước)/iu : /(?:flour|bột)/iu,
+		)[0]
+		if (!supply) return null
+		return result(
+			'dough_hydration',
+			/(?:dough|batter|knead|mix|hydration|bột|nhào|trộn|bột nhào)/iu,
+			dry
+				? `Work in ${supply} gradually during the dough process; stop when the dough is cohesive and no longer dry.`
+				: `Work in ${supply} gradually during the dough process; stop when the dough holds its shape without wet streaks.`,
+			dry
+				? `Trộn dần ${supply} theo quy trình bột; dừng khi khối bột kết dính và không còn khô, không tự đoán lượng.`
+				: `Trộn dần ${supply} theo quy trình bột; dừng khi khối bột giữ được hình dạng và không còn vệt ướt, không tự đoán lượng.`,
+			'unknown',
+			supply,
+		)
+	}
+	if (
+		intentIs('early_grainy_cream') &&
+		cueMatches(
+			/(?:grainy|gritty|slightly\s+grainy|just\s+starting|lợn\s+cợn|lấm\s+tấm|hơi\s+lợn\s+cợn)/iu,
+		) &&
+		!hasAssertedSeparation(text) &&
+		cueMatches(
+			/(?:early|slightly|just\s+starting|before\s+(?:soft|firm)\s+peaks?|sớm|hơi|mới\s+bắt\s+đầu|chớm|chưa\s+đánh\s+đến\s+chóp)/iu,
+		) &&
+		namedProcessInCurrentStep(
+			context,
+			/(?:whip|whisk|cream|beat|meringue|kem|đánh|bông)/iu,
+			/(?:heavy\s+cream|whipping\s+cream|cream|kem(?:\s+tươi)?)/iu,
+		) &&
+		context.ingredients.some(ingredient =>
+			/(?:cream|kem|sữa)/iu.test(ingredient),
+		)
+	) {
+		const cream = confirmedRecipeSupplies(
+			context,
+			/(?:heavy\s+cream|whipping\s+cream|kem(?:\s+tươi)?)/iu,
+		)[0]
+		if (!cream) return null
+		return result(
+			'whipped_cream_texture',
+			/(?:whip|whisk|cream|beat|meringue|kem|đánh|bông)/iu,
+			`Slowly fold in ${cream} during the existing whipping process; stop when the cream is smooth with no visible grains, before it separates.`,
+			`Từ từ trộn ${cream} vào trong quy trình đánh kem; dừng khi kem mịn, không còn hạt nhìn thấy được và trước khi tách nước.`,
+			'unknown',
+			cream,
+		)
+	}
+	return null
 }
 
 /** Pure simulation: derive typed actions, never presentation strings. */
 export function simulateRecovery(
 	context: DeterministicRecoveryContext,
 	mistake: string,
+	forcedIntent?: RecoveryIntent,
 ): RecoverySimulation | null {
 	if (
 		!mistake.trim() ||
@@ -604,6 +998,8 @@ export function simulateRecovery(
 		return null
 	const overSalt = overSaltSimulation(context, mistake)
 	if (overSalt) return overSalt
+	const job = deterministicJob(context, mistake, forcedIntent)
+	if (job) return job
 	const understanding = understandRecoveryReport(
 		mistake,
 		context.ingredients,
@@ -728,7 +1124,14 @@ function validSimulation(simulation: RecoverySimulation) {
 				? !!action.ingredient.trim() && !('step_index' in action)
 				: action.kind === 'gradual_combine'
 					? !!action.base?.trim() && !('step_index' in action)
-					: Number.isInteger(action.step_index) && !!action.instruction?.trim(),
+					: action.kind === 'job_guidance'
+						? !!action.job &&
+							!!action.instruction?.trim() &&
+							(action.step_index === undefined ||
+								(Number.isInteger(action.step_index) &&
+									!!action.stepInstruction?.trim()))
+						: Number.isInteger(action.step_index) &&
+							!!action.instruction?.trim(),
 		) &&
 		simulation.confirmedAvailable.every(
 			available => typeof available === 'string' && !!available.trim(),
@@ -746,42 +1149,54 @@ export function recoveryProposalFromSimulation(
 	const combined = simulation.actions.find(
 		action => action.kind === 'gradual_combine',
 	)
+	const job = simulation.actions.find(action => action.kind === 'job_guidance')
 	const legacyOnly = simulation.actions.every(
 		action => action.kind === 'omit_future_repeat',
 	)
 	const locale = simulation.locale
-	const immediate = legacyOnly
-		? localeIsVietnamese(locale)
-			? `Không thêm ${simulation.understanding.displayIngredient} nữa.`
-			: `Do not add more ${simulation.understanding.displayIngredient}.`
-		: combined
+	const immediate =
+		job?.instruction ??
+		(legacyOnly
 			? localeIsVietnamese(locale)
-				? `Chỉ trộn dần phần ${combined.base} không nêm đã được xác nhận; không đoán lượng và không nếm khi còn sống.`
-				: `Only combine the confirmed unseasoned ${combined.base} gradually; do not guess an amount or taste it raw.`
-			: omitted
+				? `Không thêm ${simulation.understanding.displayIngredient} nữa.`
+				: `Do not add more ${simulation.understanding.displayIngredient}.`
+			: combined
 				? localeIsVietnamese(locale)
-					? `Không thêm ${simulation.understanding.displayIngredient} nữa. ${recoveryGuidance(simulation.understanding, locale)}`
-					: `Do not add more ${simulation.understanding.displayIngredient}. ${recoveryGuidance(simulation.understanding, locale)}`
-				: recoveryGuidance(simulation.understanding, locale)
+					? `Chỉ trộn dần phần ${combined.base} không nêm đã được xác nhận; không đoán lượng và không nếm khi còn sống.`
+					: `Only combine the confirmed unseasoned ${combined.base} gradually; do not guess an amount or taste it raw.`
+				: omitted
+					? localeIsVietnamese(locale)
+						? `Không thêm ${simulation.understanding.displayIngredient} nữa. ${recoveryGuidance(simulation.understanding, locale)}`
+						: `Do not add more ${simulation.understanding.displayIngredient}. ${recoveryGuidance(simulation.understanding, locale)}`
+					: recoveryGuidance(simulation.understanding, locale))
 	return {
 		immediate,
-		steps:
-			omitted?.step_index !== undefined && omitted.instruction
+		steps: [
+			...(job?.step_index !== undefined && job.stepInstruction
+				? [{ step_index: job.step_index, instruction: job.stepInstruction }]
+				: []),
+			...(omitted?.step_index !== undefined && omitted.instruction
 				? [{ step_index: omitted.step_index, instruction: omitted.instruction }]
-				: [],
-		summary: legacyOnly
+				: []),
+		].sort((a, b) => a.step_index - b.step_index),
+		summary: job
 			? localeIsVietnamese(locale)
-				? 'Chỉ bỏ qua lần thêm lặp lại ở bước phía sau; các bước đã làm không thay đổi.'
-				: 'Only the repeated addition in a later step is omitted; completed steps are unchanged.'
-			: recoverySummary(simulation.understanding, !!omitted, locale),
+				? 'Đề xuất chỉ chỉnh bước hiện tại hoặc lần thêm muối lặp lại; các bước đã hoàn thành không thay đổi.'
+				: 'Only the current process or repeated salt addition is adjusted; completed steps remain unchanged.'
+			: legacyOnly
+				? localeIsVietnamese(locale)
+					? 'Chỉ bỏ qua lần thêm lặp lại ở bước phía sau; các bước đã làm không thay đổi.'
+					: 'Only the repeated addition in a later step is omitted; completed steps are unchanged.'
+				: recoverySummary(simulation.understanding, !!omitted, locale),
 	}
 }
 
 export function deterministicRecoveryProposal(
 	context: DeterministicRecoveryContext,
 	mistake: string,
+	forcedIntent?: RecoveryIntent,
 ): RecoveryProposal | null {
-	const simulation = simulateRecovery(context, mistake)
+	const simulation = simulateRecovery(context, mistake, forcedIntent)
 	return simulation ? recoveryProposalFromSimulation(simulation) : null
 }
 

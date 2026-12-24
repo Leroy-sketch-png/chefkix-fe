@@ -653,6 +653,7 @@ export interface CookStepRecoveryRequest {
 	timer_remaining_seconds?: number | null
 	applied_swaps?: string[]
 	mistake: string
+	intent_only?: boolean
 }
 
 export type CookStepRecoveryResponse =

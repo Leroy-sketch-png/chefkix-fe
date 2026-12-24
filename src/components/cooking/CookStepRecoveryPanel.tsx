@@ -106,6 +106,7 @@ export function CookStepRecoveryPanel({
 				...snapshot,
 				confirmed_available: confirmed,
 				mistake: mistake.trim(),
+				intent_only: true,
 			})
 			if (!mounted.current || !isCurrent()) return
 			const parsed = parseRecoveryProposal(

@@ -86,6 +86,33 @@ it('forwards the agreed route with server-owned restrictions, not browser claims
 	expect(fetch).toHaveBeenCalledTimes(2)
 })
 
+it('preserves intent-only mode through the authenticated recovery proxy', async () => {
+	const fetch = jest
+		.spyOn(global, 'fetch')
+		.mockImplementation(async (url, init) => {
+			if (
+				String(url) === 'http://backend.internal/api/v1/auth/settings/cooking'
+			)
+				return Response.json({
+					success: true,
+					data: { allergies: [], dietaryRestrictions: [] },
+				})
+			expect(String(url)).toBe('http://ai.internal/api/v1/pantry/recover-step')
+			expect(JSON.parse(String(init?.body))).toEqual({
+				...body,
+				intent_only: true,
+				allergen_flags: ['milk'],
+			})
+			return Response.json({
+				success: true,
+				data: { status: 'abstain', reason: 'insufficient_context' },
+			})
+		})
+	const response = await POST(request({ ...body, intent_only: true }), context)
+	expect(response.status).toBe(200)
+	expect(fetch).toHaveBeenCalledTimes(2)
+})
+
 it('does not call AI when saved restrictions cannot be verified or caller is denied', async () => {
 	const fetch = jest
 		.spyOn(global, 'fetch')
