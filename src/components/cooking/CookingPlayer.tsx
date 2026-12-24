@@ -68,7 +68,10 @@ import {
 	verifiedFillingSourceGuidance,
 } from '@/lib/cooking/cook-choice-adaptation'
 import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
-import { localizedStepText } from '@/lib/cooking/localized-step'
+import {
+	localizedRecoveryInstruction,
+	localizedStepText,
+} from '@/lib/cooking/localized-step'
 import {
 	collectRecoveryIngredients,
 	effectiveRecoveryInstruction,
@@ -1246,6 +1249,13 @@ export const CookingPlayer = () => {
 		locale,
 	})
 	const recoveryInstruction = recovery.instructions[currentStepNumber - 1]
+	const displayedRecoveryInstruction = recoveryInstruction
+		? localizedRecoveryInstruction(
+				recoveryInstruction,
+				step.description,
+				locale,
+			)
+		: null
 	const activeGuidedInstruction = useMemo(() => {
 		if (recoveryInstruction) return recoveryInstruction
 		if (!step || activeStepCookChoiceActions.length !== 1) return null
@@ -3311,12 +3321,12 @@ export const CookingPlayer = () => {
 												)}
 												<StepV2Renderer
 													step={
-														recoveryInstruction
+														displayedRecoveryInstruction
 															? {
 																	...step,
 																	stepNumber: step.stepNumber,
 																	title: t('recoveryAdjustedStep'),
-																	description: recoveryInstruction,
+																	description: displayedRecoveryInstruction,
 																}
 															: step
 													}
@@ -3576,7 +3586,7 @@ export const CookingPlayer = () => {
 														kitchenMode ? 'size-11 sm:size-14' : 'size-11'
 													}
 												/>
-												{recoveryInstruction && (
+												{displayedRecoveryInstruction && (
 													<details className='mx-auto mt-3 max-w-2xl text-sm text-text-secondary'>
 														<summary className='cursor-pointer font-medium text-brand'>
 															{t('originalRecipeInstruction')}

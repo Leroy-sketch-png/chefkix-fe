@@ -264,3 +264,24 @@ export function localizedStepText(text: string, locale: string): string {
 			: text)
 	)
 }
+
+/** Localize only the unchanged source-step suffix of provider guidance. */
+export function localizedRecoveryInstruction(
+	instruction: string,
+	originalStep: string,
+	locale: string,
+): string {
+	if (
+		locale.trim().toLowerCase().split(/[-_]/)[0] !== 'vi' ||
+		!instruction ||
+		!originalStep
+	)
+		return instruction
+	const localizedSource = localizedStepText(originalStep, locale)
+	if (localizedSource === originalStep) return instruction
+	const sourceIndex = instruction.indexOf(originalStep)
+	if (sourceIndex < 0) return instruction
+	return `${instruction.slice(0, sourceIndex)}${localizedSource}${instruction.slice(
+		sourceIndex + originalStep.length,
+	)}`
+}

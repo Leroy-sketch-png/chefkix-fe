@@ -1,4 +1,7 @@
-import { localizedStepText } from '../localized-step'
+import {
+	localizedRecoveryInstruction,
+	localizedStepText,
+} from '../localized-step'
 
 // Exact titles and step labels from the authored seed, independent of the map.
 const recipeTitles =
@@ -98,5 +101,21 @@ describe('localizedStepText', () => {
 			expect(localizedStepText(text, 'vi')).toBe(text)
 		}
 		expect(localizedStepText('Prepare filling', 'fr')).toBe('Prepare filling')
+	})
+
+	it('localizes only an exact authored suffix in recovery guidance', () => {
+		const source =
+			'Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.'
+		const guidance = `Use the adjusted filling. ${source}`
+		expect(localizedRecoveryInstruction(guidance, source, 'vi')).toBe(
+			'Use the adjusted filling. Cho 1 thìa cà phê nhân lên vỏ bánh. Làm ướt mép, gấp và xếp 5-7 nếp ở một bên.',
+		)
+		expect(
+			localizedRecoveryInstruction(
+				'Use the adjusted filling. An edited step with no source suffix.',
+				source,
+				'vi',
+			),
+		).toBe('Use the adjusted filling. An edited step with no source suffix.')
 	})
 })
