@@ -248,8 +248,21 @@ it('keeps a restricted direct excess report local and never sends it to the prov
 	).not.toBeInTheDocument()
 })
 
-it('applies the pre-wrap over-salt filling recovery locally with one tap', async () => {
-	mockRecover.mockResolvedValue(proposal)
+it('hands pre-wrap over-salt filling to the intent route before applying it', async () => {
+	mockRecover.mockResolvedValue({
+		...proposal,
+		proposal: {
+			...proposal.proposal,
+			immediate: 'Use the confirmed unseasoned filling before wrapping.',
+			steps: [
+				{
+					step_index: 1,
+					instruction:
+						'Use the adjusted filling and test-fold one wrapper first.',
+				},
+			],
+		},
+	})
 	mountPlayer({
 		recipe: {
 			id: 'recipe-1',
@@ -263,7 +276,8 @@ it('applies the pre-wrap over-salt filling recovery locally with one tap', async
 				{
 					stepNumber: 1,
 					title: 'Prepare filling',
-					description: 'Mix the tofu filling before wrapping.',
+					description:
+						'Mix salt into the tofu and cabbage filling before wrapping.',
 				},
 				{ stepNumber: 2, title: 'Wrap', description: 'Wrap the gyoza.' },
 			],
@@ -282,14 +296,28 @@ it('applies the pre-wrap over-salt filling recovery locally with one tap', async
 	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
 	expect(
 		await screen.findByText(
-			/Only combine the confirmed unseasoned tofu and cabbage gradually/i,
+			'Use the confirmed unseasoned filling before wrapping.',
 		),
 	).toBeInTheDocument()
-	expect(mockRecover).not.toHaveBeenCalled()
+	expect(mockRecover).toHaveBeenCalledWith(
+		expect.objectContaining({
+			intent_only: true,
+			mistake: 'I added too much salt to the tofu filling before wrapping.',
+			confirmed_available: ['unsalted tofu', 'unsalted cabbage'],
+		}),
+	)
 	fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' }))
-	expect(mockRecover).not.toHaveBeenCalled()
+	act(() => {
+		const session = useCookingStore.getState().session!
+		useCookingStore.setState({ session: { ...session, currentStep: 2 } })
+	})
+	await waitFor(() =>
+		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+			'Use the adjusted filling and test-fold one wrapper first.',
+		),
+	)
 	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
-		'Mix the tofu filling before wrapping.',
+		'Use the adjusted filling and test-fold one wrapper first.',
 	)
 })
 

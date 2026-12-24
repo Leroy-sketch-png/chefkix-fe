@@ -510,11 +510,14 @@ function hasExplicitOverSaltReport(text: string) {
 	return action || state
 }
 
-function confirmedUnseasonedSupplies(context: DeterministicRecoveryContext) {
+function confirmedUnseasonedSupplies(
+	context: DeterministicRecoveryContext,
+	instruction?: string,
+) {
 	const seasoning = /(?:salt|soy|sauce|season|muối|nước tương|gia vị)/iu
 	const prefix = /^(?:unsalted|unseasoned|không\s+nêm|không\s+muối)\s+/iu
 	const suffix =
-		/^(.*?)(?:\s*,?\s*(?:unsalted|unseasoned|chưa\s+nêm|không\s+muối))$/iu
+		/^(.*?)(?:\s*,?\s*(?:unsalted|unseasoned|chưa\s+nêm|không\s+nêm|không\s+muối))$/iu
 	const unsafeBase =
 		/(?:oil|dầu|sauce|nước tương|salt|muối|season|gia vị|wrapper|skin|dough|vỏ|bánh)/iu
 	const ingredients = context.ingredients
@@ -544,6 +547,8 @@ function confirmedUnseasonedSupplies(context: DeterministicRecoveryContext) {
 		const recipeIngredient = identity(base)
 		if (
 			!recipeIngredient ||
+			(instruction &&
+				!ingredientInInstruction(recipeIngredient, instruction)) ||
 			result.some(
 				item =>
 					item.toLocaleLowerCase() === recipeIngredient.toLocaleLowerCase(),
@@ -553,6 +558,41 @@ function confirmedUnseasonedSupplies(context: DeterministicRecoveryContext) {
 		result.push(recipeIngredient)
 	}
 	return result
+}
+
+function editableFillingProcess(
+	context: DeterministicRecoveryContext,
+	confirmedBases: ReadonlyArray<string>,
+) {
+	const current = context.steps[context.currentIndex]?.instruction ?? ''
+	if (!confirmedBases.some(base => ingredientInInstruction(base, current)))
+		return false
+	return (
+		/(?:salt|season|muối|nêm)/iu.test(current) &&
+		/(?:mix|combine|stir|chop|squeeze|season|trộn|khuấy|băm|vắt|nêm)/iu.test(
+			current,
+		)
+	)
+}
+
+function futureFillingWrapEdit(context: DeterministicRecoveryContext) {
+	const matches = context.steps
+		.filter(step => step.step_index > context.currentIndex)
+		.filter(step =>
+			/(?:wrap|wrapper|fold|pleat|seal|gói|vỏ|gấp|nếp|mép)/iu.test(
+				step.instruction,
+			),
+		)
+		.filter(step => !context.protectedIndices?.has(step.step_index))
+	if (matches.length !== 1) return null
+	const step = matches[0]
+	const locale = localeIsVietnamese(context.locale)
+	return {
+		step_index: step.step_index,
+		instruction: locale
+			? `Dùng phần nhân đã điều chỉnh. Gấp thử một cái trước để kiểm tra mép kín; giữ nguyên lượng nhân theo công thức và chỉ giảm nếu cần để mép kín. ${step.instruction}`
+			: `Use the adjusted filling. Make one test fold first to confirm the wrapper seals; keep the recipe's stated filling amount and reduce only if needed for a seal. ${step.instruction}`,
+	}
 }
 
 function overSaltSimulation(
@@ -577,25 +617,15 @@ function overSaltSimulation(
 	)
 		return null
 	if (
-		!/(?:filling|mixture|before\s+wrapping|nhân|hỗn hợp|trước\s+khi\s+gói)/iu.test(
-			current,
-		)
-	)
-		return null
-	if (
-		!/(?:\b(?:mix|combine|fold|adjust|season|add)\b|trộn|nhồi|nêm|điều chỉnh)/iu.test(
-			current,
-		)
-	)
-		return null
-	if (
 		/(?:set\s+aside|rest|chill|done|finished|để\s+sang\s+một\s+bên|đã\s+xong|hoàn\s+tất)/iu.test(
 			current,
 		)
 	)
 		return null
-	const supplies = confirmedUnseasonedSupplies(context)
+	const supplies = confirmedUnseasonedSupplies(context, current)
 	if (!supplies.length) return null
+	if (!editableFillingProcess(context, supplies)) return null
+	const wrapEdit = futureFillingWrapEdit(context)
 	const future = context.steps
 		.filter(step => step.step_index > context.currentIndex)
 		.map(step => ({
@@ -608,6 +638,42 @@ function overSaltSimulation(
 		)
 	if (future.some(item => context.protectedIndices?.has(item.step.step_index)))
 		return null
+	const actions: RecoverySimulationAction[] = [
+		{
+			kind: 'gradual_combine',
+			ingredient: 'salt',
+			state: 'mixed',
+			base: localeIsVietnamese(context.locale)
+				? supplies
+						.map(item => cookingIngredientDisplay('vi', item))
+						.join(' và ')
+				: supplies.join(' and '),
+		},
+		...future.map(item => ({
+			kind: 'omit_future_repeat' as const,
+			ingredient: 'salt',
+			state: 'mixed' as const,
+			step_index: item.step.step_index,
+			instruction: item.instruction,
+		})),
+	]
+	if (wrapEdit) {
+		actions.push({
+			kind: 'job_guidance',
+			ingredient: 'filling',
+			state: 'mixed',
+			job: 'seasoning_balance',
+			instruction: localeIsVietnamese(context.locale)
+				? `Chỉ trộn dần phần ${supplies
+						.map(item => cookingIngredientDisplay('vi', item))
+						.join(
+							' và ',
+						)} không nêm đã được xác nhận; không đoán lượng và không nếm khi còn sống.`
+				: `Only combine the confirmed unseasoned ${supplies.join(' and ')} gradually; do not guess an amount or taste it raw.`,
+			step_index: wrapEdit.step_index,
+			stepInstruction: wrapEdit.instruction,
+		})
+	}
 	return {
 		understanding: {
 			ingredient: 'salt',
@@ -616,25 +682,7 @@ function overSaltSimulation(
 		},
 		confirmedAvailable: [...(context.confirmedAvailable ?? [])],
 		locale: context.locale,
-		actions: [
-			{
-				kind: 'gradual_combine',
-				ingredient: 'salt',
-				state: 'mixed',
-				base: localeIsVietnamese(context.locale)
-					? supplies
-							.map(item => cookingIngredientDisplay('vi', item))
-							.join(' và ')
-					: supplies.join(' and '),
-			},
-			...future.map(item => ({
-				kind: 'omit_future_repeat' as const,
-				ingredient: 'salt',
-				state: 'mixed' as const,
-				step_index: item.step.step_index,
-				instruction: item.instruction,
-			})),
-		],
+		actions,
 	}
 }
 
@@ -704,10 +752,11 @@ function hasAssertedSeparation(text: string) {
 	for (const match of text.matchAll(
 		/(?:separated|split|butter|tách\s+nước|bơ)/giu,
 	)) {
-		const prefix = text
-			.slice(0, match.index ?? 0)
-			.split(/[.!?;,]|\b(?:but|nhưng)\b/iu)
-			.pop() ?? ''
+		const prefix =
+			text
+				.slice(0, match.index ?? 0)
+				.split(/[.!?;,]|\b(?:but|nhưng)\b/iu)
+				.pop() ?? ''
 		if (/(?:no|not|without)\b[^.!?;]{0,28}$/iu.test(prefix)) continue
 		if (/(?:không|chưa)\b[^.!?;]{0,28}$/iu.test(prefix)) continue
 		return true

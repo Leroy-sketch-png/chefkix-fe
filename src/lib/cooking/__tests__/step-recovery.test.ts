@@ -453,7 +453,8 @@ it.each([
 				steps: [
 					{
 						step_index: 0,
-						instruction: 'Mix the tofu filling before wrapping.',
+						instruction:
+							'Mix salt into the tofu and cabbage filling before wrapping.',
 					},
 					{ step_index: 1, instruction: 'Wrap the gyoza.' },
 				],
@@ -468,7 +469,12 @@ it.each([
 			/do not guess an amount|không đoán lượng/i,
 		)
 		expect(proposal?.immediate).toMatch(/taste it raw|không nếm khi còn sống/i)
-		expect(proposal?.steps).toEqual([])
+		expect(proposal?.steps).toHaveLength(1)
+		expect(proposal?.steps[0].instruction).toContain(
+			locale === 'vi'
+				? 'Dùng phần nhân đã điều chỉnh. Gấp thử một cái trước để kiểm tra mép kín'
+				: 'Use the adjusted filling. Make one test fold first to confirm the wrapper seals',
+		)
 		expect(proposal?.summary).toMatch(/current|hiện tại/i)
 	},
 )
@@ -478,7 +484,11 @@ it('accepts localized unseasoned suffixes only when they match the editable fill
 		{
 			currentIndex: 0,
 			steps: [
-				{ step_index: 0, instruction: 'Trộn nhân đậu phụ trước khi gói.' },
+				{
+					step_index: 0,
+					instruction: 'Trộn nhân đậu phụ và bắp cải với muối trước khi gói.',
+				},
+				{ step_index: 1, instruction: 'Gói bánh.' },
 			],
 			ingredients: ['tofu', 'cabbage', 'salt'],
 			allergenFlags: [],
@@ -487,8 +497,59 @@ it('accepts localized unseasoned suffixes only when they match the editable fill
 		},
 		'Nhân mặn quá.',
 	)
-	expect(proposal?.immediate).toContain('đậu phụ và bắp cải')
+	expect(proposal?.immediate).toContain('đậu phụ và bắp cải không nêm')
+	expect(proposal?.steps[0].instruction).toContain('Gấp thử một cái trước')
 })
+
+it.each([
+	[
+		'en',
+		'The filling is too salty before wrapping.',
+		'Use the adjusted filling. Make one test fold first',
+		"keep the recipe's stated filling amount",
+	],
+	[
+		'vi',
+		'Nhân mặn quá trước khi gói.',
+		'Gấp thử một cái trước để kiểm tra mép kín',
+		'giữ nguyên lượng nhân theo công thức',
+	],
+])(
+	'grounds pre-wrap recovery in the mapped editable seasoning step and edits the real future wrap step in %s',
+	(locale, mistake, futureCue, quantityCue) => {
+		const proposal = deterministicRecoveryProposal(
+			{
+				currentIndex: 0,
+				locale,
+				steps: [
+					{
+						step_index: 0,
+						instruction:
+							'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.',
+					},
+					{
+						step_index: 1,
+						instruction:
+							'Place 1 teaspoon of filling on a wrapper. Wet the edge, fold, and make 5-7 pleats on one side.',
+					},
+				],
+				ingredients: ['Cabbage', 'Salt', 'Ground pork'],
+				allergenFlags: [],
+				confirmedAvailable: [
+					locale === 'vi' ? 'bắp cải không nêm' : 'unsalted cabbage',
+				],
+			},
+			mistake,
+		)
+		expect(proposal?.immediate).toMatch(
+			/confirmed unseasoned cabbage|bắp cải không nêm/i,
+		)
+		expect(proposal?.steps).toHaveLength(1)
+		expect(proposal?.steps[0].instruction).toContain(futureCue)
+		expect(proposal?.steps[0].instruction).toContain(quantityCue)
+		expect(proposal?.steps[0].instruction).toContain('1 teaspoon')
+	},
+)
 
 it.each([
 	'I did not add too much salt to the tofu filling before wrapping.',
@@ -663,7 +724,9 @@ it.each([
 		)
 		expect(proposal?.immediate).toContain(expected)
 		expect(proposal?.steps).toEqual([])
-		expect(proposal?.immediate).toMatch(/coats|bám|smooth|mịn|cohesive|kết dính|ribbon|dải|balance|cân bằng/i)
+		expect(proposal?.immediate).toMatch(
+			/coats|bám|smooth|mịn|cohesive|kết dính|ribbon|dải|balance|cân bằng/i,
+		)
 	},
 )
 
@@ -674,40 +737,44 @@ it.each([
 	'The wrappers are too soft.',
 	'The dough is too dry.',
 ])('fails closed for deterministic job negative controls: %s', mistake => {
-		expect(
-			deterministicRecoveryProposal(
-				{
-					currentIndex: 0,
-					steps: [{ step_index: 0, instruction: 'Mix the dough and water.' }],
-					ingredients: ['dough', 'water'],
-					allergenFlags: [],
-					confirmedAvailable: mistake === 'The dough is too dry.' ? [] : ['dough'],
-				},
-				mistake,
-			),
-		).toBeNull()
+	expect(
+		deterministicRecoveryProposal(
+			{
+				currentIndex: 0,
+				steps: [{ step_index: 0, instruction: 'Mix the dough and water.' }],
+				ingredients: ['dough', 'water'],
+				allergenFlags: [],
+				confirmedAvailable:
+					mistake === 'The dough is too dry.' ? [] : ['dough'],
+			},
+			mistake,
+		),
+	).toBeNull()
 })
 
 it('does not create a job action for a completed or protected current process', () => {
-		const context = {
-			currentIndex: 0,
-			steps: [{ step_index: 0, instruction: 'Whip cream until stiff.' }],
-			ingredients: ['cream'],
-			allergenFlags: [],
-			confirmedAvailable: ['cream'],
-		}
-		expect(
-			deterministicRecoveryProposal(
-				{ ...context, protectedIndices: new Set([0]) },
-				'The cream is too soft.',
-			),
-		).toBeNull()
-		expect(
-			deterministicRecoveryProposal(
-				{ ...context, steps: [{ step_index: 0, instruction: 'Whip cream; finished.' }] },
-				'The cream is too soft.',
-			),
-		).toBeNull()
+	const context = {
+		currentIndex: 0,
+		steps: [{ step_index: 0, instruction: 'Whip cream until stiff.' }],
+		ingredients: ['cream'],
+		allergenFlags: [],
+		confirmedAvailable: ['cream'],
+	}
+	expect(
+		deterministicRecoveryProposal(
+			{ ...context, protectedIndices: new Set([0]) },
+			'The cream is too soft.',
+		),
+	).toBeNull()
+	expect(
+		deterministicRecoveryProposal(
+			{
+				...context,
+				steps: [{ step_index: 0, instruction: 'Whip cream; finished.' }],
+			},
+			'The cream is too soft.',
+		),
+	).toBeNull()
 })
 
 it('handles thick liquid with a confirmed recipe liquid and gives a viscosity endpoint', () => {
@@ -769,16 +836,26 @@ it('requires exact heavy cream and rejects separated cream, generic stir, and sa
 		allergenFlags: [],
 		confirmedAvailable: ['saltwater'],
 	}
-	expect(deterministicRecoveryProposal(base, 'The sauce is too thin.')).toBeNull()
+	expect(
+		deterministicRecoveryProposal(base, 'The sauce is too thin.'),
+	).toBeNull()
 	expect(
 		deterministicRecoveryProposal(
-			{ ...base, steps: [{ step_index: 0, instruction: 'Whip heavy cream.' }], confirmedAvailable: ['heavy cream'] },
+			{
+				...base,
+				steps: [{ step_index: 0, instruction: 'Whip heavy cream.' }],
+				confirmedAvailable: ['heavy cream'],
+			},
 			'The cream is grainy early but separated into liquid and butter.',
 		),
 	).toBeNull()
 	expect(
 		deterministicRecoveryProposal(
-			{ ...base, steps: [{ step_index: 0, instruction: 'Whip heavy cream.' }], confirmedAvailable: ['heavy cream'] },
+			{
+				...base,
+				steps: [{ step_index: 0, instruction: 'Whip heavy cream.' }],
+				confirmedAvailable: ['heavy cream'],
+			},
 			'The cream is grainy early.',
 		)?.immediate,
 	).toContain('Slowly fold in heavy cream')
@@ -836,8 +913,12 @@ it('skips exact future salt clauses while retaining a garnish action after over-
 		{
 			currentIndex: 0,
 			steps: [
-				{ step_index: 0, instruction: 'Mix the filling.' },
+				{
+					step_index: 0,
+					instruction: 'Mix salt into the tofu filling before wrapping.',
+				},
 				{ step_index: 1, instruction: 'Add salt and sesame seeds.' },
+				{ step_index: 2, instruction: 'Wrap the gyoza.' },
 			],
 			ingredients: ['filling', 'salt', 'sesame seeds', 'tofu'],
 			allergenFlags: [],
@@ -847,6 +928,11 @@ it('skips exact future salt clauses while retaining a garnish action after over-
 	)
 	expect(proposal?.steps).toEqual([
 		{ step_index: 1, instruction: 'Do not add more salt. Sesame seeds.' },
+		{
+			step_index: 2,
+			instruction:
+				"Use the adjusted filling. Make one test fold first to confirm the wrapper seals; keep the recipe's stated filling amount and reduce only if needed for a seal. Wrap the gyoza.",
+		},
 	])
 })
 

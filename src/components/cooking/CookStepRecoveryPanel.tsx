@@ -88,7 +88,14 @@ export function CookStepRecoveryPanel({
 		const localProposal = localSimulation
 			? recoveryProposalFromSimulation(localSimulation)
 			: null
-		if (localProposal) {
+		// Future-step edits require the intent-only provider path so the model can
+		// interpret the cook's report before the deterministic executor applies it.
+		const localNeedsInterpretation = Boolean(
+			localProposal?.steps.some(
+				step => step.step_index > snapshot.current_step_index,
+			),
+		)
+		if (localProposal && !localNeedsInterpretation) {
 			setProposal(localProposal)
 			setSafetyOnly(snapshot.allergen_flags.length > 0)
 			setState('idle')
