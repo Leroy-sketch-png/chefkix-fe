@@ -12,6 +12,7 @@ import {
 	simulateRecovery,
 	type RecoveryProposal,
 } from '@/lib/cooking/step-recovery'
+import { localizedRecoveryInstruction } from '@/lib/cooking/localized-step'
 
 type Props = {
 	request: Omit<CookStepRecoveryRequest, 'mistake'>
@@ -278,7 +279,11 @@ export function CookStepRecoveryPanel({
 										{proposal.steps.map(item => (
 											<li key={item.step_index}>
 												{t('recoveryStep', { number: item.step_index + 1 })}:{' '}
-												{item.instruction}
+												{localizedRecoveryInstruction(
+													item.instruction,
+													request.steps[item.step_index]?.instruction ?? '',
+													locale,
+												)}
 											</li>
 										))}
 									</ul>

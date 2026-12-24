@@ -258,7 +258,7 @@ it('hands pre-wrap over-salt filling to the intent route before applying it', as
 				{
 					step_index: 1,
 					instruction:
-						'Use the adjusted filling and test-fold one wrapper first.',
+						'Use the adjusted filling and test-fold one wrapper first. Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.',
 				},
 			],
 		},
@@ -313,11 +313,11 @@ it('hands pre-wrap over-salt filling to the intent route before applying it', as
 	})
 	await waitFor(() =>
 		expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
-			'Use the adjusted filling and test-fold one wrapper first.',
+			'Use the adjusted filling and test-fold one wrapper first. Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.',
 		),
 	)
 	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
-		'Use the adjusted filling and test-fold one wrapper first.',
+		'Use the adjusted filling and test-fold one wrapper first. Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.',
 	)
 })
 
