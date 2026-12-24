@@ -520,6 +520,31 @@ it('snapshots the current timer and known progress without invalidating a pendin
 	).toBe('oat cream')
 })
 
+it('invalidates a pending recovery on locale change', async () => {
+	let resolve!: (value: unknown) => void
+	mockRecover.mockImplementationOnce(
+		() =>
+			new Promise(done => {
+				resolve = done
+			}),
+	)
+	const view = mountPlayer()
+	fireEvent.click(screen.getByRole('button', { name: 'Something went wrong?' }))
+	fireEvent.change(screen.getByLabelText('What happened?'), {
+		target: { value: 'Too salty' },
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
+	mockLocale = 'vi'
+	view.rerender(<CookingPlayer />)
+	act(() => resolve(proposal))
+	await waitFor(() =>
+		expect(
+			screen.queryByText('Pause adding seasoning.'),
+		).not.toBeInTheDocument(),
+	)
+	view.unmount()
+})
+
 it('applies and undoes a cue-only response on the final step in Vietnamese', async () => {
 	mockLocale = 'vi'
 	mockRecover.mockResolvedValue({

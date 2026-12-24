@@ -4,7 +4,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
 import Image from 'next/image'
-import { useCookingStore } from '@/store/cookingStore'
+import { recoveryContentForLocale, useCookingStore } from '@/store/cookingStore'
 import { useAuthStore } from '@/store/authStore'
 import { useUiStore } from '@/store/uiStore'
 import { RoomParticipantsBar } from './RoomParticipantsBar'
@@ -235,10 +235,11 @@ export const CookingPanel = () => {
 	// Derive state (always compute, even if we won't render)
 	const currentStepNumber = session?.currentStep ?? 1
 	const step = recipe?.steps?.[currentStepNumber - 1]
-	const recoveryInstruction =
-		recoveryOverlay?.overlay.instructions[currentStepNumber - 1]
-	const recoveryCue = recoveryOverlay?.overlay.cues[currentStepNumber - 1]
 	const locale = useLocale()
+	const localizedRecovery = recoveryContentForLocale(recoveryOverlay, locale)
+	const recoveryInstruction =
+		localizedRecovery?.instructions[currentStepNumber - 1]
+	const recoveryCue = localizedRecovery?.cues[currentStepNumber - 1]
 	const activeRecoveryInstruction = step
 		? localizedRecoveryInstruction(
 				recoveryInstruction ?? recoveryCue ?? '',

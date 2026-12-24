@@ -261,11 +261,13 @@ const StepTimer = ({
 	isRunning,
 	onToggle,
 	kitchenMode = false,
+	compact = false,
 }: {
 	seconds: number
 	isRunning: boolean
 	onToggle: () => void
 	kitchenMode?: boolean
+	compact?: boolean
 }) => {
 	const isUrgent = seconds <= 30 && seconds > 0
 	const isComplete = seconds === 0
@@ -282,7 +284,10 @@ const StepTimer = ({
 			aria-live='polite'
 			aria-label={`${t('cpTimerLabel')}: ${display}. ${isComplete ? t('cpTimerComplete') : isRunning ? t('cpTimerRunning') : t('cpTimerPaused')}`}
 			className={cn(
-				'relative mx-auto flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:flex-col sm:gap-2 sm:rounded-2xl sm:px-8 sm:py-4',
+				'relative mx-auto flex items-center justify-between gap-2 rounded-xl px-3 py-2',
+				!compact && 'sm:flex-col sm:gap-2 sm:rounded-2xl sm:px-8 sm:py-4',
+				compact &&
+					'w-full max-w-md sm:flex-row sm:gap-3 sm:rounded-xl sm:px-4 sm:py-2',
 				isComplete
 					? 'bg-success/15 text-success'
 					: isUrgent
@@ -302,7 +307,11 @@ const StepTimer = ({
 			<span
 				className={cn(
 					'relative z-10 font-semibold uppercase tracking-wider opacity-70',
-					kitchenMode ? 'text-xs sm:text-sm' : 'text-xs',
+					compact
+						? 'text-[10px] sm:text-xs'
+						: kitchenMode
+							? 'text-xs sm:text-sm'
+							: 'text-xs',
 				)}
 			>
 				{isComplete
@@ -327,7 +336,11 @@ const StepTimer = ({
 					}
 					className={cn(
 						'grid place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-brand/50',
-						kitchenMode ? 'size-12 sm:size-16' : 'size-11 sm:size-12',
+						compact
+							? 'size-9 sm:size-10'
+							: kitchenMode
+								? 'size-12 sm:size-16'
+								: 'size-11 sm:size-12',
 						isComplete
 							? 'bg-success text-white'
 							: isRunning
@@ -350,7 +363,11 @@ const StepTimer = ({
 					animate={{ scale: 1, opacity: 1 }}
 					className={cn(
 						'relative z-10 font-mono font-bold tabular-nums',
-						kitchenMode ? 'text-2xl sm:text-6xl' : 'text-2xl sm:text-4xl',
+						compact
+							? 'text-xl sm:text-2xl'
+							: kitchenMode
+								? 'text-2xl sm:text-6xl'
+								: 'text-2xl sm:text-4xl',
 					)}
 				>
 					{display}
@@ -3172,6 +3189,21 @@ export const CookingPlayer = () => {
 								{/* Step Content - Animated */}
 								{/* MONITORING mode: dim content to emphasize timer, but keep interactive */}
 								<div className='relative flex min-h-0 flex-1 flex-col overflow-hidden'>
+									{interactionMode !== 'PREP' &&
+										step?.timerSeconds &&
+										step.timerSeconds > 0 && (
+											<div
+												data-testid='active-timer-row'
+												className='shrink-0 border-b border-border-subtle/60 bg-bg-card px-3 py-1.5 sm:px-6 sm:py-2'
+											>
+												<StepTimer
+													seconds={timerRemaining}
+													isRunning={timerRunning}
+													onToggle={handleTimerToggle}
+													compact
+												/>
+											</div>
+										)}
 									{/* PREP mode overlay: show "Ready to cook?" over step 1 */}
 									<AnimatePresence>
 										{interactionMode === 'PREP' && (
@@ -3336,16 +3368,7 @@ export const CookingPlayer = () => {
 													totalSteps={totalSteps}
 													cookChoiceActions={activeStepCookChoiceActions}
 													onUndoCookChoice={handleUndoCookChoice}
-													timerComponent={
-														step.timerSeconds && step.timerSeconds > 0 ? (
-															<StepTimer
-																seconds={timerRemaining}
-																isRunning={timerRunning}
-																onToggle={handleTimerToggle}
-																kitchenMode={kitchenMode}
-															/>
-														) : undefined
-													}
+													timerComponent={undefined}
 													ingredientChecklistComponent={
 														step.ingredients && step.ingredients.length > 0 ? (
 															<div className='mx-auto w-full max-w-md rounded-2xl border border-border-subtle/80 bg-gradient-to-br from-bg-card via-bg-card to-bg-elevated/60 p-4 shadow-card'>

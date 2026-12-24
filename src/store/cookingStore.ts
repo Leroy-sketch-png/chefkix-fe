@@ -119,16 +119,33 @@ export type PendingCookChoice = {
 	ownerId: string
 }
 
+export type RecoveryOverlayContent = {
+	instructions: Record<number, string>
+	cues: Record<number, string>
+}
+
+export type RecoveryOverlaySnapshot = {
+	overlay: RecoveryOverlayContent
+	locales: Record<string, RecoveryOverlayContent>
+}
+
 export type RecoveryOverlay = {
 	scope: string
-	overlay: {
-		instructions: Record<number, string>
-		cues: Record<number, string>
-	}
-	history: Array<{
-		instructions: Record<number, string>
-		cues: Record<number, string>
-	}>
+	overlay: RecoveryOverlayContent
+	locales: Record<string, RecoveryOverlayContent>
+	history: RecoveryOverlaySnapshot[]
+}
+
+export function recoveryLocaleKey(locale: string) {
+	return locale.trim().toLowerCase().split(/[-_]/)[0] || 'en'
+}
+
+export function recoveryContentForLocale(
+	recovery: RecoveryOverlay | null,
+	locale: string,
+): RecoveryOverlayContent | null {
+	if (!recovery) return null
+	return recovery.locales?.[recoveryLocaleKey(locale)] ?? recovery.overlay
 }
 
 const isPreviewSessionId = (sessionId?: string | null) =>

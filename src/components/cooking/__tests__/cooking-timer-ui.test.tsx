@@ -317,7 +317,7 @@ it('only starts a timer or advances after the corresponding explicit dock action
 	expect(startTimer).not.toHaveBeenCalled()
 })
 
-it('renders the shared recovery action in docked mode and keeps undo available', () => {
+it('keeps the applied recovery localized across minimize and locale changes', () => {
 	useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
 	useCookingStore.setState({
 		recoveryOverlay: {
@@ -326,10 +326,20 @@ it('renders the shared recovery action in docked mode and keeps undo available',
 				instructions: {},
 				cues: { 0: 'Pause adding seasoning.' },
 			},
-			history: [{ instructions: {}, cues: {} }],
+			locales: {
+				en: {
+					instructions: {},
+					cues: { 0: 'Pause adding seasoning.' },
+				},
+				vi: {
+					instructions: {},
+					cues: { 0: 'Tạm dừng nêm thêm.' },
+				},
+			},
+			history: [{ overlay: { instructions: {}, cues: {} }, locales: {} }],
 		},
 	})
-	render(<CookingPanel />)
+	const view = render(<CookingPanel />)
 	expect(screen.getAllByText('Pause adding seasoning.').length).toBeGreaterThan(
 		0,
 	)
@@ -337,8 +347,26 @@ it('renders the shared recovery action in docked mode and keeps undo available',
 	expect(
 		screen.getByRole('button', { name: 'recoveryRevert' }),
 	).toBeInTheDocument()
+	act(() => {
+		useUiStore.setState({ cookingMode: 'hidden' })
+		useUiStore.setState({ cookingMode: 'docked' })
+		mockLocale = 'vi'
+		view.rerender(<CookingPanel />)
+	})
+	expect(screen.getAllByText('Tạm dừng nêm thêm.').length).toBeGreaterThan(0)
+	expect(
+		screen.getByRole('button', { name: 'recoveryRevert' }),
+	).toBeInTheDocument()
 	fireEvent.click(screen.getByRole('button', { name: 'recoveryRevert' }))
 	expect(useCookingStore.getState().recoveryOverlay).toBeNull()
+})
+
+it('keeps the countdown in a non-scrolling row above recovered instructions', () => {
+	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
+	setTimer(60)
+	render(<CookingPlayer />)
+	expect(screen.getByTestId('active-timer-row')).toBeInTheDocument()
+	expect(screen.getByTestId('active-timer-row')).toHaveTextContent('01:00')
 })
 
 it.each([

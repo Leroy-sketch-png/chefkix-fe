@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useAuthStore } from '@/store/authStore'
-import { useCookingStore } from '@/store/cookingStore'
+import {
+	recoveryContentForLocale,
+	recoveryLocaleKey,
+	useCookingStore,
+	type RecoveryOverlayContent,
+} from '@/store/cookingStore'
 import {
 	parseRecoveryProposal,
 	recoverySessionFacts,
@@ -28,6 +33,23 @@ type Overlay = {
 	instructions: Record<number, string>
 	cues: Record<number, string>
 }
+
+type LocalizedProposals = Partial<Record<string, RecoveryProposal>>
+
+const proposalContent = (
+	proposal: RecoveryProposal,
+	currentIndex: number,
+): Overlay => ({
+	instructions: Object.fromEntries(
+		proposal.steps.map(step => [step.step_index, step.instruction]),
+	),
+	cues: { [currentIndex]: proposal.immediate },
+})
+
+const mergeContent = (base: Overlay, addition: Overlay): Overlay => ({
+	instructions: { ...base.instructions, ...addition.instructions },
+	cues: { ...base.cues, ...addition.cues },
+})
 
 export function useCookStepRecovery(options: Options) {
 	const {
@@ -69,7 +91,6 @@ export function useCookStepRecovery(options: Options) {
 				allergenFlags,
 				appliedSwaps,
 				[...protectedIndices],
-				locale,
 			])
 		: null
 	const applied = useCookingStore(state => state.recoveryOverlay)
@@ -78,11 +99,13 @@ export function useCookStepRecovery(options: Options) {
 			useCookingStore.getState().clearRecoveryOverlay()
 	}, [applied, scope])
 	const overlay: Overlay =
-		applied?.scope === scope ? applied.overlay : { instructions: {}, cues: {} }
+		applied?.scope === scope
+			? (recoveryContentForLocale(applied, locale) ?? applied.overlay)
+			: { instructions: {}, cues: {} }
 	const { instructions, cues } = overlay
 	const revision = JSON.stringify(overlay)
-	const live = useRef({ scope, currentIndex, revision, active })
-	live.current = { scope, currentIndex, revision, active }
+	const live = useRef({ scope, currentIndex, revision, active, locale })
+	live.current = { scope, currentIndex, revision, active, locale }
 	const isCurrent = useCallback(() => {
 		const state = useCookingStore.getState()
 		const auth = useAuthStore.getState()
@@ -91,6 +114,7 @@ export function useCookStepRecovery(options: Options) {
 			active &&
 			live.current.active &&
 			live.current.scope === scope &&
+			live.current.locale === locale &&
 			live.current.currentIndex === currentIndex &&
 			live.current.revision === revision &&
 			auth.user?.userId === ownerId &&
@@ -112,8 +136,12 @@ export function useCookStepRecovery(options: Options) {
 		sessionId,
 		recipeId,
 		allergenFlags,
+		locale,
 	])
-	const onApply = (proposal: RecoveryProposal) => {
+	const onApply = (
+		proposal: RecoveryProposal,
+		localizedProposals?: LocalizedProposals,
+	) => {
 		if (!scope || !isCurrent()) return false
 		const parsed = parseRecoveryProposal(
 			{ status: 'proposed', proposal },
@@ -127,22 +155,43 @@ export function useCookStepRecovery(options: Options) {
 			previous?.scope === scope
 				? previous.overlay
 				: { instructions: {}, cues: {} }
+		const priorLocales =
+			previous?.scope === scope ? (previous.locales ?? {}) : {}
+		const currentContent = proposalContent(parsed, currentIndex)
+		const nextLocales: Record<string, RecoveryOverlayContent> = {
+			...priorLocales,
+		}
+		for (const [variantLocale, variantProposal] of Object.entries(
+			localizedProposals ?? {},
+		)) {
+			const parsedVariant = parseRecoveryProposal(
+				{ status: 'proposed', proposal: variantProposal },
+				currentIndex,
+				steps.length,
+				protectedIndices,
+			)
+			if (parsedVariant && parsedVariant !== 'abstain') {
+				const variantKey = recoveryLocaleKey(variantLocale)
+				nextLocales[variantKey] = mergeContent(
+					priorLocales[variantKey] ?? { instructions: {}, cues: {} },
+					proposalContent(parsedVariant, currentIndex),
+				)
+			}
+		}
+		const localeKey = recoveryLocaleKey(locale)
+		nextLocales[localeKey] = mergeContent(
+			nextLocales[localeKey] ?? { instructions: {}, cues: {} },
+			currentContent,
+		)
 		useCookingStore.setState({
 			recoveryOverlay: {
 				scope,
 				history: [
 					...(previous?.scope === scope ? previous.history : []),
-					prior,
+					{ overlay: prior, locales: priorLocales },
 				],
-				overlay: {
-					instructions: {
-						...prior.instructions,
-						...Object.fromEntries(
-							parsed.steps.map(step => [step.step_index, step.instruction]),
-						),
-					},
-					cues: { ...prior.cues, [currentIndex]: parsed.immediate },
-				},
+				overlay: mergeContent(prior, currentContent),
+				locales: nextLocales,
 			},
 		})
 		return true
@@ -158,7 +207,9 @@ export function useCookStepRecovery(options: Options) {
 				recoveryOverlay: history.length
 					? {
 							...previous,
-							overlay: previous.history[previous.history.length - 1],
+							overlay: previous.history[previous.history.length - 1].overlay,
+							locales:
+								previous.history[previous.history.length - 1].locales ?? {},
 							history,
 						}
 					: null,

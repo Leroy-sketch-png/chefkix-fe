@@ -19,7 +19,10 @@ type Props = {
 	snapshotRequest: () => Omit<CookStepRecoveryRequest, 'mistake'> | null
 	protectedIndices: ReadonlySet<number>
 	isCurrent: () => boolean
-	onApply: (proposal: RecoveryProposal) => boolean
+	onApply: (
+		proposal: RecoveryProposal,
+		localizedProposals?: Partial<Record<string, RecoveryProposal>>,
+	) => boolean
 	onRevert: () => void
 	hasRecovery: boolean
 	canRequest: boolean
@@ -46,6 +49,9 @@ export function CookStepRecoveryPanel({
 		'idle' | 'loading' | 'abstain' | 'error' | 'unavailable'
 	>('idle')
 	const [proposal, setProposal] = useState<RecoveryProposal | null>(null)
+	const localizedProposalsRef = useRef<
+		Partial<Record<string, RecoveryProposal>> | undefined
+	>(undefined)
 	const [safetyOnly, setSafetyOnly] = useState(false)
 	const mounted = useRef(false)
 	useEffect(() => {
@@ -73,6 +79,7 @@ export function CookStepRecoveryPanel({
 			return
 		}
 		setProposal(null)
+		localizedProposalsRef.current = undefined
 		setSafetyOnly(false)
 		const localSimulation = simulateRecovery(
 			{
@@ -89,6 +96,29 @@ export function CookStepRecoveryPanel({
 		const localProposal = localSimulation
 			? recoveryProposalFromSimulation(localSimulation)
 			: null
+		const localProposals = localProposal
+			? Object.fromEntries(
+					(['en', 'vi'] as const).flatMap(variantLocale => {
+						const simulation = simulateRecovery(
+							{
+								currentIndex: snapshot.current_step_index,
+								steps: snapshot.steps,
+								ingredients: snapshot.ingredients,
+								allergenFlags: snapshot.allergen_flags,
+								confirmedAvailable: confirmed,
+								protectedIndices,
+								locale: variantLocale,
+							},
+							mistake.trim(),
+						)
+						const variant = simulation
+							? recoveryProposalFromSimulation(simulation)
+							: null
+						return variant ? [[variantLocale, variant]] : []
+					}),
+				)
+			: undefined
+		localizedProposalsRef.current = localProposals
 		// Future-step edits require the intent-only provider path so the model can
 		// interpret the cook's report before the deterministic executor applies it.
 		const localNeedsInterpretation = Boolean(
@@ -127,6 +157,7 @@ export function CookStepRecoveryPanel({
 			else if (!parsed) setState('error')
 			else {
 				setProposal(parsed)
+				localizedProposalsRef.current = undefined
 				setSafetyOnly(false)
 				setState('idle')
 			}
@@ -154,6 +185,7 @@ export function CookStepRecoveryPanel({
 					: null
 				if (localProposal) {
 					setProposal(localProposal)
+					localizedProposalsRef.current = localProposals
 					setSafetyOnly(snapshot.allergen_flags.length > 0)
 					setState('idle')
 				} else {
@@ -297,13 +329,18 @@ export function CookStepRecoveryPanel({
 									<button
 										type='button'
 										onClick={() => {
-											if (isCurrent() && onApply(proposal)) {
+											if (
+												isCurrent() &&
+												onApply(proposal, localizedProposalsRef.current)
+											) {
 												setProposal(null)
+												localizedProposalsRef.current = undefined
 												setMistake('')
 												setPantry('')
 												setOpen(false)
 											} else {
 												setProposal(null)
+												localizedProposalsRef.current = undefined
 												setState('error')
 											}
 										}}
