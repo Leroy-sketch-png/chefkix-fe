@@ -500,7 +500,9 @@ it('snapshots the current timer and known progress without invalidating a pendin
 	)
 	expect(await screen.findByText('Pause adding seasoning.')).toBeInTheDocument()
 	fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' }))
-	expect(screen.getByText('Recovery cue for this step')).toBeInTheDocument()
+	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+		'Pause adding seasoning.',
+	)
 	act(() => {
 		useCookingStore.setState({
 			localTimers: new Map([
@@ -509,9 +511,7 @@ it('snapshots the current timer and known progress without invalidating a pendin
 		})
 	})
 	fireEvent.click(screen.getByRole('button', { name: 'Undo recovery' }))
-	expect(
-		screen.queryByText('Recovery cue for this step'),
-	).not.toBeInTheDocument()
+	expect(screen.queryByText('Pause adding seasoning.')).not.toBeInTheDocument()
 	expect(useCookingStore.getState().session?.currentStep).toBe(2)
 	expect(useCookingStore.getState().session?.completedSteps).toEqual([1])
 	expect(useCookingStore.getState().localTimers.get(2)?.remaining).toBe(43)
@@ -553,11 +553,11 @@ it('applies and undoes a cue-only response on the final step in Vietnamese', asy
 	fireEvent.click(
 		screen.getByRole('button', { name: 'Áp dụng cách khắc phục' }),
 	)
-	expect(screen.getByText('Gợi ý khắc phục cho bước này')).toBeInTheDocument()
+	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
+		'Tạm dừng nêm thêm.',
+	)
 	fireEvent.click(screen.getByRole('button', { name: 'Hoàn tác điều chỉnh' }))
-	expect(
-		screen.queryByText('Gợi ý khắc phục cho bước này'),
-	).not.toBeInTheDocument()
+	expect(screen.queryByText('Tạm dừng nêm thêm.')).not.toBeInTheDocument()
 	expect(useCookingStore.getState().session?.currentStep).toBe(3)
 })
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
 import Image from 'next/image'
 import { useCookingStore } from '@/store/cookingStore'
@@ -17,6 +17,10 @@ import { useBeforeUnloadWarning } from '@/hooks/useBeforeUnloadWarning'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { useRuntimePreferences } from '@/components/providers/RuntimePreferencesProvider'
 import { useStepPhotos } from '@/hooks/useStepPhotos'
+import {
+	localizedRecoveryInstruction,
+	localizedStepText,
+} from '@/lib/cooking/localized-step'
 import { useClapDetection } from '@/hooks/useClapDetection'
 import { useVoiceMode } from '@/lib/voice'
 import {
@@ -149,6 +153,8 @@ export const CookingPanel = () => {
 		skipTimer,
 		abandonCooking,
 		localTimers,
+		recoveryOverlay,
+		clearRecoveryOverlay,
 		checkedIngredients,
 		toggleIngredient,
 		// Co-cooking room state
@@ -229,6 +235,17 @@ export const CookingPanel = () => {
 	// Derive state (always compute, even if we won't render)
 	const currentStepNumber = session?.currentStep ?? 1
 	const step = recipe?.steps?.[currentStepNumber - 1]
+	const recoveryInstruction =
+		recoveryOverlay?.overlay.instructions[currentStepNumber - 1]
+	const recoveryCue = recoveryOverlay?.overlay.cues[currentStepNumber - 1]
+	const locale = useLocale()
+	const activeRecoveryInstruction = step
+		? localizedRecoveryInstruction(
+				recoveryInstruction ?? recoveryCue ?? '',
+				step.description,
+				locale,
+			) || null
+		: null
 	const totalSteps = recipe?.steps?.length ?? 0
 	const completedSteps = new Set(session?.completedSteps ?? [])
 	const progress = totalSteps > 0 ? (completedSteps.size / totalSteps) * 100 : 0
@@ -237,18 +254,24 @@ export const CookingPanel = () => {
 	const handleDoubleclap = useCallback(() => {
 		if (!step || !voice.hasTTS) return
 		const tipsText =
-			instructionDetail === 'detailed' && step.tips
-				? t('ttsTipPrefix', { tips: step.tips })
+			!activeRecoveryInstruction &&
+			instructionDetail === 'detailed' &&
+			step.tips
+				? t('ttsTipPrefix', { tips: localizedStepText(step.tips, locale) })
 				: ''
 		const speech =
 			instructionDetail === 'condensed'
 				? t('ttsStepCondensed', {
 						stepNumber: step.stepNumber,
-						instruction: step.title ?? step.description,
+						instruction:
+							activeRecoveryInstruction ??
+							localizedStepText(step.title ?? step.description, locale),
 					})
 				: t('ttsStepDetailed', {
 						stepNumber: step.stepNumber,
-						instruction: step.description,
+						instruction:
+							activeRecoveryInstruction ??
+							localizedStepText(step.description, locale),
 						tips: tipsText,
 					})
 		void voice.speak(speech, {
@@ -256,7 +279,15 @@ export const CookingPanel = () => {
 			dedupeKey: `repeat-step:${session?.sessionId}:${step.stepNumber}`,
 			interruption: 'replace-lower-priority',
 		})
-	}, [step, voice, instructionDetail, session?.sessionId, t])
+	}, [
+		step,
+		voice,
+		instructionDetail,
+		session?.sessionId,
+		t,
+		activeRecoveryInstruction,
+		locale,
+	])
 
 	useClapDetection({
 		enabled: hasActiveSession && !voice.isListening && !voice.isSpeaking,
@@ -272,14 +303,20 @@ export const CookingPanel = () => {
 		prevStepRef.current = currentStepNumber
 
 		const tipsText =
-			instructionDetail === 'detailed' && step.tips
-				? t('ttsTipPrefix', { tips: step.tips })
+			!activeRecoveryInstruction &&
+			instructionDetail === 'detailed' &&
+			step.tips
+				? t('ttsTipPrefix', { tips: localizedStepText(step.tips, locale) })
 				: ''
 		const announcement = t('ttsAnnouncement', {
 			stepNumber: step.stepNumber,
 			totalSteps,
-			title: step.title ?? t('ttsTitleFallback'),
-			instruction: step.description,
+			title: activeRecoveryInstruction
+				? ''
+				: localizedStepText(step.title ?? t('ttsTitleFallback'), locale),
+			instruction:
+				activeRecoveryInstruction ??
+				localizedStepText(step.description, locale),
 			tips: tipsText,
 		})
 		setLiveAnnouncement(announcement)
@@ -293,7 +330,9 @@ export const CookingPanel = () => {
 						})
 					: t('ttsStepDetailed', {
 							stepNumber: step.stepNumber,
-							instruction: step.description,
+							instruction:
+								activeRecoveryInstruction ??
+								localizedStepText(step.description, locale),
 							tips: tipsText,
 						})
 			void voice.speak(speech, {
@@ -309,6 +348,8 @@ export const CookingPanel = () => {
 		cookingMode,
 		voice,
 		instructionDetail,
+		activeRecoveryInstruction,
+		locale,
 		session?.sessionId,
 		totalSteps,
 		t,
@@ -563,7 +604,12 @@ export const CookingPanel = () => {
 						kitchenMode ? 'text-xl' : 'text-lg',
 					)}
 				>
-					{step?.title || t('cpStepFallback', { step: currentStepNumber })}
+					{activeRecoveryInstruction
+						? t('recoveryAdjustedStep')
+						: localizedStepText(
+								step?.title || t('cpStepFallback', { step: currentStepNumber }),
+								locale,
+							)}
 				</h4>
 
 				{/* Step Video (priority) or Image - Critical for visual guidance */}
@@ -599,24 +645,46 @@ export const CookingPanel = () => {
 						kitchenMode ? 'text-base' : 'text-sm',
 					)}
 				>
-					{step?.description}
+					{activeRecoveryInstruction ??
+						(step?.description
+							? localizedStepText(step.description, locale)
+							: '')}
 				</p>
+				{activeRecoveryInstruction && step?.description && (
+					<details className='mb-4 text-sm text-text-secondary'>
+						<summary className='cursor-pointer font-medium text-brand'>
+							{t('originalRecipeInstruction')}
+						</summary>
+						<p>{localizedStepText(step.description, locale)}</p>
+					</details>
+				)}
 
 				{/* Tips -- Adaptive: hidden in condensed mode */}
-				{step?.tips && instructionDetail !== 'condensed' && (
-					<div
-						className={cn(
-							'mb-4 rounded-xl p-3',
-							instructionDetail === 'detailed'
-								? 'border border-bonus/30 bg-bonus/15'
-								: 'bg-bonus/10',
-							kitchenMode ? 'text-base' : 'text-sm',
-						)}
+				{step?.tips &&
+					!activeRecoveryInstruction &&
+					instructionDetail !== 'condensed' && (
+						<div
+							className={cn(
+								'mb-4 rounded-xl p-3',
+								instructionDetail === 'detailed'
+									? 'border border-bonus/30 bg-bonus/15'
+									: 'bg-bonus/10',
+								kitchenMode ? 'text-base' : 'text-sm',
+							)}
+						>
+							<span className='mr-2'>💡</span>
+							<span className='text-bonus'>{step.tips}</span>
+						</div>
+					)}
+				{activeRecoveryInstruction && recoveryOverlay?.history.length ? (
+					<button
+						type='button'
+						onClick={clearRecoveryOverlay}
+						className='mb-4 text-sm font-medium text-text-secondary underline'
 					>
-						<span className='mr-2'>💡</span>
-						<span className='text-bonus'>{step.tips}</span>
-					</div>
-				)}
+						{t('recoveryRevert')}
+					</button>
+				) : null}
 
 				{/* Timer */}
 				{step?.timerSeconds && step.timerSeconds > 0 && (

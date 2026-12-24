@@ -317,6 +317,30 @@ it('only starts a timer or advances after the corresponding explicit dock action
 	expect(startTimer).not.toHaveBeenCalled()
 })
 
+it('renders the shared recovery action in docked mode and keeps undo available', () => {
+	useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
+	useCookingStore.setState({
+		recoveryOverlay: {
+			scope: 'gyoza-recovery',
+			overlay: {
+				instructions: {},
+				cues: { 0: 'Pause adding seasoning.' },
+			},
+			history: [{ instructions: {}, cues: {} }],
+		},
+	})
+	render(<CookingPanel />)
+	expect(screen.getAllByText('Pause adding seasoning.').length).toBeGreaterThan(
+		0,
+	)
+	expect(screen.getByText('recoveryAdjustedStep')).toBeInTheDocument()
+	expect(
+		screen.getByRole('button', { name: 'recoveryRevert' }),
+	).toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: 'recoveryRevert' }))
+	expect(useCookingStore.getState().recoveryOverlay).toBeNull()
+})
+
 it.each([
 	['expanded', 'session'],
 	['expanded', 'owner'],

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useAuthStore } from '@/store/authStore'
 import { useCookingStore } from '@/store/cookingStore'
 import {
@@ -72,14 +72,11 @@ export function useCookStepRecovery(options: Options) {
 				locale,
 			])
 		: null
-	const [applied, setApplied] = useState<{
-		scope: string
-		overlay: Overlay
-		history: Overlay[]
-	} | null>(null)
+	const applied = useCookingStore(state => state.recoveryOverlay)
 	useEffect(() => {
-		setApplied(null)
-	}, [scope])
+		if (applied && applied.scope !== scope)
+			useCookingStore.getState().clearRecoveryOverlay()
+	}, [applied, scope])
 	const overlay: Overlay =
 		applied?.scope === scope ? applied.overlay : { instructions: {}, cues: {} }
 	const { instructions, cues } = overlay
@@ -125,12 +122,13 @@ export function useCookStepRecovery(options: Options) {
 			protectedIndices,
 		)
 		if (!parsed || parsed === 'abstain') return false
-		setApplied(previous => {
-			const prior =
-				previous?.scope === scope
-					? previous.overlay
-					: { instructions: {}, cues: {} }
-			return {
+		const previous = useCookingStore.getState().recoveryOverlay
+		const prior =
+			previous?.scope === scope
+				? previous.overlay
+				: { instructions: {}, cues: {} }
+		useCookingStore.setState({
+			recoveryOverlay: {
 				scope,
 				history: [
 					...(previous?.scope === scope ? previous.history : []),
@@ -145,23 +143,26 @@ export function useCookStepRecovery(options: Options) {
 					},
 					cues: { ...prior.cues, [currentIndex]: parsed.immediate },
 				},
-			}
+			},
 		})
 		return true
 	}
 	const onRevert = () => {
 		if (!isCurrent()) return
-		setApplied(previous => {
+		const previous = useCookingStore.getState().recoveryOverlay
+		useCookingStore.setState(() => {
 			if (!previous || previous.scope !== scope || !previous.history.length)
-				return null
+				return { recoveryOverlay: null }
 			const history = previous.history.slice(0, -1)
-			return history.length
-				? {
-						...previous,
-						overlay: previous.history[previous.history.length - 1],
-						history,
-					}
-				: null
+			return {
+				recoveryOverlay: history.length
+					? {
+							...previous,
+							overlay: previous.history[previous.history.length - 1],
+							history,
+						}
+					: null,
+			}
 		})
 	}
 	const request: Omit<CookStepRecoveryRequest, 'mistake'> | null = valid
@@ -171,10 +172,10 @@ export function useCookStepRecovery(options: Options) {
 				current_step_index: currentIndex,
 				steps: steps.map(step => ({
 					...step,
-				// A recovery cue is a local, current-step display only. Never
-				// rewrite the current or completed source instruction sent to
-				// another planner; only accepted future edits are serialized.
-				instruction: instructions[step.step_index] ?? step.instruction,
+					// A recovery cue is a local, current-step display only. Never
+					// rewrite the current or completed source instruction sent to
+					// another planner; only accepted future edits are serialized.
+					instruction: instructions[step.step_index] ?? step.instruction,
 				})),
 				ingredients,
 				confirmed_available: [],

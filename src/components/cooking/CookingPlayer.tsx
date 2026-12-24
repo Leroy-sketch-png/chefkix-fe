@@ -1256,8 +1256,15 @@ export const CookingPlayer = () => {
 				locale,
 			)
 		: null
+	const recoveryCue = recovery.cues[currentStepNumber - 1]
+	const displayedRecoveryCue = recoveryCue
+		? localizedRecoveryInstruction(recoveryCue, step.description, locale)
+		: null
+	const displayedActiveRecoveryInstruction =
+		displayedRecoveryInstruction ?? displayedRecoveryCue
 	const activeGuidedInstruction = useMemo(() => {
-		if (recoveryInstruction) return recoveryInstruction
+		if (displayedActiveRecoveryInstruction)
+			return displayedActiveRecoveryInstruction
 		if (!step || activeStepCookChoiceActions.length !== 1) return null
 		const choice = activeStepCookChoiceActions[0]
 		if (
@@ -1277,7 +1284,12 @@ export const CookingPlayer = () => {
 				choice.substituteIngredient,
 			) ?? choice.inlineAction.action
 		)
-	}, [step, activeStepCookChoiceActions, locale, recoveryInstruction])
+	}, [
+		step,
+		activeStepCookChoiceActions,
+		locale,
+		displayedActiveRecoveryInstruction,
+	])
 	const cookChoiceNoteForStep = useCallback(
 		(stepNumber: number) => {
 			const targetStep = recipe?.steps?.find(
@@ -3308,25 +3320,15 @@ export const CookingPlayer = () => {
 															}
 														/>
 													)}
-												{recovery.cues[currentStepNumber - 1] && (
-													<div
-														role='status'
-														className='mx-auto mb-3 max-w-2xl rounded-lg border border-border-subtle bg-bg-card p-3 text-text-primary'
-													>
-														<p className='text-sm font-semibold text-brand'>
-															{t('recoveryCurrentCue')}
-														</p>
-														<p>{recovery.cues[currentStepNumber - 1]}</p>
-													</div>
-												)}
 												<StepV2Renderer
 													step={
-														displayedRecoveryInstruction
+														displayedActiveRecoveryInstruction
 															? {
 																	...step,
 																	stepNumber: step.stepNumber,
 																	title: t('recoveryAdjustedStep'),
-																	description: displayedRecoveryInstruction,
+																	description:
+																		displayedActiveRecoveryInstruction,
 																}
 															: step
 													}
@@ -3586,7 +3588,7 @@ export const CookingPlayer = () => {
 														kitchenMode ? 'size-11 sm:size-14' : 'size-11'
 													}
 												/>
-												{displayedRecoveryInstruction && (
+												{displayedActiveRecoveryInstruction && (
 													<details className='mx-auto mt-3 max-w-2xl text-sm text-text-secondary'>
 														<summary className='cursor-pointer font-medium text-brand'>
 															{t('originalRecipeInstruction')}

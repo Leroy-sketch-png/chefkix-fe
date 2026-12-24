@@ -119,6 +119,18 @@ export type PendingCookChoice = {
 	ownerId: string
 }
 
+export type RecoveryOverlay = {
+	scope: string
+	overlay: {
+		instructions: Record<number, string>
+		cues: Record<number, string>
+	}
+	history: Array<{
+		instructions: Record<number, string>
+		cues: Record<number, string>
+	}>
+}
+
 const isPreviewSessionId = (sessionId?: string | null) =>
 	sessionId === 'preview' || sessionId?.startsWith('preview-') === true
 
@@ -158,6 +170,9 @@ interface CookingState {
 	checkedIngredients: Record<string, boolean>
 	cookChoiceNotes: CookChoiceNote[]
 	pendingCookChoice: PendingCookChoice | null
+	/** Transient accepted recovery guidance shared by expanded and docked views. */
+	recoveryOverlay: RecoveryOverlay | null
+	clearRecoveryOverlay: () => void
 	selectSavedUseForCooking: (
 		choice: Omit<PendingCookChoice, 'ownerId'>,
 	) => boolean
@@ -390,6 +405,8 @@ export const useCookingStore = create<CookingState>()(
 				checkedIngredients: {},
 				cookChoiceNotes: [],
 				pendingCookChoice: null,
+				recoveryOverlay: null,
+				clearRecoveryOverlay: () => set({ recoveryOverlay: null }),
 				stepRenderMode: 'full' as StepRenderMode,
 				roomCode: null,
 				participants: [],
