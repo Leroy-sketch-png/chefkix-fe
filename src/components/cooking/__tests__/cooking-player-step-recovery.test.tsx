@@ -449,6 +449,65 @@ it.each([
 	},
 )
 
+it.each([
+	[
+		'en',
+		'Something went wrong?',
+		'What happened?',
+		'Find a recovery plan',
+		'Step 1 mentions sesame',
+		'Apply recovery',
+		'Pause and check ingredient labels',
+	],
+	[
+		'vi',
+		'Gặp sự cố khi nấu?',
+		'Bạn gặp chuyện gì?',
+		'Tìm cách khắc phục',
+		'Bước 1 nhắc đến mè',
+		'Áp dụng cách khắc phục',
+		'Dừng lại và đối chiếu nhãn',
+	],
+])(
+	'renders a single %s precaution when only the instruction mentions sesame',
+	async (locale, open, label, ask, warning, apply, generic) => {
+		mockLocale = locale
+		mountPlayer({
+			withoutSwap: true,
+			allergenFlags: ['sesame'],
+			recipe: {
+				id: 'recipe-1',
+				title: 'Filling',
+				fullIngredientList: [{ name: 'cabbage' }, { name: 'salt' }],
+				steps: [
+					{
+						stepNumber: 1,
+						title: 'Mix',
+						description:
+							'Chop cabbage and salt. Mix with pork, garlic, ginger, soy, sesame oil.',
+					},
+					{ stepNumber: 2, title: 'Wrap', description: 'Wrap the filling.' },
+				],
+			},
+		})
+		fireEvent.click(screen.getByRole('button', { name: open }))
+		fireEvent.change(screen.getByLabelText(label), {
+			target: { value: 'I added too much salt.' },
+		})
+		fireEvent.click(screen.getByRole('button', { name: ask }))
+		await waitFor(() =>
+			expect(screen.getByText(warning, { exact: false })).toBeVisible(),
+		)
+		expect(
+			screen.queryByText(generic, { exact: false }),
+		).not.toBeInTheDocument()
+		expect(
+			screen.queryByRole('button', { name: apply }),
+		).not.toBeInTheDocument()
+		expect(mockRecover).not.toHaveBeenCalled()
+	},
+)
+
 it('hands pre-wrap over-salt filling to the intent route before applying it', async () => {
 	mockRecover.mockResolvedValue({
 		...proposal,

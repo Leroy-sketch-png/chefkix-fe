@@ -15,6 +15,7 @@ import {
 import { localizedRecoveryInstruction } from '@/lib/cooking/localized-step'
 import { processNotice, qualifyPantry } from '@/lib/cooking/recovery-process'
 import { findRecipeAllergenConflicts } from '@/lib/allergen-safety'
+import { instructionPrecaution } from '@/lib/cooking/instruction-precaution'
 
 type Props = {
 	request: Omit<CookStepRecoveryRequest, 'mistake'>
@@ -92,7 +93,10 @@ export function CookStepRecoveryPanel({
 	>(undefined)
 	const proposalLocaleRef = useRef<string | null>(null)
 	const [safetyOnly, setSafetyOnly] = useState(false)
-	const [notice, setNotice] = useState<string | null>(null)
+	const [notice, setNotice] = useState<{
+		text: string
+		conflict?: boolean
+	} | null>(null)
 	const mounted = useRef(false)
 	useEffect(() => {
 		mounted.current = true
@@ -126,12 +130,29 @@ export function CookStepRecoveryPanel({
 		localizedProposalsRef.current = undefined
 		proposalLocaleRef.current = null
 		setSafetyOnly(false)
+		const mention = snapshot.allergen_flags.length
+			? instructionPrecaution(
+					snapshot.steps,
+					snapshot.current_step_index,
+					snapshot.allergen_flags,
+					locale,
+					protectedIndices,
+				)
+			: null
+		if (mention) {
+			setNotice({
+				text: t('recoveryInstructionConflict', mention),
+				conflict: true,
+			})
+			setState('idle')
+			return
+		}
 		if (
 			snapshot.allergen_flags.length &&
 			findRecipeAllergenConflicts(snapshot.ingredients, snapshot.allergen_flags)
 				.length
 		) {
-			setNotice(t('recoveryRecipeConflict'))
+			setNotice({ text: t('recoveryRecipeConflict'), conflict: true })
 			setState('idle')
 			return
 		}
@@ -205,7 +226,7 @@ export function CookStepRecoveryPanel({
 				mistake,
 			)
 		if (advice) {
-			setNotice(advice)
+			setNotice({ text: advice })
 			setState('idle')
 			return
 		}
@@ -386,10 +407,10 @@ export function CookStepRecoveryPanel({
 					)}
 					{notice && (
 						<div role='status'>
-							{request.allergen_flags.length > 0 && (
+							{!notice.conflict && request.allergen_flags.length > 0 && (
 								<p>{t('recoveryAllergyStop')}</p>
 							)}
-							<p>{notice}</p>
+							<p>{notice.text}</p>
 						</div>
 					)}
 					{displayedProposal && (
