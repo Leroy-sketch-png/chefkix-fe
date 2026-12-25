@@ -155,6 +155,7 @@ export const CookingPanel = () => {
 		localTimers,
 		recoveryOverlay,
 		clearRecoveryOverlay,
+		undoSavedRecovery,
 		checkedIngredients,
 		toggleIngredient,
 		// Co-cooking room state
@@ -680,7 +681,11 @@ export const CookingPanel = () => {
 				{activeRecoveryInstruction && recoveryOverlay?.history.length ? (
 					<button
 						type='button'
-						onClick={clearRecoveryOverlay}
+						onClick={
+							session?.recoveryDecision
+								? undoSavedRecovery
+								: clearRecoveryOverlay
+						}
 						className='mb-4 text-sm font-medium text-text-secondary underline'
 					>
 						{t('recoveryRevert')}

@@ -167,6 +167,41 @@ export const CookingTimerProvider = () => {
 		t,
 	])
 
+	useEffect(() => {
+		if (
+			!isAuthenticated ||
+			!userId ||
+			isLoggingOut ||
+			isPreviewMode ||
+			sessionOwnerId !== userId ||
+			!session?.sessionId
+		)
+			return
+		const reconnect = () => {
+			const state = useCookingStore.getState()
+			if (
+				state.session?.sessionId !== session.sessionId ||
+				state.isLoading ||
+				state.isPreviewMode ||
+				state.sessionOwnerId !== userId ||
+				(state.session.status &&
+					!['in_progress', 'paused'].includes(state.session.status))
+			)
+				return
+			void resumeExistingSession()
+		}
+		window.addEventListener('online', reconnect)
+		return () => window.removeEventListener('online', reconnect)
+	}, [
+		isAuthenticated,
+		userId,
+		isLoggingOut,
+		isPreviewMode,
+		sessionOwnerId,
+		session?.sessionId,
+		resumeExistingSession,
+	])
+
 	const hasRunningTimers = Array.from(localTimers.values()).some(
 		timer => timer.remaining > 0,
 	)

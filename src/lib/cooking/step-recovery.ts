@@ -510,7 +510,7 @@ function hasExplicitOverSaltReport(text: string) {
 	return action || state
 }
 
-function confirmedUnseasonedSupplies(
+export function confirmedUnseasonedSupplies(
 	context: DeterministicRecoveryContext,
 	instruction?: string,
 ) {
@@ -598,10 +598,14 @@ function futureFillingWrapEdit(context: DeterministicRecoveryContext) {
 function overSaltSimulation(
 	context: DeterministicRecoveryContext,
 	mistake: string,
+	accepted = false,
 ): RecoverySimulation | null {
 	if (context.allergenFlags.length > 0) return null
 	const text = mistake.normalize('NFC').trim()
-	if (!hasExplicitOverSaltReport(text) || recoveryTextIsUntrusted(text))
+	if (
+		(!accepted && !hasExplicitOverSaltReport(text)) ||
+		recoveryTextIsUntrusted(text)
+	)
 		return null
 	const current = context.steps[context.currentIndex]?.instruction ?? ''
 	const combined = `${text}\n${current}`
@@ -1031,6 +1035,20 @@ function deterministicJob(
 		)
 	}
 	return null
+}
+
+// Only reconstruct accepted typed decisions. Do not feed fabricated reports to the classifier.
+export function acceptedSimulation(
+	context: DeterministicRecoveryContext,
+	intent: Exclude<RecoveryIntent, 'abstain'>,
+	filling: boolean,
+) {
+	if (context.allergenFlags.length || !currentStepIsEditable(context))
+		return null
+	if (!filling) return deterministicJob(context, intent, intent)
+	const current = context.steps[context.currentIndex]?.instruction
+	if (!current || intent !== 'oversalted') return null
+	return overSaltSimulation(context, '', true)
 }
 
 /** Pure simulation: derive typed actions, never presentation strings. */

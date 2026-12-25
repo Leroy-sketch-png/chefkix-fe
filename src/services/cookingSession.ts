@@ -67,6 +67,38 @@ export interface CookingSession {
 	// Completion data
 	rating?: number
 	notes?: string
+	recoveryDecision?: CookingRecoveryDecision | null
+	recoveryRevision?: number
+}
+
+export type CookingRecoveryIntent =
+	| 'liquid_thin'
+	| 'liquid_thick'
+	| 'oversalted'
+	| 'dry_dough'
+	| 'early_grainy_cream'
+export type CookingRecoveryQualifier = 'unseasoned' | 'plain' | 'exact'
+export interface CookingRecoveryDecision {
+	operationId: string
+	recipeRevision: string
+	currentStep: number
+	intent: CookingRecoveryIntent
+	supplyIndexes: number[]
+	supplyQualifiers: CookingRecoveryQualifier[]
+	decisionRevision: number
+}
+export interface CookingRecoveryDecisionRequest {
+	operationId: string
+	recipeRevision: string
+	currentStep: number
+	intent: CookingRecoveryIntent
+	supplyIndexes: number[]
+	supplyQualifiers: CookingRecoveryQualifier[]
+	expectedDecisionRevision?: number
+}
+export interface CookingRecoveryUndoRequest {
+	operationId: string
+	expectedDecisionRevision: number
 }
 
 export interface SessionHistoryItem {
@@ -187,7 +219,9 @@ export type CookingXpCreditRead =
 
 const isCookingCredit = (value: CookingCredit | null | undefined) =>
 	!!value &&
-	(['RECORDED', 'UNCONFIRMED', 'LEGACY_UNKNOWN'] as const).includes(value.state) &&
+	(['RECORDED', 'UNCONFIRMED', 'LEGACY_UNKNOWN'] as const).includes(
+		value.state,
+	) &&
 	(value.creditedXp == null ||
 		(value.state === 'RECORDED' &&
 			Number.isFinite(value.creditedXp) &&
@@ -341,6 +375,51 @@ export const getSessionById = async (
 			message: 'Failed to get session',
 			statusCode: 500,
 		}
+	}
+}
+
+export const saveCookingRecoveryDecision = async (
+	sessionId: string,
+	request: CookingRecoveryDecisionRequest,
+): Promise<ApiResponse<CookingRecoveryDecision>> => {
+	try {
+		const response = await api.post<ApiResponse<CookingRecoveryDecision>>(
+			API_ENDPOINTS.COOKING_SESSIONS.RECOVERY(sessionId),
+			request,
+		)
+		return response.data
+	} catch (error) {
+		const axiosError = error as AxiosError<ApiResponse<CookingRecoveryDecision>>
+		return (
+			axiosError.response?.data ?? {
+				success: false,
+				message: 'Failed to save cooking recovery',
+				statusCode: 500,
+			}
+		)
+	}
+}
+
+export const undoCookingRecoveryDecision = async (
+	sessionId: string,
+	request: CookingRecoveryUndoRequest,
+): Promise<ApiResponse<CookingRecoveryDecision | null>> => {
+	try {
+		const response = await api.post<
+			ApiResponse<CookingRecoveryDecision | null>
+		>(API_ENDPOINTS.COOKING_SESSIONS.RECOVERY_UNDO(sessionId), request)
+		return response.data
+	} catch (error) {
+		const axiosError = error as AxiosError<
+			ApiResponse<CookingRecoveryDecision | null>
+		>
+		return (
+			axiosError.response?.data ?? {
+				success: false,
+				message: 'Failed to undo cooking recovery',
+				statusCode: 500,
+			}
+		)
 	}
 }
 

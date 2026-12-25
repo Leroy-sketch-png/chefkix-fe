@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import { logDevError } from '@/lib/dev-log'
 import {
 	CookingSession,
+	undoCookingRecoveryDecision,
 	SessionHistoryItem,
 	ActiveTimer,
 	CompleteSessionResponse,
@@ -190,6 +191,7 @@ interface CookingState {
 	/** Transient accepted recovery guidance shared by expanded and docked views. */
 	recoveryOverlay: RecoveryOverlay | null
 	clearRecoveryOverlay: () => void
+	undoSavedRecovery: () => Promise<void>
 	selectSavedUseForCooking: (
 		choice: Omit<PendingCookChoice, 'ownerId'>,
 	) => boolean
@@ -424,6 +426,42 @@ export const useCookingStore = create<CookingState>()(
 				pendingCookChoice: null,
 				recoveryOverlay: null,
 				clearRecoveryOverlay: () => set({ recoveryOverlay: null }),
+				undoSavedRecovery: async () => {
+					const { session, sessionOwnerId } = get()
+					const decision = session?.recoveryDecision
+					if (
+						!session ||
+						!decision ||
+						!ownsCookRequest(session.sessionId, sessionOwnerId) ||
+						session.recoveryRevision !== decision.decisionRevision
+					)
+						return
+					const response = await undoCookingRecoveryDecision(
+						session.sessionId,
+						{
+							operationId: crypto.randomUUID(),
+							expectedDecisionRevision: decision.decisionRevision,
+						},
+					)
+					if (
+						!ownsCookRequest(session.sessionId, sessionOwnerId) ||
+						get().session?.recoveryDecision?.operationId !==
+							decision.operationId
+					)
+						return
+					if (!response.success) {
+						toast.error(ct('storeNetworkError'))
+						return
+					}
+					set({
+						session: {
+							...get().session!,
+							recoveryDecision: null,
+							recoveryRevision: decision.decisionRevision + 1,
+						},
+						recoveryOverlay: null,
+					})
+				},
 				stepRenderMode: 'full' as StepRenderMode,
 				roomCode: null,
 				participants: [],
@@ -858,6 +896,14 @@ export const useCookingStore = create<CookingState>()(
 
 						if (!response.data) {
 							diag.warn('cooking', 'No current session found', {})
+							if (
+								get().session?.recoveryDecision &&
+								get().session?.recoveryRevision ===
+									currentSession?.recoveryRevision
+							) {
+								get().clearSession()
+								return false
+							}
 							set({ isLoading: false })
 							return false
 						}
@@ -917,11 +963,21 @@ export const useCookingStore = create<CookingState>()(
 
 						// Restore local timers from active timers
 						// When restoring, remainingSeconds IS the initial duration from this point
+						if (
+							recipeResponse.data.id !== session.recipeId ||
+							(get().session?.sessionId === session.sessionId &&
+								(get().session?.recoveryRevision ?? 0) >
+									(session.recoveryRevision ?? 0))
+						) {
+							set({ isLoading: false })
+							return false
+						}
 						const localTimers = restoreTimers(session, userIdAtStart)
 
 						set({
 							session,
 							sessionOwnerId: userIdAtStart,
+							recoveryOverlay: null,
 							recipe: recipeResponse.data,
 							localTimers,
 							isLoading: false,
@@ -1012,9 +1068,18 @@ export const useCookingStore = create<CookingState>()(
 							return false
 						}
 
+						if (
+							get().session?.sessionId === session.sessionId &&
+							(get().session?.recoveryRevision ?? 0) >
+								(session.recoveryRevision ?? 0)
+						) {
+							set({ isLoading: false })
+							return false
+						}
 						set({
 							session,
 							sessionOwnerId: ownerId,
+							recoveryOverlay: null,
 							localTimers: restoreTimers(session, ownerId),
 							recipe: recipeResponse.data,
 							isLoading: false,
@@ -1193,10 +1258,14 @@ export const useCookingStore = create<CookingState>()(
 
 					try {
 						const response = await apiPauseSession(session.sessionId)
-						if (response.success && response.data) {
+						if (
+							response.success &&
+							response.data &&
+							ownsCookRequest(session.sessionId, get().sessionOwnerId)
+						) {
 							set({
 								session: {
-									...session,
+									...get().session!,
 									status: 'paused',
 									pausedAt: response.data.pauseAt, // BE uses pauseAt (not pausedAt)
 								},
@@ -1235,10 +1304,16 @@ export const useCookingStore = create<CookingState>()(
 						const response = await apiResumeSession(session.sessionId)
 						diag.response('cooking', `POST /resume`, response, response.success)
 
-						if (response.success && response.data) {
+						if (
+							response.success &&
+							response.data &&
+							get().session?.sessionId === session.sessionId &&
+							get().session?.status === 'paused' &&
+							get().sessionOwnerId === useAuthStore.getState().user?.userId
+						) {
 							set({
 								session: {
-									...session,
+									...get().session!,
 									status: 'in_progress',
 									pausedAt: undefined,
 								},
@@ -1320,10 +1395,15 @@ export const useCookingStore = create<CookingState>()(
 							const { session } = get()
 							set({
 								session: session
-									? { ...session, status: 'completed' as const }
+									? {
+											...session,
+											recoveryDecision: null,
+											status: 'completed' as const,
+										}
 									: null,
 								localTimers: new Map(), // Kill zombie timers
 								pendingCookChoice: null,
+								recoveryOverlay: null,
 								error: null,
 							})
 							void refreshCookingBalance(ownerId)
@@ -1369,6 +1449,7 @@ export const useCookingStore = create<CookingState>()(
 								interactionMode: null,
 								cookChoiceNotes: [],
 								pendingCookChoice: null,
+								recoveryOverlay: null,
 							})
 							toast.info(ct('toastSessionAbandoned'))
 						} else {
@@ -1405,6 +1486,7 @@ export const useCookingStore = create<CookingState>()(
 						interactionMode: null,
 						cookChoiceNotes: [],
 						pendingCookChoice: null,
+						recoveryOverlay: null,
 					})
 				},
 
@@ -1959,11 +2041,17 @@ export const useCookingStore = create<CookingState>()(
 				return {
 					...currentState,
 					...p,
+					recoveryOverlay: null,
 					sessionOwnerId: isLegacyPreview ? null : (p?.sessionOwnerId ?? null),
 					session: isLegacyPreview
 						? null
 						: Object.prototype.hasOwnProperty.call(p, 'session')
-							? (p?.session ?? null)
+							? p?.session
+								? ({
+										sessionId: p.session.sessionId,
+										recipeId: p.session.recipeId,
+									} as CookingSession)
+								: null
 							: currentState.session,
 					recipe: isLegacyPreview
 						? null

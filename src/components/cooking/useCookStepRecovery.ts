@@ -12,6 +12,12 @@ import {
 	validRecoveryContext,
 	type RecoveryProposal,
 } from '@/lib/cooking/step-recovery'
+import { saveCookingRecoveryDecision } from '@/services/cookingSession'
+import {
+	identifyChoice,
+	replayChoice,
+	recoveryRecipeRevision,
+} from '@/lib/cooking/session-recovery'
 import type { CookStepRecoveryRequest } from '@/services/ai'
 
 type Options = {
@@ -94,6 +100,91 @@ export function useCookStepRecovery(options: Options) {
 			])
 		: null
 	const applied = useCookingStore(state => state.recoveryOverlay)
+	const savedDecision = useCookingStore(
+		state => state.session?.recoveryDecision,
+	)
+	const recipe = useCookingStore(state => state.recipe)
+	const savedRevision = useCookingStore(
+		state => state.session?.recoveryRevision,
+	)
+	useEffect(() => {
+		if (
+			!scope ||
+			applied ||
+			!savedDecision ||
+			!recipe ||
+			recipe.id !== recipeId ||
+			savedDecision.decisionRevision !== savedRevision ||
+			!savedRevision ||
+			appliedSwaps.length ||
+			!crypto.subtle
+		)
+			return
+		let cancelled = false
+		const context = {
+			currentIndex,
+			steps,
+			ingredients,
+			allergenFlags,
+			protectedIndices,
+		}
+		const en = replayChoice({ ...context, locale: 'en' }, savedDecision)
+		const vi = replayChoice({ ...context, locale: 'vi' }, savedDecision)
+		if (!en || !vi) return
+		void recoveryRecipeRevision(recipe)
+			.then(hash => {
+				const state = useCookingStore.getState()
+				const auth = useAuthStore.getState()
+				if (
+					cancelled ||
+					hash !== savedDecision.recipeRevision ||
+					state.recipe !== recipe ||
+					state.session?.recoveryDecision !== savedDecision ||
+					state.session.sessionId !== sessionId ||
+					state.session.recipeId !== recipeId ||
+					state.sessionOwnerId !== ownerId ||
+					!auth.isAuthenticated ||
+					auth.isLoggingOut ||
+					auth.user?.userId !== ownerId ||
+					auth.user?.allergenFlags?.length ||
+					state.isPreviewMode ||
+					state.recoveryOverlay
+				)
+					return
+				const origin = savedDecision.currentStep - 1
+				const locales = {
+					en: proposalContent(en, origin),
+					vi: proposalContent(vi, origin),
+				}
+				useCookingStore.setState({
+					recoveryOverlay: {
+						scope,
+						overlay: locales.en,
+						locales,
+						history: [{ overlay: { instructions: {}, cues: {} }, locales: {} }],
+					},
+				})
+			})
+			.catch(() => undefined)
+		return () => {
+			cancelled = true
+		}
+	}, [
+		scope,
+		applied,
+		savedDecision,
+		savedRevision,
+		recipe,
+		recipeId,
+		sessionId,
+		ownerId,
+		steps,
+		ingredients,
+		allergenFlags,
+		protectedIndices,
+		currentIndex,
+		appliedSwaps,
+	])
 	useEffect(() => {
 		if (applied && applied.scope !== scope)
 			useCookingStore.getState().clearRecoveryOverlay()
@@ -138,10 +229,11 @@ export function useCookStepRecovery(options: Options) {
 		allergenFlags,
 		locale,
 	])
-	const onApply = (
+	const onApply = async (
 		proposal: RecoveryProposal,
 		localizedProposals?: LocalizedProposals,
-	) => {
+		confirmedAvailable: string[] = [],
+	): Promise<boolean> => {
 		if (!scope || !isCurrent()) return false
 		const parsed = parseRecoveryProposal(
 			{ status: 'proposed', proposal },
@@ -150,6 +242,73 @@ export function useCookStepRecovery(options: Options) {
 			protectedIndices,
 		)
 		if (!parsed || parsed === 'abstain') return false
+		if (savedDecision || !sessionId || !recipe) return false
+		const match =
+			!applied && !appliedSwaps.length && /^[a-f0-9]{24}$/i.test(sessionId)
+				? identifyChoice(
+						{
+							currentIndex,
+							steps,
+							ingredients,
+							allergenFlags,
+							protectedIndices,
+							confirmedAvailable,
+						},
+						parsed,
+					)
+				: null
+		if (match) {
+			const expected = savedRevision ?? 0
+			const operationId = crypto.randomUUID()
+			const recipeRevision = await recoveryRecipeRevision(recipe).catch(
+				() => null,
+			)
+			if (
+				!recipeRevision ||
+				!isCurrent() ||
+				useCookingStore.getState().recipe !== recipe
+			)
+				return false
+			const saved = await saveCookingRecoveryDecision(sessionId, {
+				...match.choice,
+				operationId,
+				recipeRevision,
+				expectedDecisionRevision: expected,
+			})
+			const data = saved.data
+			const state = useCookingStore.getState()
+			if (
+				!saved.success ||
+				!data ||
+				data.operationId !== operationId ||
+				data.decisionRevision !== expected + 1 ||
+				data.recipeRevision !== recipeRevision ||
+				data.currentStep !== match.choice.currentStep ||
+				data.intent !== match.choice.intent ||
+				JSON.stringify(data.supplyIndexes) !==
+					JSON.stringify(match.choice.supplyIndexes) ||
+				JSON.stringify(data.supplyQualifiers) !==
+					JSON.stringify(match.choice.supplyQualifiers) ||
+				!state.session ||
+				state.session.sessionId !== sessionId ||
+				state.sessionOwnerId !== ownerId ||
+				state.session.status !== 'in_progress' ||
+				state.recipe !== recipe ||
+				(state.session.recoveryRevision ?? 0) !== expected ||
+				useAuthStore.getState().user?.userId !== ownerId ||
+				useAuthStore.getState().isLoggingOut
+			)
+				return false
+			useCookingStore.setState({
+				session: {
+					...state.session,
+					recoveryDecision: data,
+					recoveryRevision: data.decisionRevision,
+				},
+			})
+			if (!isCurrent()) return true
+			localizedProposals = match.variants
+		}
 		const previous = useCookingStore.getState().recoveryOverlay
 		const prior =
 			previous?.scope === scope
@@ -199,6 +358,10 @@ export function useCookStepRecovery(options: Options) {
 	const onRevert = () => {
 		if (!isCurrent()) return
 		const previous = useCookingStore.getState().recoveryOverlay
+		if (savedDecision) {
+			void useCookingStore.getState().undoSavedRecovery()
+			return
+		}
 		useCookingStore.setState(() => {
 			if (!previous || previous.scope !== scope || !previous.history.length)
 				return { recoveryOverlay: null }
@@ -263,7 +426,7 @@ export function useCookStepRecovery(options: Options) {
 		isCurrent,
 		onApply,
 		onRevert,
-		canRequest: valid && active,
+		canRequest: valid && active && !savedDecision,
 		hasRecovery: Object.keys(cues).length > 0,
 	}
 }

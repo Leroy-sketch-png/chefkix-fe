@@ -160,6 +160,10 @@ export const API_ENDPOINTS = {
 			`${API_PREFIX}/cooking-sessions/${sessionId}/resume`,
 		COMPLETE: (sessionId: string) =>
 			`${API_PREFIX}/cooking-sessions/${sessionId}/complete`,
+		RECOVERY: (sessionId: string) =>
+			`${API_PREFIX}/cooking-sessions/${sessionId}/recovery`,
+		RECOVERY_UNDO: (sessionId: string) =>
+			`${API_PREFIX}/cooking-sessions/${sessionId}/recovery/undo`,
 		ABANDON: (sessionId: string) =>
 			`${API_PREFIX}/cooking-sessions/${sessionId}/abandon`,
 		LINK_POST: (sessionId: string) =>

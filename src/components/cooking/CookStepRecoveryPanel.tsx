@@ -22,7 +22,8 @@ type Props = {
 	onApply: (
 		proposal: RecoveryProposal,
 		localizedProposals?: Partial<Record<string, RecoveryProposal>>,
-	) => boolean
+		confirmedAvailable?: string[],
+	) => boolean | Promise<boolean>
 	onRevert: () => void
 	hasRecovery: boolean
 	canRequest: boolean
@@ -378,23 +379,22 @@ export function CookStepRecoveryPanel({
 									</p>
 									<button
 										type='button'
-										onClick={() => {
-											if (
-												isCurrent() &&
-												onApply(
-													displayedProposal,
-													localizedProposalsRef.current,
-												)
-											) {
-												setProposal(null)
-												localizedProposalsRef.current = undefined
+										onClick={async () => {
+											if (!isCurrent()) return
+											setProposal(null)
+											setState('loading')
+											const applied = await onApply(
+												displayedProposal,
+												localizedProposalsRef.current,
+												parseRecoveryPantry(pantry) ?? [],
+											)
+											if (!mounted.current) return
+											localizedProposalsRef.current = undefined
+											setState(applied ? 'idle' : 'error')
+											if (applied) {
 												setMistake('')
 												setPantry('')
 												setOpen(false)
-											} else {
-												setProposal(null)
-												localizedProposalsRef.current = undefined
-												setState('error')
 											}
 										}}
 										className='min-h-11 rounded-md bg-brand px-4 font-semibold text-white'
