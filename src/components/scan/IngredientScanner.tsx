@@ -41,6 +41,7 @@ import type {
 } from '@/lib/types/ingredient-detection'
 import { IngredientDetectionOverlay } from './IngredientDetectionOverlay'
 import { useAuthStore } from '@/store/authStore'
+import { m02Timing } from '@/lib/scan/m02-timing'
 type CameraStatus = 'idle' | 'requesting' | 'ready' | 'denied' | 'unsupported'
 type CameraFacingMode = 'environment' | 'user'
 
@@ -164,6 +165,9 @@ export function IngredientScanner({
 
 	useEffect(() => {
 		const previousNames = previousConfirmedNamesRef.current
+		if (previousNames?.length && !confirmedNames.length) {
+			m02Timing.cancelIfConfirmed()
+		}
 		previousConfirmedNamesRef.current = confirmedNames
 		if (
 			previousNames === null ||
@@ -174,6 +178,13 @@ export function IngredientScanner({
 		}
 		onConfirmedIngredientsChange?.(confirmedNames)
 	}, [confirmedNames, onConfirmedIngredientsChange])
+
+	// The review controls have committed to the DOM at this point.
+	useEffect(() => {
+		if (!singleIngredientMode || isScanning || !imageUrl) return
+		if (displayedDetections.length) m02Timing.ready()
+		else m02Timing.cancel()
+	}, [singleIngredientMode, isScanning, imageUrl, displayedDetections])
 
 	useEffect(() => {
 		if (confirmedIngredients === undefined) return
@@ -246,6 +257,11 @@ export function IngredientScanner({
 		setEditingDetectionId(null)
 		setCorrectionDraft('')
 		setCorrectionError(null)
+		// Applying a correction is explicit confirmation in single-photo mode.
+		if (singleIngredientMode && onConfirmAndShow) {
+			m02Timing.confirm(correctedName)
+			onConfirmAndShow(correctedName)
+		}
 	}
 
 	const clearCameraTimeout = useCallback(() => {
@@ -402,6 +418,8 @@ export function IngredientScanner({
 	const scanImage = useCallback(
 		async (image: Blob, threshold = confidenceThreshold) => {
 			if (!canScan) return
+			if (singleIngredientMode) m02Timing.begin()
+			else m02Timing.cancel()
 			onConfirmedIngredientsChange?.([])
 			detectionAbortRef.current?.abort()
 			const controller = new AbortController()
@@ -522,6 +540,7 @@ export function IngredientScanner({
 	)
 
 	const clearScan = () => {
+		m02Timing.cancel()
 		onConfirmedIngredientsChange?.([])
 		setImageUrl(null)
 		setDetections([])
@@ -537,7 +556,8 @@ export function IngredientScanner({
 
 	const resetScan = () => {
 		clearScan()
-		void startCamera()
+		stopCamera()
+		setCameraStatus('idle')
 	}
 
 	const showCamera = !imageUrl && cameraStatus === 'ready' && hasVideoFrame
@@ -872,6 +892,7 @@ export function IngredientScanner({
 														}
 														className='min-h-11 rounded-lg bg-brand px-3 py-2 font-semibold text-white disabled:opacity-50'
 														onClick={() => {
+															m02Timing.confirm(selectedName)
 															setConfirmedDetectionIds([detection.id])
 															onConfirmAndShow(
 																selectedName.trim().replace(/\s+/g, ' '),

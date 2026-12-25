@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import type { PhotoGraphSubstitution } from '@/lib/types/photo-intelligence'
+import { isUsablePhotoSubstitutionSource } from '@/lib/scan/photo-substitution-sources'
 
 export function PhotoSubstitutionContextSources({
 	sources,
@@ -10,18 +11,14 @@ export function PhotoSubstitutionContextSources({
 }) {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
-	const validSources = sources.filter(source => {
-		try {
-			return (
-				new URL(source.url).protocol === 'https:' &&
-				(source.kind === 'SUBSTITUTION_GUIDE' ||
-					source.kind === 'RECIPE_EXAMPLE')
-			)
-		} catch {
-			return false
-		}
-	})
-	if (!validSources.length) return null
+	const validSources = sources.filter(isUsablePhotoSubstitutionSource)
+	if (!validSources.length) {
+		return (
+			<p className='mt-2 text-xs text-text-secondary' role='note'>
+				{t('scanSubstitutionSourceUnavailable')}
+			</p>
+		)
+	}
 	return (
 		<section
 			aria-label={t('scanSubstitutionContextSources')}

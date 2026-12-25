@@ -7,7 +7,7 @@ import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 jest.mock('next-intl', () => {
 	const translate = (key: string, values?: { ingredient?: string }) =>
 		values?.ingredient ? key + ':' + values.ingredient : key
-	return { useTranslations: () => translate }
+	return { useTranslations: () => translate, useLocale: () => 'en' }
 })
 jest.mock('@/services/photo-intelligence', () => ({
 	findRecipesFromIngredients: jest

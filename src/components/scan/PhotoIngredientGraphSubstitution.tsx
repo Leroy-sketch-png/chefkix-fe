@@ -7,6 +7,8 @@ import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
 import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
 import type { CulinaryUse } from '@/lib/cooking/saved-substitution-context'
+import { observeM02Suggestion } from '@/lib/scan/m02-timing'
+import { hasPhotoSubstitutionEvidence } from '@/lib/scan/photo-substitution-sources'
 
 type NonRecommendationResult = Omit<PhotoSubstitutionResult, 'status'> & {
 	status: Exclude<PhotoSubstitutionResult['status'], 'recommendations'>
@@ -19,6 +21,7 @@ export function PhotoIngredientGraphSubstitution({
 	allergenConstraints = [],
 	profileRevision = 0,
 	profileContext = '',
+	fromPhoto = false,
 }: {
 	consumeRequest?: () => void
 	ingredientName: string
@@ -26,6 +29,7 @@ export function PhotoIngredientGraphSubstitution({
 	allergenConstraints?: string[]
 	profileRevision?: number
 	profileContext?: string
+	fromPhoto?: boolean
 }) {
 	const t = useTranslations('cooking')
 	const resultsRef = useRef<HTMLDivElement>(null)
@@ -205,15 +209,25 @@ export function PhotoIngredientGraphSubstitution({
 		target?.scrollIntoView?.({ block: 'center', behavior: 'instant' })
 	}, [open, loading, contextKey])
 
+	useEffect(() => {
+		if (!fromPhoto || !open || loading || result?.status !== 'recommendations' ||
+			!resultsRef.current) return
+		return observeM02Suggestion(ingredientName, resultsRef.current)
+	}, [fromPhoto, open, loading, result, ingredientName, selectedUse])
+
+	// The photo flow must not present an unsupported graph link as a suggestion.
+	const eligibleCandidates = result?.status === 'recommendations'
+		? result.candidates.filter(candidate => !fromPhoto || hasPhotoSubstitutionEvidence(candidate))
+		: []
 	const matchingCandidates =
 		result?.status === 'recommendations' && selectedUse
-			? result.candidates.filter(candidate =>
+			? eligibleCandidates.filter(candidate =>
 					candidate.culinaryUses?.includes(selectedUse),
 				)
-			: (result?.candidates ?? [])
+			: eligibleCandidates
 	const unclassifiedCount =
 		result?.status === 'recommendations'
-			? result.candidates.filter(candidate => !candidate.culinaryUses?.length)
+			? eligibleCandidates.filter(candidate => !candidate.culinaryUses?.length)
 					.length
 			: 0
 
@@ -259,6 +273,10 @@ export function PhotoIngredientGraphSubstitution({
 								<p className='text-xs text-text-secondary' role='status'>
 									{statusMessage(result as NonRecommendationResult)}
 								</p>
+							) : fromPhoto && eligibleCandidates.length === 0 ? (
+								<p className='text-xs text-text-secondary' role='status'>
+									{t('scanSubstitutionSourceUnavailable')}
+								</p>
 							) : (
 								<>
 									<p className='text-xs font-semibold text-text-primary'>
@@ -295,13 +313,18 @@ export function PhotoIngredientGraphSubstitution({
 									<p className='text-xs text-text-secondary'>
 										{t('scanSubstitutionUseDisclosure')}
 									</p>
+									{fromPhoto && eligibleCandidates.length < result.candidates.length && (
+										<p role='status' className='text-xs text-text-secondary'>
+											{t('scanSubstitutionSourceUnavailable')}
+										</p>
+									)}
 									{selectedUse && (
 										<p role='status' className='text-xs text-text-secondary'>
 											{t('scanSubstitutionUseCounts', {
 												matching: matchingCandidates.length,
 												unclassified: unclassifiedCount,
 												other:
-													result.candidates.length -
+												eligibleCandidates.length -
 													matchingCandidates.length -
 													unclassifiedCount,
 											})}

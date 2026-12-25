@@ -4,6 +4,7 @@ import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
 import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations: () => (key: string, values?: { ingredient?: string }) =>
 		values?.ingredient ? `${key}:${values.ingredient}` : key,
 }))

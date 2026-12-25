@@ -197,6 +197,39 @@ describe('IngredientScanner camera controls', () => {
 		)
 	})
 
+	it('returns to the camera or upload choice without requesting camera access on reset', async () => {
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:reset-choice')
+		URL.revokeObjectURL = jest.fn()
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			detections: [{
+				id: 'reset-lemon',
+				name: 'lemon',
+				confidence: 0.9,
+				boundingBox: { x: 0.1, y: 0.1, width: 0.4, height: 0.4 },
+			}],
+		})
+		try {
+			render(<IngredientScanner />)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: { files: [new File(['fixture'], 'lemon.jpg', { type: 'image/jpeg' })] },
+			})
+			await screen.findByRole('checkbox', { name: 'Use lemon in recipe search' })
+			fireEvent.click(screen.getByRole('button', { name: 'scanScanAnother' }))
+			expect(screen.getByRole('button', { name: 'scanUseCamera' })).toBeEnabled()
+			expect(screen.getByRole('button', { name: 'scanUploadPhoto' })).toBeEnabled()
+			expect(getUserMedia).not.toHaveBeenCalled()
+			fireEvent.click(screen.getByRole('button', { name: 'scanUseCamera' }))
+			await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(1))
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
 	it('switches from the back camera to the front camera', async () => {
 		const backCamera = createStream()
 		const frontCamera = createStream()

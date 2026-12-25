@@ -206,6 +206,9 @@ export function PhotoIntelligencePanel({
 													: undefined
 											}
 											profileContext={profileContext}
+											fromPhoto={photoIngredientKeys.has(
+												ingredientIdentityKey(ingredient),
+											)}
 											ingredientName={ingredient}
 											ingredients={ingredients}
 											profileRevision={profileRevision}
