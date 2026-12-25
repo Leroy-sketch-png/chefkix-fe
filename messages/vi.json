@@ -820,6 +820,7 @@
 		"recoveryApply": "Áp dụng cách khắc phục",
 		"recoveryRevert": "Hoàn tác điều chỉnh",
 		"recoveryAbstain": "Chưa tìm được cách điều chỉnh phù hợp. Giữ hướng dẫn hiện tại hoặc dừng lại nếu thực phẩm có thể không an toàn.",
+		"recoveryAllergyStop": "Dừng lại và đối chiếu nhãn nguyên liệu với các dị ứng đã lưu. Nếu món ăn có thể đã chứa chất gây dị ứng, không nếm hoặc dọn món. Điều chỉnh công thức không thể làm món đó an toàn.",
 		"recoveryError": "Không lấy được phương án phù hợp. Hướng dẫn chưa thay đổi. Bạn có thể thử lại khi sẵn sàng.",
 		"recoveryUnavailable": "Hiện không dùng được tính năng khắc phục. Hướng dẫn chưa thay đổi. Bạn có thể thử lại khi sẵn sàng.",
 		"step": "Bước {stepNum}",

@@ -333,6 +333,50 @@ it('keeps a restricted direct excess report local and never sends it to the prov
 	).not.toBeInTheDocument()
 })
 
+it.each([
+	[
+		'en',
+		'Something went wrong?',
+		'What happened?',
+		'Find a recovery plan',
+		'I stirred milk into the pot.',
+		'do not taste or serve it',
+		'Apply recovery',
+	],
+	[
+		'vi',
+		'Gặp sự cố khi nấu?',
+		'Bạn gặp chuyện gì?',
+		'Tìm cách khắc phục',
+		'Mình đã cho sữa vào nồi.',
+		'không nếm hoặc dọn món',
+		'Áp dụng cách khắc phục',
+	],
+])(
+	'does not tell a restricted cook to continue when recovery abstains (%s)',
+	async (locale, open, label, ask, report, warning, apply) => {
+		mockLocale = locale
+		mountPlayer({ allergenFlags: ['milk'] })
+		fireEvent.click(screen.getByRole('button', { name: open }))
+		fireEvent.change(screen.getByLabelText(label), {
+			target: { value: report },
+		})
+		fireEvent.click(screen.getByRole('button', { name: ask }))
+		await waitFor(() =>
+			expect(screen.getByText(warning, { exact: false })).toBeVisible(),
+		)
+		expect(
+			screen.queryByText(
+				/Keep the current instructions|Giữ hướng dẫn hiện tại/,
+			),
+		).not.toBeInTheDocument()
+		expect(
+			screen.queryByRole('button', { name: apply }),
+		).not.toBeInTheDocument()
+		expect(mockRecover).not.toHaveBeenCalled()
+	},
+)
+
 it('hands pre-wrap over-salt filling to the intent route before applying it', async () => {
 	mockRecover.mockResolvedValue({
 		...proposal,

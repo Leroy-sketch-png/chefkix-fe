@@ -337,7 +337,9 @@ export function CookStepRecoveryPanel({
 						<p role='status' className='text-sm text-text-secondary'>
 							{t(
 								state === 'abstain'
-									? 'recoveryAbstain'
+									? request.allergen_flags.length
+										? 'recoveryAllergyStop'
+										: 'recoveryAbstain'
 									: state === 'unavailable'
 										? 'recoveryUnavailable'
 										: 'recoveryError',
@@ -350,6 +352,9 @@ export function CookStepRecoveryPanel({
 								{t('recoveryProposal')}
 							</p>
 							<p className='font-medium text-text-primary'>
+								{safetyOnly && (
+									<span className='block'>{t('recoveryAllergyStop')}</span>
+								)}
 								{displayedProposal.immediate}
 							</p>
 							<p>{displayedProposal.summary}</p>
