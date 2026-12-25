@@ -1519,6 +1519,7 @@
 		"recoveryApply": "Apply recovery",
 		"recoveryRevert": "Undo recovery",
 		"recoveryAbstain": "No suitable adjustment was found. Keep the current instructions, or stop if the food may be unsafe.",
+		"recoveryRecipeConflict": "A recipe ingredient matches a saved allergy. If it was added, stop and set this batch aside. Removing pieces or diluting it will not remove the allergen.",
 		"recoveryAllergyStop": "Pause and check ingredient labels against your saved allergies. If an allergen may already be in the food, do not taste or serve it. A recipe adjustment cannot make it safe.",
 		"recoveryError": "Could not get a usable plan. Your instructions are unchanged. Try again when ready.",
 		"recoveryUnavailable": "Recovery is unavailable right now. Your instructions are unchanged. Try again when ready.",

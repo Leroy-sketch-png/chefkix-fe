@@ -138,7 +138,11 @@ it('rejects same-step recovery text when the action changes', () => {
 	expect(recoveryPlansShareCanonicalText(accepted, differentAction)).toBe(false)
 })
 
-function mountPlayer(options?: { recipe?: unknown; allergenFlags?: string[] }) {
+function mountPlayer(options?: {
+	recipe?: unknown
+	allergenFlags?: string[]
+	withoutSwap?: boolean
+}) {
 	useAuthStore.setState({
 		user: {
 			userId: 'owner-1',
@@ -166,16 +170,18 @@ function mountPlayer(options?: { recipe?: unknown; allergenFlags?: string[] }) {
 				{ stepNumber: 3, title: 'Serve', description: 'Serve the sauce.' },
 			],
 		}) as never,
-		cookChoiceNotes: [
-			{
-				sessionId: 'session-1',
-				recipeId: 'recipe-1',
-				ownerId: 'owner-1',
-				stepNumber: 3,
-				originalIngredient: 'cream',
-				substituteIngredient: 'oat cream',
-			},
-		],
+		cookChoiceNotes: options?.withoutSwap
+			? []
+			: [
+					{
+						sessionId: 'session-1',
+						recipeId: 'recipe-1',
+						ownerId: 'owner-1',
+						stepNumber: 3,
+						originalIngredient: 'cream',
+						substituteIngredient: 'oat cream',
+					},
+				],
 		isLoading: false,
 		isPreviewMode: false,
 		isInRoom: false,
@@ -370,6 +376,72 @@ it.each([
 				/Keep the current instructions|Giữ hướng dẫn hiện tại/,
 			),
 		).not.toBeInTheDocument()
+		expect(
+			screen.queryByRole('button', { name: apply }),
+		).not.toBeInTheDocument()
+		expect(mockRecover).not.toHaveBeenCalled()
+	},
+)
+
+it.each([
+	[
+		'en',
+		'carrots',
+		'Simmer the carrot soup.',
+		'It is too thick',
+		'Turn off the heat',
+		'Something went wrong?',
+		'What happened?',
+		'Find a recovery plan',
+		'Apply recovery',
+	],
+	[
+		'vi',
+		'cà rốt',
+		'Đun nhỏ lửa súp cà rốt.',
+		'Súp đặc quá',
+		'Tắt bếp',
+		'Gặp sự cố khi nấu?',
+		'Bạn gặp chuyện gì?',
+		'Tìm cách khắc phục',
+		'Áp dụng cách khắc phục',
+	],
+	[
+		'en',
+		'milk',
+		'Simmer the soup.',
+		'It is too thick',
+		'A recipe ingredient matches',
+		'Something went wrong?',
+		'What happened?',
+		'Find a recovery plan',
+		'Apply recovery',
+	],
+])(
+	'restricts %s %s to a non-applicable notice',
+	async (locale, name, description, report, hint, open, label, ask, apply) => {
+		mockLocale = locale
+		mountPlayer({
+			withoutSwap: true,
+			recipe: {
+				id: 'recipe-1',
+				title: 'Soup',
+				fullIngredientList: [{ name }],
+				steps: [
+					{ stepNumber: 1, title: 'Cook', description },
+					{ stepNumber: 2, title: 'Rest', description: 'Rest.' },
+				],
+			},
+			allergenFlags: ['milk'],
+		})
+		fireEvent.click(screen.getByRole('button', { name: open }))
+		fireEvent.change(screen.getByLabelText(label), {
+			target: { value: report },
+		})
+		fireEvent.click(screen.getByRole('button', { name: ask }))
+		await waitFor(() =>
+			expect(screen.getByText(hint, { exact: false })).toBeVisible(),
+		)
 		expect(
 			screen.queryByRole('button', { name: apply }),
 		).not.toBeInTheDocument()

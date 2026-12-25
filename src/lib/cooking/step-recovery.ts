@@ -500,14 +500,20 @@ function hasExplicitOverSaltReport(text: string) {
 	if (/(?:maybe|might|could|if|would)\b|(?:có thể|nếu|giả sử)\b/iu.test(text))
 		return false
 	const action =
-		/\b(?:i|we)\s+(?:added|put|used|mixed)\s+(?:twice\s+the\s+|too much\s+|extra\s+)?salt\b/iu.test(
+		/\b(?:i|we)\s+(?:added|put|used|mixed)\s+(?:(?:twice\s+the\s+|too much\s+|extra\s+)salt|salt\s+twice)\b/iu.test(
 			text,
 		)
 	const state =
 		/(?:\b(?:filling|mixture)\b[^.?!\n]{0,80}\b(?:too\s+salty|oversalted)\b|\b(?:too\s+salty|oversalted)\b[^.?!\n]{0,80}\b(?:filling|mixture)\b|\b(?:twice\s+the\s+salt|too\s+much\s+salt)\b|(?:nhân|hỗn hợp)[^.!?\n]{0,40}mặn\s+quá|mặn\s+quá[^.!?\n]{0,40}(?:nhân|hỗn hợp)|(?:lỡ\s+)?cho[^.!?\n]{0,30}quá\s+nhiều[^.!?\n]{0,20}muối)/iu.test(
 			text,
 		)
-	return action || state
+	return (
+		action ||
+		state ||
+		/(?:\b(?:oversalted|over-salted|salted (?:it|the filling) twice)\b|(?:nhân|hỗn hợp).{0,50}(?:quá mặn|mặn chát)|(?:rắc|cho|thêm) muối.{0,40}hai lần)/iu.test(
+			text,
+		)
+	)
 }
 
 export function confirmedUnseasonedSupplies(
@@ -515,9 +521,10 @@ export function confirmedUnseasonedSupplies(
 	instruction?: string,
 ) {
 	const seasoning = /(?:salt|soy|sauce|season|muối|nước tương|gia vị)/iu
-	const prefix = /^(?:unsalted|unseasoned|không\s+nêm|không\s+muối)\s+/iu
+	const prefix =
+		/^(?:unsalted|unseasoned|chưa\s+nêm|không\s+nêm|không\s+muối)\s+/iu
 	const suffix =
-		/^(.*?)(?:\s*,?\s*(?:unsalted|unseasoned|chưa\s+nêm|không\s+nêm|không\s+muối))$/iu
+		/^(.+?)\s+(?:is\s+)?(?:unsalted|unseasoned|chưa\s+nêm|không\s+nêm|không\s+muối)$/iu
 	const unsafeBase =
 		/(?:oil|dầu|sauce|nước tương|salt|muối|season|gia vị|wrapper|skin|dough|vỏ|bánh)/iu
 	const ingredients = context.ingredients
@@ -604,6 +611,9 @@ function overSaltSimulation(
 	const text = mistake.normalize('NFC').trim()
 	if (
 		(!accepted && !hasExplicitOverSaltReport(text)) ||
+		/(?:\b(?:not|never|no longer|ran out of|out of|unavailable|none left)\b|n['’]t\b|không còn|không có|chưa cho|không hề|hết sạch)/iu.test(
+			text,
+		) ||
 		recoveryTextIsUntrusted(text)
 	)
 		return null
@@ -792,10 +802,14 @@ function deterministicJob(
 		return null
 	const text = mistake.normalize('NFC').trim()
 	if (!text || recoveryTextIsUntrusted(text)) return null
-	if (/(?:maybe|might|could|if|would|có thể|nếu|giả sử|perhaps)/iu.test(text))
+	if (
+		/(?:\b(?:maybe|might|could|if|would|perhaps)\b|có thể|nếu|giả sử)/iu.test(
+			text,
+		)
+	)
 		return null
 	if (
-		/(?:didn't|did not|never)\b|\bnot\s+(?:too|over|much)|(?:không|chưa|đừng)\s+(?:quá|đủ)/iu.test(
+		/(?:didn't|did not|never|no longer)\b|\bnot\s+(?:too|over|much|runny|watery|grainy|salty|dry|thick|thin)|(?:không|chưa|đừng)\s+(?:quá|đủ|loãng|đặc|khô|mặn|lợn cợn)/iu.test(
 			text,
 		)
 	)
@@ -856,6 +870,9 @@ function deterministicJob(
 	) {
 		const reductionContext =
 			/(?:soup|sauce|súp|canh|sốt)/iu.test(current) &&
+			!/(?:\b(?:covered|lid|pressure|sealed|do not)\b|đậy nắp|áp suất)/iu.test(
+				current,
+			) &&
 			/(?:simmer|gentle\s+boil|reduce|đun\s+nhẹ|đun\s+liu\s+riu|đun\s+nhỏ\s+lửa|trên\s+lửa\s+nhỏ|sôi\s+nhẹ|cô\s+lại)/iu.test(
 				current,
 			)
@@ -890,13 +907,14 @@ function deterministicJob(
 	}
 	if (
 		intentIs('liquid_thick') &&
-		cueMatches(/(?:too\s+thick|clumpy|stiff|sệt\s+quá|đặc\s+quá|vón)/iu) &&
+		cueMatches(
+			/(?:too\s+thick|barely pours|thick as paste|clumpy|stiff|sệt\s+quá|đặc\s+quá|quá đặc|đặc quánh|vón)/iu,
+		) &&
 		namedProcessInCurrentStep(context, liquidCurrent, liquidRole)
 	) {
 		const liquid =
-			liquidSupply.find(
-				item => !ingredientInInstruction(item, current, context.locale),
-			) ?? liquidSupply[0]
+			liquidSupply.find(item => /^(?:water|nước)$/iu.test(item)) ??
+			liquidSupply.find(item => /^(?:milk|broth|sữa|nước dùng)$/iu.test(item))
 		if (!liquid) return null
 		return result(
 			'liquid_consistency',
@@ -986,7 +1004,7 @@ function deterministicJob(
 			has(/(?:too\s+dry|too\s+stiff|khô\s+quá|cứng\s+quá|thiếu\s+nước)/iu)
 		const supply = confirmedRecipeSupplies(
 			context,
-			dry ? /(?:water|nước)/iu : /(?:flour|bột)/iu,
+			dry ? /(?:water|nước)/iu : /(?:flour|wheat flour|bột mì)/iu,
 		)[0]
 		if (!supply) return null
 		return result(

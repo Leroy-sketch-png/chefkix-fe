@@ -13,6 +13,8 @@ import {
 	type RecoveryProposal,
 } from '@/lib/cooking/step-recovery'
 import { localizedRecoveryInstruction } from '@/lib/cooking/localized-step'
+import { processNotice, qualifyPantry } from '@/lib/cooking/recovery-process'
+import { findRecipeAllergenConflicts } from '@/lib/allergen-safety'
 
 type Props = {
 	request: Omit<CookStepRecoveryRequest, 'mistake'>
@@ -90,6 +92,7 @@ export function CookStepRecoveryPanel({
 	>(undefined)
 	const proposalLocaleRef = useRef<string | null>(null)
 	const [safetyOnly, setSafetyOnly] = useState(false)
+	const [notice, setNotice] = useState<string | null>(null)
 	const mounted = useRef(false)
 	useEffect(() => {
 		mounted.current = true
@@ -107,18 +110,31 @@ export function CookStepRecoveryPanel({
 			!isCurrent()
 		)
 			return
-		const confirmed = parseRecoveryPantry(pantry)
-		setPantryError(confirmed === null)
-		if (!confirmed) return
+		const entries = parseRecoveryPantry(pantry)
+		setPantryError(entries === null)
+		if (!entries) return
+		setNotice(null)
 		const snapshot = snapshotRequest()
 		if (!snapshot) {
 			setState('error')
 			return
 		}
+		const confirmed = snapshot.allergen_flags.length
+			? entries
+			: qualifyPantry(entries, mistake)
 		setProposal(null)
 		localizedProposalsRef.current = undefined
 		proposalLocaleRef.current = null
 		setSafetyOnly(false)
+		if (
+			snapshot.allergen_flags.length &&
+			findRecipeAllergenConflicts(snapshot.ingredients, snapshot.allergen_flags)
+				.length
+		) {
+			setNotice(t('recoveryRecipeConflict'))
+			setState('idle')
+			return
+		}
 		const localSimulation = simulateRecovery(
 			{
 				currentIndex: snapshot.current_step_index,
@@ -173,6 +189,26 @@ export function CookStepRecoveryPanel({
 		}
 		// A restricted profile must fail closed locally. Never send a recovery
 		// report to the provider when the local safety-only path abstains.
+		const advice =
+			!snapshot.applied_swaps?.length &&
+			!snapshot.dietary_restrictions?.length &&
+			!snapshot.completed_step_indices?.includes(snapshot.current_step_index) &&
+			processNotice(
+				{
+					currentIndex: snapshot.current_step_index,
+					steps: snapshot.steps,
+					ingredients: snapshot.ingredients,
+					allergenFlags: snapshot.allergen_flags,
+					protectedIndices,
+					locale,
+				},
+				mistake,
+			)
+		if (advice) {
+			setNotice(advice)
+			setState('idle')
+			return
+		}
 		if (snapshot.allergen_flags.length > 0) {
 			setState('abstain')
 			return
@@ -286,6 +322,7 @@ export function CookStepRecoveryPanel({
 							disabled={state === 'loading'}
 							onChange={event => {
 								setMistake(event.target.value)
+								setNotice(null)
 								setProposal(null)
 								setSafetyOnly(false)
 								setState('idle')
@@ -306,6 +343,7 @@ export function CookStepRecoveryPanel({
 							disabled={state === 'loading'}
 							onChange={event => {
 								setPantry(event.target.value)
+								setNotice(null)
 								setPantryError(false)
 								setProposal(null)
 								setSafetyOnly(false)
@@ -345,6 +383,14 @@ export function CookStepRecoveryPanel({
 										: 'recoveryError',
 							)}
 						</p>
+					)}
+					{notice && (
+						<div role='status'>
+							{request.allergen_flags.length > 0 && (
+								<p>{t('recoveryAllergyStop')}</p>
+							)}
+							<p>{notice}</p>
+						</div>
 					)}
 					{displayedProposal && (
 						<div className='space-y-2 rounded-md border border-border-subtle p-3'>
@@ -391,7 +437,10 @@ export function CookStepRecoveryPanel({
 											const applied = await onApply(
 												displayedProposal,
 												localizedProposalsRef.current,
-												parseRecoveryPantry(pantry) ?? [],
+												qualifyPantry(
+													parseRecoveryPantry(pantry) ?? [],
+													mistake,
+												),
 											)
 											if (!mounted.current) return
 											localizedProposalsRef.current = undefined
