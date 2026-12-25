@@ -1166,6 +1166,188 @@ test('phone local cooking preview keeps the active step readable and does not st
 	expect(cookingWrites).toEqual([])
 })
 
+test('production PWA reconnect keeps the active cook without reloading', async ({
+	browser,
+}, testInfo) => {
+	// This separate context intentionally enables the production registration
+	// script. Intercept worker requests too; never use a real session or backend.
+	expect(new URL(apiOrigin).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/)
+	const phone = testInfo.project.name === 'mobile-iphone'
+	const context = await browser.newContext({
+		baseURL: apiOrigin,
+		serviceWorkers: 'allow',
+		locale: 'en-US',
+		viewport: phone
+			? { width: 360, height: 640 }
+			: { width: 1280, height: 800 },
+		isMobile: phone,
+		hasTouch: phone,
+	})
+	try {
+		const page = await context.newPage()
+		const payload = Buffer.from(
+			JSON.stringify({
+				exp: Math.floor(Date.now() / 1000) + 3600,
+				sub: 'mobile-visual-fixture',
+			}),
+		).toString('base64')
+		await installIsolatedSignedInFixture(page, `fixture.${payload}.signature`)
+		await page.addInitScript(() => {
+			localStorage.setItem(
+				'chefkix-kitchen-audio-preferences',
+				JSON.stringify({
+					preferences: {
+						spokenGuidanceEnabled: false,
+						timerVoiceEnabled: false,
+						timerChimesEnabled: false,
+						soundEffectsEnabled: false,
+					},
+					guidanceChoiceMade: true,
+				}),
+			)
+		})
+		const recipe = {
+			id: 'reconnect-fixture',
+			createdAt: '2026-01-01T00:00:00Z',
+			updatedAt: '2026-01-01T00:00:00Z',
+			videoUrl: [],
+			dietaryTags: [],
+			rewardBadges: [],
+			skillTags: [],
+			cuisineType: 'Mediterranean',
+			prepTimeMinutes: 5,
+			cookTimeMinutes: 10,
+			totalTimeMinutes: 15,
+			servings: 2,
+			xpReward: 25,
+			difficultyMultiplier: 1,
+			likeCount: 0,
+			saveCount: 0,
+			viewCount: 0,
+			cookCount: 0,
+			isLiked: false,
+			isSaved: false,
+			title: 'Reconnect skillet',
+			recipeStatus: 'PUBLISHED',
+			description: 'Isolated reconnect check',
+			coverImageUrl: ['/images/recipes/shakshuka.webp'],
+			difficulty: 'Beginner',
+			author: {
+				userId: 'fixture-chef',
+				displayName: 'Fixture Chef',
+				username: 'fixture-chef',
+			},
+			fullIngredientList: [{ name: 'oil', quantity: '1', unit: 'tbsp' }],
+			steps: [
+				{
+					stepNumber: 1,
+					title: 'Prepare',
+					description: 'Prepare the skillet.',
+				},
+				{
+					stepNumber: 2,
+					title: 'Warm',
+					description: 'Warm oil in the skillet.',
+					timerSeconds: 600,
+				},
+				{ stepNumber: 3, title: 'Serve', description: 'Serve immediately.' },
+			],
+		}
+		let reads = 0
+		const writes: string[] = []
+		const startedAt = new Date().toISOString()
+		await context.route('**/*', async route => {
+			const req = route.request()
+			const url = new URL(req.url())
+			if (url.origin !== apiOrigin) return route.abort()
+			if (!url.pathname.startsWith('/api/')) return route.continue()
+			if (req.method() === 'OPTIONS')
+				return route.fulfill({ status: 204, headers: corsHeaders })
+			if (req.method() !== 'GET') writes.push(url.pathname)
+			let data: unknown = []
+			if (url.pathname === '/api/v1/cooking-sessions/current') {
+				reads++
+				data = {
+					sessionId: 'reconnect-session',
+					recipeId: recipe.id,
+					status: 'in_progress',
+					currentStep: 2,
+					totalSteps: 3,
+					completedSteps: [1],
+					startedAt,
+					activeTimers: [
+						{
+							stepNumber: 2,
+							totalSeconds: 600,
+							remainingSeconds: 590,
+							startedAt,
+						},
+					],
+				}
+			} else if (url.pathname === '/api/v1/recipes/' + recipe.id) data = recipe
+			else if (url.pathname.endsWith('/social-proof'))
+				data = { cookCount: 0, postCount: 0, recentCookers: [] }
+			return route.fulfill({
+				headers: corsHeaders,
+				json: { success: true, statusCode: 200, data },
+			})
+		})
+		await page.goto('/recipes/' + recipe.id)
+		await page
+			.getByRole('button', { name: 'Continue Cooking' })
+			.click({ timeout: 10000 })
+		const instruction = page
+			.getByText('Warm oil in the skillet.', { exact: true })
+			.last()
+		await expect(instruction).toBeVisible()
+		const runningTimer = phone
+			? page.getByRole('timer')
+			: page.getByRole('button', { name: /Stop timer:/ })
+		await expect(runningTimer).toBeVisible()
+		await expect
+			.poll(
+				() =>
+					page.evaluate(
+						async () =>
+							!!(await navigator.serviceWorker.getRegistration())?.active,
+					),
+				{ timeout: 30000 },
+			)
+			.toBe(true)
+		const dialogs: string[] = []
+		page.on('dialog', async dialog => {
+			dialogs.push(dialog.type())
+			await dialog.dismiss()
+		})
+		const origin = await page.evaluate(() => performance.timeOrigin)
+		const initialReads = reads
+		await context.setOffline(true)
+		await expect(
+			page.getByText(/Offline — your progress/).filter({ visible: true }),
+		).toHaveCount(1)
+		await context.setOffline(false)
+		await expect.poll(() => reads).toBeGreaterThan(initialReads)
+		await expect(
+			page.getByText(/Offline — your progress/).filter({ visible: true }),
+		).toHaveCount(0)
+		await expect(instruction).toBeVisible()
+		await expect(runningTimer).toBeVisible()
+		expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin)
+		expect(dialogs).toEqual([])
+		expect(
+			writes.filter(url =>
+				/recover-step|suggest_substitutions|cooking-sessions/.test(url),
+			),
+		).toEqual([])
+		// Genuine leave protection is still installed; do not remove it to hide a reload.
+		await page.close({ runBeforeUnload: true })
+		await expect.poll(() => dialogs).toEqual(['beforeunload'])
+		await expect(instruction).toBeVisible()
+	} finally {
+		await context.close()
+	}
+})
+
 test('phone recovery restores a cook-owned choice with its running step timer', async ({
 	browser,
 }, testInfo) => {
