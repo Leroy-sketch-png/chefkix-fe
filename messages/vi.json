@@ -262,6 +262,9 @@
 		"suggestionBaking": "Làm bánh"
 	},
 	"shared": {
+		"offlineMessage": "Mất kết nối. Một số tính năng có thể tạm ngừng hoạt động.",
+		"offlineRetry": "Thử lại",
+		"offlineRetryConnection": "Thử kết nối lại",
 		"fsFilters": "Bộ lọc",
 		"rfTitle": "Lọc công thức",
 		"rfResetAll": "Đặt lại tất cả",
@@ -792,8 +795,10 @@
 		"productPositioning": "Mạng xã hội về ẩm thực"
 	},
 	"cooking": {
-		"recoveryPending": "Chưa xác nhận được điều chỉnh. Hãy giữ tab này mở và ở lại bước này.",
-		"checkRecovery": "Kiểm tra và thử lại",
+		"offlineMessage": "Mất kết nối. Tiến độ sẽ đồng bộ khi có mạng trở lại.",
+		"recoveryPending": "Đang chờ lưu. Hãy ở lại bước này trong tab này.",
+		"recoveryPendingOffline": "Mất kết nối. Đang chờ lưu. Hãy ở lại bước này trong tab này.",
+		"checkRecovery": "Thử lại",
 		"recoveryRejected": "Không xác nhận được điều chỉnh. Hãy kiểm tra bước hiện tại trước khi thử lại.",
 		"recoveryOpen": "Gặp sự cố khi nấu?",
 		"recoveryMistake": "Bạn gặp chuyện gì?",

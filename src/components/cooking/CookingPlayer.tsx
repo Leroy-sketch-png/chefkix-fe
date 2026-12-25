@@ -2850,6 +2850,7 @@ export const CookingPlayer = () => {
 				{isOpen && (
 					<motion.div
 						key='cooking-player-overlay'
+						data-expanded-cook=''
 						variants={OVERLAY_BACKDROP}
 						initial='hidden'
 						animate='visible'
@@ -2877,8 +2878,30 @@ export const CookingPlayer = () => {
 									</div>
 								)}
 
-								{/* Offline Mode Banner */}
-								<OfflineBanner isOffline={isOffline} variant='subtle' />
+								{recovery.pending ? (
+									<div
+										role='status'
+										className='flex shrink-0 items-center justify-center gap-2 border-b border-warning/30 bg-warning/10 px-3 py-1 text-sm leading-snug text-text-primary sm:gap-4'
+									>
+										<span className='min-w-0'>
+											{t(
+												isOffline
+													? 'recoveryPendingOffline'
+													: 'recoveryPending',
+											)}
+										</span>
+										<button
+											type='button'
+											className='inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 font-semibold underline underline-offset-4 hover:bg-warning/15 focus-visible:ring-2 focus-visible:ring-brand'
+											onClick={recovery.retryPending}
+										>
+											<RotateCcw className='size-4' aria-hidden='true' />
+											{t('checkRecovery')}
+										</button>
+									</div>
+								) : (
+									<OfflineBanner isOffline={isOffline} variant='subtle' />
+								)}
 
 								{/* MESSY HANDS mode banner — voice is primary, big dismiss CTA */}
 								<AnimatePresence>
@@ -3711,21 +3734,6 @@ export const CookingPlayer = () => {
 												)}
 											</motion.button>
 										</div>
-										{recovery.pending && (
-											<div
-												role='status'
-												className='px-4 py-2 text-text-primary'
-											>
-												{t('recoveryPending')}
-												<button
-													type='button'
-													className='p-2 underline'
-													onClick={recovery.retryPending}
-												>
-													{t('checkRecovery')}
-												</button>
-											</div>
-										)}
 										{recovery.rejected &&
 											!recovery.pending &&
 											!recovery.hasRecovery && (

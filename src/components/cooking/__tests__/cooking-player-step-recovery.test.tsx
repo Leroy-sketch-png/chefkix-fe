@@ -11,7 +11,11 @@ jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1' }))
 jest.mock('next-intl', () => ({
 	useLocale: () => mockLocale,
 	useTranslations: () => (key: string, values?: Record<string, string>) => {
-		if (!key.startsWith('recovery')) return key
+		if (
+			!key.startsWith('recovery') &&
+			!['checkRecovery', 'offlineMessage'].includes(key)
+		)
+			return key
 		const messages =
 			mockLocale === 'vi'
 				? require('../../../../messages/vi.json')
@@ -81,7 +85,23 @@ jest.mock('../KitchenAudioChoiceDialog', () => ({
 	KitchenAudioChoiceDialog: () => null,
 }))
 jest.mock('../KitchenAudioControl', () => ({ KitchenAudioControl: () => null }))
-jest.mock('../OfflineBanner', () => ({ OfflineBanner: () => null }))
+let mockRetry: jest.Mock | undefined
+jest.mock('../useCookStepRecovery', () => {
+	const { useCookStepRecovery } = jest.requireActual('../useCookStepRecovery')
+	return {
+		useCookStepRecovery: (options: unknown) => {
+			const result = useCookStepRecovery(options)
+			return mockRetry
+				? {
+						...result,
+						pending: true,
+						canRequest: false,
+						retryPending: mockRetry,
+					}
+				: result
+		},
+	}
+})
 jest.mock('../RoomParticipantsBar', () => ({ RoomParticipantsBar: () => null }))
 jest.mock('../RoomReactionControl', () => ({ RoomReactionControl: () => null }))
 jest.mock('../SubstitutionOutcomeCard', () => ({
@@ -171,7 +191,57 @@ afterEach(() => {
 	useUiStore.setState(initial.ui, true)
 	mockRecover.mockReset()
 	mockLocale = 'en'
+	mockRetry = undefined
 })
+
+it.each([
+	['en', 'Offline. Save pending.', 'Retry', 'Offline — your progress'],
+	['vi', 'Mất kết nối. Đang chờ lưu.', 'Thử lại', 'Mất kết nối. Tiến độ'],
+])(
+	'keeps one pending status and retry above the timer and scrolling content in %s',
+	async (locale, message, retry, ordinary) => {
+		mockLocale = locale
+		mockRetry = jest.fn()
+		const view = mountPlayer({
+			recipe: {
+				id: 'recipe-1',
+				title: 'Soup',
+				steps: [
+					{
+						stepNumber: 1,
+						title: 'Cook',
+						description: 'Cook the tomatoes.',
+						timerSeconds: 900,
+					},
+					{ stepNumber: 2, title: 'Serve', description: 'Serve the soup.' },
+				],
+			},
+		})
+		act(() => window.dispatchEvent(new Event('offline')))
+		const button = screen.getByRole('button', { name: retry })
+		const status = button.closest('[role="status"]')!
+		expect(status).toHaveTextContent(message)
+		expect(status).toHaveClass('shrink-0')
+		expect(
+			screen.queryByText(ordinary, { exact: false }),
+		).not.toBeInTheDocument()
+		const timer = screen.getByTestId('active-timer-row')
+		expect(
+			status.compareDocumentPosition(timer) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy()
+		expect(button.closest('.overflow-y-auto')).toBeNull()
+		expect(button.closest('[data-expanded-cook]')).not.toBeNull()
+		fireEvent.click(button)
+		expect(mockRetry).toHaveBeenCalledTimes(1)
+		expect(mockRecover).not.toHaveBeenCalled()
+		mockRetry = undefined
+		view.rerender(<CookingPlayer />)
+		await waitFor(() =>
+			expect(screen.getByText(ordinary, { exact: false })).toBeVisible(),
+		)
+		act(() => window.dispatchEvent(new Event('online')))
+	},
+)
 
 it('previews then applies only future instructions, retains the swap and reverts without advancing', async () => {
 	mockRecover.mockResolvedValue(proposal)

@@ -1495,8 +1495,9 @@
 		"railBadgeCatalog": "Badge catalog"
 	},
 	"cooking": {
-		"recoveryPending": "Correction not yet verified. Keep this tab open and stay on this step.",
-		"checkRecovery": "Check and retry",
+		"recoveryPending": "Save pending. Stay on this step in this tab.",
+		"recoveryPendingOffline": "Offline. Save pending. Stay on this step in this tab.",
+		"checkRecovery": "Retry",
 		"recoveryRejected": "Could not confirm the correction. Check the current step before trying again.",
 		"recoveryOpen": "Something went wrong?",
 		"recoveryMistake": "What happened?",
