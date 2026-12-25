@@ -412,7 +412,9 @@ export function IngredientScanner({
 			setTelemetry(null)
 			setDevice('unknown')
 			setLastImageBlob(image)
-			setImageUrl(URL.createObjectURL(image))
+			// Large originals compete with upload preparation for image decoding.
+			const deferPreview = image.size >= 1024 * 1024
+			setImageUrl(deferPreview ? null : URL.createObjectURL(image))
 			setIsScanning(true)
 			stopCamera()
 			setCameraStatus('idle')
@@ -423,6 +425,12 @@ export function IngredientScanner({
 					controller.signal,
 					singleIngredientMode ? SINGLE_SCAN_DETECTOR_THRESHOLD : threshold,
 					singleIngredientMode,
+					deferPreview
+						? prepared => {
+								if (!controller.signal.aborted)
+									setImageUrl(URL.createObjectURL(prepared))
+							}
+						: undefined,
 				)
 				if (controller.signal.aborted) return
 				setDetections(result.detections)

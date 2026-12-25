@@ -94,4 +94,68 @@ describe('single ingredient upload', () => {
 		expect(await singleScanUpload(photo)).toBe(photo)
 		expect(close).toHaveBeenCalledTimes(2)
 	})
+
+	it('reads bounded extra metadata only for oversized JPEGs', async () => {
+		const source = new Blob([new Uint8Array(11 * 1048576)], {
+			type: 'image/jpeg',
+		})
+		const bytes = new Uint8Array(3 * 60004 + 16)
+		const view = new DataView(bytes.buffer)
+		view.setUint16(0, 0xffd8)
+		let offset = 2
+		for (const marker of [0xffe1, 0xffed, 0xffe2]) {
+			view.setUint16(offset, marker)
+			view.setUint16(offset + 2, 60002)
+			offset += 60004
+		}
+		bytes.set([255, 192, 0, 17, 8, 13, 211, 13, 211, 3], offset)
+		const slice = jest
+			.spyOn(source, 'slice')
+			.mockImplementation(
+				(_start, end) =>
+					({ arrayBuffer: async () => bytes.buffer.slice(0, end) }) as Blob,
+			)
+		decode.mockResolvedValue({ width: 3539, height: 3539, close })
+		jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+			drawImage: jest.fn(),
+		} as unknown as CanvasRenderingContext2D)
+		const output = new Blob(['jpeg'], { type: 'image/jpeg' })
+		jest
+			.spyOn(HTMLCanvasElement.prototype, 'toBlob')
+			.mockImplementation(cb => cb(output))
+		expect(await singleScanUpload(source)).toBe(output)
+		expect(slice.mock.calls).toEqual([
+			[0, 131072],
+			[0, 524288],
+		])
+		expect(decode).toHaveBeenCalledWith(source, {
+			imageOrientation: 'from-image',
+		})
+	})
+	it('does not decode metadata beyond the bounded header or malformed segments', async () => {
+		const source = new Blob([new Uint8Array(11 * 1048576)], {
+			type: 'image/jpeg',
+		})
+		const bytes = new Uint8Array(9 * 60004 + 2)
+		const view = new DataView(bytes.buffer)
+		view.setUint16(0, 0xffd8)
+		for (let offset = 2; offset + 4 <= bytes.length; offset += 60004) {
+			view.setUint16(offset, 0xffe1)
+			view.setUint16(offset + 2, 60002)
+		}
+		const slice = jest
+			.spyOn(source, 'slice')
+			.mockImplementation(
+				(_start, end) =>
+					({ arrayBuffer: async () => bytes.buffer.slice(0, end) }) as Blob,
+			)
+		expect(await singleScanUpload(source)).toBe(source)
+		expect(slice).toHaveBeenCalledTimes(2)
+		expect(decode).not.toHaveBeenCalled()
+		view.setUint16(4, 1)
+		slice.mockClear()
+		expect(await singleScanUpload(source)).toBe(source)
+		expect(slice).toHaveBeenCalledTimes(1)
+		expect(decode).not.toHaveBeenCalled()
+	})
 })

@@ -3,15 +3,20 @@ const MAX_JPEG_SOURCE_BYTES = 20 * 1048576
 const MAX_JPEG_PIXELS = 16000000
 const MAX_NATIVE_SOURCE_PIXELS = 24000000
 const MAX_NATIVE_BITMAP_PIXELS = 6400000
+const JPEG_HEADER_BYTES = 131072
+const MAX_JPEG_HEADER_BYTES = 524288
 
 // Read only a bounded JPEG header before asking the browser to decode it.
-function resizePlan(header: DataView): 'canvas' | 'native' | null {
-	if (header.getUint16(0) !== 0xffd8) return null
-	for (let i = 2; i + 9 < header.byteLength; ) {
+function resizePlan(header: DataView): 'canvas' | 'native' | 'more' | null {
+	if (header.byteLength < 2 || header.getUint16(0) !== 0xffd8) return null
+	for (let i = 2; i < header.byteLength; ) {
+		if (i + 4 > header.byteLength) return 'more'
 		const marker = header.getUint16(i)
 		const size = header.getUint16(i + 2)
-		if (size < 2 || marker === 0xffda || marker < 0xff00) return null
+		if (size < 2 || marker === 0xffda || marker < 0xff01) return null
 		if (marker === 0xffc0 || marker === 0xffc2) {
+			if (size < 8) return null
+			if (i + 9 > header.byteLength) return 'more'
 			const h = header.getUint16(i + 5)
 			const w = header.getUint16(i + 7)
 			const longest = Math.max(w, h)
@@ -23,9 +28,10 @@ function resizePlan(header: DataView): 'canvas' | 'native' | null {
 				return 'native'
 			return null
 		}
+		if (i + 2 + size > header.byteLength) return 'more'
 		i += 2 + size
 	}
-	return null
+	return 'more'
 }
 
 export async function singleScanUpload(
@@ -42,9 +48,21 @@ export async function singleScanUpload(
 		return image
 	let bitmap: ImageBitmap | undefined
 	try {
-		const header = new DataView(await image.slice(0, 131072).arrayBuffer())
-		const plan = resizePlan(header)
-		if (!plan || signal?.aborted) return image
+		const header = new DataView(
+			await image.slice(0, JPEG_HEADER_BYTES).arrayBuffer(),
+		)
+		let plan = resizePlan(header)
+		// Large phone JPEGs can place several metadata segments before SOF.
+		if (
+			plan === 'more' &&
+			image.size > MAX_SCAN_UPLOAD_BYTES &&
+			!signal?.aborted
+		) {
+			plan = resizePlan(
+				new DataView(await image.slice(0, MAX_JPEG_HEADER_BYTES).arrayBuffer()),
+			)
+		}
+		if (!plan || plan === 'more' || signal?.aborted) return image
 		bitmap = await createImageBitmap(image, {
 			imageOrientation: 'from-image',
 			...(plan === 'native' && {

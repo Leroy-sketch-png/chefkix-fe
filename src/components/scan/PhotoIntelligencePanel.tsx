@@ -53,6 +53,12 @@ export function PhotoIntelligencePanel({
 		loggingOut,
 		profileRevision,
 	])
+	const prioritizeGraph = Boolean(
+		graphRequest &&
+			onGraphRequestConsumed &&
+			ingredients.includes(graphRequest) &&
+			confirmedScanIngredients.includes(graphRequest),
+	)
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
 			if (event.key === ALLERGEN_PROFILE_CHANGE_KEY)
@@ -63,6 +69,17 @@ export function PhotoIntelligencePanel({
 	}, [])
 
 	useEffect(() => {
+		// The explicit graph request takes priority over background recipe matching.
+		if (prioritizeGraph) {
+			loadingRef.current = false
+			setMatches([])
+			setMatchSource(null)
+			setWithheldRecipeCount(0)
+			setSearchTruncated(false)
+			setError(null)
+			setLoading(true)
+			return
+		}
 		if (ingredients.length === 0) {
 			loadingRef.current = false
 			setMatches([])
@@ -109,7 +126,7 @@ export function PhotoIntelligencePanel({
 			controller.abort()
 			loadingRef.current = false
 		}
-	}, [ingredients, retryKey, t])
+	}, [prioritizeGraph, ingredients, retryKey, t])
 
 	const retryMatching = () => {
 		if (loadingRef.current) return

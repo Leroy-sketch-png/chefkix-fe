@@ -47,6 +47,7 @@ export async function detectIngredients(
 	signal?: AbortSignal,
 	confidenceThreshold?: number,
 	singleIngredient = false,
+	onPrepared?: (image: Blob) => void,
 ): Promise<IngredientDetectionResult> {
 	const body = new FormData()
 	const upload =
@@ -56,6 +57,7 @@ export async function detectIngredients(
 	if (signal?.aborted) throw new DOMException('Scan cancelled', 'AbortError')
 	if (upload.size > MAX_SCAN_UPLOAD_BYTES)
 		throw new IngredientScanImageTooLargeError()
+	onPrepared?.(upload)
 	body.append('image', upload, 'ingredient-scan.jpg')
 
 	const query = new URLSearchParams()

@@ -80,11 +80,14 @@ describe('ingredient scanner upload limits', () => {
 			.spyOn(HTMLCanvasElement.prototype, 'toBlob')
 			.mockImplementation(cb => cb(prepared))
 		const confirm = jest.fn()
+		const original = photo(11 * 1048576)
 		render(<IngredientScanner onConfirmedIngredientsChange={confirm} />)
 		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
-			target: { files: [photo(11 * 1048576)] },
+			target: { files: [original] },
 		})
 		await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+		expect(URL.createObjectURL).toHaveBeenCalledWith(prepared)
+		expect(URL.createObjectURL).not.toHaveBeenCalledWith(original)
 		const body = post.mock.calls[0][1] as FormData
 		expect((body.get('image') as File).size).toBe(prepared.size)
 		expect(decode).toHaveBeenCalledWith(expect.any(File), {
