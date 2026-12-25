@@ -216,6 +216,21 @@ export interface RefreshResult {
 	error: 'EXPIRED' | 'NETWORK' | 'UNKNOWN' | null
 }
 
+const classifyRefreshError = (
+	error: unknown,
+): Exclude<RefreshResult['error'], null> => {
+	if (!error || typeof error !== 'object') return 'UNKNOWN'
+	const failure = error as {
+		code?: string
+		response?: { status?: number }
+	}
+	if (failure.response?.status === 401 || failure.response?.status === 403)
+		return 'EXPIRED'
+	if (failure.code === 'ECONNABORTED' || failure.code === 'ERR_NETWORK')
+		return 'NETWORK'
+	return 'UNKNOWN'
+}
+
 /**
  * Centralized token refresh with queue pattern.
  *
@@ -231,13 +246,7 @@ export const refreshAccessToken = async (
 	onTokenRefreshed: (token: string) => void,
 	onSessionExpired: () => void,
 ): Promise<RefreshResult> => {
-	// Rate limit: prevent rapid-fire refresh attempts
-	const now = Date.now()
-	if (now - lastRefreshAttempt < MIN_REFRESH_INTERVAL_MS) {
-		return { success: false, token: null, error: null }
-	}
-
-	// If a refresh is already in progress, queue this request
+	// Join an existing refresh before applying the cooldown to new attempts.
 	if (isRefreshing && refreshPromise) {
 		try {
 			const token = await new Promise<string>((resolve, reject) => {
@@ -248,12 +257,14 @@ export const refreshAccessToken = async (
 			return {
 				success: false,
 				token: null,
-				error:
-					error instanceof Error && error.message === 'SESSION_EXPIRED'
-						? 'EXPIRED'
-						: 'UNKNOWN',
+				error: classifyRefreshError(error),
 			}
 		}
+	}
+
+	const now = Date.now()
+	if (now - lastRefreshAttempt < MIN_REFRESH_INTERVAL_MS) {
+		return { success: false, token: null, error: null }
 	}
 
 	// We're the first caller — initiate the refresh
@@ -274,44 +285,18 @@ export const refreshAccessToken = async (
 	} catch (error: unknown) {
 		logDevError('[TokenManager] Token refresh failed:', error)
 
-		// Determine the type of failure
-		let errorType: RefreshResult['error'] = 'UNKNOWN'
-
-		if (error instanceof Error) {
-			// Check for network errors (no response from server)
-			const axiosError = error as {
-				response?: { status?: number }
-				code?: string
-			}
-
-			if (
-				axiosError.code === 'ECONNABORTED' ||
-				axiosError.code === 'ERR_NETWORK'
-			) {
-				// Network error — don't logout, user can retry
-				errorType = 'NETWORK'
-				logDevWarn(
-					'[TokenManager] Network error during refresh — NOT logging out',
-				)
-			} else if (
-				axiosError.response?.status === 401 ||
-				axiosError.response?.status === 403
-			) {
-				// Server explicitly rejected the refresh token — session is truly expired
-				errorType = 'EXPIRED'
-				logDevError(
-					'[TokenManager] Session expired (401/403 from refresh endpoint)',
-				)
-				onSessionExpired()
-			}
+		const errorType = classifyRefreshError(error)
+		if (errorType === 'NETWORK') {
+			logDevWarn(
+				'[TokenManager] Network error during refresh — NOT logging out',
+			)
+		} else if (errorType === 'EXPIRED') {
+			logDevError('[TokenManager] Session expired during refresh')
+			onSessionExpired()
 		}
 
 		// Notify all queued subscribers of the failure
-		const sessionExpiredError = new Error('SESSION_EXPIRED')
-		notifySubscribers(
-			null,
-			errorType === 'EXPIRED' ? sessionExpiredError : (error as Error),
-		)
+		notifySubscribers(null, error as Error)
 
 		return { success: false, token: null, error: errorType }
 	} finally {
