@@ -231,11 +231,14 @@ export function useCookStepRecovery(options: Options) {
 			live.current.locale === locale &&
 			live.current.currentIndex === currentIndex &&
 			live.current.revision === revision &&
+			auth.isAuthenticated &&
+			!auth.isLoggingOut &&
 			auth.user?.userId === ownerId &&
 			JSON.stringify(auth.user?.allergenFlags ?? []) ===
 				JSON.stringify(allergenFlags) &&
 			state.sessionOwnerId === ownerId &&
 			state.session?.sessionId === sessionId &&
+			state.session.recipeId === recipeId &&
 			state.recipe?.id === recipeId &&
 			state.session?.currentStep === currentIndex + 1 &&
 			state.session.status === 'in_progress' &&
@@ -537,7 +540,15 @@ export function useCookStepRecovery(options: Options) {
 			protectedIndices,
 		)
 		if (!parsed || parsed === 'abstain') return false
-		if (savedDecision || !sessionId || !recipe) return false
+		if (
+			savedDecision ||
+			!sessionId ||
+			!recipe ||
+			useCookingStore.getState().session?.recoveryDecision ||
+			(useCookingStore.getState().session?.recoveryRevision ?? 0) !==
+				(savedRevision ?? 0)
+		)
+			return false
 		const match =
 			!applied && !appliedSwaps.length && /^[a-f0-9]{24}$/i.test(sessionId)
 				? identifyChoice(
@@ -639,7 +650,11 @@ export function useCookStepRecovery(options: Options) {
 		return true
 	}
 	const onRevert = () => {
-		if (!isCurrent()) return
+		if (
+			!isCurrent() ||
+			useCookingStore.getState().session?.recoveryDecision !== savedDecision
+		)
+			return
 		const previous = useCookingStore.getState().recoveryOverlay
 		if (savedDecision) {
 			void useCookingStore.getState().undoSavedRecovery()

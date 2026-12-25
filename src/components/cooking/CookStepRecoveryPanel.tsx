@@ -16,6 +16,7 @@ import { localizedRecoveryInstruction } from '@/lib/cooking/localized-step'
 import { processNotice, qualifyPantry } from '@/lib/cooking/recovery-process'
 import { findRecipeAllergenConflicts } from '@/lib/allergen-safety'
 import { instructionPrecaution } from '@/lib/cooking/instruction-precaution'
+import { operationVariants } from '@/lib/cooking/recovery-operations'
 
 type Props = {
 	request: Omit<CookStepRecoveryRequest, 'mistake'>
@@ -236,13 +237,57 @@ export function CookStepRecoveryPanel({
 		}
 		setState('loading')
 		try {
-			const response = await recoverCookStep({
+			const submission: CookStepRecoveryRequest = {
 				...snapshot,
 				confirmed_available: confirmed,
 				mistake: mistake.trim(),
 				intent_only: true,
-			})
+				...(!localProposal &&
+				!hasRecovery &&
+				!protectedIndices.size &&
+				!snapshot.applied_swaps?.length
+					? { action_mode: true }
+					: {}),
+			}
+			const response = await recoverCookStep(submission)
 			if (!mounted.current || !isCurrent()) return
+			if (
+				response &&
+				typeof response === 'object' &&
+				'status' in response &&
+				response.status === 'operation'
+			) {
+				const variants =
+					'operation' in response
+						? operationVariants(
+								response.operation,
+								submission,
+								protectedIndices,
+							)
+						: null
+				if (!variants) {
+					setState('error')
+					return
+				}
+				localizedProposalsRef.current = variants
+				const key = localeKey(locale) === 'vi' ? 'vi' : 'en'
+				proposalLocaleRef.current = key
+				setProposal(variants[key])
+				setState('idle')
+				return
+			}
+			if (
+				submission.action_mode &&
+				!(
+					response &&
+					typeof response === 'object' &&
+					'status' in response &&
+					response.status === 'abstain'
+				)
+			) {
+				setState('error')
+				return
+			}
 			const parsed = parseRecoveryProposal(
 				response,
 				request.current_step_index,

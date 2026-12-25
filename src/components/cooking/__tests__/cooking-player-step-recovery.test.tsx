@@ -581,6 +581,50 @@ it('hands pre-wrap over-salt filling to the intent route before applying it', as
 	)
 })
 
+it('requests a compiled action through the normal player and can undo a dough rest', async () => {
+	mockRecover.mockResolvedValue({
+		status: 'operation',
+		operation: {
+			step: 0,
+			prepare: 'pause',
+			technique: 'rest',
+			until: 'relaxed',
+			before: 1,
+		},
+	})
+	mountPlayer({
+		withoutSwap: true,
+		recipe: {
+			id: 'recipe-1',
+			title: 'Flatbread',
+			fullIngredientList: [{ name: 'flour' }],
+			steps: [
+				{ stepNumber: 1, title: 'Shape', description: 'Stretch the dough.' },
+				{ stepNumber: 2, title: 'Bake', description: 'Bake the dough.' },
+			],
+		},
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Something went wrong?' }))
+	fireEvent.change(screen.getByLabelText('What happened?'), {
+		target: { value: 'The dough keeps shrinking back.' },
+	})
+	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
+	const apply = await screen.findByRole('button', { name: 'Apply recovery' })
+	expect(mockRecover).toHaveBeenCalledWith(
+		expect.objectContaining({ intent_only: true, action_mode: true }),
+	)
+	expect(useCookingStore.getState().recoveryOverlay).toBeFalsy()
+	fireEvent.click(apply)
+	expect(
+		await screen.findByText(/Cover the dough and let it rest briefly/),
+	).toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: 'Undo recovery' }))
+	await waitFor(() =>
+		expect(useCookingStore.getState().recoveryOverlay).toBeFalsy(),
+	)
+	expect(mockRecover).toHaveBeenCalledTimes(1)
+})
+
 it('uses the deterministic Vietnamese variant after an English provider proposal', async () => {
 	mockRecover.mockResolvedValue({
 		...proposal,
