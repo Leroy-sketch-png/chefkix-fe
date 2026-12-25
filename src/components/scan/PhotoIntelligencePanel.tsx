@@ -12,6 +12,8 @@ import { PhotoIngredientGraphSubstitution } from './PhotoIngredientGraphSubstitu
 import { PhotoRecipeMatches } from './PhotoRecipeMatches'
 
 interface PhotoIntelligencePanelProps {
+	graphRequest?: string | null
+	onGraphRequestConsumed?: () => void
 	ingredients: string[]
 	confirmedScanIngredients?: string[]
 	inputSource: 'scan' | 'manual' | 'mixed'
@@ -19,6 +21,8 @@ interface PhotoIntelligencePanelProps {
 
 /** Sends only the ingredient list the user confirmed or entered to HGAT matching. */
 export function PhotoIntelligencePanel({
+	graphRequest,
+	onGraphRequestConsumed,
 	ingredients,
 	confirmedScanIngredients = [],
 	inputSource,
@@ -171,6 +175,19 @@ export function PhotoIntelligencePanel({
 											</span>
 										</span>
 										<PhotoIngredientGraphSubstitution
+											key={
+												photoIngredientKeys.has(
+													ingredientIdentityKey(ingredient),
+												)
+													? 'photo'
+													: 'manual'
+											}
+											consumeRequest={
+												ingredient === graphRequest &&
+												confirmedScanIngredients.includes(ingredient)
+													? onGraphRequestConsumed
+													: undefined
+											}
 											profileContext={profileContext}
 											ingredientName={ingredient}
 											ingredients={ingredients}

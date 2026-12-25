@@ -13,12 +13,14 @@ type NonRecommendationResult = Omit<PhotoSubstitutionResult, 'status'> & {
 }
 
 export function PhotoIngredientGraphSubstitution({
+	consumeRequest,
 	ingredientName,
 	ingredients,
 	allergenConstraints = [],
 	profileRevision = 0,
 	profileContext = '',
 }: {
+	consumeRequest?: () => void
 	ingredientName: string
 	ingredients: string[]
 	allergenConstraints?: string[]
@@ -26,6 +28,8 @@ export function PhotoIngredientGraphSubstitution({
 	profileContext?: string
 }) {
 	const t = useTranslations('cooking')
+	const resultsRef = useRef<HTMLDivElement>(null)
+	const reveal = useRef<string | null>(null)
 	const controllerRef = useRef<{
 		controller: AbortController
 		contextKey: string
@@ -170,6 +174,37 @@ export function PhotoIngredientGraphSubstitution({
 		}
 	}
 
+	// Use the ordinary guarded lookup once, after the confirmed list commits.
+	// Defer past StrictMode's provisional mount so it cannot double-send.
+	useEffect(() => {
+		if (!consumeRequest) return
+		let cancelled = false
+		queueMicrotask(() => {
+			if (cancelled) return
+			consumeRequest()
+			if (!open) {
+				reveal.current = contextKey
+				void toggleAndSearch()
+			}
+		})
+		return () => {
+			cancelled = true
+		}
+	})
+
+	useEffect(() => {
+		if (!open || reveal.current !== contextKey) {
+			reveal.current = null
+			return
+		}
+		if (loading) return
+		reveal.current = null
+		const target =
+			resultsRef.current?.querySelector('ul > li > p:first-child') ??
+			resultsRef.current
+		target?.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+	}, [open, loading, contextKey])
+
 	const matchingCandidates =
 		result?.status === 'recommendations' && selectedUse
 			? result.candidates.filter(candidate =>
@@ -204,6 +239,7 @@ export function PhotoIngredientGraphSubstitution({
 			</button>
 			{open && (
 				<div
+					ref={resultsRef}
 					data-testid='scan-graph-results'
 					className='mt-2 w-full min-w-0 rounded-lg border border-border-subtle bg-bg-elevated p-3 [overflow-wrap:anywhere]'
 				>

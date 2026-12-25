@@ -932,6 +932,7 @@
 		"scanStartingCamera": "Đang khởi động camera…",
 		"scanUseCamera": "Mở camera",
 		"scanUseCorrectedName": "Dùng tên đã sửa",
+		"scanConfirmGraph": "Xác nhận {ingredient} và xem nguyên liệu thay thế",
 		"scanUseDetection": "Dùng {ingredient} để tìm công thức",
 		"scanUploadPhoto": "Tải ảnh lên",
 		"scanAddIngredient": "Thêm nguyên liệu",

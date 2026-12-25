@@ -4,6 +4,7 @@ import type {
 } from '@/lib/types/ingredient-detection'
 import { isAxiosError } from 'axios'
 import { aiApi } from '@/lib/axios'
+import { singleScanUpload } from './single-scan-upload'
 import { getUserFriendlyMessage } from '@/lib/error-utils'
 
 // Keep the browser contract stable. The same-origin route owns mock/real
@@ -41,7 +42,11 @@ export async function detectIngredients(
 	singleIngredient = false,
 ): Promise<IngredientDetectionResult> {
 	const body = new FormData()
-	body.append('image', image, 'ingredient-scan.jpg')
+	const upload = singleIngredient
+		? await singleScanUpload(image, signal)
+		: image
+	if (signal?.aborted) throw new DOMException('Scan cancelled', 'AbortError')
+	body.append('image', upload, 'ingredient-scan.jpg')
 
 	const query = new URLSearchParams()
 	if (confidenceThreshold !== undefined)

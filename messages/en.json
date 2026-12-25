@@ -1924,6 +1924,7 @@
 		"scanIngredientSelectionLimit": "{count} of {max} ingredients selected",
 		"scanClearIngredients": "Clear ingredients",
 		"scanRemoveIngredient": "Remove {ingredient}",
+		"scanConfirmGraph": "Confirm {ingredient} and show substitutes",
 		"scanUseDetection": "Use {ingredient} in recipe search",
 		"scanModelDetection": "Model detected: {ingredient}",
 		"scanDryGrain": "Possible dry white rice. Check that it is uncooked rice, not seeds or pasta.",

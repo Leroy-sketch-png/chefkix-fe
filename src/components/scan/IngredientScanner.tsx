@@ -46,6 +46,7 @@ interface IngredientScannerProps {
 	className?: string
 	confirmedIngredients?: string[]
 	disableAdditionalConfirmations?: boolean
+	onConfirmAndShow?: (name: string) => void
 	onConfirmedIngredientsChange?: (ingredients: string[]) => void
 	canPrefillManualEntry?: boolean
 	onRequestManualEntry?: (suggestedName?: string) => void
@@ -75,6 +76,7 @@ export function IngredientScanner({
 	className,
 	confirmedIngredients,
 	disableAdditionalConfirmations = false,
+	onConfirmAndShow,
 	onConfirmedIngredientsChange,
 	canPrefillManualEntry = true,
 	onRequestManualEntry,
@@ -843,6 +845,27 @@ export function IngredientScanner({
 										className='w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-sm shadow-sm'
 									>
 										<div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
+											{singleIngredientMode &&
+												onConfirmAndShow &&
+												!selected && (
+													<button
+														type='button'
+														disabled={
+															disableAdditionalConfirmations || isEditing
+														}
+														className='min-h-11 rounded-lg bg-brand px-3 py-2 font-semibold text-white disabled:opacity-50'
+														onClick={() => {
+															setConfirmedDetectionIds([detection.id])
+															onConfirmAndShow(
+																selectedName.trim().replace(/\s+/g, ' '),
+															)
+														}}
+													>
+														{t('scanConfirmGraph', {
+															ingredient: selectedName,
+														})}
+													</button>
+												)}
 											<label className='inline-flex items-center gap-2'>
 												<input
 													type='checkbox'

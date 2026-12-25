@@ -88,6 +88,37 @@ describe('scan correction through the ingredient workspace', () => {
 		Reflect.set(globalThis, '__scanTestLocale', 'en')
 	})
 
+	it('uses one explicit confirmation for graph search and cancels on reset', async () => {
+		const graph = jest.mocked(findIngredientGraphSubstitutions)
+		graph.mockImplementationOnce(() => new Promise(() => {}))
+		render(<ScanIngredientWorkspace />, { reactStrictMode: true })
+		fireEvent.click(
+			screen.getByRole('checkbox', { name: 'Scan one ingredient' }),
+		)
+		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+			target: {
+				files: [new File(['fixture'], 'carrot.jpg', { type: 'image/jpeg' })],
+			},
+		})
+		const show = await screen.findByRole('button', {
+			name: 'Confirm carrot and show substitutes',
+		})
+		expect(graph).not.toHaveBeenCalled()
+		fireEvent.click(show)
+		await waitFor(() => expect(graph).toHaveBeenCalledTimes(1))
+		expect(graph.mock.calls[0].slice(0, 3)).toEqual([
+			'carrot',
+			['carrot'],
+			{ allergenConstraints: [] },
+		])
+		const signal = graph.mock.calls[0][3]
+		expect(signal?.aborted).toBe(false)
+		fireEvent.click(screen.getByRole('button', { name: 'Scan another' }))
+		await waitFor(() => expect(signal?.aborted).toBe(true))
+		expect(screen.queryByTestId('scan-graph-results')).toBeNull()
+		expect(graph).toHaveBeenCalledTimes(1)
+	})
+
 	it('confirms one unique label, opens graph, and retires the card when Settings changes in another tab', async () => {
 		const graph = jest.mocked(findIngredientGraphSubstitutions)
 		graph.mockResolvedValue({
