@@ -38,14 +38,16 @@ export async function detectIngredients(
 	image: Blob,
 	signal?: AbortSignal,
 	confidenceThreshold?: number,
+	singleIngredient = false,
 ): Promise<IngredientDetectionResult> {
 	const body = new FormData()
 	body.append('image', image, 'ingredient-scan.jpg')
 
-	const url =
-		confidenceThreshold !== undefined
-			? `${DETECTION_ENDPOINT}?confidence_threshold=${confidenceThreshold}`
-			: DETECTION_ENDPOINT
+	const query = new URLSearchParams()
+	if (confidenceThreshold !== undefined)
+		query.set('confidence_threshold', String(confidenceThreshold))
+	if (singleIngredient) query.set('single_ingredient', 'true')
+	const url = query.size ? `${DETECTION_ENDPOINT}?${query}` : DETECTION_ENDPOINT
 
 	let payload: DetectionApiResponse
 	try {

@@ -918,6 +918,8 @@
 		"scanMinimumModelScore": "Điểm mô hình tối thiểu:",
 		"scanModelDetection": "Mô hình nhận diện: {ingredient}",
 		"scanModelRuntime": "PyTorch {device}: {ms} ms",
+		"scanDryGrain": "Có thể là gạo trắng. Hãy kiểm tra đây là gạo chưa nấu, không phải hạt khác hay mì.",
+		"scanGrainScore": "Độ khớp hình dạng và màu hạt: {score}",
 		"scanModelScore": "Điểm mô hình trả về: {score}",
 		"scanModelScoreDisclaimer": "Điểm mô hình không phải độ chính xác đã được hiệu chuẩn. Hãy xác nhận nguyên liệu trước khi tìm công thức.",
 		"scanNoCamera": "Không tìm thấy camera trên thiết bị này. Bạn có thể tải ảnh lên.",

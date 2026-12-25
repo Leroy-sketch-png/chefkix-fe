@@ -95,6 +95,9 @@ async function proxyToRealDetector(request: Request, image: File) {
 		)
 	}
 	const targetUrl = new URL(endpoint)
+	if (requestUrl.searchParams.get('single_ingredient') === 'true') {
+		targetUrl.searchParams.set('single_ingredient', 'true')
+	}
 	if (confidenceThreshold) {
 		targetUrl.searchParams.set('confidence_threshold', confidenceThreshold)
 	}

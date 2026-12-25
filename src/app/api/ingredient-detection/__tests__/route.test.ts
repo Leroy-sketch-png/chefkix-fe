@@ -227,6 +227,28 @@ describe('ingredient detection endpoint', () => {
 		},
 	)
 
+	it.each(['true', 'false', 'untrusted'])(
+		'only forwards explicit single mode: %s',
+		async mode => {
+			process.env.INGREDIENT_DETECTION_BACKEND_URL =
+				'http://detector.test/v1/scan'
+			const upstream = jest
+				.spyOn(global, 'fetch')
+				.mockResolvedValue({ ok: false, status: 503 } as Response)
+			const body = await scanRequest().formData()
+			await POST(
+				new Request(
+					'http://localhost/api/ingredient-detection?single_ingredient=' + mode,
+					{ method: 'POST', body },
+				),
+			)
+			expect(upstream.mock.calls[0][0]).toBe(
+				'http://detector.test/v1/scan' +
+					(mode === 'true' ? '?single_ingredient=true' : ''),
+			)
+		},
+	)
+
 	it.each(['-1', '1.1', 'NaN', ''])(
 		'rejects invalid threshold %s before inference',
 		async threshold => {

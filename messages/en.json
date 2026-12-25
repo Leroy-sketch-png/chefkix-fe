@@ -1926,6 +1926,8 @@
 		"scanRemoveIngredient": "Remove {ingredient}",
 		"scanUseDetection": "Use {ingredient} in recipe search",
 		"scanModelDetection": "Model detected: {ingredient}",
+		"scanDryGrain": "Possible dry white rice. Check that it is uncooked rice, not seeds or pasta.",
+		"scanGrainScore": "Grain shape and colour match: {score}",
 		"scanModelScore": "Model score: {score}",
 		"scanModelScoreDisclaimer": "Model scores are not calibrated accuracy. Confirm ingredients before searching.",
 		"scanCorrectionApplied": "Your correction: {ingredient} (not model-scored)",

@@ -419,6 +419,7 @@ export function IngredientScanner({
 					image,
 					controller.signal,
 					singleIngredientMode ? SINGLE_SCAN_DETECTOR_THRESHOLD : threshold,
+					singleIngredientMode,
 				)
 				if (controller.signal.aborted) return
 				setDetections(result.detections)
@@ -863,14 +864,21 @@ export function IngredientScanner({
 												</span>
 											</label>
 											<span className='text-xs text-text-muted'>
-												{t('scanModelDetection', {
-													ingredient: detection.name,
-												})}
+												{detection.id === 'dry-grain-evidence'
+													? t('scanDryGrain')
+													: t('scanModelDetection', {
+															ingredient: detection.name,
+														})}
 											</span>
 											<span className='text-xs text-text-muted'>
-												{t('scanModelScore', {
-													score: detection.confidence.toFixed(2),
-												})}
+												{t(
+													detection.id === 'dry-grain-evidence'
+														? 'scanGrainScore'
+														: 'scanModelScore',
+													{
+														score: detection.confidence.toFixed(2),
+													},
+												)}
 											</span>
 											<Link
 												href={`/explore/graph?q=${encodeURIComponent(cleanIngredientQuery(selectedName))}`}
