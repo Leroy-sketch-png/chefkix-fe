@@ -1,18 +1,31 @@
-// Read only a bounded JPEG header. Leave unknown layouts to the original path.
-function canResize(header: DataView) {
-	if (header.getUint16(0) !== 0xffd8) return false
+export const MAX_SCAN_UPLOAD_BYTES = 10 * 1048576
+const MAX_JPEG_SOURCE_BYTES = 20 * 1048576
+const MAX_JPEG_PIXELS = 16000000
+const MAX_NATIVE_SOURCE_PIXELS = 24000000
+const MAX_NATIVE_BITMAP_PIXELS = 6400000
+
+// Read only a bounded JPEG header before asking the browser to decode it.
+function resizePlan(header: DataView): 'canvas' | 'native' | null {
+	if (header.getUint16(0) !== 0xffd8) return null
 	for (let i = 2; i + 9 < header.byteLength; ) {
 		const marker = header.getUint16(i)
 		const size = header.getUint16(i + 2)
-		if (size < 2 || marker === 0xffda || marker < 0xff00) return false
+		if (size < 2 || marker === 0xffda || marker < 0xff00) return null
 		if (marker === 0xffc0 || marker === 0xffc2) {
 			const h = header.getUint16(i + 5)
 			const w = header.getUint16(i + 7)
-			return Math.max(w, h) > 1600 && Math.min(w, h) >= 640 && w * h <= 16000000
+			const longest = Math.max(w, h)
+			const shortest = Math.min(w, h)
+			if (longest <= 1600 || shortest < 640) return null
+			if (w * h <= MAX_JPEG_PIXELS) return 'canvas'
+			// A bounded aspect ratio also bounds the native resize when EXIF swaps axes.
+			if (w * h <= MAX_NATIVE_SOURCE_PIXELS && longest / shortest <= 2.5)
+				return 'native'
+			return null
 		}
 		i += 2 + size
 	}
-	return false
+	return null
 }
 
 export async function singleScanUpload(
@@ -22,7 +35,7 @@ export async function singleScanUpload(
 	if (
 		image.type !== 'image/jpeg' ||
 		image.size < 1048576 ||
-		image.size > 10 * 1048576 ||
+		image.size > MAX_JPEG_SOURCE_BYTES ||
 		typeof createImageBitmap !== 'function' ||
 		signal?.aborted
 	)
@@ -30,11 +43,25 @@ export async function singleScanUpload(
 	let bitmap: ImageBitmap | undefined
 	try {
 		const header = new DataView(await image.slice(0, 131072).arrayBuffer())
-		if (!canResize(header) || signal?.aborted) return image
-		bitmap = await createImageBitmap(image, { imageOrientation: 'from-image' })
-		const scale = 1600 / Math.max(bitmap.width, bitmap.height)
+		const plan = resizePlan(header)
+		if (!plan || signal?.aborted) return image
+		bitmap = await createImageBitmap(image, {
+			imageOrientation: 'from-image',
+			...(plan === 'native' && {
+				resizeWidth: 1600,
+				resizeQuality: 'high' as const,
+			}),
+		})
+		const pixels = bitmap.width * bitmap.height
 		if (
-			scale >= 1 ||
+			pixels >
+				(plan === 'native' ? MAX_NATIVE_BITMAP_PIXELS : MAX_JPEG_PIXELS) ||
+			(plan === 'native' && Math.max(bitmap.width, bitmap.height) > 4000)
+		)
+			return image
+		const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+		if (
+			(plan === 'canvas' && scale >= 1) ||
 			signal?.aborted ||
 			Math.min(bitmap.width, bitmap.height) * scale < 640
 		)
@@ -51,7 +78,8 @@ export async function singleScanUpload(
 		)
 		return jpeg?.type === 'image/jpeg' &&
 			jpeg.size > 0 &&
-			jpeg.size < image.size
+			jpeg.size < image.size &&
+			jpeg.size <= MAX_SCAN_UPLOAD_BYTES
 			? jpeg
 			: image
 	} catch {

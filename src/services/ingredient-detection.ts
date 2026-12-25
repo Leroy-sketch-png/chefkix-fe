@@ -4,7 +4,7 @@ import type {
 } from '@/lib/types/ingredient-detection'
 import { isAxiosError } from 'axios'
 import { aiApi } from '@/lib/axios'
-import { singleScanUpload } from './single-scan-upload'
+import { MAX_SCAN_UPLOAD_BYTES, singleScanUpload } from './single-scan-upload'
 import { getUserFriendlyMessage } from '@/lib/error-utils'
 
 // Keep the browser contract stable. The same-origin route owns mock/real
@@ -30,6 +30,13 @@ export class IngredientDetectionUnavailableError extends Error {
 	}
 }
 
+export class IngredientScanImageTooLargeError extends Error {
+	constructor() {
+		super('The image is too large to scan.')
+		this.name = 'IngredientScanImageTooLargeError'
+	}
+}
+
 /**
  * Keeps the scanner UI independent from the detector implementation.
  * Configure INGREDIENT_DETECTION_BACKEND_URL on the frontend server when the
@@ -42,10 +49,13 @@ export async function detectIngredients(
 	singleIngredient = false,
 ): Promise<IngredientDetectionResult> {
 	const body = new FormData()
-	const upload = singleIngredient
-		? await singleScanUpload(image, signal)
-		: image
+	const upload =
+		singleIngredient || image.size > MAX_SCAN_UPLOAD_BYTES
+			? await singleScanUpload(image, signal)
+			: image
 	if (signal?.aborted) throw new DOMException('Scan cancelled', 'AbortError')
+	if (upload.size > MAX_SCAN_UPLOAD_BYTES)
+		throw new IngredientScanImageTooLargeError()
 	body.append('image', upload, 'ingredient-scan.jpg')
 
 	const query = new URLSearchParams()

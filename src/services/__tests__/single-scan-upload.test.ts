@@ -47,11 +47,9 @@ describe('single ingredient upload', () => {
 		const c = new AbortController()
 		c.abort()
 		expect(await singleScanUpload(photo, c.signal)).toBe(photo)
-		jest
-			.mocked(photo.slice)
-			.mockReturnValueOnce({
-				arrayBuffer: async () => new ArrayBuffer(4),
-			} as Blob)
+		jest.mocked(photo.slice).mockReturnValueOnce({
+			arrayBuffer: async () => new ArrayBuffer(4),
+		} as Blob)
 		expect(await singleScanUpload(photo)).toBe(photo)
 		expect(decode).not.toHaveBeenCalled()
 		decode
@@ -59,5 +57,41 @@ describe('single ingredient upload', () => {
 			.mockRejectedValueOnce(new Error('unsupported'))
 		expect(await singleScanUpload(photo)).toBe(photo)
 		expect(await singleScanUpload(photo)).toBe(photo)
+	})
+	it('requests bounded native resizing for a large phone JPEG', async () => {
+		const dimensions = new Uint8Array([
+			255,
+			216,
+			255,
+			192,
+			0,
+			17,
+			8,
+			3753 >> 8,
+			3753 & 255,
+			5646 >> 8,
+			5646 & 255,
+			3,
+		])
+		jest
+			.mocked(photo.slice)
+			.mockReturnValue({ arrayBuffer: async () => dimensions.buffer } as Blob)
+		decode.mockResolvedValue({ width: 1600, height: 1064, close })
+		jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+			drawImage: jest.fn(),
+		} as unknown as CanvasRenderingContext2D)
+		const output = new Blob(['jpeg'], { type: 'image/jpeg' })
+		jest
+			.spyOn(HTMLCanvasElement.prototype, 'toBlob')
+			.mockImplementation(cb => cb(output))
+		expect(await singleScanUpload(photo)).toBe(output)
+		expect(decode).toHaveBeenCalledWith(photo, {
+			imageOrientation: 'from-image',
+			resizeWidth: 1600,
+			resizeQuality: 'high',
+		})
+		decode.mockResolvedValue({ width: 5646, height: 3753, close })
+		expect(await singleScanUpload(photo)).toBe(photo)
+		expect(close).toHaveBeenCalledTimes(2)
 	})
 })

@@ -31,6 +31,7 @@ import {
 import {
 	detectIngredients,
 	IngredientDetectionUnavailableError,
+	IngredientScanImageTooLargeError,
 } from '@/services/ingredient-detection'
 import { MAX_SCAN_INGREDIENT_NAME_LENGTH } from '@/store/scanIngredientDraftStore'
 import type {
@@ -439,11 +440,13 @@ export function IngredientScanner({
 			} catch (scanError) {
 				if (!controller.signal.aborted) {
 					setError(
-						scanError instanceof IngredientDetectionUnavailableError
-							? t('scanDetectionUnavailableManual')
-							: scanError instanceof Error && scanError.message
-								? scanError.message
-								: t('scanDetectionUnavailable'),
+						scanError instanceof IngredientScanImageTooLargeError
+							? t('scanFoodPhotoTooLarge')
+							: scanError instanceof IngredientDetectionUnavailableError
+								? t('scanDetectionUnavailableManual')
+								: scanError instanceof Error && scanError.message
+									? scanError.message
+									: t('scanDetectionUnavailable'),
 					)
 				}
 			} finally {
