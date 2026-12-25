@@ -128,3 +128,62 @@ it.each([
 		}),
 	).toEqual([])
 })
+const wrap = {
+	...filling,
+	ingredients: ['Cabbage', 'Salt'],
+	steps: [
+		{ step_index: 0, instruction: 'Mix cabbage with salt in the filling.' },
+		{ step_index: 1, instruction: 'Wrap the filling in each wrapper.' },
+	],
+}
+it.each([
+	['en', 'I oversalted the filling. I have extra unseasoned cabbage.'],
+	['vi', 'Nhân quá mặn. Mình còn bắp cải chưa nêm gia vị.'],
+])(
+	'retains one explicit pantry identity across declaration, adaptation and replay in %s',
+	(locale, report) => {
+		const confirmedAvailable = qualifyPantry(['Cabbage'], report)
+		expect(confirmedAvailable).toEqual(['unseasoned Cabbage'])
+		const c = { ...wrap, locale, confirmedAvailable }
+		const proposal = deterministicRecoveryProposal(c, report)!
+		expect(proposal.steps.map(s => s.step_index)).toEqual([1])
+		const decision = identifyChoice(c, proposal)!.choice
+		expect(decision).toEqual({
+			currentStep: 1,
+			intent: 'oversalted',
+			supplyIndexes: [0],
+			supplyQualifiers: ['unseasoned'],
+		})
+		expect(
+			replayChoice({ ...wrap, locale: 'vi' }, decision)?.immediate,
+		).toContain('bắp cải không nêm')
+		expect(
+			replayChoice({ ...wrap, locale: 'en' }, decision)?.immediate,
+		).toContain('unseasoned Cabbage')
+		expect(
+			replayChoice({ ...wrap, locale, allergenFlags: ['milk'] }, decision),
+		).toBeNull()
+	},
+)
+it.each([
+	'I have extra cabbage.',
+	'I have extra unseasoned cabbage or tofu.',
+	'I might have extra unsalted cabbage.',
+	'I do not have extra unsalted cabbage.',
+	'Mình không còn bắp cải chưa nêm gia vị.',
+	'Mình còn bắp cải đã nêm gia vị.',
+	'Mình còn bắp cải chưa nêm gia vị và đậu phụ.',
+	'Mình còn bắp cải chưa nêm gia vị?',
+	'I have extra unseasoned cabbage. But it ran out.',
+	'I salted the spare cabbage. I have extra unseasoned cabbage.',
+])('does not transfer an ambiguous or negated declaration: %s', report => {
+	expect(qualifyPantry(['Cabbage'], report)).toEqual(['Cabbage'])
+})
+it('does not qualify aliases twice or import an unlisted supply', () => {
+	const report = 'Nhân quá mặn. Mình còn bắp cải chưa nêm gia vị.'
+	expect(qualifyPantry(['Cabbage', 'bắp cải'], report)).toEqual([
+		'Cabbage',
+		'bắp cải',
+	])
+	expect(qualifyPantry(['salt'], report)).toEqual(['salt'])
+})

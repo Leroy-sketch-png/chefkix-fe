@@ -1,4 +1,5 @@
 import { EU14_ALLERGENS } from '../allergen-profile'
+import { cookingIngredientDisplay } from './ingredient-display'
 import type { DeterministicRecoveryContext } from './step-recovery'
 
 const normal = (value: string) =>
@@ -114,7 +115,7 @@ export function qualifyPantry(entries: string[], report: string) {
 		.filter(Boolean)
 	const last = clauses.pop() ?? ''
 	const declaration =
-		/^(?:i (?:have|still have)|we have|mình (?:có|còn)|tôi (?:có|còn)) (.+)$/u.exec(
+		/^(?:(?:i (?:have|still have)|we have) (?:extra )?|(?:mình|tôi) (?:có|còn) )(.+)$/u.exec(
 			last,
 		)?.[1]
 	if (
@@ -124,27 +125,44 @@ export function qualifyPantry(entries: string[], report: string) {
 		/[?]/u.test(text)
 	)
 		return entries
-	return entries.map(entry => {
-		const name = normal(entry)
-		if (
-			!/^(?:tofu|cabbage|carrot|carrots|mushrooms|đậu phụ|đậu hũ|bắp cải|cà rốt|nấm)$/u.test(
-				name,
+	const matches = entries
+		.map((entry, index) => {
+			const name = normal(cookingIngredientDisplay('en', normal(entry)))
+			if (
+				!/^(?:tofu|cabbage|carrot|carrots|mushrooms|đậu phụ|đậu hũ|bắp cải|cà rốt|nấm)$/u.test(
+					name,
+				)
 			)
-		)
-			return entry
-		return [
-			'unsalted',
-			'unseasoned',
-			'chưa nêm',
-			'không nêm',
-			'không muối',
-		].some(
-			q =>
-				declaration === q + ' ' + name ||
-				declaration === name + ' ' + q ||
-				declaration === name + ' is ' + q,
-		)
-			? 'unseasoned ' + entry
-			: entry
-	})
+				return -1
+			const names = [
+				name,
+				normal(entry),
+				normal(cookingIngredientDisplay('vi', name)),
+			]
+			// A second claim about the same supply may contradict the final one.
+			if (names.some(n => clauses.some(s => s.includes(n)))) return -1
+			return names.some(base =>
+				[
+					'unsalted',
+					'unseasoned',
+					'chưa nêm',
+					'không nêm',
+					'không muối',
+					'chưa nêm gia vị',
+					'không nêm gia vị',
+				].some(
+					q =>
+						declaration === q + ' ' + base ||
+						declaration === base + ' ' + q ||
+						declaration === base + ' is ' + q,
+				),
+			)
+				? index
+				: -1
+		})
+		.filter(i => i !== -1)
+	if (matches.length !== 1) return entries
+	return entries.map((entry, i) =>
+		i === matches[0] ? 'unseasoned ' + entry : entry,
+	)
 }
