@@ -1,10 +1,13 @@
 import { create } from 'zustand'
-import { discardPending } from '@/lib/cooking/pending-recovery'
+import {
+	discardPending,
+	stagePending,
+	pendingSnapshot,
+} from '@/lib/cooking/pending-recovery'
 import { persist } from 'zustand/middleware'
 import { logDevError } from '@/lib/dev-log'
 import {
 	CookingSession,
-	undoCookingRecoveryDecision,
 	SessionHistoryItem,
 	ActiveTimer,
 	CompleteSessionResponse,
@@ -437,32 +440,24 @@ export const useCookingStore = create<CookingState>()(
 						session.recoveryRevision !== decision.decisionRevision
 					)
 						return
-					const response = await undoCookingRecoveryDecision(
+					if (!sessionOwnerId || pendingSnapshot()) return
+					const current = () =>
+						ownsCookRequest(session.sessionId, sessionOwnerId) &&
+						get().session?.recoveryDecision?.operationId ===
+							decision.operationId &&
+						get().session?.recoveryRevision === decision.decisionRevision
+					const raw = await stagePending(
+						sessionOwnerId,
 						session.sessionId,
 						{
+							undoOf: decision.operationId,
 							operationId: crypto.randomUUID(),
 							expectedDecisionRevision: decision.decisionRevision,
 						},
+						current,
 					)
-					if (
-						!ownsCookRequest(session.sessionId, sessionOwnerId) ||
-						get().session?.recoveryDecision?.operationId !==
-							decision.operationId
-					)
-						return
-					if (!response.success) {
+					if (!raw && current() && !pendingSnapshot())
 						toast.error(ct('storeNetworkError'))
-						return
-					}
-					discardPending()
-					set({
-						session: {
-							...get().session!,
-							recoveryDecision: null,
-							recoveryRevision: decision.decisionRevision + 1,
-						},
-						recoveryOverlay: null,
-					})
 				},
 				stepRenderMode: 'full' as StepRenderMode,
 				roomCode: null,

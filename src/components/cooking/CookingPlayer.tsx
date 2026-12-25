@@ -98,13 +98,12 @@ import { VoiceCommandToast } from './VoiceCommandToast'
 import { VoiceHelpOverlay } from './VoiceHelpOverlay'
 import { KitchenAudioControl } from './KitchenAudioControl'
 import { KitchenAudioChoiceDialog } from './KitchenAudioChoiceDialog'
-import { OfflineBanner } from './OfflineBanner'
+import { CookConnectionStatus } from './CookConnectionStatus'
 import { AiAssistPanel } from './AiAssistPanel'
 import { FullIngredientListDialog } from './FullIngredientListDialog'
 import { handleCookingPlayerKeyboardEvent } from './cookingPlayerKeyboard'
 import { AnimatedNumber } from '@/components/ui/animated-number'
 import { useVoiceMode } from '@/lib/voice'
-import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { useStepPhotos } from '@/hooks/useStepPhotos'
 import { canOfferStepPhotoPrompt } from '@/lib/step-photo-prompt'
@@ -733,8 +732,6 @@ export const CookingPlayer = () => {
 		}
 	}, [effectiveRenderMode, stepRenderMode, setStepRenderMode])
 
-	// Offline detection for cooking continuity
-	const { isOffline } = useOnlineStatus()
 	const { preferences: runtimePreferences, isReady: preferencesReady } =
 		useRuntimePreferences()
 
@@ -2878,30 +2875,11 @@ export const CookingPlayer = () => {
 									</div>
 								)}
 
-								{recovery.pending ? (
-									<div
-										role='status'
-										className='flex shrink-0 items-center justify-center gap-2 border-b border-warning/30 bg-warning/10 px-3 py-1 text-sm leading-snug text-text-primary sm:gap-4'
-									>
-										<span className='min-w-0'>
-											{t(
-												isOffline
-													? 'recoveryPendingOffline'
-													: 'recoveryPending',
-											)}
-										</span>
-										<button
-											type='button'
-											className='inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 font-semibold underline underline-offset-4 hover:bg-warning/15 focus-visible:ring-2 focus-visible:ring-brand'
-											onClick={recovery.retryPending}
-										>
-											<RotateCcw className='size-4' aria-hidden='true' />
-											{t('checkRecovery')}
-										</button>
-									</div>
-								) : (
-									<OfflineBanner isOffline={isOffline} variant='subtle' />
-								)}
+								<CookConnectionStatus
+									pending={recovery.pending}
+									undo={recovery.undoPending}
+									retry={recovery.retryPending}
+								/>
 
 								{/* MESSY HANDS mode banner — voice is primary, big dismiss CTA */}
 								<AnimatePresence>
@@ -3742,6 +3720,7 @@ export const CookingPlayer = () => {
 												</p>
 											)}
 										{recovery.request &&
+											!recovery.undoPending &&
 											session?.status === 'in_progress' &&
 											(recovery.canRequest || recovery.hasRecovery) && (
 												<div className='px-2 pb-3 sm:px-4'>

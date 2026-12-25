@@ -7,6 +7,9 @@ import {
 } from 'react'
 import {
 	discardPending,
+	isPendingUndo,
+	RETRY_RECOVERY_EVENT,
+	type PendingUndo,
 	matchesSave,
 	pendingSnapshot,
 	readPending,
@@ -28,6 +31,7 @@ import {
 } from '@/lib/cooking/step-recovery'
 import {
 	getCurrentSession,
+	undoCookingRecoveryDecision,
 	saveCookingRecoveryDecision,
 	type CookingRecoveryDecisionRequest,
 	type CookingRecoveryDecision,
@@ -254,8 +258,13 @@ export function useCookStepRecovery(options: Options) {
 		() => null,
 	)
 	const [rejected, setRejected] = useState(false)
+	const undoPending = isPendingUndo(pending)
 	const busy = useRef(false)
 	const reconnectDuringApply = useRef(false)
+	const reconnectDuringUndo = useRef(false)
+	const inProgress = useCookingStore(
+		state => state.session?.status === 'in_progress',
+	)
 	const eligible =
 		!!scope &&
 		!!recipe &&
@@ -339,6 +348,91 @@ export function useCookStepRecovery(options: Options) {
 			rejectPending(raw)
 		return false
 	}
+	// Undo may have committed before the connection dropped. Only retry
+	// against the same decision; never move the expected revision forward.
+	const reconcileUndo = async (raw: string, request: PendingUndo) => {
+		if (!sessionId) return
+		const { expectedDecisionRevision: expected, operationId, undoOf } = request
+		const publish = (
+			revision: number,
+			decision: CookingRecoveryDecision | null,
+		) => {
+			const { session } = useCookingStore.getState()
+			if (!session || !ownsPending(raw)) return
+			if ((session.recoveryRevision ?? 0) <= revision) {
+				useCookingStore.setState({
+					session: {
+						...session,
+						recoveryRevision: revision,
+						recoveryDecision: decision,
+					},
+					recoveryOverlay: null,
+				})
+			}
+			discardPending(raw)
+		}
+		const check = async () => {
+			const response = await getCurrentSession()
+			if (!ownsPending(raw)) return false
+			if (!response.success) {
+				if ([401, 403, 404, 410].includes(response.statusCode ?? 0))
+					rejectPending(raw)
+				return false
+			}
+			const server = response.data
+			if (
+				!server ||
+				server.sessionId !== sessionId ||
+				server.recipeId !== recipeId ||
+				server.status !== 'in_progress'
+			) {
+				rejectPending(raw)
+				return false
+			}
+			const revision = server.recoveryRevision ?? 0
+			const decision = server.recoveryDecision
+			if (
+				Number.isSafeInteger(revision) &&
+				revision > expected &&
+				(!decision || decision.decisionRevision === revision)
+			) {
+				publish(revision, decision ?? null)
+				return false
+			}
+			const local = useCookingStore.getState().session
+			if (
+				revision !== expected ||
+				decision?.operationId !== undoOf ||
+				decision.decisionRevision !== expected ||
+				local?.recoveryRevision !== expected ||
+				local.recoveryDecision?.operationId !== undoOf ||
+				local.recoveryDecision.recipeRevision !== decision.recipeRevision
+			) {
+				rejectPending(raw)
+				return false
+			}
+			return true
+		}
+		if (!(await check()) || !ownsPending(raw)) return
+		const response = await undoCookingRecoveryDecision(sessionId, {
+			operationId,
+			expectedDecisionRevision: expected,
+		})
+		if (!ownsPending(raw)) return
+		if (response.success) {
+			publish(expected + 1, null)
+			return
+		}
+		const status = response.statusCode ?? 0
+		if (status === 409) {
+			if (await check()) rejectPending(raw)
+		} else if (
+			status >= 400 &&
+			status < 500 &&
+			![408, 425, 429].includes(status)
+		)
+			rejectPending(raw)
+	}
 	// A lost ACK is indistinguishable from a lost request until the current
 	// session is read. Never re-plan, or rebase an old operation after undo.
 	const retryPending = async () => {
@@ -356,8 +450,12 @@ export function useCookStepRecovery(options: Options) {
 		try {
 			const request = await readPending(raw, ownerId, sessionId)
 			if (!ownsPending(raw)) return
+			if (!request) return rejectPending(raw)
+			if ('undoOf' in request) {
+				await reconcileUndo(raw, request)
+				return
+			}
 			if (
-				!request ||
 				!replayChoice(
 					{ currentIndex, steps, ingredients, allergenFlags, protectedIndices },
 					request,
@@ -400,20 +498,30 @@ export function useCookStepRecovery(options: Options) {
 			await sendPending(raw, request)
 		} finally {
 			busy.current = false
+			if (reconnectDuringUndo.current) {
+				reconnectDuringUndo.current = false
+				void retryRef.current()
+			}
 		}
 	}
 	const retryRef = useRef(retryPending)
 	retryRef.current = retryPending
 	useEffect(() => {
-		if (!eligible) return
+		if (!eligible || !inProgress) return
 		const retry = () => {
-			if (busy.current) reconnectDuringApply.current = true
+			if (busy.current && isPendingUndo(pendingSnapshot()))
+				reconnectDuringUndo.current = true
+			else if (busy.current) reconnectDuringApply.current = true
 			void retryRef.current()
 		}
 		retry()
 		window.addEventListener('online', retry)
-		return () => window.removeEventListener('online', retry)
-	}, [eligible, scope])
+		window.addEventListener(RETRY_RECOVERY_EVENT, retry)
+		return () => {
+			window.removeEventListener('online', retry)
+			window.removeEventListener(RETRY_RECOVERY_EVENT, retry)
+		}
+	}, [eligible, scope, undoPending, inProgress])
 	const onApply = async (
 		proposal: RecoveryProposal,
 		localizedProposals?: LocalizedProposals,
@@ -601,7 +709,8 @@ export function useCookStepRecovery(options: Options) {
 		isCurrent,
 		onApply,
 		onRevert,
-		pending: !!pending && eligible && !savedDecision,
+		pending: !!pending && eligible && (undoPending || !savedDecision),
+		undoPending,
 		rejected,
 		retryPending,
 		canRequest: valid && active && !savedDecision && !pending,

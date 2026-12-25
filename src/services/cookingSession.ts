@@ -417,13 +417,11 @@ export const undoCookingRecoveryDecision = async (
 		const axiosError = error as AxiosError<
 			ApiResponse<CookingRecoveryDecision | null>
 		>
-		return (
-			axiosError.response?.data ?? {
-				success: false,
-				message: 'Failed to undo cooking recovery',
-				statusCode: 500,
-			}
-		)
+		return {
+			success: false,
+			message: 'Failed to undo cooking recovery',
+			statusCode: axiosError.response?.status ?? 500,
+		}
 	}
 }
 

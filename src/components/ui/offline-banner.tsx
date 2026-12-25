@@ -20,8 +20,8 @@ export function OfflineBanner({ isOffline, className }: OfflineBannerProps) {
 	return (
 		<div
 			className={cn(
-				// The expanded player portal owns its connection status and retry.
-				'fixed bottom-0 left-0 right-0 z-notification [body:has([data-expanded-cook])_&]:hidden',
+				// Cooking surfaces own their connection status and retry.
+				'fixed bottom-0 left-0 right-0 z-notification [body:has([data-expanded-cook])_&]:hidden [body:has([data-docked-cook])_&]:hidden',
 				'bg-warning text-white',
 				'flex items-center justify-center gap-3 px-4 py-3',
 				'animate-in slide-in-from-bottom duration-300',

@@ -799,6 +799,8 @@
 		"recoveryPending": "Đang chờ lưu. Hãy ở lại bước này trong tab này.",
 		"recoveryPendingOffline": "Mất kết nối. Đang chờ lưu. Hãy ở lại bước này trong tab này.",
 		"checkRecovery": "Thử lại",
+		"recoveryUndoOffline": "Mất kết nối. Đang chờ hoàn tác. Hãy giữ tab này mở.",
+		"recoveryUndoPending": "Đang chờ hoàn tác. Hãy giữ tab này mở.",
 		"recoveryRejected": "Không xác nhận được điều chỉnh. Hãy kiểm tra bước hiện tại trước khi thử lại.",
 		"recoveryOpen": "Gặp sự cố khi nấu?",
 		"recoveryMistake": "Bạn gặp chuyện gì?",

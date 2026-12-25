@@ -18,6 +18,12 @@ const QUEUEABLE_PATTERNS = [
 	'/cooking-sessions/', // step navigation, timer events, step completion
 ]
 
+export function isRecoveryMutation(url: string) {
+	return /\/cooking-sessions\/[^/?#]+\/recovery(?:\/undo)?\/?(?:[?#]|$)/i.test(
+		url,
+	)
+}
+
 function isQueueableRequest(
 	url: string | undefined,
 	method: string | undefined,
@@ -25,7 +31,7 @@ function isQueueableRequest(
 	if (!url || !method) return false
 	const m = method.toUpperCase()
 	// Only queue state-mutating requests (not GETs)
-	if (m === 'GET') return false
+	if (m === 'GET' || isRecoveryMutation(url)) return false
 	// Only queue cooking session actions
 	return QUEUEABLE_PATTERNS.some(pattern => url.includes(pattern))
 }

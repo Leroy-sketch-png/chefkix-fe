@@ -1498,6 +1498,8 @@
 		"recoveryPending": "Save pending. Stay on this step in this tab.",
 		"recoveryPendingOffline": "Offline. Save pending. Stay on this step in this tab.",
 		"checkRecovery": "Retry",
+		"recoveryUndoOffline": "Offline. Undo pending. Keep this tab open.",
+		"recoveryUndoPending": "Undo pending. Keep this tab open.",
 		"recoveryRejected": "Could not confirm the correction. Check the current step before trying again.",
 		"recoveryOpen": "Something went wrong?",
 		"recoveryMistake": "What happened?",

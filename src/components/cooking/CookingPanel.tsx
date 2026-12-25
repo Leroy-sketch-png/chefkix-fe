@@ -5,6 +5,12 @@ import { useLocale, useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
 import Image from 'next/image'
 import { recoveryContentForLocale, useCookingStore } from '@/store/cookingStore'
+import { DockedConnectionStatus } from './CookConnectionStatus'
+import {
+	pendingSnapshot,
+	subscribePending,
+} from '@/lib/cooking/pending-recovery'
+import { useSyncExternalStore } from 'react'
 import { useAuthStore } from '@/store/authStore'
 import { useUiStore } from '@/store/uiStore'
 import { RoomParticipantsBar } from './RoomParticipantsBar'
@@ -238,6 +244,11 @@ export const CookingPanel = () => {
 	const step = recipe?.steps?.[currentStepNumber - 1]
 	const locale = useLocale()
 	const localizedRecovery = recoveryContentForLocale(recoveryOverlay, locale)
+	const pendingRecovery = useSyncExternalStore(
+		subscribePending,
+		pendingSnapshot,
+		() => null,
+	)
 	const recoveryInstruction =
 		localizedRecovery?.instructions[currentStepNumber - 1]
 	const recoveryCue = localizedRecovery?.cues[currentStepNumber - 1]
@@ -462,7 +473,13 @@ export const CookingPanel = () => {
 	}
 
 	return (
-		<aside className='hidden w-right flex-shrink-0 overflow-y-auto border-l border-border-subtle bg-bg-card xl:flex xl:flex-col'>
+		<aside
+			data-docked-cook=''
+			className='hidden w-right flex-shrink-0 overflow-y-auto border-l border-border-subtle bg-bg-card xl:flex xl:flex-col'
+		>
+			<div className='sticky top-0 z-10 shrink-0 bg-bg-card'>
+				<DockedConnectionStatus />
+			</div>
 			{/* Header */}
 			<div className='bg-brand p-4 text-white'>
 				{/* Controls */}
@@ -678,7 +695,9 @@ export const CookingPanel = () => {
 							<span className='text-bonus'>{step.tips}</span>
 						</div>
 					)}
-				{activeRecoveryInstruction && recoveryOverlay?.history.length ? (
+				{!pendingRecovery &&
+				activeRecoveryInstruction &&
+				recoveryOverlay?.history.length ? (
 					<button
 						type='button'
 						onClick={

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Portal } from '@/components/ui/portal'
+import { DockedConnectionStatus } from './CookConnectionStatus'
 import { useCookingStore } from '@/store/cookingStore'
 import { useUiStore } from '@/store/uiStore'
 import { ChevronUp, Pause, Play, X, Timer, ChefHat } from 'lucide-react'
@@ -88,6 +89,7 @@ export const MiniCookingBar = () => {
 					<Portal>
 						<motion.div
 							key='mini-cooking-bar'
+							data-docked-cook=''
 							initial={{ y: 100, opacity: 0 }}
 							animate={{ y: 0, opacity: 1 }}
 							exit={{ y: 100, opacity: 0 }}
@@ -97,6 +99,7 @@ export const MiniCookingBar = () => {
 								cookingMode === 'docked' && 'xl:hidden',
 							)}
 						>
+							<DockedConnectionStatus />
 							<div className='flex items-center gap-3 px-4 py-3'>
 								{/* Recipe Info */}
 								<button

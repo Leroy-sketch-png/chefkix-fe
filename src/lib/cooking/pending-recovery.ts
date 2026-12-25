@@ -4,6 +4,13 @@ import type {
 } from '@/services/cookingSession'
 
 const key = 'chefkix-pending-recovery-v1'
+export const RETRY_RECOVERY_EVENT = 'chefkix:retry-pending-recovery'
+export type PendingUndo = {
+	undoOf: string
+	operationId: string
+	expectedDecisionRevision: number
+}
+export const isPendingUndo = (raw: string | null) => !!raw?.startsWith('undo:')
 const listeners = new Set<() => void>()
 export function subscribePending(listener: () => void) {
 	listeners.add(listener)
@@ -42,14 +49,13 @@ async function fingerprint(owner: string, session: string, payload: string) {
 export async function stagePending(
 	owner: string,
 	session: string,
-	request: CookingRecoveryDecisionRequest,
+	request: CookingRecoveryDecisionRequest | PendingUndo,
 	current: () => boolean,
 ) {
 	const payload = JSON.stringify({ request, created: Date.now() })
-	const raw = JSON.stringify([
-		payload,
-		await fingerprint(owner, session, payload),
-	])
+	const raw =
+		('undoOf' in request ? 'undo:' : '') +
+		JSON.stringify([payload, await fingerprint(owner, session, payload)])
 	if (!current() || pendingSnapshot()) return null
 	try {
 		sessionStorage.setItem(key, raw)
@@ -63,16 +69,19 @@ export async function readPending(
 	raw: string,
 	owner: string,
 	session: string,
-): Promise<CookingRecoveryDecisionRequest | null> {
+): Promise<CookingRecoveryDecisionRequest | PendingUndo | null> {
 	try {
 		if (raw.length > 2048) return null
-		const [payload, digest] = JSON.parse(raw)
+		const [payload, digest] = JSON.parse(
+			isPendingUndo(raw) ? raw.slice(5) : raw,
+		)
 		if (
 			typeof payload !== 'string' ||
 			(await fingerprint(owner, session, payload)) !== digest
 		)
 			return null
 		const { request, created } = JSON.parse(payload)
+		if ('undoOf' in request !== isPendingUndo(raw)) return null
 		const age = Date.now() - created
 		if (
 			!Number.isSafeInteger(created) ||

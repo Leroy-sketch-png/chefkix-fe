@@ -1,4 +1,12 @@
-import { act, render, renderHook, waitFor } from '@testing-library/react'
+import {
+	act,
+	render,
+	renderHook,
+	waitFor,
+	fireEvent,
+	screen,
+} from '@testing-library/react'
+import { DockedConnectionStatus } from '../CookConnectionStatus'
 import { webcrypto } from 'node:crypto'
 import { TextEncoder } from 'node:util'
 import { useCookingStore } from '@/store/cookingStore'
@@ -236,6 +244,109 @@ async function dropped(ack: boolean, status?: number, reconnect = false) {
 	expect(view.result.current.hasRecovery).toBe(false)
 	return { ...f, view }
 }
+
+async function accepted() {
+	const f = setup()
+	const view = renderHook(() => usePlayer('en'))
+	await act(async () => {
+		await view.result.current.onApply(
+			proposal,
+			undefined,
+			context.confirmedAvailable,
+		)
+	})
+	expect(view.result.current.hasRecovery).toBe(true)
+	return { ...f, view }
+}
+
+it.each([true, false])(
+	'interrupted Undo with commit=%s reads before retry and clears both languages',
+	async ack => {
+		const { view, post, read } = await accepted()
+		const save = post.getMockImplementation()!
+		post.mockImplementationOnce(async (...args) => {
+			if (ack) await save(...args)
+			throw new Error('offline')
+		})
+		act(() => view.result.current.onRevert())
+		await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+		expect(view.result.current.pending).toBe(true)
+		expect(view.result.current.hasRecovery).toBe(true)
+		expect(pendingSnapshot()).not.toMatch(
+			/cabbage|filling|mistake|supply|intent|allergen|userId|sessionId/i,
+		)
+		view.unmount()
+		const resumed = renderHook(() => usePlayer('vi'))
+		await waitFor(() => expect(resumed.result.current.hasRecovery).toBe(false))
+		expect(read().recoveryRevision).toBe(2)
+		expect(post).toHaveBeenCalledTimes(ack ? 2 : 3)
+		if (!ack) expect(post.mock.calls[2]).toEqual(post.mock.calls[1])
+		expect(pendingSnapshot()).toBeNull()
+		expect(recoverCookStep).not.toHaveBeenCalled()
+	},
+)
+
+it.each(['retry', 'online'])(
+	'docked %s reconnects to the pending Undo after an offline read',
+	async trigger => {
+		const { view, get, post } = await accepted()
+		get.mockResolvedValueOnce({ data: { success: false, statusCode: 500 } })
+		render(<DockedConnectionStatus />)
+		await act(async () => useCookingStore.getState().undoSavedRecovery())
+		await waitFor(() => expect(get).toHaveBeenCalledTimes(1))
+		expect(screen.getByText('recoveryUndoPending')).toBeVisible()
+		if (trigger === 'retry')
+			fireEvent.click(screen.getByRole('button', { name: 'checkRecovery' }))
+		else
+			act(() => {
+				window.dispatchEvent(new Event('online'))
+			})
+		await waitFor(() => expect(view.result.current.hasRecovery).toBe(false))
+		expect(post).toHaveBeenCalledTimes(2)
+		expect(pendingSnapshot()).toBeNull()
+	},
+)
+
+it('409 after a competing Undo rereads once and removes stale adjustment', async () => {
+	const { view, get, post, read } = await accepted()
+	post.mockImplementationOnce(async () => {
+		get.mockResolvedValueOnce({
+			data: {
+				success: true,
+				data: { ...read(), recoveryRevision: 2, recoveryDecision: null },
+			},
+		})
+		throw { response: { status: 409 } }
+	})
+	act(() => view.result.current.onRevert())
+	await waitFor(() => expect(view.result.current.hasRecovery).toBe(false))
+	expect(useCookingStore.getState().session?.recoveryRevision).toBe(2)
+	expect(post).toHaveBeenCalledTimes(2)
+	expect(get).toHaveBeenCalledTimes(2)
+	expect(pendingSnapshot()).toBeNull()
+})
+
+it('never rebases Undo onto another decision or newer revision', async () => {
+	const { view, get, post, read } = await accepted()
+	const newer = {
+		...read().recoveryDecision!,
+		operationId: crypto.randomUUID(),
+		decisionRevision: 3,
+	}
+	get.mockResolvedValueOnce({
+		data: {
+			success: true,
+			data: { ...read(), recoveryRevision: 3, recoveryDecision: newer },
+		},
+	})
+	act(() => view.result.current.onRevert())
+	await waitFor(() =>
+		expect(useCookingStore.getState().session?.recoveryRevision).toBe(3),
+	)
+	await waitFor(() => expect(view.result.current.hasRecovery).toBe(true))
+	expect(post).toHaveBeenCalledTimes(1)
+	expect(pendingSnapshot()).toBeNull()
+})
 
 it('handles online before the original save reports its timeout', async () => {
 	const { post, view } = await dropped(false, undefined, true)
