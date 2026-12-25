@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { discardPending } from '@/lib/cooking/pending-recovery'
 import { persist } from 'zustand/middleware'
 import { logDevError } from '@/lib/dev-log'
 import {
@@ -453,6 +454,7 @@ export const useCookingStore = create<CookingState>()(
 						toast.error(ct('storeNetworkError'))
 						return
 					}
+					discardPending()
 					set({
 						session: {
 							...get().session!,
@@ -1390,6 +1392,7 @@ export const useCookingStore = create<CookingState>()(
 								postDeadline: response.data.postDeadline,
 							})
 							// Update session status to completed and clear timers
+							discardPending()
 							// DON'T clear session/recipe yet — CookingPlayer still needs them for rendering
 							// The UI will call clearSession() after closeCookingPanel()
 							const { session } = get()
@@ -1440,6 +1443,7 @@ export const useCookingStore = create<CookingState>()(
 					try {
 						const response = await apiAbandonSession(session.sessionId)
 						if (response.success) {
+							discardPending()
 							set({
 								session: null,
 								sessionOwnerId: null,
@@ -1473,6 +1477,7 @@ export const useCookingStore = create<CookingState>()(
 						return
 					}
 
+					discardPending()
 					set({
 						session: null,
 						sessionOwnerId: null,

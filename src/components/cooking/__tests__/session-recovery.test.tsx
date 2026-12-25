@@ -9,6 +9,7 @@ import { api } from '@/lib/axios'
 import { recoverCookStep } from '@/services/ai'
 import { deterministicRecoveryProposal } from '@/lib/cooking/step-recovery'
 import { identifyChoice, replayChoice } from '@/lib/cooking/session-recovery'
+import { pendingSnapshot, discardPending } from '@/lib/cooking/pending-recovery'
 import type {
 	CookingSession,
 	CookingRecoveryDecisionRequest,
@@ -71,7 +72,9 @@ const usePlayer = (locale: string) => {
 	})
 }
 
-it('saves only the qualified choice; restores on the later step via current and online, then undo survives a fresh read', async () => {
+beforeEach(() => {
+	discardPending()
+	jest.clearAllMocks()
 	Object.defineProperty(globalThis, 'crypto', {
 		value: webcrypto,
 		configurable: true,
@@ -83,6 +86,9 @@ it('saves only the qualified choice; restores on the later step via current and 
 		isLoading: false,
 		user: { userId: 'u', allergenFlags: [] } as never,
 	})
+})
+
+function setup() {
 	let server = {
 		sessionId,
 		recipeId: 'r',
@@ -99,11 +105,9 @@ it('saves only the qualified choice; restores on the later step via current and 
 		isPreviewMode: false,
 		recoveryOverlay: null,
 	})
-	const get = jest
-		.mocked(api.get)
-		.mockImplementation(async () => ({
-			data: { success: true, data: { ...server } },
-		}))
+	const get = jest.mocked(api.get).mockImplementation(async () => ({
+		data: { success: true, data: { ...server } },
+	}))
 	const post = jest.mocked(api.post).mockImplementation(async (url, body) => {
 		const request = body as CookingRecoveryDecisionRequest
 		if (url.endsWith('/navigate'))
@@ -123,6 +127,11 @@ it('saves only the qualified choice; restores on the later step via current and 
 			},
 		}
 	})
+	return { post, get, read: () => server }
+}
+
+it('saves only the qualified choice; restores on the later step via current and online, then undo survives a fresh read', async () => {
+	const { post, get } = setup()
 	const initial = renderHook(() => usePlayer('en'))
 	await act(async () => {
 		expect(
@@ -203,4 +212,138 @@ it('does not invent qualification, substitute a different action or bypass prote
 	expect(
 		replayChoice({ ...context, protectedIndices: new Set([1]) }, choice),
 	).toBeNull()
+})
+
+async function dropped(ack: boolean, status?: number, reconnect = false) {
+	const f = setup()
+	const save = f.post.getMockImplementation()!
+	f.post.mockImplementationOnce(async (...args) => {
+		expect(pendingSnapshot()).toBeTruthy()
+		if (ack) await save(...args)
+		if (reconnect) window.dispatchEvent(new Event('online'))
+		throw status ? { response: { status, data: {} } } : new Error('offline')
+	})
+	const view = renderHook(() => usePlayer('en'))
+	await act(async () => {
+		expect(
+			await view.result.current.onApply(
+				proposal,
+				undefined,
+				context.confirmedAvailable,
+			),
+		).toBe(false)
+	})
+	expect(view.result.current.hasRecovery).toBe(false)
+	return { ...f, view }
+}
+
+it('handles online before the original save reports its timeout', async () => {
+	const { post, view } = await dropped(false, undefined, true)
+	await waitFor(() => expect(view.result.current.hasRecovery).toBe(true))
+	expect(post.mock.calls[1]).toEqual(post.mock.calls[0])
+})
+
+it('rejects modified pending content before a read or resend', async () => {
+	const { post, get, view } = await dropped(false)
+	const raw = pendingSnapshot()!
+	sessionStorage.setItem(
+		'chefkix-pending-recovery-v1',
+		raw.replace('oversalted', 'liquid_thick'),
+	)
+	await act(async () => view.result.current.retryPending())
+	expect(pendingSnapshot()).toBeNull()
+	expect(get).not.toHaveBeenCalled()
+	expect(post).toHaveBeenCalledTimes(1)
+})
+
+it('rejects the same revision and operation with a different qualification', async () => {
+	const { post, get, view, read } = await dropped(true)
+	get.mockResolvedValueOnce({
+		data: {
+			success: true,
+			data: {
+				...read(),
+				recoveryDecision: {
+					...read().recoveryDecision,
+					supplyQualifiers: ['exact'],
+				},
+			},
+		},
+	})
+	await act(async () => view.result.current.retryPending())
+	expect(view.result.current.hasRecovery).toBe(false)
+	expect(pendingSnapshot()).toBeNull()
+	expect(post).toHaveBeenCalledTimes(1)
+})
+
+it.each([true, false])(
+	'remount reconciles loss after server commit=%s without a model or a second operation',
+	async ack => {
+		const { post, view, read } = await dropped(ack)
+		expect(view.result.current.pending).toBe(true)
+		expect(pendingSnapshot()).not.toMatch(
+			/cabbage|filling|mistake|allergen|userId|sessionId/i,
+		)
+		view.unmount()
+		const resumed = renderHook(() => usePlayer('vi'))
+		await waitFor(() =>
+			expect(resumed.result.current.instructions[1]).toContain('Gấp thử'),
+		)
+		expect(read().recoveryRevision).toBe(1)
+		expect(post).toHaveBeenCalledTimes(ack ? 1 : 2)
+		if (!ack) expect(post.mock.calls[1]).toEqual(post.mock.calls[0])
+		expect(pendingSnapshot()).toBeNull()
+		expect(recoverCookStep).not.toHaveBeenCalled()
+	},
+)
+
+it('online reads before redelivery, coalesces online events and does not resurrect after undo', async () => {
+	const { post, view, get } = await dropped(false)
+	act(() => {
+		window.dispatchEvent(new Event('online'))
+		window.dispatchEvent(new Event('online'))
+	})
+	await waitFor(() => expect(view.result.current.hasRecovery).toBe(true))
+	expect(get).toHaveBeenCalledTimes(1)
+	expect(post).toHaveBeenCalledTimes(2)
+	act(() => view.result.current.onRevert())
+	await waitFor(() => expect(view.result.current.hasRecovery).toBe(false))
+	await act(async () => view.result.current.retryPending())
+	expect(post).toHaveBeenCalledTimes(3)
+})
+
+it.each([
+	{ recoveryRevision: 2 },
+	{ currentStep: 2 },
+	{ sessionId: 'other' },
+	{ recipeId: 'another' },
+	{ status: 'completed' },
+])('never rebases a stale pending operation on %j', async change => {
+	const { post, view, get, read } = await dropped(false)
+	get.mockResolvedValueOnce({
+		data: { success: true, data: { ...read(), ...change } },
+	})
+	await act(async () => view.result.current.retryPending())
+	expect(pendingSnapshot()).toBeNull()
+	expect(post).toHaveBeenCalledTimes(1)
+	expect(view.result.current.hasRecovery).toBe(false)
+})
+
+it('permanent rejection clears the record, not a saved cue', async () => {
+	const { post, view } = await dropped(false, 409)
+	expect(view.result.current.rejected).toBe(true)
+	expect(pendingSnapshot()).toBeNull()
+	await act(async () => view.result.current.retryPending())
+	expect(post).toHaveBeenCalledTimes(1)
+})
+
+it('logout while checking invalidates the queued operation', async () => {
+	const { post, view, get, read } = await dropped(false)
+	get.mockImplementationOnce(async () => {
+		useAuthStore.getState().beginLogout()
+		return { data: { success: true, data: read() } }
+	})
+	await act(async () => view.result.current.retryPending())
+	expect(pendingSnapshot()).toBeNull()
+	expect(post).toHaveBeenCalledTimes(1)
 })

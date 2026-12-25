@@ -390,13 +390,17 @@ export const saveCookingRecoveryDecision = async (
 		return response.data
 	} catch (error) {
 		const axiosError = error as AxiosError<ApiResponse<CookingRecoveryDecision>>
-		return (
-			axiosError.response?.data ?? {
+		if (axiosError.response)
+			return {
 				success: false,
 				message: 'Failed to save cooking recovery',
-				statusCode: 500,
+				statusCode: axiosError.response.status,
 			}
-		)
+		return {
+			success: false,
+			message: 'Failed to save cooking recovery',
+			statusCode: 500,
+		}
 	}
 }
 

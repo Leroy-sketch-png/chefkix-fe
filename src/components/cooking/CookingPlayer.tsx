@@ -3711,6 +3711,28 @@ export const CookingPlayer = () => {
 												)}
 											</motion.button>
 										</div>
+										{recovery.pending && (
+											<div
+												role='status'
+												className='px-4 py-2 text-text-primary'
+											>
+												{t('recoveryPending')}
+												<button
+													type='button'
+													className='p-2 underline'
+													onClick={recovery.retryPending}
+												>
+													{t('checkRecovery')}
+												</button>
+											</div>
+										)}
+										{recovery.rejected &&
+											!recovery.pending &&
+											!recovery.hasRecovery && (
+												<p role='alert' className='px-4 py-2'>
+													{t('recoveryRejected')}
+												</p>
+											)}
 										{recovery.request &&
 											session?.status === 'in_progress' &&
 											(recovery.canRequest || recovery.hasRecovery) && (

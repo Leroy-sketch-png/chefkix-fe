@@ -1495,6 +1495,9 @@
 		"railBadgeCatalog": "Badge catalog"
 	},
 	"cooking": {
+		"recoveryPending": "Correction not yet verified. Keep this tab open and stay on this step.",
+		"checkRecovery": "Check and retry",
+		"recoveryRejected": "Could not confirm the correction. Check the current step before trying again.",
 		"recoveryOpen": "Something went wrong?",
 		"recoveryMistake": "What happened?",
 		"recoveryMistakeError": "Describe the mistake in at most 1,200 characters.",

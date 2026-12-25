@@ -1,4 +1,18 @@
-import { useCallback, useEffect, useRef } from 'react'
+import {
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from 'react'
+import {
+	discardPending,
+	matchesSave,
+	pendingSnapshot,
+	readPending,
+	stagePending,
+	subscribePending,
+} from '@/lib/cooking/pending-recovery'
 import { useAuthStore } from '@/store/authStore'
 import {
 	recoveryContentForLocale,
@@ -12,7 +26,12 @@ import {
 	validRecoveryContext,
 	type RecoveryProposal,
 } from '@/lib/cooking/step-recovery'
-import { saveCookingRecoveryDecision } from '@/services/cookingSession'
+import {
+	getCurrentSession,
+	saveCookingRecoveryDecision,
+	type CookingRecoveryDecisionRequest,
+	type CookingRecoveryDecision,
+} from '@/services/cookingSession'
 import {
 	identifyChoice,
 	replayChoice,
@@ -229,12 +248,180 @@ export function useCookStepRecovery(options: Options) {
 		allergenFlags,
 		locale,
 	])
+	const pending = useSyncExternalStore(
+		subscribePending,
+		pendingSnapshot,
+		() => null,
+	)
+	const [rejected, setRejected] = useState(false)
+	const busy = useRef(false)
+	const reconnectDuringApply = useRef(false)
+	const eligible =
+		!!scope &&
+		!!recipe &&
+		!appliedSwaps.length &&
+		!protectedIndices.size &&
+		!allergenFlags.length
+	const currentScope = useRef(scope)
+	currentScope.current = scope
+	const ownsPending = (raw: string) => {
+		const state = useCookingStore.getState()
+		const auth = useAuthStore.getState()
+		return (
+			pendingSnapshot() === raw &&
+			eligible &&
+			currentScope.current === scope &&
+			auth.isAuthenticated &&
+			!auth.isLoggingOut &&
+			auth.user?.userId === ownerId &&
+			!auth.user?.allergenFlags?.length &&
+			!state.isPreviewMode &&
+			state.sessionOwnerId === ownerId &&
+			state.session?.sessionId === sessionId &&
+			state.session?.recipeId === recipeId &&
+			state.session?.status === 'in_progress' &&
+			state.recipe?.id === recipeId
+		)
+	}
+	const rejectPending = (raw: string) => {
+		if (pendingSnapshot() !== raw) return
+		discardPending(raw)
+		setRejected(true)
+	}
+	const acknowledge = (
+		raw: string,
+		request: CookingRecoveryDecisionRequest,
+		data: CookingRecoveryDecision,
+	) => {
+		if (!ownsPending(raw) || !matchesSave(request, data)) return false
+		const { session } = useCookingStore.getState()
+		if (!session) return false
+		if (
+			(session.recoveryRevision ?? 0) === request.expectedDecisionRevision &&
+			!session.recoveryDecision
+		) {
+			useCookingStore.setState({
+				session: {
+					...session,
+					recoveryDecision: data,
+					recoveryRevision: data.decisionRevision,
+				},
+			})
+		} else if (
+			!matchesSave(request, session.recoveryDecision) ||
+			session.recoveryRevision !== data.decisionRevision
+		) {
+			rejectPending(raw)
+			return false
+		}
+		discardPending(raw)
+		return true
+	}
+	const sendPending = async (
+		raw: string,
+		request: CookingRecoveryDecisionRequest,
+	) => {
+		const { session } = useCookingStore.getState()
+		if (
+			!sessionId ||
+			!ownsPending(raw) ||
+			session?.currentStep !== request.currentStep ||
+			session.recoveryDecision ||
+			(session.recoveryRevision ?? 0) !== request.expectedDecisionRevision ||
+			session.completedSteps?.includes(request.currentStep)
+		)
+			return false
+		const saved = await saveCookingRecoveryDecision(sessionId, request)
+		if (saved.success && saved.data)
+			return acknowledge(raw, request, saved.data)
+		const status = saved.statusCode ?? 0
+		if (status >= 400 && status < 500 && ![408, 425, 429].includes(status))
+			rejectPending(raw)
+		return false
+	}
+	// A lost ACK is indistinguishable from a lost request until the current
+	// session is read. Never re-plan, or rebase an old operation after undo.
+	const retryPending = async () => {
+		const raw = pendingSnapshot()
+		if (
+			!raw ||
+			busy.current ||
+			!ownerId ||
+			!sessionId ||
+			!recipe ||
+			!ownsPending(raw)
+		)
+			return
+		busy.current = true
+		try {
+			const request = await readPending(raw, ownerId, sessionId)
+			if (!ownsPending(raw)) return
+			if (
+				!request ||
+				!replayChoice(
+					{ currentIndex, steps, ingredients, allergenFlags, protectedIndices },
+					request,
+				) ||
+				(await recoveryRecipeRevision(recipe)) !== request.recipeRevision
+			)
+				return rejectPending(raw)
+			if (!ownsPending(raw)) return
+			const response = await getCurrentSession()
+			if (!ownsPending(raw)) return
+			if (!response.success) {
+				if ([401, 403, 404, 410].includes(response.statusCode ?? 0))
+					rejectPending(raw)
+				return
+			}
+			const server = response.data
+			if (
+				!server ||
+				server.sessionId !== sessionId ||
+				server.recipeId !== recipeId ||
+				server.status !== 'in_progress'
+			)
+				return rejectPending(raw)
+			if (
+				server.recoveryDecision &&
+				matchesSave(request, server.recoveryDecision) &&
+				server.recoveryRevision === server.recoveryDecision.decisionRevision
+			) {
+				acknowledge(raw, request, server.recoveryDecision)
+				return
+			}
+			if (
+				server.recoveryDecision ||
+				(server.recoveryRevision ?? 0) !== request.expectedDecisionRevision ||
+				server.currentStep !== request.currentStep ||
+				server.completedSteps?.includes(request.currentStep) ||
+				useCookingStore.getState().session?.currentStep !== request.currentStep
+			)
+				return rejectPending(raw)
+			await sendPending(raw, request)
+		} finally {
+			busy.current = false
+		}
+	}
+	const retryRef = useRef(retryPending)
+	retryRef.current = retryPending
+	useEffect(() => {
+		if (!eligible) return
+		const retry = () => {
+			if (busy.current) reconnectDuringApply.current = true
+			void retryRef.current()
+		}
+		retry()
+		window.addEventListener('online', retry)
+		return () => window.removeEventListener('online', retry)
+	}, [eligible, scope])
 	const onApply = async (
 		proposal: RecoveryProposal,
 		localizedProposals?: LocalizedProposals,
 		confirmedAvailable: string[] = [],
 	): Promise<boolean> => {
-		if (!scope || !isCurrent()) return false
+		if (!scope || !isCurrent() || busy.current || pendingSnapshot())
+			return false
+		setRejected(false)
 		const parsed = parseRecoveryProposal(
 			{ status: 'proposed', proposal },
 			currentIndex,
@@ -269,43 +456,31 @@ export function useCookStepRecovery(options: Options) {
 				useCookingStore.getState().recipe !== recipe
 			)
 				return false
-			const saved = await saveCookingRecoveryDecision(sessionId, {
+			const request = {
 				...match.choice,
 				operationId,
 				recipeRevision,
 				expectedDecisionRevision: expected,
-			})
-			const data = saved.data
-			const state = useCookingStore.getState()
-			if (
-				!saved.success ||
-				!data ||
-				data.operationId !== operationId ||
-				data.decisionRevision !== expected + 1 ||
-				data.recipeRevision !== recipeRevision ||
-				data.currentStep !== match.choice.currentStep ||
-				data.intent !== match.choice.intent ||
-				JSON.stringify(data.supplyIndexes) !==
-					JSON.stringify(match.choice.supplyIndexes) ||
-				JSON.stringify(data.supplyQualifiers) !==
-					JSON.stringify(match.choice.supplyQualifiers) ||
-				!state.session ||
-				state.session.sessionId !== sessionId ||
-				state.sessionOwnerId !== ownerId ||
-				state.session.status !== 'in_progress' ||
-				state.recipe !== recipe ||
-				(state.session.recoveryRevision ?? 0) !== expected ||
-				useAuthStore.getState().user?.userId !== ownerId ||
-				useAuthStore.getState().isLoggingOut
-			)
-				return false
-			useCookingStore.setState({
-				session: {
-					...state.session,
-					recoveryDecision: data,
-					recoveryRevision: data.decisionRevision,
-				},
-			})
+			}
+			if (!ownerId || busy.current) return false
+			busy.current = true
+			reconnectDuringApply.current = false
+			try {
+				const raw = await stagePending(
+					ownerId,
+					sessionId,
+					request,
+					() => isCurrent() && useCookingStore.getState().recipe === recipe,
+				)
+				if (!raw) {
+					setRejected(true)
+					return false
+				}
+				if (!(await sendPending(raw, request))) return false
+			} finally {
+				busy.current = false
+				if (reconnectDuringApply.current) void retryRef.current()
+			}
 			if (!isCurrent()) return true
 			localizedProposals = match.variants
 		}
@@ -426,7 +601,10 @@ export function useCookStepRecovery(options: Options) {
 		isCurrent,
 		onApply,
 		onRevert,
-		canRequest: valid && active && !savedDecision,
+		pending: !!pending && eligible && !savedDecision,
+		rejected,
+		retryPending,
+		canRequest: valid && active && !savedDecision && !pending,
 		hasRecovery: Object.keys(cues).length > 0,
 	}
 }
