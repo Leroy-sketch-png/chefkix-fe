@@ -21,6 +21,8 @@ jest.mock('next-intl', () => ({
 				scanUseDetection: 'Use {ingredient} in recipe search',
 				scanModelDetection: 'Model detected: {ingredient}',
 				scanModelScore: 'Model score: {score}',
+				scanVerifiedIngredientReview:
+					'Suggested from photo. Confirm before searching.',
 				scanCorrectionApplied:
 					'Your correction: {ingredient} (not model-scored)',
 				scanCorrectName: 'Correct name',
@@ -634,6 +636,60 @@ describe('IngredientScanner camera controls', () => {
 			expect(
 				screen.getByText('scanReviewFinishManualEntry'),
 			).toBeInTheDocument()
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
+	it('requires confirmation for an unscored guarded single suggestion', async () => {
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:verified')
+		URL.revokeObjectURL = jest.fn()
+		const onConfirmAndShow = jest.fn()
+		const onConfirmedIngredientsChange = jest.fn()
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			detections: [
+				{
+					id: 'verified-ingredient',
+					name: 'carrot',
+					confidence: 0,
+					boundingBox: { x: 0, y: 0, width: 1, height: 1 },
+				},
+			],
+		})
+		try {
+			render(
+				<IngredientScanner
+					onConfirmAndShow={onConfirmAndShow}
+					onConfirmedIngredientsChange={onConfirmedIngredientsChange}
+				/>,
+			)
+			fireEvent.click(
+				screen.getByRole('checkbox', { name: 'scanSingleIngredientMode' }),
+			)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'fixture.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			expect(
+				await screen.findByText(
+					'Suggested from photo. Confirm before searching.',
+				),
+			).toBeInTheDocument()
+			expect(screen.queryByText(/Model score:/)).not.toBeInTheDocument()
+			expect(onConfirmAndShow).not.toHaveBeenCalled()
+			expect(onConfirmedIngredientsChange).not.toHaveBeenCalledWith(['carrot'])
+			fireEvent.click(
+				screen.getByRole('checkbox', { name: 'Use carrot in recipe search' }),
+			)
+			await waitFor(() =>
+				expect(onConfirmedIngredientsChange).toHaveBeenCalledWith(['carrot']),
+			)
 		} finally {
 			cleanup()
 			URL.createObjectURL = create

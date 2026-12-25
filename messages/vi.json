@@ -917,6 +917,7 @@
 		"scanLivePreview": "Hình xem trực tiếp",
 		"scanMinimumModelScore": "Điểm mô hình tối thiểu:",
 		"scanModelDetection": "Mô hình nhận diện: {ingredient}",
+		"scanVerifiedIngredientReview": "Gợi ý từ ảnh. Hãy xác nhận trước khi tìm kiếm.",
 		"scanModelRuntime": "PyTorch {device}: {ms} ms",
 		"scanDryGrain": "Có thể là gạo trắng. Hãy kiểm tra đây là gạo chưa nấu, không phải hạt khác hay mì.",
 		"scanGrainScore": "Độ khớp ảnh gạo chưa nấu: {score}",

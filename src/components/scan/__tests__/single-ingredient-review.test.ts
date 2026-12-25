@@ -1,6 +1,7 @@
 import {
 	chooseSingleIngredient,
 	reviewableIngredientNames,
+	VERIFIED_INGREDIENT_ID,
 } from '@/lib/single-ingredient-scan'
 import type { IngredientDetection } from '@/lib/types/ingredient-detection'
 
@@ -16,6 +17,48 @@ const detection = (
 })
 
 describe('manual review of uncertain detections', () => {
+	it('accepts only a sole guarded suggestion without a model-score floor', () => {
+		const suggested = detection('carrot', 0, VERIFIED_INGREDIENT_ID)
+		expect(chooseSingleIngredient([suggested])).toBe(suggested)
+		expect(
+			chooseSingleIngredient([
+				detection('carrot', 0.21, VERIFIED_INGREDIENT_ID),
+			])?.name,
+		).toBe('carrot')
+		expect(
+			chooseSingleIngredient([suggested, detection('potato', 0.9)]),
+		).toBeNull()
+		expect(chooseSingleIngredient([suggested, suggested])).toBeNull()
+		expect(
+			chooseSingleIngredient([detection(' ', 0, VERIFIED_INGREDIENT_ID)]),
+		).toBeNull()
+		expect(
+			chooseSingleIngredient([
+				detection('carrot', NaN, VERIFIED_INGREDIENT_ID),
+			]),
+		).toBeNull()
+		expect(reviewableIngredientNames([suggested])).toEqual([])
+		expect(
+			reviewableIngredientNames([suggested, detection('potato', 0.9)]),
+		).toEqual([])
+	})
+
+	it('retains the ordinary score and lead gates', () => {
+		expect(chooseSingleIngredient([detection('carrot', 0.54)])).toBeNull()
+		expect(
+			chooseSingleIngredient([
+				detection('carrot', 0.7),
+				detection('potato', 0.6),
+			]),
+		).toBeNull()
+		expect(
+			chooseSingleIngredient([
+				detection('carrot', 0.8),
+				detection('potato', 0.6),
+			])?.name,
+		).toBe('carrot')
+	})
+
 	it('deduplicates normalized names and ranks at most three valid names', () => {
 		const values = [
 			detection(' carrot ', 0.42),

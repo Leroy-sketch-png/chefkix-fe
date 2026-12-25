@@ -27,6 +27,7 @@ import {
 	chooseSingleIngredient,
 	reviewableIngredientNames,
 	SINGLE_SCAN_DETECTOR_THRESHOLD,
+	VERIFIED_INGREDIENT_ID,
 } from '@/lib/single-ingredient-scan'
 import {
 	detectIngredients,
@@ -129,11 +130,14 @@ export function IngredientScanner({
 			const candidate = chooseSingleIngredient(detections)
 			return candidate ? [candidate] : []
 		}
+		const ordinary = detections.filter(
+			detection => detection.id !== VERIFIED_INGREDIENT_ID,
+		)
 		return applyScoreThreshold
-			? detections.filter(
+			? ordinary.filter(
 					detection => detection.confidence >= confidenceThreshold,
 				)
-			: detections
+			: ordinary
 	}, [
 		detections,
 		applyScoreThreshold,
@@ -769,7 +773,9 @@ export function IngredientScanner({
 				!isScanning &&
 				(singleIngredientMode
 					? displayedDetections.length > 0
-					: detections.length > 0) && (
+					: detections.some(
+							detection => detection.id !== VERIFIED_INGREDIENT_ID,
+						)) && (
 					<div className='space-y-4 rounded-2xl border border-success/20 bg-success/5 p-4'>
 						<div className='flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-success'>
 							<div className='flex items-center gap-2'>
@@ -898,22 +904,26 @@ export function IngredientScanner({
 												</span>
 											</label>
 											<span className='text-xs text-text-muted'>
-												{detection.id === 'dry-grain-evidence'
-													? t('scanDryGrain')
-													: t('scanModelDetection', {
-															ingredient: detection.name,
-														})}
+												{detection.id === VERIFIED_INGREDIENT_ID
+													? t('scanVerifiedIngredientReview')
+													: detection.id === 'dry-grain-evidence'
+														? t('scanDryGrain')
+														: t('scanModelDetection', {
+																ingredient: detection.name,
+															})}
 											</span>
-											<span className='text-xs text-text-muted'>
-												{t(
-													detection.id === 'dry-grain-evidence'
-														? 'scanGrainScore'
-														: 'scanModelScore',
-													{
-														score: detection.confidence.toFixed(2),
-													},
-												)}
-											</span>
+											{detection.id !== VERIFIED_INGREDIENT_ID && (
+												<span className='text-xs text-text-muted'>
+													{t(
+														detection.id === 'dry-grain-evidence'
+															? 'scanGrainScore'
+															: 'scanModelScore',
+														{
+															score: detection.confidence.toFixed(2),
+														},
+													)}
+												</span>
+											)}
 											<Link
 												href={`/explore/graph?q=${encodeURIComponent(cleanIngredientQuery(selectedName))}`}
 												className='inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline'
