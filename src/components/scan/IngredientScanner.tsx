@@ -41,6 +41,8 @@ import type {
 } from '@/lib/types/ingredient-detection'
 import { IngredientDetectionOverlay } from './IngredientDetectionOverlay'
 import { useAuthStore } from '@/store/authStore'
+import { m02Timing } from '@/lib/scan/m02-timing'
+import { matchingYoloEvidence } from '@/lib/ingredient-detection-evidence'
 type CameraStatus = 'idle' | 'requesting' | 'ready' | 'denied' | 'unsupported'
 type CameraFacingMode = 'environment' | 'user'
 
@@ -164,6 +166,16 @@ export function IngredientScanner({
 
 	useEffect(() => {
 		const previousNames = previousConfirmedNamesRef.current
+		for (const name of previousNames ?? []) {
+			if (
+				!confirmedNames.some(
+					current =>
+						ingredientIdentityKey(current) === ingredientIdentityKey(name),
+				)
+			) {
+				m02Timing.unconfirm(name)
+			}
+		}
 		previousConfirmedNamesRef.current = confirmedNames
 		if (
 			previousNames === null ||
@@ -174,6 +186,13 @@ export function IngredientScanner({
 		}
 		onConfirmedIngredientsChange?.(confirmedNames)
 	}, [confirmedNames, onConfirmedIngredientsChange])
+
+	// The review controls have committed to the DOM at this point.
+	useEffect(() => {
+		if (isScanning || !imageUrl) return
+		if (displayedDetections.length) m02Timing.ready()
+		else m02Timing.cancel()
+	}, [singleIngredientMode, isScanning, imageUrl, displayedDetections])
 
 	useEffect(() => {
 		if (confirmedIngredients === undefined) return
@@ -246,6 +265,11 @@ export function IngredientScanner({
 		setEditingDetectionId(null)
 		setCorrectionDraft('')
 		setCorrectionError(null)
+		// Applying a correction explicitly confirms the corrected ingredient.
+		m02Timing.confirm(correctedName)
+		if (singleIngredientMode && onConfirmAndShow) {
+			onConfirmAndShow(correctedName)
+		}
 	}
 
 	const clearCameraTimeout = useCallback(() => {
@@ -402,6 +426,7 @@ export function IngredientScanner({
 	const scanImage = useCallback(
 		async (image: Blob, threshold = confidenceThreshold) => {
 			if (!canScan) return
+			m02Timing.begin()
 			onConfirmedIngredientsChange?.([])
 			detectionAbortRef.current?.abort()
 			const controller = new AbortController()
@@ -522,6 +547,7 @@ export function IngredientScanner({
 	)
 
 	const clearScan = () => {
+		m02Timing.cancel()
 		onConfirmedIngredientsChange?.([])
 		setImageUrl(null)
 		setDetections([])
@@ -537,7 +563,8 @@ export function IngredientScanner({
 
 	const resetScan = () => {
 		clearScan()
-		void startCamera()
+		stopCamera()
+		setCameraStatus('idle')
 	}
 
 	const showCamera = !imageUrl && cameraStatus === 'ready' && hasVideoFrame
@@ -855,6 +882,9 @@ export function IngredientScanner({
 										)
 									})
 								const selectedName = correctedName ?? detection.name
+								const yoloEvidence = correctedName
+									? undefined
+									: matchingYoloEvidence(detection)
 
 								return (
 									<div
@@ -872,6 +902,7 @@ export function IngredientScanner({
 														}
 														className='min-h-11 rounded-lg bg-brand px-3 py-2 font-semibold text-white disabled:opacity-50'
 														onClick={() => {
+															m02Timing.confirm(selectedName)
 															setConfirmedDetectionIds([detection.id])
 															onConfirmAndShow(
 																selectedName.trim().replace(/\s+/g, ' '),
@@ -891,27 +922,51 @@ export function IngredientScanner({
 													})}
 													checked={selected}
 													disabled={!selected && disableAdditionalConfirmations}
-													onChange={event =>
+													onChange={event => {
+														const checked = event.target.checked
+														if (checked) m02Timing.confirm(selectedName)
+														else m02Timing.unconfirm(selectedName)
 														setConfirmedDetectionIds(ids =>
-															event.target.checked
+															checked
 																? [...ids, detection.id]
 																: ids.filter(id => id !== detection.id),
 														)
-													}
+													}}
 												/>
 												<span className='font-semibold text-text-primary'>
 													{selectedName}
 												</span>
 											</label>
 											<span className='text-xs text-text-muted'>
-												{detection.id === VERIFIED_INGREDIENT_ID
-													? t('scanVerifiedIngredientReview')
-													: detection.id === 'dry-grain-evidence'
-														? t('scanDryGrain')
-														: t('scanModelDetection', {
-																ingredient: detection.name,
-															})}
+												{detection.method === 'local_vision_guard'
+													? t('scanVisionGuardDetection')
+													: detection.id === VERIFIED_INGREDIENT_ID
+														? t('scanVerifiedIngredientReview')
+														: detection.method === 'grain_evidence' ||
+															  detection.id === 'dry-grain-evidence'
+															? t('scanDryGrain')
+															: detection.method === 'yolo'
+																? t('scanYoloDetection', {
+																		ingredient: detection.name,
+																	})
+																: t('scanModelDetection', {
+																		ingredient: detection.name,
+																	})}
 											</span>
+											{yoloEvidence && (
+												<span className='text-xs text-text-muted'>
+													{t('scanYoloBoxEvidence', {
+														score: yoloEvidence.confidence.toFixed(2),
+													})}
+												</span>
+											)}
+											{!correctedName &&
+												detection.method === 'local_vision_guard' &&
+												!yoloEvidence && (
+													<span className='text-xs text-text-muted'>
+														{t('scanNoYoloBoxEvidence')}
+													</span>
+												)}
 											{detection.id !== VERIFIED_INGREDIENT_ID && (
 												<span className='text-xs text-text-muted'>
 													{t(

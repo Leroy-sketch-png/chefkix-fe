@@ -282,7 +282,19 @@ describe('ingredient detection endpoint', () => {
 			ok: true,
 			status: 200,
 			json: async () => ({
-				detections: [],
+				detections: [
+					{
+						id: 'verified-ingredient',
+						name: 'carrot',
+						method: 'local_vision_guard',
+						detectorEvidence: {
+							method: 'yolo',
+							name: 'carrot',
+							confidence: 0.8,
+							boundingBox: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
+						},
+					},
+				],
 				meta: {
 					source: 'mock',
 					device: 'cpu',
@@ -304,14 +316,28 @@ describe('ingredient detection endpoint', () => {
 				headers: { Authorization: 'Bearer user-token' },
 			}),
 		)
-		expect((await response.json()).meta).toEqual({
+		const payload = await response.json()
+		expect(payload.data.detections).toEqual([
+			{
+				id: 'verified-ingredient',
+				name: 'carrot',
+				method: 'local_vision_guard',
+				detectorEvidence: {
+					method: 'yolo',
+					name: 'carrot',
+					confidence: 0.8,
+					boundingBox: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
+				},
+			},
+		])
+		expect(payload.meta).toEqual({
 			source: 'real',
 			device: 'cpu',
 			model: 'fixture-model',
 		})
 	})
 
-	it('forwards only the four validated timing fields', async () => {
+	it('forwards only validated base and optional vision timing fields', async () => {
 		process.env.INGREDIENT_DETECTION_BACKEND_URL =
 			'http://detector.test/v1/scan'
 		jest.spyOn(global, 'fetch').mockResolvedValue({
@@ -325,6 +351,10 @@ describe('ingredient detection endpoint', () => {
 						inference_ms: 2,
 						postprocess_ms: 3,
 						total_ms: 6,
+						vision_reference_ms: 0,
+						vision_proposal_ms: 4.5,
+						vision_evidence_ms: -1,
+						vision_confirmation_ms: '5',
 						unrelated: 'private-provider-detail',
 					},
 				},
@@ -349,6 +379,8 @@ describe('ingredient detection endpoint', () => {
 				inference_ms: 2,
 				postprocess_ms: 3,
 				total_ms: 6,
+				vision_reference_ms: 0,
+				vision_proposal_ms: 4.5,
 			},
 		})
 	})

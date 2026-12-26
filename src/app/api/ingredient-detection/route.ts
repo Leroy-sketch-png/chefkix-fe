@@ -155,17 +155,24 @@ async function proxyToRealDetector(request: Request, image: File) {
 				? (rawMeta as Record<string, unknown>)
 				: {}
 		const speed = upstreamMeta.speed
+		const baseSpeedKeys = [
+			'preprocess_ms',
+			'inference_ms',
+			'postprocess_ms',
+			'total_ms',
+		]
+		const visionSpeedKeys = [
+			'vision_reference_ms',
+			'vision_proposal_ms',
+			'vision_evidence_ms',
+			'vision_confirmation_ms',
+		]
+		const isValidDuration = (key: string) => {
+			const value = (speed as Record<string, unknown>)[key]
+			return typeof value === 'number' && Number.isFinite(value) && value >= 0
+		}
 		const validSpeed =
-			speed &&
-			typeof speed === 'object' &&
-			['preprocess_ms', 'inference_ms', 'postprocess_ms', 'total_ms'].every(
-				key => {
-					const value = (speed as Record<string, unknown>)[key]
-					return (
-						typeof value === 'number' && Number.isFinite(value) && value >= 0
-					)
-				},
-			)
+			speed && typeof speed === 'object' && baseSpeedKeys.every(isValidDuration)
 
 		return NextResponse.json(
 			{
@@ -183,10 +190,8 @@ async function proxyToRealDetector(request: Request, image: File) {
 						? {
 								speed: Object.fromEntries(
 									[
-										'preprocess_ms',
-										'inference_ms',
-										'postprocess_ms',
-										'total_ms',
+										...baseSpeedKeys,
+										...visionSpeedKeys.filter(isValidDuration),
 									].map(key => [key, (speed as Record<string, unknown>)[key]]),
 								),
 							}

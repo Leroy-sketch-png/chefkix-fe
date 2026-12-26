@@ -20,6 +20,11 @@ jest.mock('next-intl', () => ({
 				scanReviewPossibleName: 'Review {ingredient}',
 				scanUseDetection: 'Use {ingredient} in recipe search',
 				scanModelDetection: 'Model detected: {ingredient}',
+				scanYoloDetection: 'YOLO suggested: {ingredient}',
+				scanYoloBoxEvidence: 'Matching YOLO box: {score}',
+				scanNoYoloBoxEvidence: 'No matching YOLO box was provided.',
+				scanVisionGuardDetection:
+					'Local image check suggested this ingredient. Confirm before searching.',
 				scanModelScore: 'Model score: {score}',
 				scanVerifiedIngredientReview:
 					'Suggested from photo. Confirm before searching.',
@@ -195,6 +200,49 @@ describe('IngredientScanner camera controls', () => {
 			'aria-hidden',
 			'true',
 		)
+	})
+
+	it('returns to the camera or upload choice without requesting camera access on reset', async () => {
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:reset-choice')
+		URL.revokeObjectURL = jest.fn()
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			detections: [
+				{
+					id: 'reset-lemon',
+					name: 'lemon',
+					confidence: 0.9,
+					boundingBox: { x: 0.1, y: 0.1, width: 0.4, height: 0.4 },
+				},
+			],
+		})
+		try {
+			render(<IngredientScanner />)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'lemon.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByRole('checkbox', {
+				name: 'Use lemon in recipe search',
+			})
+			fireEvent.click(screen.getByRole('button', { name: 'scanScanAnother' }))
+			expect(
+				screen.getByRole('button', { name: 'scanUseCamera' }),
+			).toBeEnabled()
+			expect(
+				screen.getByRole('button', { name: 'scanUploadPhoto' }),
+			).toBeEnabled()
+			expect(getUserMedia).not.toHaveBeenCalled()
+			fireEvent.click(screen.getByRole('button', { name: 'scanUseCamera' }))
+			await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(1))
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
 	})
 
 	it('switches from the back camera to the front camera', async () => {
@@ -636,6 +684,122 @@ describe('IngredientScanner camera controls', () => {
 			expect(
 				screen.getByText('scanReviewFinishManualEntry'),
 			).toBeInTheDocument()
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
+	it.each([
+		['yolo', 'YOLO suggested: carrot'],
+		['grain_evidence', 'scanDryGrain'],
+		[
+			'local_vision_guard',
+			'Local image check suggested this ingredient. Confirm before searching.',
+		],
+		[undefined, 'Model detected: carrot'],
+	] as const)(
+		'labels %s evidence without inferring YOLO',
+		async (method, label) => {
+			const create = URL.createObjectURL
+			const revoke = URL.revokeObjectURL
+			URL.createObjectURL = jest.fn(() => 'blob:method')
+			URL.revokeObjectURL = jest.fn()
+			jest.mocked(detectIngredients).mockResolvedValue({
+				source: 'backend',
+				detections: [
+					{
+						id:
+							method === 'local_vision_guard'
+								? 'verified-ingredient'
+								: method === 'grain_evidence'
+									? 'dry-grain-evidence'
+									: 'detection-1',
+						name: 'carrot',
+						confidence: 0.8,
+						boundingBox: { x: 0, y: 0, width: 1, height: 1 },
+						...(method ? { method } : {}),
+					},
+				],
+			})
+			try {
+				render(<IngredientScanner />)
+				if (method === 'local_vision_guard')
+					fireEvent.click(
+						screen.getByRole('checkbox', { name: 'scanSingleIngredientMode' }),
+					)
+				fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+					target: {
+						files: [
+							new File(['fixture'], 'fixture.jpg', { type: 'image/jpeg' }),
+						],
+					},
+				})
+				expect(await screen.findByText(label)).toBeInTheDocument()
+				if (method === 'local_vision_guard')
+					expect(
+						screen.getByText('No matching YOLO box was provided.'),
+					).toBeInTheDocument()
+				if (method !== 'yolo')
+					expect(screen.queryByText(/YOLO suggested:/)).not.toBeInTheDocument()
+			} finally {
+				cleanup()
+				URL.createObjectURL = create
+				URL.revokeObjectURL = revoke
+			}
+		},
+	)
+
+	it('shows matching YOLO evidence only for the original guarded name', async () => {
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:evidence')
+		URL.revokeObjectURL = jest.fn()
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			detections: [
+				{
+					id: 'verified-ingredient',
+					name: 'carrot',
+					confidence: 0.8,
+					method: 'local_vision_guard',
+					boundingBox: { x: 0, y: 0, width: 1, height: 1 },
+					detectorEvidence: {
+						method: 'yolo',
+						name: 'carrot',
+						confidence: 0.8,
+						boundingBox: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
+					},
+				},
+			],
+		})
+		try {
+			render(<IngredientScanner />)
+			fireEvent.click(
+				screen.getByRole('checkbox', { name: 'scanSingleIngredientMode' }),
+			)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'fixture.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			expect(
+				await screen.findByText('Matching YOLO box: 0.80'),
+			).toBeInTheDocument()
+			fireEvent.click(screen.getByRole('button', { name: 'Correct name' }))
+			fireEvent.change(
+				screen.getByRole('textbox', { name: 'Ingredient name you see' }),
+				{
+					target: { value: 'potato' },
+				},
+			)
+			fireEvent.click(
+				screen.getByRole('button', { name: 'Use corrected name' }),
+			)
+			await waitFor(() =>
+				expect(screen.queryByText(/Matching YOLO box/)).not.toBeInTheDocument(),
+			)
 		} finally {
 			cleanup()
 			URL.createObjectURL = create

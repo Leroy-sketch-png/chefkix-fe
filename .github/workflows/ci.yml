@@ -117,5 +117,6 @@ jobs:
             NEXT_PUBLIC_KEYCLOAK_URL=https://desktop-buiavs5.tail3c6ec8.ts.net
             NEXT_PUBLIC_GRAPH_EXPLORER_ENABLED=true
             NEXT_PUBLIC_GRAPH_EVIDENCE_ENABLED=true
+            NEXT_PUBLIC_M02_TIMING_ENABLED=true
           cache-from: type=gha
           cache-to: type=gha,mode=max

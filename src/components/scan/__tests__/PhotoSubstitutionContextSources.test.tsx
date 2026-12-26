@@ -53,5 +53,16 @@ it('does not render unsafe or malformed source links', () => {
 			]}
 		/>,
 	)
-	expect(container).toBeEmptyDOMElement()
+	expect(screen.getByRole('note')).toHaveTextContent(
+		'scanSubstitutionSourceUnavailable',
+	)
+	expect(container.querySelector('a')).toBeNull()
+})
+
+it('explains when no pair-specific source is available', () => {
+	render(<PhotoSubstitutionContextSources sources={[]} />)
+	expect(screen.getByRole('note')).toHaveTextContent(
+		'scanSubstitutionSourceUnavailable',
+	)
+	expect(screen.queryByRole('link')).not.toBeInTheDocument()
 })
