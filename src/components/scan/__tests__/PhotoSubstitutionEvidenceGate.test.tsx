@@ -49,3 +49,21 @@ it('shows only resolved photo candidates with a usable pair source', async () =>
 	expect(screen.queryByText('Olive oil')).toBeNull()
 	expect(screen.getByRole('link', { name: source.title })).toHaveAttribute('href', source.url)
 })
+
+it('places the photo source link before long supporting descriptions', async () => {
+	await show([
+		candidate('Ghee', {
+			context: 'Candidate context',
+			contextSources: [source],
+		}),
+	])
+	const link = await screen.findByRole('link', { name: source.title })
+	for (const text of ['A guide to this pair', 'Candidate context']) {
+		const description = screen.getByText(text)
+		expect(
+			link.compareDocumentPosition(description) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy()
+	}
+	expect(screen.getAllByRole('link', { name: source.title })).toHaveLength(1)
+})

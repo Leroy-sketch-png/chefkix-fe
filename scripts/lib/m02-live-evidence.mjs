@@ -4,6 +4,20 @@ export const identity = value => typeof value === 'string'
 
 const finite = value => typeof value === 'number' && Number.isFinite(value)
 
+// Inline links can wrap. Their bounding box may include empty space between lines.
+// Check each painted fragment so hit testing does not sample that empty space.
+export function fullyVisibleElement(element) {
+	const doc = element.ownerDocument
+	const view = doc?.defaultView
+	if (!view || doc.visibilityState !== 'visible') return false
+	const rects = Array.from(element.getClientRects()).filter(rect => rect.width > 0 && rect.height > 0)
+	return rects.length > 0 && rects.every(rect => {
+		if (rect.left < 0 || rect.top < 0 || rect.right > view.innerWidth || rect.bottom > view.innerHeight) return false
+		const hit = doc.elementFromPoint((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2)
+		return hit === element || (hit !== null && element.contains(hit))
+	})
+}
+
 export function validBox(box) {
 	if (!box || typeof box !== 'object') return false
 	const { x, y, width, height } = box
