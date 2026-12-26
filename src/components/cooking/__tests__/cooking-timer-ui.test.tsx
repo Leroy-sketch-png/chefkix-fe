@@ -19,12 +19,16 @@ const mockRoom = {
 	isConnected: false,
 }
 const mockSpeak = jest.fn()
+const mockRefresh = jest.fn()
+const mockSetLocale = jest.fn().mockResolvedValue('vi')
 let mockDoubleclap: (() => void) | undefined
 let mockLocale = 'en'
 
 jest.mock('next/navigation', () => ({
 	usePathname: () => '/cook-together/room',
+	useRouter: () => ({ refresh: mockRefresh }),
 }))
+jest.mock('@/i18n/set-locale', () => ({ setLocale: (...args: unknown[]) => mockSetLocale(...args) }))
 jest.mock('next-intl', () => ({
 	useLocale: () => mockLocale,
 	useTranslations: () => (key: string, values?: Record<string, string>) =>
@@ -289,6 +293,25 @@ it('keeps the monitoring return action available on narrow screens', async () =>
 	expect(useCookingStore.getState().session?.currentStep).toBe(1)
 	expect(completeStep).not.toHaveBeenCalled()
 	expect(navigateToStep).not.toHaveBeenCalled()
+})
+
+it('switches locale from inside the player without changing running timers', async () => {
+	useCookingStore.setState({
+		localTimers: new Map([
+			[1, { remaining: 60, initialDuration: 60, startedAt: 1000 }],
+			[2, { remaining: 90, initialDuration: 90, startedAt: 2000 }],
+		]),
+	})
+	const timers = useCookingStore.getState().localTimers
+	const view = render(<CookingPlayer />)
+	fireEvent.click(screen.getByRole('button', { name: 'tbSwitchToVietnamese' }))
+	await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1))
+	expect(mockSetLocale).toHaveBeenCalledWith('vi')
+	mockLocale = 'vi'
+	view.rerender(<CookingPlayer />)
+	expect(screen.getByRole('button', { name: 'tbSwitchToEnglish' })).toBeInTheDocument()
+	expect(useCookingStore.getState().localTimers).toBe(timers)
+	expect(useCookingStore.getState().session?.currentStep).toBe(1)
 })
 
 it('returns to steps while a timer ticks but monitors a newly started second timer', async () => {

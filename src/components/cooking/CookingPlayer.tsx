@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Portal } from '@/components/ui/portal'
+import { LocaleSwitcher } from '@/components/layout/LocaleSwitcher'
 import { useUiStore } from '@/store/uiStore'
 import { logDevWarn } from '@/lib/dev-log'
 import { useCookingStore } from '@/store/cookingStore'
@@ -3066,16 +3067,19 @@ export const CookingPlayer = () => {
 												: 'col-span-3 row-start-2 min-w-0 px-3 sm:col-auto sm:row-auto sm:px-0 sm:pt-8',
 										)}
 									>
-										<motion.h2
-											initial={{ opacity: 0, y: -10 }}
-											animate={{ opacity: 1, y: 0 }}
-											className={cn(
-												'line-clamp-2 min-w-0 break-words text-sm font-bold leading-tight sm:whitespace-normal sm:text-2xl md:text-3xl',
-												isPrepMode && 'text-lg sm:text-2xl',
-											)}
-										>
-											{localizedStepText(recipe.title, locale)}
-										</motion.h2>
+							<div className='flex items-center justify-center gap-2'>
+								<motion.h2
+									initial={{ opacity: 0, y: -10 }}
+									animate={{ opacity: 1, y: 0 }}
+									className={cn(
+										'line-clamp-2 min-w-0 break-words text-sm font-bold leading-tight sm:whitespace-normal sm:text-2xl md:text-3xl',
+										isPrepMode && 'text-lg sm:text-2xl',
+									)}
+								>
+									{localizedStepText(recipe.title, locale)}
+								</motion.h2>
+											<LocaleSwitcher className='inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white hover:bg-white/30 focus-visible:ring-2 focus-visible:ring-white' />
+										</div>
 										<div className='mt-1 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs opacity-90 sm:mt-3 sm:flex sm:gap-x-4 sm:gap-y-2 sm:text-sm md:gap-x-6'>
 											<span className='hidden items-center gap-1.5 min-[420px]:flex'>
 												<User className='size-4' />{' '}

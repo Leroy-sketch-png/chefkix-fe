@@ -7,7 +7,7 @@ import { useUiStore } from '@/store/uiStore'
 const mockShowImmediateRewards = jest.fn()
 const mockVoiceOptions = jest.fn()
 
-jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1' }))
+jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1', useRouter: () => ({ refresh: jest.fn() }) }))
 jest.mock('next-intl', () => ({
 	useLocale: () => 'en',
 	useTranslations: () => (key: string, values?: Record<string, string>) => {

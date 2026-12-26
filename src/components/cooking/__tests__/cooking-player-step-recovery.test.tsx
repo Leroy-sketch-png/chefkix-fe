@@ -7,7 +7,7 @@ import { useCookingStore } from '@/store/cookingStore'
 import { useUiStore } from '@/store/uiStore'
 
 let mockLocale = 'en'
-jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1' }))
+jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1', useRouter: () => ({ refresh: jest.fn() }) }))
 jest.mock('next-intl', () => ({
 	useLocale: () => mockLocale,
 	useTranslations: () => (key: string, values?: Record<string, string>) => {

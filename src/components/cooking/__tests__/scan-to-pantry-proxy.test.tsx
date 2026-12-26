@@ -90,7 +90,7 @@ jest.mock('@/services/cookingSession', () => ({
 	...jest.requireActual('@/services/cookingSession'),
 	submitSubstitutionFeedback: jest.fn(),
 }))
-jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/fixture' }))
+jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/fixture', useRouter: () => ({ refresh: jest.fn() }) }))
 jest.mock('@/components/providers/CelebrationProvider', () => ({
 	useCelebration: () => ({}),
 }))
