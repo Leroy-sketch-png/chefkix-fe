@@ -5,7 +5,7 @@ The opt-in runner exercises the real scan page, detector and graph without netwo
 Install the repository's development dependencies and Playwright Chromium. Provide `M02_LIVE_URL`, `M02_TEST_USER` and `M02_TEST_PASSWORD` through the environment. Optionally set `M02_BROWSER_EXECUTABLE` to an installed Chromium executable. Do not commit credentials, photos or private manifests.
 
 ```sh
-node --test tests/scripts/m02-live-evidence.test.mjs
+node --test tests/scripts/m02-live-evidence-check.mjs
 node scripts/m02-live-acceptance.mjs /private/manifest.json /private/result.json
 ```
 
