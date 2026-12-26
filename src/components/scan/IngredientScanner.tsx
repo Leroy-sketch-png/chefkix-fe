@@ -166,7 +166,12 @@ export function IngredientScanner({
 	useEffect(() => {
 		const previousNames = previousConfirmedNamesRef.current
 		for (const name of previousNames ?? []) {
-			if (!confirmedNames.some(current => ingredientIdentityKey(current) === ingredientIdentityKey(name))) {
+			if (
+				!confirmedNames.some(
+					current =>
+						ingredientIdentityKey(current) === ingredientIdentityKey(name),
+				)
+			) {
 				m02Timing.unconfirm(name)
 			}
 		}
@@ -913,27 +918,36 @@ export function IngredientScanner({
 													})}
 													checked={selected}
 													disabled={!selected && disableAdditionalConfirmations}
-										onChange={event => {
-											const checked = event.target.checked
-											if (checked) m02Timing.confirm(selectedName)
-											else m02Timing.unconfirm(selectedName)
-											setConfirmedDetectionIds(ids => checked
-												? [...ids, detection.id]
-												: ids.filter(id => id !== detection.id))
-										}}
+													onChange={event => {
+														const checked = event.target.checked
+														if (checked) m02Timing.confirm(selectedName)
+														else m02Timing.unconfirm(selectedName)
+														setConfirmedDetectionIds(ids =>
+															checked
+																? [...ids, detection.id]
+																: ids.filter(id => id !== detection.id),
+														)
+													}}
 												/>
 												<span className='font-semibold text-text-primary'>
 													{selectedName}
 												</span>
 											</label>
 											<span className='text-xs text-text-muted'>
-												{detection.id === VERIFIED_INGREDIENT_ID
-													? t('scanVerifiedIngredientReview')
-													: detection.id === 'dry-grain-evidence'
-														? t('scanDryGrain')
-														: t('scanModelDetection', {
-																ingredient: detection.name,
-															})}
+												{detection.method === 'local_vision_guard'
+													? t('scanVisionGuardDetection')
+													: detection.id === VERIFIED_INGREDIENT_ID
+														? t('scanVerifiedIngredientReview')
+														: detection.method === 'grain_evidence' ||
+															  detection.id === 'dry-grain-evidence'
+															? t('scanDryGrain')
+															: detection.method === 'yolo'
+																? t('scanYoloDetection', {
+																		ingredient: detection.name,
+																	})
+																: t('scanModelDetection', {
+																		ingredient: detection.name,
+																	})}
 											</span>
 											{detection.id !== VERIFIED_INGREDIENT_ID && (
 												<span className='text-xs text-text-muted'>

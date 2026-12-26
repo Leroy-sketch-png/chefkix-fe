@@ -1927,6 +1927,8 @@
 		"scanConfirmGraph": "Confirm {ingredient} and show substitutes",
 		"scanUseDetection": "Use {ingredient} in recipe search",
 		"scanModelDetection": "Model detected: {ingredient}",
+		"scanYoloDetection": "YOLO suggested: {ingredient}",
+		"scanVisionGuardDetection": "Local image check suggested this ingredient. Confirm before searching.",
 		"scanVerifiedIngredientReview": "Suggested from photo. Confirm before searching.",
 		"scanDryGrain": "Possible dry white rice. Check that it is uncooked rice, not seeds or pasta.",
 		"scanGrainScore": "Dry rice image match: {score}",

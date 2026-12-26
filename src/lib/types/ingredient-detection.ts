@@ -11,6 +11,8 @@ export interface IngredientDetection {
 	name: string
 	confidence: number
 	boundingBox: IngredientBoundingBox
+	/** Omitted by older providers. Never infer this from a model name or ID. */
+	method?: 'yolo' | 'local_vision_guard' | 'grain_evidence'
 }
 
 export interface DetectionSpeed {

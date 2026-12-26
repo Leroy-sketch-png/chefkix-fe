@@ -282,7 +282,7 @@ describe('ingredient detection endpoint', () => {
 			ok: true,
 			status: 200,
 			json: async () => ({
-				detections: [],
+				detections: [{ id: 'detection-1', name: 'carrot', method: 'yolo' }],
 				meta: {
 					source: 'mock',
 					device: 'cpu',
@@ -304,7 +304,11 @@ describe('ingredient detection endpoint', () => {
 				headers: { Authorization: 'Bearer user-token' },
 			}),
 		)
-		expect((await response.json()).meta).toEqual({
+		const payload = await response.json()
+		expect(payload.data.detections).toEqual([
+			{ id: 'detection-1', name: 'carrot', method: 'yolo' },
+		])
+		expect(payload.meta).toEqual({
 			source: 'real',
 			device: 'cpu',
 			model: 'fixture-model',
