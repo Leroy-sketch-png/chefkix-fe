@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 // The detector and graph are fixtures. This verifies browser instrumentation.
-test('measures a confirmed photo through the visible suggestion', async ({ page, baseURL }) => {
+for (const mode of ['single', 'standard'] as const) test(`measures a ${mode} photo through the visible suggestion`, async ({ page, baseURL }) => {
 	test.skip(process.env.NEXT_PUBLIC_M02_TIMING_ENABLED !== 'true', 'diagnostics are opt-in')
 	const user = { userId: 'm02-timing-test', username: 'timing-test', displayName: 'Timing Test' }
 	await page.addInitScript(user => {
@@ -43,13 +43,18 @@ test('measures a confirmed photo through the visible suggestion', async ({ page,
 		return route.continue()
 	})
 	await page.goto('/scan')
-	await page.getByRole('checkbox', { name: 'Scan one ingredient' }).check()
+	if (mode === 'single') await page.getByRole('checkbox', { name: 'Scan one ingredient' }).check()
 	await page.getByTestId('ingredient-scanner-file-input').setInputFiles({
 		name: 'synthetic.png',
 		mimeType: 'image/png',
 		buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN1sAAAAASUVORK5CYII=', 'base64'),
 	})
-	await page.getByRole('button', { name: 'Confirm Butter and show substitutes' }).click()
+	if (mode === 'single') {
+		await page.getByRole('button', { name: 'Confirm Butter and show substitutes' }).click()
+	} else {
+		await page.getByRole('checkbox', { name: 'Use Butter in recipe search' }).check()
+		await page.getByRole('button', { name: 'Find graph options for Butter' }).click()
+	}
 	await expect(page.getByText('Olive oil', { exact: true }).first()).toBeInViewport()
 	await expect.poll(async () => page.evaluate(() =>
 		performance.getEntriesByName('m02.scan_to_visible', 'measure').length,
@@ -60,10 +65,14 @@ test('measures a confirmed photo through the visible suggestion', async ({ page,
 			.map(entry => [entry.name, entry.duration]),
 	))
 	expect(Object.keys(measures).sort()).toEqual([
-		'm02.confirm_to_visible', 'm02.confirmation_wait',
+		'm02.confirm_to_visible', 'm02.confirmation_wait', 'm02.graph_open_wait',
+		'm02.request_to_visible',
 		'm02.scan_to_detection', 'm02.scan_to_visible',
 	])
 	expect(measures['m02.scan_to_visible']).toBeCloseTo(
 		measures['m02.scan_to_detection'] + measures['m02.confirmation_wait'] + measures['m02.confirm_to_visible'], 2,
+	)
+	expect(measures['m02.confirm_to_visible']).toBeCloseTo(
+		measures['m02.graph_open_wait'] + measures['m02.request_to_visible'], 2,
 	)
 })

@@ -38,7 +38,8 @@ describe('M-02 timing', () => {
 		tracker.ready()
 		tracker.confirm('rice')
 		const oldId = tracker.awaiting('rice')!
-		tracker.cancelIfConfirmed()
+		tracker.unconfirm('rice')
+		expect(tracker.awaiting('rice')).toBeUndefined()
 		tracker.begin()
 		tracker.ready()
 		tracker.confirm('rice')
@@ -59,5 +60,30 @@ describe('M-02 timing', () => {
 		tracker.visible('lemon', id)
 		expect(measure.mock.calls.filter(([name]) => name === 'm02.scan_to_detection')).toHaveLength(1)
 		expect(measure.mock.calls.some(([name]) => name === 'm02.scan_to_visible')).toBe(false)
+	})
+
+	it('separates the wait to open a graph for each confirmed ingredient', () => {
+		tracker.begin()
+		time = 100
+		tracker.ready()
+		time = 200
+		tracker.confirm('chicken')
+		time = 300
+		tracker.confirm('rice')
+		tracker.unconfirm('chicken')
+		expect(tracker.awaiting('chicken')).toBeUndefined()
+		time = 900
+		tracker.request('rice')
+		const id = tracker.awaiting('rice')!
+		time = 1100
+		tracker.visible('rice', id)
+		expect(measure.mock.calls).toEqual([
+			['m02.scan_to_detection', 0, 100],
+			['m02.confirmation_wait', 100, 300],
+			['m02.confirm_to_visible', 300, 1100],
+			['m02.graph_open_wait', 300, 900],
+			['m02.request_to_visible', 900, 1100],
+			['m02.scan_to_visible', 0, 1100],
+		])
 	})
 })

@@ -7,7 +7,7 @@ import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
 import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
 import type { CulinaryUse } from '@/lib/cooking/saved-substitution-context'
-import { observeM02Suggestion } from '@/lib/scan/m02-timing'
+import { m02Timing, observeM02Suggestion } from '@/lib/scan/m02-timing'
 import { hasPhotoSubstitutionEvidence } from '@/lib/scan/photo-substitution-sources'
 
 type NonRecommendationResult = Omit<PhotoSubstitutionResult, 'status'> & {
@@ -126,6 +126,7 @@ export function PhotoIngredientGraphSubstitution({
 			})
 			return
 		}
+		if (fromPhoto) m02Timing.request(ingredientName)
 		setQueryState({
 			contextKey,
 			open: true,

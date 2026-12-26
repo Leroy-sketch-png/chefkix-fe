@@ -165,8 +165,10 @@ export function IngredientScanner({
 
 	useEffect(() => {
 		const previousNames = previousConfirmedNamesRef.current
-		if (previousNames?.length && !confirmedNames.length) {
-			m02Timing.cancelIfConfirmed()
+		for (const name of previousNames ?? []) {
+			if (!confirmedNames.some(current => ingredientIdentityKey(current) === ingredientIdentityKey(name))) {
+				m02Timing.unconfirm(name)
+			}
 		}
 		previousConfirmedNamesRef.current = confirmedNames
 		if (
@@ -181,7 +183,7 @@ export function IngredientScanner({
 
 	// The review controls have committed to the DOM at this point.
 	useEffect(() => {
-		if (!singleIngredientMode || isScanning || !imageUrl) return
+		if (isScanning || !imageUrl) return
 		if (displayedDetections.length) m02Timing.ready()
 		else m02Timing.cancel()
 	}, [singleIngredientMode, isScanning, imageUrl, displayedDetections])
@@ -257,9 +259,9 @@ export function IngredientScanner({
 		setEditingDetectionId(null)
 		setCorrectionDraft('')
 		setCorrectionError(null)
-		// Applying a correction is explicit confirmation in single-photo mode.
+		// Applying a correction explicitly confirms the corrected ingredient.
+		m02Timing.confirm(correctedName)
 		if (singleIngredientMode && onConfirmAndShow) {
-			m02Timing.confirm(correctedName)
 			onConfirmAndShow(correctedName)
 		}
 	}
@@ -418,8 +420,7 @@ export function IngredientScanner({
 	const scanImage = useCallback(
 		async (image: Blob, threshold = confidenceThreshold) => {
 			if (!canScan) return
-			if (singleIngredientMode) m02Timing.begin()
-			else m02Timing.cancel()
+			m02Timing.begin()
 			onConfirmedIngredientsChange?.([])
 			detectionAbortRef.current?.abort()
 			const controller = new AbortController()
@@ -912,13 +913,14 @@ export function IngredientScanner({
 													})}
 													checked={selected}
 													disabled={!selected && disableAdditionalConfirmations}
-													onChange={event =>
-														setConfirmedDetectionIds(ids =>
-															event.target.checked
-																? [...ids, detection.id]
-																: ids.filter(id => id !== detection.id),
-														)
-													}
+										onChange={event => {
+											const checked = event.target.checked
+											if (checked) m02Timing.confirm(selectedName)
+											else m02Timing.unconfirm(selectedName)
+											setConfirmedDetectionIds(ids => checked
+												? [...ids, detection.id]
+												: ids.filter(id => id !== detection.id))
+										}}
 												/>
 												<span className='font-semibold text-text-primary'>
 													{selectedName}

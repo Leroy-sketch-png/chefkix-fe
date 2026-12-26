@@ -10,15 +10,14 @@ export function createM02TimingTracker(now: () => number, measure: Measure) {
 		id: number
 		start: number
 		ready?: number
-		confirmed?: number
-		name?: string
+		confirmations: Map<string, { confirmed: number; requested?: number }>
 		done?: boolean
 	} | null = null
 	const key = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
 
 	return {
 		begin() {
-			scan = { id: ++sequence, start: now() }
+			scan = { id: ++sequence, start: now(), confirmations: new Map() }
 		},
 		ready() {
 			if (!scan || scan.ready !== undefined) return
@@ -27,28 +26,38 @@ export function createM02TimingTracker(now: () => number, measure: Measure) {
 		},
 		confirm(name: string) {
 			if (!scan || scan.ready === undefined || scan.done) return
-			scan.confirmed = now()
-			scan.name = key(name)
-			measure('m02.confirmation_wait', scan.ready, scan.confirmed)
+			const normalized = key(name)
+			if (!scan.confirmations.has(normalized)) {
+				scan.confirmations.set(normalized, { confirmed: now() })
+			}
+		},
+		unconfirm(name: string) {
+			scan?.confirmations.delete(key(name))
+		},
+		request(name: string) {
+			const confirmation = scan?.confirmations.get(key(name))
+			if (confirmation && confirmation.requested === undefined) confirmation.requested = now()
 		},
 		awaiting(name: string) {
-			return scan && !scan.done && scan.confirmed !== undefined && scan.name === key(name)
+			return scan && !scan.done && scan.confirmations.has(key(name))
 				? scan.id
 				: undefined
 		},
 		visible(name: string, id: number) {
-			if (!scan || scan.id !== id || scan.done || scan.name !== key(name) ||
-				scan.confirmed === undefined) return
+			const confirmation = scan?.confirmations.get(key(name))
+			if (!scan || scan.id !== id || scan.done || !confirmation || scan.ready === undefined) return
 			const end = now()
 			scan.done = true
-			measure('m02.confirm_to_visible', scan.confirmed, end)
+			measure('m02.confirmation_wait', scan.ready, confirmation.confirmed)
+			measure('m02.confirm_to_visible', confirmation.confirmed, end)
+			if (confirmation.requested !== undefined) {
+				measure('m02.graph_open_wait', confirmation.confirmed, confirmation.requested)
+				measure('m02.request_to_visible', confirmation.requested, end)
+			}
 			measure('m02.scan_to_visible', scan.start, end)
 		},
 		cancel() {
 			scan = null
-		},
-		cancelIfConfirmed() {
-			if (scan?.confirmed !== undefined) scan = null
 		},
 	}
 }
@@ -70,8 +79,9 @@ export const m02Timing = {
 	begin: () => { if (enabled) tracker.begin() },
 	ready: () => { if (enabled) tracker.ready() },
 	confirm: (name: string) => { if (enabled) tracker.confirm(name) },
+	unconfirm: (name: string) => { if (enabled) tracker.unconfirm(name) },
+	request: (name: string) => { if (enabled) tracker.request(name) },
 	cancel: () => { if (enabled) tracker.cancel() },
-	cancelIfConfirmed: () => { if (enabled) tracker.cancelIfConfirmed() },
 }
 
 /** Observe the first card after automatic scrolling and at least one paint. */
