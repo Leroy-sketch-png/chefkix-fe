@@ -78,7 +78,7 @@ it('does not render stale ingredients when the share transition clears a complet
 		error: null,
 		isPreviewMode: false,
 		interactionMode: 'ACTIVE',
-		completeStep: jest.fn().mockResolvedValue(undefined),
+		completeStep: jest.fn().mockResolvedValue(true),
 		completeCooking,
 	})
 	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
@@ -163,7 +163,7 @@ it.each([
 			error: null,
 			isPreviewMode: false,
 			interactionMode: 'ACTIVE',
-			completeStep: jest.fn().mockResolvedValue(undefined),
+			completeStep: jest.fn().mockResolvedValue(true),
 			completeCooking: finish,
 			resumeExistingSession: jest.fn().mockResolvedValue(false),
 		})

@@ -76,7 +76,7 @@ const originalUi = useUiStore.getState()
 const originalAuth = useAuthStore.getState()
 const startTimer = jest.fn().mockResolvedValue(undefined)
 const skipTimer = jest.fn().mockResolvedValue(undefined)
-const completeStep = jest.fn().mockResolvedValue(undefined)
+const completeStep = jest.fn().mockResolvedValue(true)
 const navigateToStep = jest.fn().mockResolvedValue(undefined)
 const completeCooking = jest.fn()
 
@@ -402,6 +402,17 @@ it('only starts a timer or advances after the corresponding explicit dock action
 	expect(completeStep).toHaveBeenCalledWith(1)
 	expect(startTimer).not.toHaveBeenCalled()
 })
+
+	it('does not advance after explicit completion fails on a slow network', async () => {
+		useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
+		setTimer(0)
+		completeStep.mockResolvedValueOnce(false)
+		render(<CookingPanel />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'cpNextStep' }))
+		await waitFor(() => expect(completeStep).toHaveBeenCalledWith(1))
+		expect(navigateToStep).not.toHaveBeenCalled()
+	})
 
 it('keeps the applied recovery localized across minimize and locale changes', () => {
 	useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })

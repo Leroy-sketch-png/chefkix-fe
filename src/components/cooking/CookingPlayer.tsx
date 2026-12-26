@@ -1858,7 +1858,8 @@ export const CookingPlayer = () => {
 			})
 
 			// Complete current step first
-			await completeStep(currentStepNumber)
+			const completed = await completeStep(currentStepNumber)
+			if (completed !== true) return
 			const current = useCookingStore.getState()
 			if (
 				current.session?.sessionId !== session.sessionId ||

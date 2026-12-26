@@ -415,6 +415,7 @@ it.each([
 		error: null,
 		isPreviewMode: false,
 		interactionMode: 'ACTIVE',
+		completeStep: jest.fn().mockResolvedValue(true),
 	})
 	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
 	const player = render(

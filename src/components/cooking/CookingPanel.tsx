@@ -386,7 +386,8 @@ export const CookingPanel = () => {
 		setIsNavigating(true)
 		const ownerId = useAuthStore.getState().user?.userId ?? null
 		try {
-			await completeStep(currentStepNumber)
+			const completed = await completeStep(currentStepNumber)
+			if (completed !== true) return
 			const current = useCookingStore.getState()
 			if (
 				current.session?.sessionId !== session.sessionId ||

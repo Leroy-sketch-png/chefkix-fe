@@ -193,6 +193,18 @@ describe('cooking timer lifecycle', () => {
 		expect(state().session?.currentStep).toBe(3)
 	})
 
+	it('does not report completion after a slow-network API failure', async () => {
+		jest.mocked(completeStep).mockResolvedValueOnce({
+			success: false,
+			statusCode: 503,
+		} as never)
+
+		const completed = await state().completeStep(2)
+
+		expect(completed).toBe(false)
+		expect(state().session?.completedSteps).toEqual([1])
+	})
+
 	it('restores an elapsed timer after preview without treating it as a completion', () => {
 		state().startPreviewCooking(recipe as never)
 		jest.setSystemTime(startedAt + 4000)

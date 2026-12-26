@@ -1076,12 +1076,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					})),
 				},
 			}
-			mockedSuggest
-				.mockResolvedValueOnce(response)
-				.mockResolvedValueOnce(response)
-				.mockResolvedValueOnce(response)
-				.mockResolvedValueOnce(response)
-				.mockResolvedValueOnce(response)
+			mockedSuggest.mockResolvedValue(response)
 			const view = (stepNumber: number, stepContext: string) => (
 				<CookingSubstitutionButton
 					ingredientName='butter'

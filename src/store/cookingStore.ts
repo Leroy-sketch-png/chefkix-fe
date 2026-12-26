@@ -237,7 +237,7 @@ interface CookingState {
 		direction: 'goto' | 'next' | 'previous',
 		stepNumber?: number,
 	) => Promise<void>
-	completeStep: (stepNumber: number) => Promise<void>
+	completeStep: (stepNumber: number) => Promise<boolean>
 	startTimer: (stepNumber: number) => Promise<void>
 	skipTimer: (stepNumber: number) => Promise<void>
 	pauseCooking: () => Promise<void>
@@ -1137,7 +1137,7 @@ export const useCookingStore = create<CookingState>()(
 
 				completeStep: async (stepNumber: number) => {
 					const { session, isPreviewMode, sessionOwnerId } = get()
-					if (!session) return
+					if (!session) return false
 
 					if (isPreviewMode) {
 						// Pure state — toggle step in completedSteps
@@ -1149,9 +1149,9 @@ export const useCookingStore = create<CookingState>()(
 								completedSteps: Array.from(completed),
 							},
 						})
-						return
+						return true
 					}
-					if (!ownsCookRequest(session.sessionId, sessionOwnerId)) return
+					if (!ownsCookRequest(session.sessionId, sessionOwnerId)) return false
 
 					try {
 						const response = await apiCompleteStep(
@@ -1169,10 +1169,13 @@ export const useCookingStore = create<CookingState>()(
 									completedSteps: response.data.completedSteps,
 								},
 							})
+							return true
 						}
+						return false
 					} catch (error) {
 						logDevError('Failed to complete step:', error)
 						toast.error(ct('toastCompleteStepFailed'))
+						return false
 					}
 				},
 
