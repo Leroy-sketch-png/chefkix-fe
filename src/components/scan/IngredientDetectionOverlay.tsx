@@ -1,4 +1,5 @@
 import type { IngredientDetection } from '@/lib/types/ingredient-detection'
+import { matchingYoloEvidence } from '@/lib/ingredient-detection-evidence'
 
 interface IngredientDetectionOverlayProps {
 	detections: IngredientDetection[]
@@ -16,7 +17,9 @@ export function IngredientDetectionOverlay({
 				role='presentation'
 			>
 				{detections.map(detection => {
-					const { x, y, width, height } = detection.boundingBox
+					const { x, y, width, height } =
+						matchingYoloEvidence(detection)?.boundingBox ??
+						detection.boundingBox
 					return (
 						<rect
 							key={detection.id}
@@ -32,19 +35,23 @@ export function IngredientDetectionOverlay({
 					)
 				})}
 			</svg>
-			{detections.map(detection => (
-				<span
-					key={`${detection.id}-label`}
-					className='absolute rounded-full bg-brand px-2 py-1 text-xs font-bold text-white shadow-warm'
-					style={{
-						left: `${detection.boundingBox.x * 100}%`,
-						top: `${detection.boundingBox.y * 100}%`,
-						transform: 'translateY(-100%)',
-					}}
-				>
-					{detection.name}
-				</span>
-			))}
+			{detections.map(detection => {
+				const box =
+					matchingYoloEvidence(detection)?.boundingBox ?? detection.boundingBox
+				return (
+					<span
+						key={`${detection.id}-label`}
+						className='absolute rounded-full bg-brand px-2 py-1 text-xs font-bold text-white shadow-warm'
+						style={{
+							left: `${box.x * 100}%`,
+							top: `${box.y * 100}%`,
+							transform: 'translateY(-100%)',
+						}}
+					>
+						{detection.name}
+					</span>
+				)
+			})}
 		</div>
 	)
 }

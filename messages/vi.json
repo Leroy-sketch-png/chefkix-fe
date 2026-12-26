@@ -919,6 +919,8 @@
 		"scanModelDetection": "Mô hình nhận diện: {ingredient}",
 		"scanYoloDetection": "YOLO đề xuất: {ingredient}",
 		"scanVisionGuardDetection": "Bộ kiểm tra ảnh cục bộ gợi ý nguyên liệu này. Hãy xác nhận trước khi tìm kiếm.",
+		"scanYoloBoxEvidence": "YOLO có khung nhận diện khớp (điểm {score}).",
+		"scanNoYoloBoxEvidence": "Chưa có khung YOLO khớp được cung cấp. Hãy tự kiểm tra gợi ý này.",
 		"scanVerifiedIngredientReview": "Gợi ý từ ảnh. Hãy xác nhận trước khi tìm kiếm.",
 		"scanModelRuntime": "PyTorch {device}: {ms} ms",
 		"scanDryGrain": "Có thể là gạo trắng. Hãy kiểm tra đây là gạo chưa nấu, không phải hạt khác hay mì.",

@@ -21,6 +21,8 @@ jest.mock('next-intl', () => ({
 				scanUseDetection: 'Use {ingredient} in recipe search',
 				scanModelDetection: 'Model detected: {ingredient}',
 				scanYoloDetection: 'YOLO suggested: {ingredient}',
+				scanYoloBoxEvidence: 'Matching YOLO box: {score}',
+				scanNoYoloBoxEvidence: 'No matching YOLO box was provided.',
 				scanVisionGuardDetection:
 					'Local image check suggested this ingredient. Confirm before searching.',
 				scanModelScore: 'Model score: {score}',
@@ -735,6 +737,10 @@ describe('IngredientScanner camera controls', () => {
 					},
 				})
 				expect(await screen.findByText(label)).toBeInTheDocument()
+				if (method === 'local_vision_guard')
+					expect(
+						screen.getByText('No matching YOLO box was provided.'),
+					).toBeInTheDocument()
 				if (method !== 'yolo')
 					expect(screen.queryByText(/YOLO suggested:/)).not.toBeInTheDocument()
 			} finally {
@@ -744,6 +750,62 @@ describe('IngredientScanner camera controls', () => {
 			}
 		},
 	)
+
+	it('shows matching YOLO evidence only for the original guarded name', async () => {
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:evidence')
+		URL.revokeObjectURL = jest.fn()
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			detections: [
+				{
+					id: 'verified-ingredient',
+					name: 'carrot',
+					confidence: 0.8,
+					method: 'local_vision_guard',
+					boundingBox: { x: 0, y: 0, width: 1, height: 1 },
+					detectorEvidence: {
+						method: 'yolo',
+						name: 'carrot',
+						confidence: 0.8,
+						boundingBox: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
+					},
+				},
+			],
+		})
+		try {
+			render(<IngredientScanner />)
+			fireEvent.click(
+				screen.getByRole('checkbox', { name: 'scanSingleIngredientMode' }),
+			)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'fixture.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			expect(
+				await screen.findByText('Matching YOLO box: 0.80'),
+			).toBeInTheDocument()
+			fireEvent.click(screen.getByRole('button', { name: 'Correct name' }))
+			fireEvent.change(
+				screen.getByRole('textbox', { name: 'Ingredient name you see' }),
+				{
+					target: { value: 'potato' },
+				},
+			)
+			fireEvent.click(
+				screen.getByRole('button', { name: 'Use corrected name' }),
+			)
+			await waitFor(() =>
+				expect(screen.queryByText(/Matching YOLO box/)).not.toBeInTheDocument(),
+			)
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
 
 	it('requires confirmation for an unscored guarded single suggestion', async () => {
 		const create = URL.createObjectURL

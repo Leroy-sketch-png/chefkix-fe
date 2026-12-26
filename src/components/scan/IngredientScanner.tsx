@@ -42,6 +42,7 @@ import type {
 import { IngredientDetectionOverlay } from './IngredientDetectionOverlay'
 import { useAuthStore } from '@/store/authStore'
 import { m02Timing } from '@/lib/scan/m02-timing'
+import { matchingYoloEvidence } from '@/lib/ingredient-detection-evidence'
 type CameraStatus = 'idle' | 'requesting' | 'ready' | 'denied' | 'unsupported'
 type CameraFacingMode = 'environment' | 'user'
 
@@ -881,6 +882,9 @@ export function IngredientScanner({
 										)
 									})
 								const selectedName = correctedName ?? detection.name
+								const yoloEvidence = correctedName
+									? undefined
+									: matchingYoloEvidence(detection)
 
 								return (
 									<div
@@ -949,6 +953,20 @@ export function IngredientScanner({
 																		ingredient: detection.name,
 																	})}
 											</span>
+											{yoloEvidence && (
+												<span className='text-xs text-text-muted'>
+													{t('scanYoloBoxEvidence', {
+														score: yoloEvidence.confidence.toFixed(2),
+													})}
+												</span>
+											)}
+											{!correctedName &&
+												detection.method === 'local_vision_guard' &&
+												!yoloEvidence && (
+													<span className='text-xs text-text-muted'>
+														{t('scanNoYoloBoxEvidence')}
+													</span>
+												)}
 											{detection.id !== VERIFIED_INGREDIENT_ID && (
 												<span className='text-xs text-text-muted'>
 													{t(
