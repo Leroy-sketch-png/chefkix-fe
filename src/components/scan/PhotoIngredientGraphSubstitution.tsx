@@ -342,6 +342,7 @@ export function PhotoIngredientGraphSubstitution({
 												key={`${candidate.alternative}-${index}`}
 												sourceIngredient={result.sourceIngredient}
 												candidate={candidate}
+									prioritizeSource={fromPhoto}
 											/>
 										))}
 									</ul>
