@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import { identity, matchingBox, supportedCandidate, usableSource } from './lib/m02-live-evidence.mjs'
+import { fullyVisibleElement, identity, matchingBox, supportedCandidate, usableSource } from './lib/m02-live-evidence.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium, request } = require('@playwright/test')
@@ -179,12 +179,7 @@ try {
 						fail(row, rendered && await link.getAttribute('href') === source.url,
 							'The matching source link was not rendered inside the first card')
 						row.source = { kind: source.kind, title: source.title, url: source.url }
-						if (rendered) row.sourceInViewport = await link.evaluate(element => {
-							const r = element.getBoundingClientRect()
-							if (r.width <= 0 || r.height <= 0 || r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) return false
-							const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)
-							return hit === element || element.contains(hit)
-						})
+						if (rendered) row.sourceInViewport = await link.evaluate(fullyVisibleElement)
 						if (item.requireSourceInViewport) fail(row, row.sourceInViewport, 'Source link was outside the viewport or obscured')
 					}
 					const times = await page.evaluate(() => window.__m02Acceptance)
