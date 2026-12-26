@@ -264,6 +264,69 @@ it('renders a finished timer without completing or moving the cook, even on remo
 	expect(startTimer).toHaveBeenCalledWith(1)
 })
 
+it('keeps the monitoring return action available on narrow screens', async () => {
+	jest.spyOn(window, 'matchMedia').mockReturnValue({
+		matches: true,
+		media: '(max-width: 639px)',
+		onchange: null,
+		addListener: jest.fn(),
+		removeListener: jest.fn(),
+		addEventListener: jest.fn(),
+		removeEventListener: jest.fn(),
+		dispatchEvent: jest.fn(),
+	})
+	render(<CookingPlayer />)
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('MONITORING'),
+	)
+	const banner = screen.getByTestId('timer-monitoring-banner')
+	expect(banner).not.toHaveClass('hidden')
+	expect(banner).toHaveClass('flex')
+	fireEvent.click(screen.getByRole('button', { name: 'backToSteps' }))
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('ACTIVE'),
+	)
+	expect(useCookingStore.getState().session?.currentStep).toBe(1)
+	expect(completeStep).not.toHaveBeenCalled()
+	expect(navigateToStep).not.toHaveBeenCalled()
+})
+
+it('returns to steps while a timer ticks but monitors a newly started second timer', async () => {
+	render(<CookingPlayer />)
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('MONITORING'),
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'backToSteps' }))
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('ACTIVE'),
+	)
+	act(() => {
+		useCookingStore.setState({
+			localTimers: new Map([
+				[1, { remaining: 59, initialDuration: 60, startedAt: 1000 }],
+			]),
+		})
+	})
+	expect(useCookingStore.getState().interactionMode).toBe('ACTIVE')
+	act(() => {
+		useCookingStore.setState({
+			localTimers: new Map([
+				[1, { remaining: 59, initialDuration: 60, startedAt: 1000 }],
+				[2, { remaining: 90, initialDuration: 90, startedAt: 2000 }],
+			]),
+		})
+	})
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('MONITORING'),
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'backToSteps' }))
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('ACTIVE'),
+	)
+	expect(completeStep).not.toHaveBeenCalled()
+	expect(navigateToStep).not.toHaveBeenCalled()
+})
+
 function NotificationHarness() {
 	useTimerNotifications()
 	return null

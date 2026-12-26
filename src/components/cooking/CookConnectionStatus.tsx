@@ -25,7 +25,7 @@ export function CookConnectionStatus({
 	return (
 		<div
 			role='status'
-			className='flex shrink-0 items-center justify-center gap-2 border-b border-warning/30 bg-warning/10 px-3 py-1 text-sm leading-snug text-text-primary sm:gap-4'
+			className='flex shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-warning/30 bg-warning/10 px-3 py-1 text-sm leading-snug text-text-primary sm:gap-x-4'
 		>
 			<span className='min-w-0'>
 				{undo

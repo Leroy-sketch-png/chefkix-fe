@@ -43,6 +43,36 @@ const httpError = (status: number, code = 'REQUEST_REJECTED') =>
 describe('findRecipesFromIngredients stored-recipe fallback', () => {
 	beforeEach(() => jest.clearAllMocks())
 
+	it('starts at most three stored searches together and merges in input order', async () => {
+		jest.mocked(aiApi.post).mockRejectedValue(integrationPending())
+		const pending: Array<() => void> = []
+		jest.mocked(getAllRecipes).mockImplementation(
+			params =>
+				new Promise(resolve => {
+					pending.push(() =>
+						resolve({
+							success: true,
+							data: [recipe('shared', 'Shared', [{ name: params.query }])],
+							statusCode: 200,
+						}),
+					)
+				}),
+		)
+		const result = findRecipesFromIngredients(['Tofu', 'Kale', 'Rice', 'Salt'])
+		await Promise.resolve()
+		await Promise.resolve()
+		expect(getAllRecipes).toHaveBeenCalledTimes(3)
+		pending
+			.splice(0)
+			.reverse()
+			.forEach(resolve => resolve())
+		await new Promise(resolve => setTimeout(resolve, 0))
+		expect(getAllRecipes).toHaveBeenCalledTimes(4)
+		pending.splice(0).forEach(resolve => resolve())
+		const matches = await result
+		expect(matches.matches[0].matchedIngredients).toEqual(['Salt'])
+	})
+
 	it('uses exact normalized names, deterministic ranking, and withholds unusable metadata', async () => {
 		jest.mocked(aiApi.post).mockRejectedValue(integrationPending())
 		jest.mocked(getAllRecipes).mockResolvedValue({

@@ -20,6 +20,7 @@ const FOOD_IMAGE_ANALYSIS_ENDPOINT = '/api/v1/food-vision/analyze'
 const SUBSTITUTION_INTENT_ENDPOINT =
 	'/api/v1/food-vision/parse-substitution-intent'
 const STORED_RECIPE_MATCH_LIMIT = 100
+const STORED_RECIPE_SEARCH_CONCURRENCY = 3
 
 function throwIfAborted(signal?: AbortSignal): void {
 	if (!signal?.aborted) return
@@ -101,59 +102,73 @@ async function matchVisibleStoredRecipes(
 	const candidateRecipes = new Map<string, unknown>()
 	const anonymousCandidates = new Map<string, unknown>()
 	let searchTruncated = false
-	for (const ingredient of ingredients) {
+	// Bound fallback fan-out while retaining input order for deterministic merging.
+	for (
+		let start = 0;
+		start < ingredients.length;
+		start += STORED_RECIPE_SEARCH_CONCURRENCY
+	) {
 		throwIfAborted(signal)
-		let response: Awaited<ReturnType<typeof getAllRecipes>>
-		try {
-			const params = {
-				page: 0,
-				size: STORED_RECIPE_MATCH_LIMIT,
-				query: ingredient,
-			}
-			response = signal
-				? await getAllRecipes(params, { signal })
-				: await getAllRecipes(params)
-		} catch (error) {
-			throwIfAborted(signal)
-			throw error
-		}
-		throwIfAborted(signal)
-		if (!response.success || !Array.isArray(response.data)) {
-			throw new ApiError(
-				'Stored recipes could not be loaded for ingredient matching.',
-				response.success ? 502 : response.statusCode || 503,
-				response.success
-					? 'INVALID_RECIPE_RESPONSE'
-					: 'RECIPE_LIST_UNAVAILABLE',
-			)
-		}
-		if (
-			response.pagination &&
-			(response.pagination.totalPages > 1 ||
-				response.pagination.last === false ||
-				response.pagination.totalElements > response.pagination.size)
-		) {
-			searchTruncated = true
-		}
-
-		for (const [index, rawRecipe] of response.data.entries()) {
-			if (rawRecipe && typeof rawRecipe === 'object') {
-				const id = (rawRecipe as Partial<Recipe>).id
-				if (typeof id === 'string' && id.trim()) {
-					candidateRecipes.set(id.trim(), rawRecipe)
-					continue
+		const batch = ingredients.slice(
+			start,
+			start + STORED_RECIPE_SEARCH_CONCURRENCY,
+		)
+		const responses = await Promise.all(
+			batch.map(async ingredient => {
+				try {
+					const params = {
+						page: 0,
+						size: STORED_RECIPE_MATCH_LIMIT,
+						query: ingredient,
+					}
+					return signal
+						? await getAllRecipes(params, { signal })
+						: await getAllRecipes(params)
+				} catch (error) {
+					throwIfAborted(signal)
+					throw error
 				}
+			}),
+		)
+		for (const response of responses) {
+			throwIfAborted(signal)
+			if (!response.success || !Array.isArray(response.data)) {
+				throw new ApiError(
+					'Stored recipes could not be loaded for ingredient matching.',
+					response.success ? 502 : response.statusCode || 503,
+					response.success
+						? 'INVALID_RECIPE_RESPONSE'
+						: 'RECIPE_LIST_UNAVAILABLE',
+				)
 			}
-			// Malformed candidates cannot be deduplicated by recipe ID. A stable
-			// representation prevents the same bad row from being counted once per
-			// ingredient query while retaining distinct malformed rows.
-			let key: string
-			try {
-				key = JSON.stringify(rawRecipe) ?? `unserializable:${index}`
-			} catch {
-				key = `unserializable:${index}`
+			if (
+				response.pagination &&
+				(response.pagination.totalPages > 1 ||
+					response.pagination.last === false ||
+					response.pagination.totalElements > response.pagination.size)
+			) {
+				searchTruncated = true
 			}
-			anonymousCandidates.set(key, rawRecipe)
+
+			for (const [index, rawRecipe] of response.data.entries()) {
+				if (rawRecipe && typeof rawRecipe === 'object') {
+					const id = (rawRecipe as Partial<Recipe>).id
+					if (typeof id === 'string' && id.trim()) {
+						candidateRecipes.set(id.trim(), rawRecipe)
+						continue
+					}
+				}
+				// Malformed candidates cannot be deduplicated by recipe ID. A stable
+				// representation prevents the same bad row from being counted once per
+				// ingredient query while retaining distinct malformed rows.
+				let key: string
+				try {
+					key = JSON.stringify(rawRecipe) ?? `unserializable:${index}`
+				} catch {
+					key = `unserializable:${index}`
+				}
+				anonymousCandidates.set(key, rawRecipe)
+			}
 		}
 	}
 
