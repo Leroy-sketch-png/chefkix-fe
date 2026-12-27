@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import { parseError, type ApiError } from '@/lib/error-utils'
@@ -37,6 +37,14 @@ export function PhotoIntelligencePanel({
 	const [loading, setLoading] = useState(false)
 	const [error, setError] = useState<ApiError | null>(null)
 	const [retryKey, setRetryKey] = useState(0)
+	const [graphRequestPendingKey, setGraphRequestPendingKey] = useState<
+		string | null
+	>(null)
+	const settleGraphRequest = useCallback((requestKey: string) => {
+		setGraphRequestPendingKey(current =>
+			current === requestKey ? null : current,
+		)
+	}, [])
 	const loadingRef = useRef(false)
 	const [profileRevision, setProfileRevision] = useState(0)
 	const profileOwner = useAuthStore(state => state.user?.userId ?? null)
@@ -59,6 +67,8 @@ export function PhotoIntelligencePanel({
 			ingredients.includes(graphRequest) &&
 			confirmedScanIngredients.includes(graphRequest),
 	)
+	const blockBackgroundMatching =
+		prioritizeGraph || graphRequestPendingKey !== null
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
 			if (event.key === ALLERGEN_PROFILE_CHANGE_KEY)
@@ -70,7 +80,7 @@ export function PhotoIntelligencePanel({
 
 	useEffect(() => {
 		// The explicit graph request takes priority over background recipe matching.
-		if (prioritizeGraph) {
+		if (blockBackgroundMatching) {
 			loadingRef.current = false
 			setMatches([])
 			setMatchSource(null)
@@ -126,7 +136,7 @@ export function PhotoIntelligencePanel({
 			controller.abort()
 			loadingRef.current = false
 		}
-	}, [prioritizeGraph, ingredients, retryKey, t])
+	}, [blockBackgroundMatching, ingredients, retryKey, t])
 
 	const retryMatching = () => {
 		if (loadingRef.current) return
@@ -202,9 +212,13 @@ export function PhotoIntelligencePanel({
 											consumeRequest={
 												ingredient === graphRequest &&
 												confirmedScanIngredients.includes(ingredient)
-													? onGraphRequestConsumed
+													? (requestKey: string) => {
+															setGraphRequestPendingKey(requestKey)
+															onGraphRequestConsumed?.()
+														}
 													: undefined
 											}
+											onRequestSettled={settleGraphRequest}
 											profileContext={profileContext}
 											fromPhoto={photoIngredientKeys.has(
 												ingredientIdentityKey(ingredient),

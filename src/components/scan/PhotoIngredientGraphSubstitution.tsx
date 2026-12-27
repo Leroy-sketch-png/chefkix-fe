@@ -16,6 +16,7 @@ type NonRecommendationResult = Omit<PhotoSubstitutionResult, 'status'> & {
 
 export function PhotoIngredientGraphSubstitution({
 	consumeRequest,
+	onRequestSettled,
 	ingredientName,
 	ingredients,
 	allergenConstraints = [],
@@ -23,7 +24,8 @@ export function PhotoIngredientGraphSubstitution({
 	profileContext = '',
 	fromPhoto = false,
 }: {
-	consumeRequest?: () => void
+	consumeRequest?: (requestKey: string) => void
+	onRequestSettled?: (requestKey: string) => void
 	ingredientName: string
 	ingredients: string[]
 	allergenConstraints?: string[]
@@ -34,10 +36,14 @@ export function PhotoIngredientGraphSubstitution({
 	const t = useTranslations('cooking')
 	const resultsRef = useRef<HTMLDivElement>(null)
 	const reveal = useRef<string | null>(null)
+	const consumedRequestRef = useRef<string | null>(null)
+	const consumeRequestRef = useRef(consumeRequest)
 	const controllerRef = useRef<{
 		controller: AbortController
 		contextKey: string
 	} | null>(null)
+	const onRequestSettledRef = useRef(onRequestSettled)
+	onRequestSettledRef.current = onRequestSettled
 	const contextKey = JSON.stringify([
 		ingredientName,
 		ingredients,
@@ -64,12 +70,20 @@ export function PhotoIngredientGraphSubstitution({
 			: { contextKey, open: false, loading: false, error: null, result: null }
 	const { open, loading, error, result } = currentQueryState
 
-	useEffect(() => () => controllerRef.current?.controller.abort(), [])
+	useEffect(
+		() => () => {
+			const activeRequest = controllerRef.current
+			activeRequest?.controller.abort()
+			if (activeRequest) onRequestSettledRef.current?.(activeRequest.contextKey)
+		},
+		[],
+	)
 
 	useEffect(() => {
 		const activeRequest = controllerRef.current
 		if (activeRequest && activeRequest.contextKey !== contextKey) {
 			activeRequest.controller.abort()
+			onRequestSettledRef.current?.(activeRequest.contextKey)
 			controllerRef.current = null
 		}
 		setQueryState(current =>
@@ -116,6 +130,7 @@ export function PhotoIngredientGraphSubstitution({
 		if (open) {
 			setUseSelection({ contextKey, use: '' })
 			controllerRef.current?.controller.abort()
+			onRequestSettled?.(contextKey)
 			controllerRef.current = null
 			setQueryState({
 				contextKey,
@@ -175,27 +190,47 @@ export function PhotoIngredientGraphSubstitution({
 		} finally {
 			if (controllerRef.current?.controller === controller) {
 				controllerRef.current = null
+				onRequestSettled?.(contextKey)
 			}
 		}
 	}
+	consumeRequestRef.current = consumeRequest
+	const openRef = useRef(open)
+	openRef.current = open
+	const toggleAndSearchRef = useRef(toggleAndSearch)
+	toggleAndSearchRef.current = toggleAndSearch
+	const hasConsumeRequest = Boolean(consumeRequest)
 
 	// Use the ordinary guarded lookup once, after the confirmed list commits.
 	// Defer past StrictMode's provisional mount so it cannot double-send.
 	useEffect(() => {
-		if (!consumeRequest) return
+		const currentConsumeRequest = consumeRequestRef.current
+		if (!currentConsumeRequest) {
+			consumedRequestRef.current = null
+			return
+		}
+		if (consumedRequestRef.current === contextKey) return
+		// Mark synchronously so renders before the microtask cannot enqueue
+		// duplicate requests for the same confirmed context.
+		consumedRequestRef.current = contextKey
 		let cancelled = false
+		let dispatched = false
 		queueMicrotask(() => {
 			if (cancelled) return
-			consumeRequest()
-			if (!open) {
+			dispatched = true
+			currentConsumeRequest(contextKey)
+			if (!openRef.current) {
 				reveal.current = contextKey
-				void toggleAndSearch()
+				void toggleAndSearchRef.current()
 			}
 		})
 		return () => {
 			cancelled = true
+			if (!dispatched && consumedRequestRef.current === contextKey) {
+				consumedRequestRef.current = null
+			}
 		}
-	})
+	}, [contextKey, hasConsumeRequest])
 
 	useEffect(() => {
 		if (!open || reveal.current !== contextKey) {
@@ -211,15 +246,24 @@ export function PhotoIngredientGraphSubstitution({
 	}, [open, loading, contextKey])
 
 	useEffect(() => {
-		if (!fromPhoto || !open || loading || result?.status !== 'recommendations' ||
-			!resultsRef.current) return
+		if (
+			!fromPhoto ||
+			!open ||
+			loading ||
+			result?.status !== 'recommendations' ||
+			!resultsRef.current
+		)
+			return
 		return observeM02Suggestion(ingredientName, resultsRef.current)
 	}, [fromPhoto, open, loading, result, ingredientName, selectedUse])
 
 	// The photo flow must not present an unsupported graph link as a suggestion.
-	const eligibleCandidates = result?.status === 'recommendations'
-		? result.candidates.filter(candidate => !fromPhoto || hasPhotoSubstitutionEvidence(candidate))
-		: []
+	const eligibleCandidates =
+		result?.status === 'recommendations'
+			? result.candidates.filter(
+					candidate => !fromPhoto || hasPhotoSubstitutionEvidence(candidate),
+				)
+			: []
 	const matchingCandidates =
 		result?.status === 'recommendations' && selectedUse
 			? eligibleCandidates.filter(candidate =>
@@ -314,18 +358,19 @@ export function PhotoIngredientGraphSubstitution({
 									<p className='text-xs text-text-secondary'>
 										{t('scanSubstitutionUseDisclosure')}
 									</p>
-									{fromPhoto && eligibleCandidates.length < result.candidates.length && (
-										<p role='status' className='text-xs text-text-secondary'>
-											{t('scanSubstitutionSourceUnavailable')}
-										</p>
-									)}
+									{fromPhoto &&
+										eligibleCandidates.length < result.candidates.length && (
+											<p role='status' className='text-xs text-text-secondary'>
+												{t('scanSubstitutionSourceUnavailable')}
+											</p>
+										)}
 									{selectedUse && (
 										<p role='status' className='text-xs text-text-secondary'>
 											{t('scanSubstitutionUseCounts', {
 												matching: matchingCandidates.length,
 												unclassified: unclassifiedCount,
 												other:
-												eligibleCandidates.length -
+													eligibleCandidates.length -
 													matchingCandidates.length -
 													unclassifiedCount,
 											})}
