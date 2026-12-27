@@ -29,6 +29,8 @@ jest.mock('next-intl', () => ({
 				scanModelScore: 'Model score: {score}',
 				scanVerifiedIngredientReview:
 					'Suggested from photo. Confirm before searching.',
+				scanSingleIngredientUncertain:
+					'We could not pick one ingredient with enough confidence. Try a clearer photo or enter the ingredient below.',
 				scanCorrectionApplied:
 					'Your correction: {ingredient} (not model-scored)',
 				scanCorrectName: 'Correct name',
@@ -45,6 +47,7 @@ jest.mock('next-intl', () => ({
 					'Use a name up to {max} characters without control characters.',
 				scanCorrectionLimit:
 					'You selected the maximum number of ingredients. Remove one before adding this correction.',
+				scanRecheckAsSingleIngredient: 'Recheck as one ingredient',
 				scanRetryPhoto: 'Try this photo again',
 				scanEnterIngredientManually: 'Enter an ingredient manually',
 				scanIngredientRequiresSignIn:
@@ -666,7 +669,9 @@ describe('IngredientScanner camera controls', () => {
 					files: [new File(['fixture'], 'fixture.jpg', { type: 'image/jpeg' })],
 				},
 			})
-			await screen.findByText('scanSingleIngredientUncertain')
+			await screen.findByText(
+				'We could not pick one ingredient with enough confidence. Try a clearer photo or enter the ingredient below.',
+			)
 			const review = screen.getByRole('button', { name: 'Review carrot' })
 			fireEvent.click(review)
 			expect(onRequestManualEntry).toHaveBeenCalledWith('carrot')
@@ -959,6 +964,194 @@ describe('IngredientScanner camera controls', () => {
 				}),
 			).not.toBeInTheDocument()
 			expect(onRequestManualEntry).not.toHaveBeenCalled()
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
+	it('rechecks an unconfirmed multi result in single mode without clearing the photo', async () => {
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:recheck')
+		URL.revokeObjectURL = jest.fn()
+		const onConfirmedIngredientsChange = jest.fn()
+		jest
+			.mocked(detectIngredients)
+			.mockReset()
+			.mockResolvedValueOnce({
+				source: 'backend',
+				detections: [
+					{
+						id: 'lemon',
+						name: 'lemon',
+						confidence: 0.82,
+						boundingBox: { x: 0, y: 0, width: 0.4, height: 0.4 },
+					},
+					{
+						id: 'kiwi',
+						name: 'kiwi',
+						confidence: 0.78,
+						boundingBox: { x: 0.5, y: 0, width: 0.4, height: 0.4 },
+					},
+				],
+			})
+			.mockResolvedValueOnce({
+				source: 'backend',
+				detections: [
+					{
+						id: 'verified-ingredient',
+						name: 'rice',
+						confidence: 0,
+						boundingBox: { x: 0, y: 0, width: 1, height: 1 },
+					},
+				],
+			})
+		try {
+			render(
+				<IngredientScanner
+					onConfirmedIngredientsChange={onConfirmedIngredientsChange}
+				/>,
+			)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'rice.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByText('Model detected: lemon')
+			const recheck = screen.getByRole('button', {
+				name: 'Recheck as one ingredient',
+			})
+			fireEvent.click(
+				screen.getAllByRole('button', { name: 'Correct name' })[0],
+			)
+			expect(recheck).toBeDisabled()
+			fireEvent.click(screen.getByRole('button', { name: 'Cancel correction' }))
+			expect(recheck).not.toBeDisabled()
+			fireEvent.click(recheck)
+			fireEvent.click(recheck)
+			await waitFor(() => expect(detectIngredients).toHaveBeenCalledTimes(2))
+			expect(jest.mocked(detectIngredients).mock.calls[0][3]).toBe(false)
+			expect(jest.mocked(detectIngredients).mock.calls[1][3]).toBe(true)
+			expect(screen.getByAltText('scanCapturedImage')).toBeInTheDocument()
+			expect(
+				await screen.findByText(
+					'Suggested from photo. Confirm before searching.',
+				),
+			).toBeInTheDocument()
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
+	it('clears stale multi results but keeps the photo when single recheck fails', async () => {
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:recheck-failure')
+		URL.revokeObjectURL = jest.fn()
+		jest
+			.mocked(detectIngredients)
+			.mockReset()
+			.mockResolvedValueOnce({
+				source: 'backend',
+				detections: [
+					{
+						id: 'lemon',
+						name: 'lemon',
+						confidence: 0.82,
+						boundingBox: { x: 0, y: 0, width: 0.4, height: 0.4 },
+					},
+				],
+			})
+			.mockRejectedValueOnce(new Error('Unable to connect to the server.'))
+		try {
+			render(<IngredientScanner />)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'rice.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByText('Model detected: lemon')
+			fireEvent.click(
+				screen.getByRole('button', { name: 'Recheck as one ingredient' }),
+			)
+			await screen.findByRole('alert')
+			expect(
+				screen.queryByText('Model detected: lemon'),
+			).not.toBeInTheDocument()
+			expect(screen.getByAltText('scanCapturedImage')).toBeInTheDocument()
+			expect(jest.mocked(detectIngredients).mock.calls[1][3]).toBe(true)
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
+	it('does not carry an unchecked correction into a repeated detection id', async () => {
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:recheck-correction')
+		URL.revokeObjectURL = jest.fn()
+		jest
+			.mocked(detectIngredients)
+			.mockReset()
+			.mockResolvedValueOnce({
+				source: 'backend',
+				detections: [
+					{
+						id: 'ingredient-1',
+						name: 'lemon',
+						confidence: 0.82,
+						boundingBox: { x: 0, y: 0, width: 0.4, height: 0.4 },
+					},
+				],
+			})
+			.mockResolvedValueOnce({
+				source: 'backend',
+				detections: [
+					{
+						id: 'ingredient-1',
+						name: 'rice',
+						confidence: 0,
+						boundingBox: { x: 0, y: 0, width: 1, height: 1 },
+					},
+				],
+			})
+		try {
+			render(<IngredientScanner />)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'rice.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByText('Model detected: lemon')
+			fireEvent.click(screen.getByRole('button', { name: 'Correct name' }))
+			fireEvent.change(
+				screen.getByRole('textbox', { name: 'Ingredient name you see' }),
+				{ target: { value: 'coconut' } },
+			)
+			fireEvent.click(
+				screen.getByRole('button', { name: 'Use corrected name' }),
+			)
+			fireEvent.click(
+				screen.getByRole('checkbox', { name: 'Use coconut in recipe search' }),
+			)
+			fireEvent.click(
+				screen.getByRole('button', { name: 'Recheck as one ingredient' }),
+			)
+			await screen.findByText(
+				'We could not pick one ingredient with enough confidence. Try a clearer photo or enter the ingredient below.',
+			)
+			expect(
+				screen.queryByText(/Your correction: coconut/),
+			).not.toBeInTheDocument()
+			expect(
+				screen.queryByRole('checkbox', { name: 'Use rice in recipe search' }),
+			).not.toBeInTheDocument()
 		} finally {
 			cleanup()
 			URL.createObjectURL = create

@@ -429,10 +429,16 @@ export function IngredientScanner({
 	}, [imageUrl])
 
 	const scanImage = useCallback(
-		async (image: Blob, threshold = confidenceThreshold) => {
+		async (
+			image: Blob,
+			threshold = confidenceThreshold,
+			requestedSingleIngredient = singleIngredientMode,
+			preserveParentConfirmedIngredients = false,
+		) => {
 			if (!canScan) return
 			m02Timing.begin()
-			onConfirmedIngredientsChange?.([])
+			if (!preserveParentConfirmedIngredients)
+				onConfirmedIngredientsChange?.([])
 			detectionAbortRef.current?.abort()
 			const controller = new AbortController()
 			detectionAbortRef.current = controller
@@ -459,8 +465,10 @@ export function IngredientScanner({
 				const result = await detectIngredients(
 					image,
 					controller.signal,
-					singleIngredientMode ? SINGLE_SCAN_DETECTOR_THRESHOLD : threshold,
-					singleIngredientMode,
+					requestedSingleIngredient
+						? SINGLE_SCAN_DETECTOR_THRESHOLD
+						: threshold,
+					requestedSingleIngredient,
 					deferPreview
 						? prepared => {
 								if (!controller.signal.aborted)
@@ -479,7 +487,7 @@ export function IngredientScanner({
 				}
 				setRetryAvailable(false)
 				setManualRecoveryAvailable(true)
-				if (!singleIngredientMode)
+				if (!requestedSingleIngredient)
 					toast.success(
 						t('scanFoundResults', { count: result.detections.length }),
 					)
@@ -518,6 +526,29 @@ export function IngredientScanner({
 			t,
 		],
 	)
+
+	const recheckAsSingleIngredient = useCallback(() => {
+		if (
+			singleIngredientMode ||
+			!lastImageBlob ||
+			isScanning ||
+			editingDetectionId !== null ||
+			detectionAbortRef.current ||
+			confirmedDetectionIds.length > 0 ||
+			(confirmedIngredients?.length ?? 0) > 0
+		)
+			return
+		setSingleIngredientMode(true)
+		void scanImage(lastImageBlob, SINGLE_SCAN_DETECTOR_THRESHOLD, true, true)
+	}, [
+		confirmedDetectionIds.length,
+		confirmedIngredients,
+		isScanning,
+		lastImageBlob,
+		editingDetectionId,
+		scanImage,
+		singleIngredientMode,
+	])
 
 	const handleThresholdChange = (newThreshold: number) => {
 		setConfidenceThreshold(newThreshold)
@@ -876,6 +907,20 @@ export function IngredientScanner({
 									</strong>
 								</span>
 							</div>
+							{!singleIngredientMode &&
+								lastImageBlob &&
+								confirmedDetectionIds.length === 0 &&
+								(confirmedIngredients?.length ?? 0) === 0 && (
+									<button
+										type='button'
+										disabled={isScanning || editingDetectionId !== null}
+										onClick={recheckAsSingleIngredient}
+										className='inline-flex min-h-10 items-center gap-2 rounded-lg border border-brand/30 px-3 py-2 text-xs font-semibold text-brand hover:bg-brand/10 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+									>
+										<RotateCcw className='size-3.5' />
+										{t('scanRecheckAsSingleIngredient')}
+									</button>
+								)}
 							{telemetry && (
 								<div
 									data-testid='telemetry-strip'

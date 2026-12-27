@@ -1949,6 +1949,7 @@
 		"scanCorrectionBlank": "Enter an ingredient name, or cancel.",
 		"scanSingleIngredientMode": "Scan one ingredient",
 		"scanSingleIngredientHint": "Place one kind of ingredient in the center of the picture.",
+		"scanRecheckAsSingleIngredient": "Recheck as one ingredient",
 		"scanSingleIngredientCandidate": "Possible ingredient to confirm",
 		"scanReviewPossibleNames": "Possible names from the photo are unverified. Review and edit a name before adding it.",
 		"scanReviewPossibleName": "Review {ingredient}",
