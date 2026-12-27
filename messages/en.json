@@ -1892,6 +1892,7 @@
 		"scanStartingCamera": "Starting camera…",
 		"scanUseCamera": "Use camera",
 		"scanUploadPhoto": "Upload photo",
+		"scanRetryPhoto": "Try this photo again",
 		"scanChecking": "Checking your ingredients…",
 		"scanScanAnother": "Scan another",
 		"scanFoundResults": "{count, plural, one {# ingredient found} other {# ingredients found}}",

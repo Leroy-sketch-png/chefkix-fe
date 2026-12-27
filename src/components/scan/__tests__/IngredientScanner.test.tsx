@@ -11,6 +11,7 @@ import { useAuthStore } from '@/store/authStore'
 import {
 	detectIngredients,
 	IngredientDetectionUnavailableError,
+	IngredientDetectionPermanentError,
 } from '@/services/ingredient-detection'
 
 jest.mock('next-intl', () => ({
@@ -44,6 +45,8 @@ jest.mock('next-intl', () => ({
 					'Use a name up to {max} characters without control characters.',
 				scanCorrectionLimit:
 					'You selected the maximum number of ingredients. Remove one before adding this correction.',
+				scanRetryPhoto: 'Try this photo again',
+				scanEnterIngredientManually: 'Enter an ingredient manually',
 				scanIngredientRequiresSignIn:
 					'Sign in before scanning ingredient photos.',
 				scanSignInToScan: 'Sign in to scan ingredients',
@@ -882,6 +885,80 @@ describe('IngredientScanner camera controls', () => {
 			expect(screen.getAllByRole('checkbox')).toEqual([
 				screen.getByRole('checkbox', { name: 'scanSingleIngredientMode' }),
 			])
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
+	it('offers one explicit same-photo retry and manual recovery after a transport error', async () => {
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:retry-photo')
+		URL.revokeObjectURL = jest.fn()
+		const onRequestManualEntry = jest.fn()
+		jest
+			.mocked(detectIngredients)
+			.mockReset()
+			.mockRejectedValueOnce(new Error('Unable to connect to the server.'))
+			.mockResolvedValueOnce({ source: 'backend', detections: [] })
+		try {
+			render(<IngredientScanner onRequestManualEntry={onRequestManualEntry} />)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'rice.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByRole('alert')
+			const retry = screen.getByRole('button', { name: 'Try this photo again' })
+			fireEvent.click(
+				screen.getByRole('button', { name: 'Enter an ingredient manually' }),
+			)
+			expect(onRequestManualEntry).toHaveBeenCalledTimes(1)
+			fireEvent.click(retry)
+			fireEvent.click(retry)
+			await waitFor(() => expect(detectIngredients).toHaveBeenCalledTimes(2))
+			expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
+	it('does not offer redundant recovery actions after a permanent client rejection', async () => {
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:permanent-error')
+		URL.revokeObjectURL = jest.fn()
+		const onRequestManualEntry = jest.fn()
+		jest
+			.mocked(detectIngredients)
+			.mockReset()
+			.mockRejectedValueOnce(
+				new IngredientDetectionPermanentError(
+					'The provided data is invalid.',
+					422,
+				),
+			)
+		try {
+			render(<IngredientScanner onRequestManualEntry={onRequestManualEntry} />)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'invalid.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByRole('alert')
+			expect(
+				screen.queryByRole('button', { name: 'Try this photo again' }),
+			).not.toBeInTheDocument()
+			expect(
+				screen.queryByRole('button', {
+					name: 'Enter an ingredient manually',
+				}),
+			).not.toBeInTheDocument()
+			expect(onRequestManualEntry).not.toHaveBeenCalled()
 		} finally {
 			cleanup()
 			URL.createObjectURL = create

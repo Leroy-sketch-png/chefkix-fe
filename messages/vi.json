@@ -940,6 +940,7 @@
 		"scanConfirmGraph": "Xác nhận {ingredient} và xem nguyên liệu thay thế",
 		"scanUseDetection": "Dùng {ingredient} để tìm công thức",
 		"scanUploadPhoto": "Tải ảnh lên",
+		"scanRetryPhoto": "Thử lại ảnh này",
 		"scanAddIngredient": "Thêm nguyên liệu",
 		"scanBackToCooking": "Quay lại nấu ăn",
 		"scanCameraPreviewTitle": "Quét nguyên liệu để tìm công thức",

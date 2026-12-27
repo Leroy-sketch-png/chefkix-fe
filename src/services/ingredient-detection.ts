@@ -30,6 +30,16 @@ export class IngredientDetectionUnavailableError extends Error {
 	}
 }
 
+export class IngredientDetectionPermanentError extends Error {
+	constructor(
+		message: string,
+		public readonly status: number,
+	) {
+		super(message)
+		this.name = 'IngredientDetectionPermanentError'
+	}
+}
+
 export class IngredientScanImageTooLargeError extends Error {
 	constructor() {
 		super('The image is too large to scan.')
@@ -74,8 +84,17 @@ export async function detectIngredients(
 		})
 		payload = response.data
 	} catch (error) {
-		if (isAxiosError(error) && error.response?.status === 503) {
-			throw new IngredientDetectionUnavailableError()
+		if (isAxiosError(error)) {
+			const status = error.response?.status
+			if (status === 503) {
+				throw new IngredientDetectionUnavailableError()
+			}
+			if (status !== undefined && status >= 400 && status < 500) {
+				throw new IngredientDetectionPermanentError(
+					getUserFriendlyMessage(error),
+					status,
+				)
+			}
 		}
 		throw new Error(getUserFriendlyMessage(error))
 	}

@@ -32,6 +32,7 @@ import {
 import {
 	detectIngredients,
 	IngredientDetectionUnavailableError,
+	IngredientDetectionPermanentError,
 	IngredientScanImageTooLargeError,
 } from '@/services/ingredient-detection'
 import { MAX_SCAN_INGREDIENT_NAME_LENGTH } from '@/store/scanIngredientDraftStore'
@@ -108,6 +109,8 @@ export function IngredientScanner({
 	const [confidenceThreshold, setConfidenceThreshold] = useState<number>(0.2)
 	const [singleIngredientMode, setSingleIngredientMode] = useState(false)
 	const [lastImageBlob, setLastImageBlob] = useState<Blob | null>(null)
+	const [retryAvailable, setRetryAvailable] = useState(false)
+	const [manualRecoveryAvailable, setManualRecoveryAvailable] = useState(true)
 	const [isScanning, setIsScanning] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const [applyScoreThreshold, setApplyScoreThreshold] = useState(true)
@@ -408,6 +411,8 @@ export function IngredientScanner({
 		setCorrectionDraft('')
 		setCorrectionError(null)
 		setTelemetry(null)
+		setRetryAvailable(false)
+		setManualRecoveryAvailable(true)
 		setIsScanning(false)
 		setError(null)
 	}, [
@@ -439,6 +444,8 @@ export function IngredientScanner({
 			setCorrectionDraft('')
 			setCorrectionError(null)
 			setTelemetry(null)
+			setRetryAvailable(false)
+			setManualRecoveryAvailable(true)
 			setDevice('unknown')
 			setLastImageBlob(image)
 			// Large originals compete with upload preparation for image decoding.
@@ -470,12 +477,21 @@ export function IngredientScanner({
 				if (result.device) {
 					setDevice(result.device)
 				}
+				setRetryAvailable(false)
+				setManualRecoveryAvailable(true)
 				if (!singleIngredientMode)
 					toast.success(
 						t('scanFoundResults', { count: result.detections.length }),
 					)
 			} catch (scanError) {
 				if (!controller.signal.aborted) {
+					const permanentError =
+						scanError instanceof IngredientDetectionPermanentError
+					setRetryAvailable(
+						!permanentError &&
+							!(scanError instanceof IngredientScanImageTooLargeError),
+					)
+					setManualRecoveryAvailable(!permanentError)
 					setError(
 						scanError instanceof IngredientScanImageTooLargeError
 							? t('scanFoodPhotoTooLarge')
@@ -558,6 +574,8 @@ export function IngredientScanner({
 		setCorrectionError(null)
 		setTelemetry(null)
 		setLastImageBlob(null)
+		setRetryAvailable(false)
+		setManualRecoveryAvailable(true)
 		setError(null)
 	}
 
@@ -565,6 +583,17 @@ export function IngredientScanner({
 		clearScan()
 		stopCamera()
 		setCameraStatus('idle')
+	}
+
+	const retryLastScan = () => {
+		if (
+			!lastImageBlob ||
+			!retryAvailable ||
+			isScanning ||
+			detectionAbortRef.current
+		)
+			return
+		void scanImage(lastImageBlob)
 	}
 
 	const showCamera = !imageUrl && cameraStatus === 'ready' && hasVideoFrame
@@ -686,11 +715,37 @@ export function IngredientScanner({
 
 			{error && (
 				<div
-					className='flex min-w-0 items-start gap-3 rounded-2xl border border-warning/20 bg-warning/8 p-3 text-sm text-warning-vivid'
+					className='flex min-w-0 flex-wrap items-start gap-3 rounded-2xl border border-warning/20 bg-warning/8 p-3 text-sm text-warning-vivid'
 					role='alert'
 				>
 					<AlertTriangle className='mt-0.5 size-4 shrink-0' />
-					<span className='min-w-0 [overflow-wrap:anywhere]'>{error}</span>
+					<div className='min-w-0 flex-1 [overflow-wrap:anywhere]'>
+						<span>{error}</span>
+						{(retryAvailable ||
+							(manualRecoveryAvailable && onRequestManualEntry)) && (
+							<div className='mt-3 flex flex-wrap gap-2'>
+								{retryAvailable && lastImageBlob && (
+									<button
+										type='button'
+										disabled={isScanning}
+										onClick={retryLastScan}
+										className='min-h-10 rounded-lg border border-warning/40 px-3 py-2 font-semibold text-warning-vivid hover:bg-warning/10 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning/50'
+									>
+										{t('scanRetryPhoto')}
+									</button>
+								)}
+								{manualRecoveryAvailable && onRequestManualEntry && (
+									<button
+										type='button'
+										onClick={() => onRequestManualEntry()}
+										className='min-h-10 rounded-lg px-3 py-2 font-semibold text-warning-vivid underline underline-offset-2 hover:bg-warning/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning/50'
+									>
+										{t('scanEnterIngredientManually')}
+									</button>
+								)}
+							</div>
+						)}
+					</div>
 				</div>
 			)}
 

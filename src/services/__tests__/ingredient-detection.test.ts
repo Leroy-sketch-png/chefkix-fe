@@ -1,6 +1,7 @@
 import {
 	detectIngredients,
 	IngredientDetectionUnavailableError,
+	IngredientDetectionPermanentError,
 } from '@/services/ingredient-detection'
 import { aiApi } from '@/lib/axios'
 
@@ -108,5 +109,23 @@ describe('ingredient detection service', () => {
 		await expect(
 			detectIngredients(new Blob(['image'], { type: 'image/jpeg' })),
 		).rejects.toBeInstanceOf(IngredientDetectionUnavailableError)
+	})
+
+	it('classifies a client rejection as permanent for the scanner recovery policy', async () => {
+		postMock.mockRejectedValue({
+			isAxiosError: true,
+			response: {
+				status: 422,
+				data: { success: false, message: 'The provided data is invalid.' },
+			},
+		})
+
+		await expect(
+			detectIngredients(new Blob(['image'], { type: 'image/jpeg' })),
+		).rejects.toMatchObject({
+			constructor: IngredientDetectionPermanentError,
+			status: 422,
+			message: 'The provided data is invalid.',
+		})
 	})
 })
