@@ -888,6 +888,7 @@
 		"scanSingleIngredientMode": "Quét một nguyên liệu",
 		"scanSingleIngredientHint": "Đặt một loại nguyên liệu ở giữa ảnh.",
 		"scanRecheckAsSingleIngredient": "Kiểm tra lại như một nguyên liệu",
+		"scanRecheckUnavailable": "Không còn ảnh gốc. Hãy chọn lại ảnh để kiểm tra.",
 		"scanSingleIngredientCandidate": "Nguyên liệu cần xác nhận",
 		"scanReviewPossibleNames": "Tên gợi ý từ ảnh chưa được xác minh. Hãy xem lại và sửa tên trước khi thêm.",
 		"scanReviewPossibleName": "Xem lại {ingredient}",

@@ -48,6 +48,8 @@ jest.mock('next-intl', () => ({
 				scanCorrectionLimit:
 					'You selected the maximum number of ingredients. Remove one before adding this correction.',
 				scanRecheckAsSingleIngredient: 'Recheck as one ingredient',
+				scanRecheckUnavailable:
+					'The original photo is unavailable. Select it again to recheck.',
 				scanRetryPhoto: 'Try this photo again',
 				scanEnterIngredientManually: 'Enter an ingredient manually',
 				scanIngredientRequiresSignIn:
@@ -1011,6 +1013,7 @@ describe('IngredientScanner camera controls', () => {
 		try {
 			render(
 				<IngredientScanner
+					confirmedIngredients={['salt']}
 					onConfirmedIngredientsChange={onConfirmedIngredientsChange}
 				/>,
 			)
@@ -1020,6 +1023,7 @@ describe('IngredientScanner camera controls', () => {
 				},
 			})
 			await screen.findByText('Model detected: lemon')
+			onConfirmedIngredientsChange.mockClear()
 			const recheck = screen.getByRole('button', {
 				name: 'Recheck as one ingredient',
 			})
@@ -1032,6 +1036,7 @@ describe('IngredientScanner camera controls', () => {
 			fireEvent.click(recheck)
 			fireEvent.click(recheck)
 			await waitFor(() => expect(detectIngredients).toHaveBeenCalledTimes(2))
+			expect(onConfirmedIngredientsChange).not.toHaveBeenCalled()
 			expect(jest.mocked(detectIngredients).mock.calls[0][3]).toBe(false)
 			expect(jest.mocked(detectIngredients).mock.calls[1][3]).toBe(true)
 			expect(screen.getByAltText('scanCapturedImage')).toBeInTheDocument()

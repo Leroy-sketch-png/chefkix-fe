@@ -109,6 +109,7 @@ export function IngredientScanner({
 	const [confidenceThreshold, setConfidenceThreshold] = useState<number>(0.2)
 	const [singleIngredientMode, setSingleIngredientMode] = useState(false)
 	const [lastImageBlob, setLastImageBlob] = useState<Blob | null>(null)
+	const [settledImageBlob, setSettledImageBlob] = useState<Blob | null>(null)
 	const [retryAvailable, setRetryAvailable] = useState(false)
 	const [manualRecoveryAvailable, setManualRecoveryAvailable] = useState(true)
 	const [isScanning, setIsScanning] = useState(false)
@@ -404,6 +405,7 @@ export function IngredientScanner({
 		setCameraStatus('idle')
 		setImageUrl(null)
 		setLastImageBlob(null)
+		setSettledImageBlob(null)
 		setDetections([])
 		setConfirmedDetectionIds([])
 		setCorrectionsByDetectionId({})
@@ -444,6 +446,7 @@ export function IngredientScanner({
 			detectionAbortRef.current = controller
 			setError(null)
 			setDetections([])
+			setSettledImageBlob(null)
 			setConfirmedDetectionIds([])
 			setCorrectionsByDetectionId({})
 			setEditingDetectionId(null)
@@ -478,6 +481,7 @@ export function IngredientScanner({
 				)
 				if (controller.signal.aborted) return
 				setDetections(result.detections)
+				setSettledImageBlob(image)
 				setConfirmedDetectionIds([])
 				if (result.speed) {
 					setTelemetry(result.speed)
@@ -530,21 +534,19 @@ export function IngredientScanner({
 	const recheckAsSingleIngredient = useCallback(() => {
 		if (
 			singleIngredientMode ||
-			!lastImageBlob ||
+			!settledImageBlob ||
 			isScanning ||
 			editingDetectionId !== null ||
 			detectionAbortRef.current ||
-			confirmedDetectionIds.length > 0 ||
-			(confirmedIngredients?.length ?? 0) > 0
+			confirmedDetectionIds.length > 0
 		)
 			return
 		setSingleIngredientMode(true)
-		void scanImage(lastImageBlob, SINGLE_SCAN_DETECTOR_THRESHOLD, true, true)
+		void scanImage(settledImageBlob, SINGLE_SCAN_DETECTOR_THRESHOLD, true, true)
 	}, [
 		confirmedDetectionIds.length,
-		confirmedIngredients,
 		isScanning,
-		lastImageBlob,
+		settledImageBlob,
 		editingDetectionId,
 		scanImage,
 		singleIngredientMode,
@@ -605,6 +607,7 @@ export function IngredientScanner({
 		setCorrectionError(null)
 		setTelemetry(null)
 		setLastImageBlob(null)
+		setSettledImageBlob(null)
 		setRetryAvailable(false)
 		setManualRecoveryAvailable(true)
 		setError(null)
@@ -882,8 +885,8 @@ export function IngredientScanner({
 						)}
 					</div>
 				)}
-			{imageUrl &&
-				!isScanning &&
+			{!isScanning &&
+				detections.length > 0 &&
 				(singleIngredientMode
 					? displayedDetections.length > 0
 					: detections.some(
@@ -908,9 +911,8 @@ export function IngredientScanner({
 								</span>
 							</div>
 							{!singleIngredientMode &&
-								lastImageBlob &&
 								confirmedDetectionIds.length === 0 &&
-								(confirmedIngredients?.length ?? 0) === 0 && (
+								(settledImageBlob ? (
 									<button
 										type='button'
 										disabled={isScanning || editingDetectionId !== null}
@@ -920,7 +922,18 @@ export function IngredientScanner({
 										<RotateCcw className='size-3.5' />
 										{t('scanRecheckAsSingleIngredient')}
 									</button>
-								)}
+								) : (
+									<div className='flex flex-wrap items-center gap-2 text-xs font-medium text-text-secondary'>
+										<span>{t('scanRecheckUnavailable')}</span>
+										<button
+											type='button'
+											onClick={() => fileInputRef.current?.click()}
+											className='min-h-10 rounded-lg border border-brand/30 px-3 py-2 text-brand hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+										>
+											{t('scanUploadPhoto')}
+										</button>
+									</div>
+								))}
 							{telemetry && (
 								<div
 									data-testid='telemetry-strip'

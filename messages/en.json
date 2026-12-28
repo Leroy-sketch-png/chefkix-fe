@@ -1950,6 +1950,7 @@
 		"scanSingleIngredientMode": "Scan one ingredient",
 		"scanSingleIngredientHint": "Place one kind of ingredient in the center of the picture.",
 		"scanRecheckAsSingleIngredient": "Recheck as one ingredient",
+		"scanRecheckUnavailable": "The original photo is unavailable. Select it again to recheck.",
 		"scanSingleIngredientCandidate": "Possible ingredient to confirm",
 		"scanReviewPossibleNames": "Possible names from the photo are unverified. Review and edit a name before adding it.",
 		"scanReviewPossibleName": "Review {ingredient}",
