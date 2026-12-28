@@ -28,12 +28,15 @@ jest.mock('@/services/photo-intelligence', () => ({
 jest.mock('@/components/scan/PhotoIngredientGraphSubstitution', () => ({
 	PhotoIngredientGraphSubstitution: ({
 		ingredientName,
+		consumeRequest,
 	}: {
 		ingredientName: string
+		consumeRequest?: (requestKey: string) => void
 	}) => (
 		<button
 			type='button'
 			aria-label={`findGraphSubstitutions:${ingredientName}`}
+			data-auto-request={consumeRequest ? ingredientName : undefined}
 		/>
 	),
 }))
@@ -61,6 +64,14 @@ jest.mock('@/components/scan/IngredientScanner', () => {
 							onConfirmedIngredientsChange(['Tofu', 'Carrot', 'tofu']),
 					},
 					'Use confirmed scan ingredients',
+				),
+				React.createElement(
+					'button',
+					{
+						type: 'button',
+						onClick: () => onConfirmedIngredientsChange(['Tofu']),
+					},
+					'Use one confirmed scan ingredient',
 				),
 				React.createElement(
 					'button',
@@ -172,6 +183,24 @@ describe('ScanIngredientWorkspace', () => {
 			expect.any(AbortSignal),
 		)
 		await screen.findByText('scanYouHaveIngredientsFor')
+	})
+
+	it('opens the photo substitution request automatically for one confirmed scan ingredient', async () => {
+		render(<ScanIngredientWorkspace />)
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'Use one confirmed scan ingredient',
+			}),
+		)
+
+		await waitFor(() =>
+			expect(
+				screen.getByRole('button', {
+					name: 'findGraphSubstitutions:Tofu',
+				}),
+			).toHaveAttribute('data-auto-request', 'Tofu'),
+		)
 	})
 
 	it('prefills an editable manual draft without adding a scan or searching', async () => {
