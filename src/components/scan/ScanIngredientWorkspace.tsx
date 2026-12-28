@@ -70,7 +70,9 @@ function ScanIngredientWorkspaceContent({
 	const consumeGraphRequest = useCallback(() => setGraphRequest(null), [])
 	const handleConfirmedIngredientsChange = useCallback(
 		(ingredients: string[]) => {
-			setGraphRequest(ingredients.length === 1 ? ingredients[0] : null)
+			setGraphRequest(current =>
+				ingredients.length === 1 && current === ingredients[0] ? current : null,
+			)
 			setConfirmedScanIngredients(ownerId, ingredients)
 		},
 		[ownerId, setConfirmedScanIngredients],
@@ -110,7 +112,9 @@ function ScanIngredientWorkspaceContent({
 				}
 				onConfirmAndShow={name => {
 					handleConfirmedIngredientsChange([name])
+					setGraphRequest(name)
 				}}
+				onConfirmedScanIngredient={name => setGraphRequest(name)}
 				onConfirmedIngredientsChange={handleConfirmedIngredientsChange}
 				canPrefillManualEntry={!manualDraft.trim()}
 				onRequestManualEntry={suggestedName => {

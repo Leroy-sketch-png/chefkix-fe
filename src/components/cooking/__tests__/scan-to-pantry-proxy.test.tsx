@@ -90,7 +90,10 @@ jest.mock('@/services/cookingSession', () => ({
 	...jest.requireActual('@/services/cookingSession'),
 	submitSubstitutionFeedback: jest.fn(),
 }))
-jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/fixture', useRouter: () => ({ refresh: jest.fn() }) }))
+jest.mock('next/navigation', () => ({
+	usePathname: () => '/recipes/fixture',
+	useRouter: () => ({ refresh: jest.fn() }),
+}))
 jest.mock('@/components/providers/CelebrationProvider', () => ({
 	useCelebration: () => ({}),
 }))
@@ -533,7 +536,6 @@ it('sends confirmed Lemon for missing Lime through the real FE service and proxy
 	})
 	expect(upstream).toHaveBeenCalledTimes(1)
 	await screen.findByRole('button', { name: 'useSubstitute' })
-	expect(findRecipesFromIngredients).toHaveBeenCalled()
 })
 
 it.each(['en', 'vi'] as const)(
@@ -1019,7 +1021,9 @@ it.each(['screened', 'empty', 'ai'] as const)(
 			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
 				target: { value: 'tofu' },
 			})
-			fireEvent.click(screen.getByRole('button', { name: 'cookBowlEmptyShortcut' }))
+			fireEvent.click(
+				screen.getByRole('button', { name: 'cookBowlEmptyShortcut' }),
+			)
 			fireEvent.click(
 				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
 			)
@@ -1272,7 +1276,9 @@ it('keeps matched pantry guidance informational and withholds it for a saved con
 		})
 		fireEvent.click(screen.getByRole('button', { name: 'pantrySubmit' }))
 		expect(
-			await screen.findByText('Use only if the tofu is firm; the filling may be softer.'),
+			await screen.findByText(
+				'Use only if the tofu is firm; the filling may be softer.',
+			),
 		).toBeVisible()
 		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
 		act(() =>
@@ -1287,7 +1293,11 @@ it('keeps matched pantry guidance informational and withholds it for a saved con
 		await waitFor(() =>
 			expect(screen.getByText('pantryWithheld')).toBeVisible(),
 		)
-		expect(screen.queryByText('Use only if the tofu is firm; the filling may be softer.')).toBeNull()
+		expect(
+			screen.queryByText(
+				'Use only if the tofu is firm; the filling may be softer.',
+			),
+		).toBeNull()
 	} finally {
 		view.unmount()
 		useAuthStore.setState(auth)

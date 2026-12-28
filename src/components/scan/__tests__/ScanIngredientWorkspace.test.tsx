@@ -46,10 +46,12 @@ jest.mock('@/components/scan/IngredientScanner', () => {
 	return {
 		IngredientScanner: ({
 			onConfirmedIngredientsChange,
+			onConfirmedScanIngredient,
 			onRequestManualEntry,
 			canPrefillManualEntry,
 		}: {
 			onConfirmedIngredientsChange: (ingredients: string[]) => void
+			onConfirmedScanIngredient: (name: string) => void
 			onRequestManualEntry: (name?: string) => void
 			canPrefillManualEntry: boolean
 		}) =>
@@ -69,7 +71,10 @@ jest.mock('@/components/scan/IngredientScanner', () => {
 					'button',
 					{
 						type: 'button',
-						onClick: () => onConfirmedIngredientsChange(['Tofu']),
+						onClick: () => {
+							onConfirmedIngredientsChange(['Tofu'])
+							onConfirmedScanIngredient('Tofu')
+						},
 					},
 					'Use one confirmed scan ingredient',
 				),

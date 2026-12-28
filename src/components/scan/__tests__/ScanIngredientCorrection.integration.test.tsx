@@ -257,7 +257,7 @@ describe('scan correction through the ingredient workspace', () => {
 					context: 'acidity',
 					ratio: 1,
 					targetResolved: true,
-						contextSources: [testPairSource],
+					contextSources: [testPairSource],
 				},
 			],
 		})
@@ -286,11 +286,6 @@ describe('scan correction through the ingredient workspace', () => {
 		).toHaveLength(1)
 		expect(graph).not.toHaveBeenCalled()
 		fireEvent.click(candidate)
-		fireEvent.click(
-			await screen.findByRole('button', {
-				name: 'Find graph options for lemon',
-			}),
-		)
 		expect(await screen.findByText('Lime')).toBeInTheDocument()
 		fireEvent(
 			window,
@@ -442,7 +437,7 @@ describe('scan correction through the ingredient workspace', () => {
 					context: 'acidity',
 					ratio: 1,
 					targetResolved: true,
-						contextSources: [testPairSource],
+					contextSources: [testPairSource],
 				},
 			],
 		})
@@ -468,11 +463,6 @@ describe('scan correction through the ingredient workspace', () => {
 			expect(
 				useScanIngredientDraftStore.getState().confirmedScanIngredients,
 			).toEqual(['lemon']),
-		)
-		fireEvent.click(
-			await screen.findByRole('button', {
-				name: 'Find graph options for lemon',
-			}),
 		)
 		expect(await screen.findByText('Lime')).toBeInTheDocument()
 		expect(graph).toHaveBeenCalledWith(
@@ -500,73 +490,153 @@ describe('scan correction through the ingredient workspace', () => {
 		expect(graph).toHaveBeenCalledTimes(1)
 	})
 
-	it.each([false, true])('opens the corrected single-photo graph after explicit correction (strict=%s)', async strict => {
-		const graph = jest.mocked(findIngredientGraphSubstitutions)
-		graph.mockResolvedValue({
-			status: 'recommendations', sourceIngredient: 'parsnip', dishName: '',
-			allergenConstraints: [], withheldCount: 0, blockedCount: 0,
-			graphScope: 'ingredient_level', candidates: [{
-					alternative: 'carrot', targetResolved: true, context: 'cooking', ratio: 1,
-					contextSources: [testPairSource],
-			}],
-		})
-		render(<ScanIngredientWorkspace />, { reactStrictMode: strict })
-		fireEvent.click(screen.getByRole('checkbox', { name: 'Scan one ingredient' }))
-		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
-			target: { files: [new File(['fixture'], 'ingredient.jpg', { type: 'image/jpeg' })] },
-		})
-		await screen.findByRole('button', { name: 'Confirm carrot and show substitutes' })
-		fireEvent.click(screen.getByRole('button', { name: 'Correct name' }))
-		fireEvent.change(screen.getByRole('textbox', { name: 'Ingredient name you see' }), {
-			target: { value: '  parsnip  ' },
-		})
-		expect(graph).not.toHaveBeenCalled()
-		fireEvent.click(screen.getByRole('button', { name: 'Use corrected name' }))
-		await waitFor(() => expect(graph).toHaveBeenCalledTimes(1))
-		expect(graph.mock.calls[0].slice(0, 3)).toEqual([
-			'parsnip', ['parsnip'], { allergenConstraints: [] },
-		])
-		expect(await screen.findByTestId('scan-graph-results')).toBeInTheDocument()
-		expect(useScanIngredientDraftStore.getState().confirmedScanIngredients).toEqual(['parsnip'])
-	})
+	it.each([false, true])(
+		'opens the corrected single-photo graph after explicit correction (strict=%s)',
+		async strict => {
+			const graph = jest.mocked(findIngredientGraphSubstitutions)
+			graph.mockResolvedValue({
+				status: 'recommendations',
+				sourceIngredient: 'parsnip',
+				dishName: '',
+				allergenConstraints: [],
+				withheldCount: 0,
+				blockedCount: 0,
+				graphScope: 'ingredient_level',
+				candidates: [
+					{
+						alternative: 'carrot',
+						targetResolved: true,
+						context: 'cooking',
+						ratio: 1,
+						contextSources: [testPairSource],
+					},
+				],
+			})
+			render(<ScanIngredientWorkspace />, { reactStrictMode: strict })
+			fireEvent.click(
+				screen.getByRole('checkbox', { name: 'Scan one ingredient' }),
+			)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [
+						new File(['fixture'], 'ingredient.jpg', { type: 'image/jpeg' }),
+					],
+				},
+			})
+			await screen.findByRole('button', {
+				name: 'Confirm carrot and show substitutes',
+			})
+			fireEvent.click(screen.getByRole('button', { name: 'Correct name' }))
+			fireEvent.change(
+				screen.getByRole('textbox', { name: 'Ingredient name you see' }),
+				{
+					target: { value: '  parsnip  ' },
+				},
+			)
+			expect(graph).not.toHaveBeenCalled()
+			fireEvent.click(
+				screen.getByRole('button', { name: 'Use corrected name' }),
+			)
+			await waitFor(() => expect(graph).toHaveBeenCalledTimes(1))
+			expect(graph.mock.calls[0].slice(0, 3)).toEqual([
+				'parsnip',
+				['parsnip'],
+				{ allergenConstraints: [] },
+			])
+			expect(
+				await screen.findByTestId('scan-graph-results'),
+			).toBeInTheDocument()
+			expect(
+				useScanIngredientDraftStore.getState().confirmedScanIngredients,
+			).toEqual(['parsnip'])
+		},
+	)
 
-	it.each([false, true])('keeps the photo evidence filter after correcting tofu to butter (single=%s)', async single => {
-		jest.mocked(detectIngredients).mockResolvedValue({
-			source: 'backend', model: 'fixture-model', detections: [{
-				id: 'tofu-detection', name: 'tofu', confidence: 0.81,
-				boundingBox: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
-			}],
-		})
-		const graph = jest.mocked(findIngredientGraphSubstitutions)
-		graph.mockResolvedValue({
-			status: 'recommendations', sourceIngredient: 'butter', dishName: '',
-			allergenConstraints: [], withheldCount: 0, blockedCount: 0,
-			graphScope: 'ingredient_level', candidates: [
-				{ alternative: 'Ghee', targetResolved: false, context: '', ratio: null },
-				{ alternative: 'Coconut oil', targetResolved: true, context: '', ratio: null },
-				{ alternative: 'Supported fixture', targetResolved: true, context: '', ratio: null, contextSources: [testPairSource] },
-			],
-		})
-		render(<ScanIngredientWorkspace />)
-		if (single) fireEvent.click(screen.getByRole('checkbox', { name: 'Scan one ingredient' }))
-		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
-			target: { files: [new File(['fixture'], 'butter.jpg', { type: 'image/jpeg' })] },
-		})
-		await screen.findByRole('button', { name: 'Correct name' })
-		fireEvent.click(screen.getByRole('button', { name: 'Correct name' }))
-		fireEvent.change(screen.getByRole('textbox', { name: 'Ingredient name you see' }), {
-			target: { value: 'butter' },
-		})
-		fireEvent.click(screen.getByRole('button', { name: 'Use corrected name' }))
-		if (!single) {
-			fireEvent.click(await screen.findByRole('button', { name: 'Find graph options for butter' }))
-		}
-		expect(await screen.findByText('Supported fixture')).toBeInTheDocument()
-		expect(screen.queryByText('Ghee')).not.toBeInTheDocument()
-		expect(screen.queryByText('Coconut oil')).not.toBeInTheDocument()
-		expect(screen.getByRole('link', { name: testPairSource.title })).toHaveAttribute('href', testPairSource.url)
-		expect(useScanIngredientDraftStore.getState().confirmedScanIngredients).toEqual(['butter'])
-	})
+	it.each([false, true])(
+		'keeps the photo evidence filter after correcting tofu to butter (single=%s)',
+		async single => {
+			jest.mocked(detectIngredients).mockResolvedValue({
+				source: 'backend',
+				model: 'fixture-model',
+				detections: [
+					{
+						id: 'tofu-detection',
+						name: 'tofu',
+						confidence: 0.81,
+						boundingBox: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
+					},
+				],
+			})
+			const graph = jest.mocked(findIngredientGraphSubstitutions)
+			graph.mockResolvedValue({
+				status: 'recommendations',
+				sourceIngredient: 'butter',
+				dishName: '',
+				allergenConstraints: [],
+				withheldCount: 0,
+				blockedCount: 0,
+				graphScope: 'ingredient_level',
+				candidates: [
+					{
+						alternative: 'Ghee',
+						targetResolved: false,
+						context: '',
+						ratio: null,
+					},
+					{
+						alternative: 'Coconut oil',
+						targetResolved: true,
+						context: '',
+						ratio: null,
+					},
+					{
+						alternative: 'Supported fixture',
+						targetResolved: true,
+						context: '',
+						ratio: null,
+						contextSources: [testPairSource],
+					},
+				],
+			})
+			render(<ScanIngredientWorkspace />)
+			if (single)
+				fireEvent.click(
+					screen.getByRole('checkbox', { name: 'Scan one ingredient' }),
+				)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [new File(['fixture'], 'butter.jpg', { type: 'image/jpeg' })],
+				},
+			})
+			await screen.findByRole('button', { name: 'Correct name' })
+			fireEvent.click(screen.getByRole('button', { name: 'Correct name' }))
+			fireEvent.change(
+				screen.getByRole('textbox', { name: 'Ingredient name you see' }),
+				{
+					target: { value: 'butter' },
+				},
+			)
+			fireEvent.click(
+				screen.getByRole('button', { name: 'Use corrected name' }),
+			)
+			if (!single) {
+				fireEvent.click(
+					await screen.findByRole('button', {
+						name: 'Find graph options for butter',
+					}),
+				)
+			}
+			expect(await screen.findByText('Supported fixture')).toBeInTheDocument()
+			expect(screen.queryByText('Ghee')).not.toBeInTheDocument()
+			expect(screen.queryByText('Coconut oil')).not.toBeInTheDocument()
+			expect(
+				screen.getByRole('link', { name: testPairSource.title }),
+			).toHaveAttribute('href', testPairSource.url)
+			expect(
+				useScanIngredientDraftStore.getState().confirmedScanIngredients,
+			).toEqual(['butter'])
+		},
+	)
 
 	it('sends only the cook-confirmed correction to recipe matching, not the model label', async () => {
 		const graph = jest.mocked(findIngredientGraphSubstitutions)

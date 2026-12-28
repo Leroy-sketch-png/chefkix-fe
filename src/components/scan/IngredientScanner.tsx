@@ -52,6 +52,7 @@ interface IngredientScannerProps {
 	confirmedIngredients?: string[]
 	disableAdditionalConfirmations?: boolean
 	onConfirmAndShow?: (name: string) => void
+	onConfirmedScanIngredient?: (name: string) => void
 	onConfirmedIngredientsChange?: (ingredients: string[]) => void
 	canPrefillManualEntry?: boolean
 	onRequestManualEntry?: (suggestedName?: string) => void
@@ -108,6 +109,7 @@ export function IngredientScanner({
 	confirmedIngredients,
 	disableAdditionalConfirmations = false,
 	onConfirmAndShow,
+	onConfirmedScanIngredient,
 	onConfirmedIngredientsChange,
 	canPrefillManualEntry = true,
 	onRequestManualEntry,
@@ -1065,6 +1067,8 @@ export function IngredientScanner({
 													onChange={event => {
 														const checked = event.target.checked
 														if (checked) m02Timing.confirm(selectedName)
+														if (checked)
+															onConfirmedScanIngredient?.(selectedName)
 														else m02Timing.unconfirm(selectedName)
 														setConfirmedDetectionIds(ids =>
 															checked
