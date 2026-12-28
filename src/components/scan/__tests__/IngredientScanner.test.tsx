@@ -632,6 +632,74 @@ describe('IngredientScanner camera controls', () => {
 		}
 	})
 
+	it('collapses same-name scan cards while keeping the strongest spatial representative', async () => {
+		const onConfirmedIngredientsChange = jest.fn()
+		const create = URL.createObjectURL
+		const revoke = URL.revokeObjectURL
+		URL.createObjectURL = jest.fn(() => 'blob:duplicate-scan')
+		URL.revokeObjectURL = jest.fn()
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			detections: [
+				{
+					id: 'lemon-low',
+					name: ' Lemon ',
+					confidence: 0.61,
+					boundingBox: { x: 0.05, y: 0.1, width: 0.2, height: 0.2 },
+				},
+				{
+					id: 'lemon-high',
+					name: 'lemon',
+					confidence: 0.91,
+					boundingBox: { x: 0.55, y: 0.2, width: 0.25, height: 0.3 },
+				},
+				{
+					id: 'kiwi',
+					name: 'kiwi',
+					confidence: 0.88,
+					boundingBox: { x: 0.2, y: 0.6, width: 0.2, height: 0.2 },
+				},
+			],
+		})
+		try {
+			const { container } = render(
+				<IngredientScanner
+					onConfirmedIngredientsChange={onConfirmedIngredientsChange}
+				/>,
+			)
+			fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+				target: {
+					files: [
+						new File(['fixture'], 'duplicate.jpg', { type: 'image/jpeg' }),
+					],
+				},
+			})
+			await screen.findByText('Model detected: lemon')
+			const detectionBoxes = screen.getAllByRole('checkbox', {
+				name: /Use .* in recipe search/,
+			})
+			expect(detectionBoxes).toHaveLength(2)
+			expect(detectionBoxes.map(box => box.getAttribute('aria-label'))).toEqual(
+				['Use lemon in recipe search', 'Use kiwi in recipe search'],
+			)
+			expect(container.querySelectorAll('svg rect')).toHaveLength(2)
+			expect(
+				Number(container.querySelector('svg rect')?.getAttribute('x')),
+			).toBeCloseTo(55)
+			expect(container.textContent).toContain('Model detected: lemon')
+			fireEvent.click(detectionBoxes[0])
+			await waitFor(() =>
+				expect(onConfirmedIngredientsChange).toHaveBeenLastCalledWith([
+					'lemon',
+				]),
+			)
+		} finally {
+			cleanup()
+			URL.createObjectURL = create
+			URL.revokeObjectURL = revoke
+		}
+	})
+
 	it('offers uncertain names for manual review without confirming a scan', async () => {
 		const onRequestManualEntry = jest.fn()
 		const onConfirmedIngredientsChange = jest.fn()

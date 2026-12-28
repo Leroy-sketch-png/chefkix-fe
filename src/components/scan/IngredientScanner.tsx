@@ -77,6 +77,32 @@ const stopStreamTracks = (stream: MediaStream) => {
 	stream.getTracks().forEach(track => track.stop())
 }
 
+const scanDisplayIdentityKey = (value: string) =>
+	value.trim().replace(/\s+/gu, ' ').toLowerCase()
+
+const dedupeDisplayedDetections = (detections: IngredientDetection[]) => {
+	const representatives = new Map<string, IngredientDetection>()
+
+	for (const detection of detections) {
+		const key = scanDisplayIdentityKey(detection.name)
+		const existing = representatives.get(key)
+		const evidence = matchingYoloEvidence(detection)
+		const existingEvidence = existing
+			? matchingYoloEvidence(existing)
+			: undefined
+		if (
+			!existing ||
+			(Boolean(evidence) && !existingEvidence) ||
+			(Boolean(evidence) === Boolean(existingEvidence) &&
+				detection.confidence > existing.confidence)
+		) {
+			representatives.set(key, detection)
+		}
+	}
+
+	return [...representatives.values()]
+}
+
 export function IngredientScanner({
 	className,
 	confirmedIngredients,
@@ -139,11 +165,12 @@ export function IngredientScanner({
 		const ordinary = detections.filter(
 			detection => detection.id !== VERIFIED_INGREDIENT_ID,
 		)
-		return applyScoreThreshold
+		const visible = applyScoreThreshold
 			? ordinary.filter(
 					detection => detection.confidence >= confidenceThreshold,
 				)
 			: ordinary
+		return dedupeDisplayedDetections(visible)
 	}, [
 		detections,
 		applyScoreThreshold,
