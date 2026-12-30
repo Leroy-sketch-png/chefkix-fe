@@ -2238,6 +2238,7 @@
 		"cookBowlPlaceholder": "For example: flour mixed in, no fat added",
 		"cookFindUsingInputs": "Find options using what I have",
 		"cookNoAvailableMatch": "No suggestion matched the ingredients you confirmed. Edit your list or check the recipe’s own alternatives.",
+		"cookPantryNameUnrecognized": "Please use a recognized complete ingredient name, including its form if relevant.",
 		"bananaBatterTitle": "Out of butter for banana bread?",
 		"batterRescueTitle": "Out of butter for this batter?",
 		"batterOilTitle": "Have oil in the kitchen?",

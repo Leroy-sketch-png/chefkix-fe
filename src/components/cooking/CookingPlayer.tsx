@@ -70,6 +70,8 @@ import {
 	verifiedFillingSourceGuidance,
 } from '@/lib/cooking/cook-choice-adaptation'
 import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
+import { stepIngredientMeasure } from '@/lib/cooking/step-ingredient-measure'
+import { appliedRemainingInstructions, reviewedCurrentCitrusInstruction } from '@/lib/cooking/applied-remaining-instructions'
 import {
 	localizedRecoveryInstruction,
 	localizedStepText,
@@ -992,12 +994,10 @@ export const CookingPlayer = () => {
 						item.name.trim().toLowerCase() ===
 						originalIngredient.trim().toLowerCase(),
 				)
-				const measure =
-					matchingIngredients.length === 1
-						? matchingIngredients[0]
-						: recipeMatches.length === 1
-							? recipeMatches[0]
-							: undefined
+			const measureSource = matchingIngredients.length === 1 ? matchingIngredients[0] : recipeMatches.length === 1 ? recipeMatches[0] : null
+			const measure = measureSource
+				? stepIngredientMeasure(measureSource, recipe?.steps ?? [], stepNumber)
+				: null
 				const input = {
 					original: originalIngredient,
 					candidate: substituteIngredient,
@@ -1028,6 +1028,21 @@ export const CookingPlayer = () => {
 				locale,
 			)
 			if (fillingGuidance) return fillingGuidance
+			const recipeMatches = (recipe?.fullIngredientList ?? []).filter(
+				item => item.name.trim().toLowerCase() === originalIngredient.trim().toLowerCase(),
+			)
+			const measureSource = matchingIngredients.length === 1 ? matchingIngredients[0] : recipeMatches.length === 1 ? recipeMatches[0] : null
+			const measure = measureSource
+				? stepIngredientMeasure(measureSource, recipe?.steps ?? [], stepNumber)
+				: null
+			if (measure) {
+				const reviewed = swapGuidance({
+					original: originalIngredient, candidate: substituteIngredient,
+					step: step.description, recipeTitle: recipe?.title ?? '',
+					amount: String(measure.quantity), unit: measure.unit, locale,
+				})
+				if (reviewed) return reviewed
+			}
 			if (matchingIngredients.length !== 1) return null
 			const ingredient = matchingIngredients[0]
 			return deriveSwapGuidance({
@@ -1302,12 +1317,32 @@ export const CookingPlayer = () => {
 			)
 		)
 			return null
+		if (choice.adaptedFromStepNumber != null) {
+			const amount = choice.inlineAction.amount
+			const instructions = appliedRemainingInstructions({
+				steps: recipe?.steps ?? [],
+				completedStepNumbers: completedSteps,
+				choice: {
+					sourceStepNumber: choice.adaptedFromStepNumber,
+					original: choice.originalIngredient,
+					substitute: choice.substituteIngredient,
+					amountsByStep: amount ? { [step.stepNumber]: amount } : undefined,
+				},
+				locale,
+				recipeTitle: recipe?.title,
+				recipeDescription: recipe?.description,
+			})
+			if (instructions[step.stepNumber]) return instructions[step.stepNumber]
+		}
 		return (
 			adaptedDisplayInstruction(
 				step.description,
 				locale,
 				choice.originalIngredient,
 				choice.substituteIngredient,
+			) ?? reviewedCurrentCitrusInstruction(
+				localizedStepText(step.description, locale, recipe?.title, recipe?.description),
+				locale, choice.originalIngredient, choice.substituteIngredient,
 			) ?? choice.inlineAction.action
 		)
 	}, [
@@ -1315,6 +1350,10 @@ export const CookingPlayer = () => {
 		activeStepCookChoiceActions,
 		locale,
 		displayedActiveRecoveryInstruction,
+		recipe?.steps,
+		recipe?.title,
+		recipe?.description,
+		completedSteps,
 	])
 	const cookChoiceNoteForStep = useCallback(
 		(stepNumber: number) => {
@@ -3567,8 +3606,8 @@ export const CookingPlayer = () => {
 																						stepNumber={currentStepNumber}
 																						stepContext={step.description}
 																						stepTitle={step.title}
-																						stepQuantity={ing.quantity}
-																						stepUnit={ing.unit}
+											stepQuantity={stepIngredientMeasure(ing, recipe.steps ?? [], currentStepNumber)?.quantity}
+											stepUnit={stepIngredientMeasure(ing, recipe.steps ?? [], currentStepNumber)?.unit}
 																						activeStepNumber={currentStepNumber}
 																						activeStepContext={step.description}
 																						sessionId={session.sessionId}

@@ -251,6 +251,7 @@ export function screenedChoiceStepNumbers(
 						item => ingredientIdentityKey(item.name) === key,
 					) ||
 					exact.test(step.description.normalize('NFC').toLowerCase()) ||
+					(key === 'fresh lime juice' && /\blime juice\b/iu.test(step.description) && !/\b(?:lemon|bottled|concentrate)\b/iu.test(step.description)) ||
 					(key === 'ground pork' &&
 						/\b(?:mix|combine)\s+(?:with\s+)?pork\b(?=\s*[,!.])/iu.test(
 							step.description,

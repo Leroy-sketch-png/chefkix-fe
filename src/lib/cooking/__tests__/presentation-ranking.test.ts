@@ -8,6 +8,64 @@ const candidate = (name: string, notes: string) => ({
 })
 
 describe('presentation-only substitution ranking', () => {
+	it('prefers a familiar confirmed ingredient only for a supported cooking job', () => {
+		// Synthetic notes test ordering, not interchangeability or safety.
+		const items = [
+			candidate('sunflower seed butter', 'Useful for baking.'),
+			candidate('butter', 'Useful for baking.'),
+		]
+		const context = {
+			stepContext: 'Bake the batter in the oven.',
+			pantry: ['sunflower seed butter', 'butter'],
+			allergenFlags: [],
+			locale: 'vi',
+		}
+		const ranked = rankSubstitutionsForPresentation(items, context)
+		expect(ranked.map(row => [row.item.name, row.originalIndex])).toEqual([
+			['butter', 1], ['sunflower seed butter', 0],
+		])
+		expect(items.map(item => item.name)).toEqual(['sunflower seed butter', 'butter'])
+		expect(rankSubstitutionsForPresentation(items, {
+			...context, pantry: undefined,
+		}).map(row => row.originalIndex)).toEqual([0, 1])
+		expect(rankSubstitutionsForPresentation(items, {
+			...context, allergenFlags: undefined,
+		}).map(row => row.originalIndex)).toEqual([0, 1])
+		expect(rankSubstitutionsForPresentation(items, {
+			...context, allergenFlags: ['milk'],
+		}).map(row => row.originalIndex)).toEqual([0, 1])
+		expect(rankSubstitutionsForPresentation(items, {
+			...context, stepContext: 'Fry the onions.',
+		}).map(row => row.originalIndex)).toEqual([0, 1])
+	})
+
+	it('does not promote a blocked, reference-only, or negatively described familiar item', () => {
+		const other = candidate('sunflower seed butter', 'Useful for baking.')
+		const familiar = candidate('butter', 'Not suitable for baking.')
+		const context = {
+			stepContext: 'Bake the batter.', pantry: [other.name, familiar.name], allergenFlags: [],
+		}
+		expect(rankSubstitutionsForPresentation([other, familiar], context)[0].item).toBe(other)
+		for (const excluded of [
+			{ ...familiar, notes: 'Useful for baking.', allergenSafe: false },
+			{ ...familiar, notes: 'Useful for baking.', namedOilOriginScope: 'codex_named_oil' as const },
+		]) {
+			expect(rankSubstitutionsForPresentation([other, excluded], context)[0].item).toBe(other)
+		}
+	})
+
+	it('matches reviewed Vietnamese names and job notes without changing identities', () => {
+		const items = [
+			candidate('unlisted sauce', 'Phù hợp khi ninh.'),
+			candidate('fish sauce', 'Phù hợp khi ninh.'),
+		]
+		const ranked = rankSubstitutionsForPresentation(items, {
+			stepContext: 'Ninh nước dùng.', pantry: ['unlisted sauce', 'fish sauce'], allergenFlags: [], locale: 'vi',
+		})
+		expect(ranked.map(row => row.item.name)).toEqual(['fish sauce', 'unlisted sauce'])
+		expect(ranked[0].positiveTechnique).toBe('simmer')
+	})
+
 	it('distinguishes finishing off heat from frying using explicit notes', () => {
 		// Synthetic candidate notes exercise ranking only. These are not substitution advice.
 		const items = [

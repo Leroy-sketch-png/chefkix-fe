@@ -65,7 +65,8 @@ jest.mock('next-intl', () => {
 			) ||
 			key === 'cookManualAvailable' ||
 			key === 'cookManualSource' ||
-			key === 'cookTypedTargetNotAlternative'
+			key === 'cookTypedTargetNotAlternative' ||
+			key === 'cookSwapAmount'
 		) {
 			const messages =
 				process.env.TEST_LOCALE === 'vi'
@@ -291,6 +292,66 @@ function resetAuth() {
 	})
 	scans.getState().setOwnerId(owner)
 }
+
+it('applies the confirmed Vietnamese lemon juice to the actual salad dressing step', async () => {
+	const initial = useCookingStore.getState()
+	const ui = useUiStore.getState()
+	process.env.TEST_LOCALE = 'vi'
+	process.env.TEST_STEP_LOCALE = 'vi'
+	const description = 'Whisk the lime juice, sesame oil, honey and salt in a small cup until blended.'
+	useCookingStore.setState({
+		sessionOwnerId: owner,
+		session: { sessionId: 'salad-session', recipeId: 'salad', status: 'in_progress', currentStep: 2, totalSteps: 3, completedSteps: [1], activeTimers: [] } as never,
+		recipe: {
+			id: 'salad', title: 'Cucumber Lime Ribbon Salad',
+			fullIngredientList: [{ name: 'fresh lime juice', quantity: '1', unit: 'tablespoon' }],
+			steps: [
+				{ stepNumber: 1, title: 'Prepare cucumber', description: 'Wash the cucumber.', ingredients: [] },
+				{ stepNumber: 2, title: 'Mix dressing', description, ingredients: [] },
+				{ stepNumber: 3, title: 'Serve', description: 'Pour the dressing over the cucumber ribbons and serve.', ingredients: [] },
+			],
+		} as never,
+		isLoading: false, error: null, isPreviewMode: false, interactionMode: 'ACTIVE',
+	})
+	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
+	const upstream = connectActualServiceToActualProxy()
+	upstream.mockResolvedValueOnce(Response.json({
+		success: true, statusCode: 200,
+		data: {
+			originalIngredient: 'fresh lime juice', reason: 'unavailable', currentStepGrounded: true,
+			suggestionProvenance: 'screened_pantry_v1',
+			substitutions: [{ name: 'lemon juice', source: 'screened_pantry', screenedPantry: true, ratio: null, notes: '', confidenceScore: null }],
+		},
+	}))
+	const player = render(<CookingPlayer />)
+	try {
+		fireEvent.click(screen.getByRole('button', { name: 'allIngredients' }))
+		fireEvent.click(screen.getByRole('button', { name: 'findSubstituteForIngredient' }))
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), { target: { value: 'nước cốt chanh vàng' } })
+		fireEvent.click(screen.getByRole('button', { name: 'cookBowlEmptyShortcut' }))
+		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		const use = await screen.findByRole('button', { name: 'useSubstitute' })
+		expect(JSON.parse(String(upstream.mock.calls[0][1]?.body))).toMatchObject({
+			ingredient: 'fresh lime juice', confirmed_available: ['lemon juice'], current_step: description,
+		})
+		expect(screen.getByText('Lượng dùng: 1 muỗng canh')).toBeVisible()
+		expect(screen.getByText(/Khuấy đều nước cốt chanh vàng, dầu mè, mật ong và muối/)).toBeVisible()
+		fireEvent.click(use)
+		await waitFor(() => expect(useCookingStore.getState().cookChoiceNotes).toEqual(
+			expect.arrayContaining([expect.objectContaining({ stepNumber: 2, originalIngredient: 'fresh lime juice', substituteIngredient: 'lemon juice' })]),
+		))
+		expect(await screen.findByTestId('accepted-swap-action-text')).toHaveTextContent('Khuấy đều nước cốt chanh vàng, dầu mè, mật ong và muối')
+		expect(screen.getByTestId('cook-choice-step-instruction')).toHaveTextContent('Khuấy đều nước cốt chanh vàng, dầu mè, mật ong và muối')
+		expect(screen.getByTestId('accepted-swap-amount')).toHaveTextContent('1 muỗng canh')
+	} finally {
+		player.unmount()
+		process.env.TEST_STEP_LOCALE = 'en'
+		process.env.TEST_LOCALE = 'en'
+		useCookingStore.setState(initial)
+		useUiStore.setState(ui)
+	}
+})
 
 beforeEach(() => {
 	jest.clearAllMocks()

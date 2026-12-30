@@ -167,7 +167,7 @@ it('uses the screened action for other jobs without rewriting the original', () 
 		/>,
 	)
 	expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
-		'Whisk the lemon juice into the dressing.',
+		'Whisk lemon juice into the dressing.',
 	)
 	expect(screen.getByTestId('accepted-swap-change')).toHaveTextContent(
 		'The flavor will be different.',

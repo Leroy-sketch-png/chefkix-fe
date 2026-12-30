@@ -1,9 +1,13 @@
 import type { Substitution } from '@/services/ai'
+import { resolveAllergenSafety } from '@/lib/allergen-safety'
+import { cookingIngredientDisplay } from './ingredient-display'
 
 export interface PresentationRankingContext {
 	stepContext?: string
 	recipeTitle?: string
 	pantry?: string[]
+	allergenFlags?: string[]
+	locale?: string
 }
 
 export interface PresentedSubstitution {
@@ -24,6 +28,36 @@ const JOB_WORDS: Record<TechniqueKey, string[]> = {
 	simmer: ['simmer', 'simmering', 'boil', 'hầm', 'ninh', 'canh'],
 	whip: ['whip', 'whisk', 'beat', 'foam', 'đánh', 'bọt'],
 	mix: ['mix', 'stir', 'blend', 'batter', 'trộn', 'khuấy'],
+}
+
+// A small presentation preference, not a substitution or safety table. An
+// ingredient qualifies only with an explicit positive note for the current job.
+const FAMILIAR_BY_JOB: Record<TechniqueKey, readonly string[]> = {
+	finish: ['nước mắm', 'nước tương', 'nước cốt chanh xanh', 'hành lá', 'gừng'],
+	bake: ['bơ', 'dầu dừa', 'sữa chua nguyên vị'],
+	fry: ['dầu thực vật', 'dầu dừa', 'mỡ', 'bơ'],
+	simmer: ['nước mắm', 'nước tương', 'nước dùng gà', 'nước dùng rau củ'],
+	whip: ['sữa chua nguyên vị', 'bơ', 'nước cốt chanh xanh', 'nước cốt chanh vàng'],
+	mix: ['nước mắm', 'nước tương', 'dầu dừa', 'gừng', 'tỏi', 'đậu phụ cứng'],
+}
+
+function familiarForJob(
+	item: Substitution,
+	technique: TechniqueKey | undefined,
+	pantryMatch: boolean | undefined,
+	context: PresentationRankingContext,
+) {
+	if (
+		!technique ||
+		!context.locale?.toLowerCase().startsWith('vi') ||
+		!pantryMatch ||
+		!Array.isArray(context.allergenFlags) ||
+		item.namedOilOriginScope === 'codex_named_oil' ||
+		resolveAllergenSafety(item, context.allergenFlags).status === 'blocked'
+	)
+		return false
+	const label = cookingIngredientDisplay('vi', item.name).trim().toLowerCase()
+	return FAMILIAR_BY_JOB[technique].includes(label)
 }
 
 function isNegativeFor(candidateText: string, word: string) {
@@ -71,6 +105,7 @@ function score(item: Substitution, context: PresentationRankingContext) {
 		value: (technique ? 8 : 0) + (pantryMatch ? 3 : 0),
 		technique,
 		pantryMatch,
+		familiar: familiarForJob(item, technique, pantryMatch, context),
 	}
 }
 
@@ -91,7 +126,12 @@ export function rankSubstitutionsForPresentation(
 				score: ranked.value,
 				positiveTechnique: ranked.technique,
 				confirmedPantry: ranked.pantryMatch,
+				familiar: ranked.familiar,
 			}
 		})
-		.sort((left, right) => right.score - left.score || left.originalIndex - right.originalIndex)
+		.sort((left, right) => right.score - left.score ||
+			Number(right.familiar) - Number(left.familiar) || left.originalIndex - right.originalIndex)
+		.map(({ item, originalIndex, score, positiveTechnique, confirmedPantry }) => ({
+			item, originalIndex, score, positiveTechnique, confirmedPantry,
+		}))
 }

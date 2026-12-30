@@ -92,6 +92,123 @@ const input = (row: (typeof cases)[number], locale = 'en') => ({
 })
 
 describe('swapGuidance for screened Cook Now jobs', () => {
+	it('offers lime for lemon in an explicitly cold dressing', () => {
+		const base = {
+			original: 'lemon juice',
+			candidate: 'lime juice',
+			recipeTitle: 'Cucumber salad',
+			step: 'Whisk lemon juice with oil for the dressing.',
+			amount: '2',
+			unit: 'tbsp',
+		}
+		expect(swapGuidance({ ...base, locale: 'en' })?.amount).toBe('2 tbsp')
+		expect(swapGuidance({ ...base, locale: 'vi' })).toEqual({
+			amount: '2 muỗng canh',
+			change:
+				'Dùng nước cốt chanh xanh theo tỷ lệ 1:1 theo thể tích; hương vị sẽ khác.',
+			action: 'Trộn nước cốt chanh xanh vào nước xốt hoặc nước chấm nguội.',
+			source: 'https://therecipecritic.com/wp-content/uploads/2025/05/Substitutions-List-1.pdf',
+		})
+		for (const step of [
+			'Simmer lemon juice for the dressing.',
+			'Mix lemon juice into the pickling brine.',
+			'Do not whisk lemon juice into the dressing.',
+		]) {
+			expect(swapGuidance({ ...base, step, locale: 'en' })).toBeNull()
+		}
+	})
+
+	it('uses the recipe volume for canola when oiling the bánh xèo pan', () => {
+		// Vietnamese crispy rice crepes, 4 tbsp cooking oil; step 2.
+		const base = {
+			original: 'Cooking oil',
+			candidate: 'canola oil',
+			recipeTitle: 'Vietnamese crispy rice crepes',
+			step: 'Heat a lightly oiled skillet. Swirl in a thin layer of batter.',
+			amount: '4',
+			unit: 'tbsp',
+		}
+		expect(swapGuidance({ ...base, locale: 'en' })?.amount).toBe('4 tbsp')
+		expect(swapGuidance({ ...base, locale: 'vi' })?.amount).toBe(
+			'4 muỗng canh',
+		)
+		expect(swapGuidance({ ...base, locale: 'vi' })?.action).toContain(
+			'tráng nhẹ chảo',
+		)
+		for (const locale of ['en', 'vi']) {
+			expect(
+				swapGuidance({ ...base, step: 'Mix oil into the dressing.', locale }),
+			).toBeNull()
+			expect(
+				swapGuidance({ ...base, candidate: 'sesame oil', locale }),
+			).toBeNull()
+			expect(swapGuidance({ ...base, unit: 'g', locale })).toBeNull()
+		}
+	})
+
+	it('keeps the measured lime volume for the broken-rice dressing', () => {
+		// Published editorial recipe, step 3. The ratio is for the dressing,
+		// not the pork marinade or pickle brine.
+		const base = {
+			original: 'lime juice',
+			candidate: 'lemon juice',
+			recipeTitle: 'Broken rice with grilled pork chop',
+			step: 'Grill pork until the center reaches 63°C; rest 3 minutes. Mix remaining fish sauce, sugar, lime juice and 4 tbsp water for dressing. Serve with rice, sliced cucumber and drained pickles.',
+			amount: '1',
+			unit: 'tbsp',
+		}
+		expect(swapGuidance({ ...base, locale: 'en' })?.amount).toBe('1 tbsp')
+		expect(swapGuidance({ ...base, locale: 'vi' })?.amount).toBe(
+			'1 muỗng canh',
+		)
+		expect(swapGuidance({ ...base, locale: 'vi' })?.change).toContain('1:1')
+		expect(
+			swapGuidance({
+				...base,
+				step: 'Simmer lime juice in the marinade.',
+				locale: 'en',
+			}),
+		).toBeNull()
+	})
+
+	it('uses the measured volume in the published cucumber lime salad dressing step', () => {
+		// Cucumber Lime Ribbon Salad, step 2; 1 tablespoon fresh lime juice.
+		const base = {
+			original: 'fresh lime juice',
+			candidate: 'lemon juice',
+			recipeTitle: 'Cucumber Lime Ribbon Salad',
+			step: 'Whisk the lime juice, sesame oil, honey and salt in a small cup until blended.',
+			amount: '1',
+			unit: 'tablespoon',
+		}
+		expect(swapGuidance({ ...base, locale: 'en' })).toEqual({
+			amount: '1 tablespoon',
+			change: 'Use lemon juice 1:1; the dressing will taste more lemony.',
+			action: 'Whisk lemon juice with the dressing ingredients.',
+			source: 'https://www.thekitchn.com/short-on-limes-try-these-substitutes-202782',
+		})
+		expect(swapGuidance({ ...base, locale: 'vi' })).toEqual({
+			amount: '1 muỗng canh',
+			change:
+				'Dùng nước cốt chanh vàng theo tỷ lệ 1:1; nước xốt sẽ có vị chanh vàng.',
+			action: 'Đánh nước cốt chanh vàng cùng các nguyên liệu nước xốt.',
+			source: 'https://www.thekitchn.com/short-on-limes-try-these-substitutes-202782',
+		})
+		for (const locale of ['en', 'vi']) {
+			for (const step of [
+				'Simmer the lime juice and sesame oil.',
+				'Do not whisk the lime juice and sesame oil.',
+				'Whisk the lime juice with eggs.',
+				'Pour the lime juice over the cucumber.',
+			]) {
+				expect(swapGuidance({ ...base, step, locale })).toBeNull()
+			}
+			expect(swapGuidance({ ...base, unit: 'g', locale })).toBeNull()
+			expect(swapGuidance({ ...base, amount: '1/0', locale })).toBeNull()
+			expect(swapGuidance({ ...base, candidate: 'lemon zest', locale })).toBeNull()
+		}
+	})
+
 	it.each(cases)(
 		'gives concrete EN and VI guidance for %s -> %s in %s',
 		(...row) => {
@@ -122,6 +239,7 @@ describe('swapGuidance for screened Cook Now jobs', () => {
 			change: 'Use only if the tofu is firm; the filling may be softer.',
 			action:
 				'If firm, drain and crumble the tofu, then mix with the vegetables and seasonings.',
+			source: 'https://www.justonecookbook.com/vegetable-gyoza/',
 		})
 		expect(
 			swapGuidance({ ...base, candidate: 'tofu', amount: '200', unit: 'g' }),

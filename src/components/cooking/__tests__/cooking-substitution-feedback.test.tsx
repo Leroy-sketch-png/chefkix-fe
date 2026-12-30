@@ -1193,7 +1193,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 	it.each([
 		['en', /can’t tell which option works better/],
 		['vi', /Chưa đủ thông tin để biết lựa chọn nào hợp hơn/],
-	])('shows unranked pantry choices in %s', async (locale, noRanking) => {
+	])('preserves server order for tied pantry choices in %s', async (locale, noRanking) => {
 		mockCookingLocale = locale
 		mockedSuggest.mockClear()
 		mockedResolvePairIdentities.mockResolvedValue([])
@@ -1262,8 +1262,8 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			const yogurt =
 				locale === 'vi' ? 'sữa chua Hy Lạp nguyên vị' : 'Plain Greek yogurt'
 			const cream = locale === 'vi' ? 'kem chua' : 'Sour cream'
-			expect(actions[0].closest('li')).toHaveTextContent(yogurt)
-			expect(actions[1].closest('li')).toHaveTextContent(cream)
+			expect(actions[0].closest('li')).toHaveTextContent(cream)
+			expect(actions[1].closest('li')).toHaveTextContent(yogurt)
 			expect(screen.getByText(yogurt)).toBeInTheDocument()
 			expect(screen.getByText(cream)).toBeInTheDocument()
 			expect(
@@ -3752,7 +3752,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			)
 			const use = await screen.findByRole('button', { name: 'useSubstitute' })
 			expect(
-				screen.getByText(locale === 'vi' ? '1/4 cốc' : '1/4 cup'),
+				screen.getByText(locale === 'vi' ? /1\/4 cốc/ : /1\/4 cup/),
 			).toBeVisible()
 			expect(screen.queryByText('1 cup')).toBeNull()
 			expect(
@@ -3987,7 +3987,7 @@ describe('compact screened pantry swap', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
 		const use = await screen.findByRole('button', { name: 'useSubstitute' })
 		expect(screen.getByText('Suggested for this step')).toBeVisible()
-		expect(screen.getByText('2 tablespoons')).toBeVisible()
+		expect(screen.getByText(/2 tablespoons/)).toBeVisible()
 		expect(screen.getByText(/slight flavor and texture differences/)).toBeVisible()
 		expect(screen.getByText(/eligible remaining steps/)).toBeVisible()
 		fireEvent.click(use)

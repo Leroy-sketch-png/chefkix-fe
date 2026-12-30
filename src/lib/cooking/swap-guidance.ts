@@ -440,7 +440,7 @@ export type ScreenedSwapGuidanceInput = {
 	locale: string
 }
 
-type ScreenedSwapGuidance = { amount: string; change: string; action: string }
+type ScreenedSwapGuidance = { amount: string; change: string; action: string; source: string }
 
 // The source substitutions below are starting points, not allergen clearance.
 // Ratios from the cited guides are volume ratios; never convert a weight to volume.
@@ -522,6 +522,7 @@ export function swapGuidance({
 		action: string,
 		viChange: string,
 		viAction: string,
+		source: string,
 	) => {
 		const quantity = measured()
 		return quantity
@@ -529,6 +530,7 @@ export function swapGuidance({
 					amount: quantity,
 					change: language === 'en' ? change : viChange,
 					action: language === 'en' ? action : viAction,
+					source,
 				}
 			: null
 	}
@@ -564,12 +566,14 @@ export function swapGuidance({
 					change: 'Use only if the tofu is firm; the filling may be softer.',
 					action:
 						'If firm, drain and crumble the tofu, then mix with the vegetables and seasonings.',
+					source: 'https://www.justonecookbook.com/vegetable-gyoza/',
 				}
 			: {
 					amount: '',
 					change: 'Chỉ dùng nếu đậu phụ chắc; nhân có thể mềm hơn.',
 					action:
 						'Nếu đậu phụ chắc, để ráo, bóp vụn rồi trộn với rau và gia vị làm nhân.',
+					source: 'https://www.justonecookbook.com/vegetable-gyoza/',
 				}
 	}
 
@@ -626,14 +630,20 @@ export function swapGuidance({
 			'Melt the coconut oil and mix it in at the butter step.',
 			'Dùng dầu dừa theo tỷ lệ 1:1 theo thể tích; vị và kết cấu có thể khác.',
 			'Đun chảy dầu dừa rồi trộn vào ở bước dùng bơ.',
+			SOURCES.butterCoconutOil,
 		)
 
 	// The Kitchn: lemon juice for lime juice, 1:1 in most dishes.
 	// https://www.thekitchn.com/short-on-limes-try-these-substitutes-202782
+	// A cold salad dressing may name its oil and whisking step without
+	// calling it a dressing. Require both signals in that case.
 	if (
-		from === 'lime juice' &&
+		['lime juice', 'fresh lime juice'].includes(from) &&
 		to === 'lemon juice' &&
-		has(title, 'salad', 'dressing', 'vinaigrette') &&
+		(has(title, 'salad', 'dressing', 'vinaigrette') ||
+			sentence(
+				/^(?:whisk|mix|stir|combine)\b[^.!?]{0,160}\blime juice\b[^.!?]{0,100}\b(?:dressing|vinaigrette)\b/u,
+			)) &&
 		!has(
 			instruction,
 			'boil',
@@ -647,13 +657,70 @@ export function swapGuidance({
 		) &&
 		has(instruction, 'whisk', 'mix', 'stir', 'combine', 'add') &&
 		has(instruction, 'lime juice') &&
-		has(instruction, 'dressing', 'vinaigrette')
+		(has(instruction, 'dressing', 'vinaigrette') ||
+			(has(instruction, 'whisk') &&
+				has(instruction, 'oil', 'sesame oil') &&
+				sentence(/^whisk\s+(?:the )?(?:fresh )?lime juice\b/u)))
 	)
 		return result(
 			'Use lemon juice 1:1; the dressing will taste more lemony.',
 			'Whisk lemon juice with the dressing ingredients.',
 			'Dùng nước cốt chanh vàng theo tỷ lệ 1:1; nước xốt sẽ có vị chanh vàng.',
 			'Đánh nước cốt chanh vàng cùng các nguyên liệu nước xốt.',
+			SOURCES.limeToLemon,
+		)
+
+	// The Recipe Critic substitution list gives lime for lemon juice 1:1.
+	// Use only for a cold mixed dressing or dipping sauce, never preservation.
+	// https://therecipecritic.com/wp-content/uploads/2025/05/Substitutions-List-1.pdf
+	if (
+		['lemon juice', 'fresh lemon juice'].includes(from) &&
+		to === 'lime juice' &&
+		has(title, 'salad', 'dressing', 'dipping sauce', 'dip') &&
+		has(instruction, 'lemon juice') &&
+		has(instruction, 'dressing', 'dipping sauce', 'dip') &&
+		has(instruction, 'whisk', 'mix', 'stir') &&
+		!has(
+			instruction,
+			'boil',
+			'simmer',
+			'heat',
+			'cook',
+			'fry',
+			'reduce',
+			'pickle',
+			'pickles',
+			'canning',
+			'preserve',
+		)
+	)
+		return result(
+			'Use lime juice 1:1 by volume; the citrus flavor will differ.',
+			'Mix lime juice with the cold dressing or dipping sauce.',
+			'Dùng nước cốt chanh xanh theo tỷ lệ 1:1 theo thể tích; hương vị sẽ khác.',
+			'Trộn nước cốt chanh xanh vào nước xốt hoặc nước chấm nguội.',
+			'https://therecipecritic.com/wp-content/uploads/2025/05/Substitutions-List-1.pdf',
+		)
+
+	// Canola and neutral vegetable oil can be used 1:1. The recipe's
+	// generic cooking oil is a pan-oiling ingredient in this screened job.
+	// https://catalog.webstaurantstore.com/guide/522/types-of-cooking-oil.html
+	if (
+		['cooking oil', 'vegetable oil'].includes(from) &&
+		to === 'canola oil' &&
+		has(title, 'crepes', 'bánh xèo') &&
+		(has(instruction, 'oiled skillet', 'oiled pan') ||
+			(has(instruction, 'heat', 'add') &&
+				has(instruction, 'oil') &&
+				has(instruction, 'skillet', 'wok', 'pan'))) &&
+		!has(instruction, 'deep fry', 'deep frying', 'deep-fry', 'sesame', 'dressing')
+	)
+		return result(
+			'Use canola oil 1:1 by volume for the pan; flavor may differ.',
+			'Use the measured canola oil to lightly oil the skillet as needed for each crepe.',
+			'Dùng dầu cải canola theo tỷ lệ 1:1 theo thể tích để tráng chảo; vị có thể khác.',
+			'Dùng dầu canola đã đong để tráng nhẹ chảo cho từng chiếc bánh.',
+			'https://catalog.webstaurantstore.com/guide/522/types-of-cooking-oil.html',
 		)
 
 	// Illinois Extension: plain yogurt or sour cream for mayonnaise, 1:1 by volume.
@@ -686,6 +753,7 @@ export function swapGuidance({
 			`Fold ${to} into the salad or dressing.`,
 			`Dùng ${to === 'sour cream' ? 'kem chua' : to === 'plain greek yogurt' ? 'sữa chua Hy Lạp không đường' : 'sữa chua không đường'} theo tỷ lệ 1:1; vị có thể chua hơn.`,
 			`Trộn nhẹ ${to === 'sour cream' ? 'kem chua' : to === 'plain greek yogurt' ? 'sữa chua Hy Lạp không đường' : 'sữa chua không đường'} vào salad hoặc nước xốt.`,
+			'https://extension.illinois.edu/food/recipe-substitutions',
 		)
 
 	// U.S. Dairy: plain Greek yogurt for sour cream in dips, 1:1 by volume.
@@ -716,6 +784,7 @@ export function swapGuidance({
 			`Stir ${to} into the dip.`,
 			`Dùng ${to === 'plain greek yogurt' ? 'sữa chua Hy Lạp không đường' : 'sữa chua không đường'} theo tỷ lệ 1:1; món chấm có thể ít béo hơn.`,
 			`Khuấy ${to === 'plain greek yogurt' ? 'sữa chua Hy Lạp không đường' : 'sữa chua không đường'} vào món chấm.`,
+			'https://www.usdairy.com/news-articles/how-to-substitute-greek-yogurt-into-recipes',
 		)
 
 	// NDSU Extension: finely chopped green onion tops for chopped chives, equal volume.
@@ -734,6 +803,7 @@ export function swapGuidance({
 			'Chop the green onion tops finely and sprinkle them over the dish.',
 			'Dùng phần lá hành lá thái nhỏ theo tỷ lệ 1:1; hương vị sẽ hơi khác.',
 			'Thái nhỏ phần lá hành lá rồi rắc lên món ăn.',
+			'https://www.ndsu.edu/agriculture/extension/publications/ingredient-substitutions',
 		)
 
 	// The Pioneer Woman: vegetable broth for chicken broth, 1:1.
@@ -752,6 +822,7 @@ export function swapGuidance({
 			'Pour vegetable broth into the pot at the broth step; taste before salting.',
 			'Dùng nước dùng rau củ theo tỷ lệ 1:1; độ mặn có thể khác.',
 			'Đổ nước dùng rau củ vào nồi ở bước thêm nước dùng; nếm trước khi thêm muối.',
+			'https://www.thepioneerwoman.com/food-cooking/cooking-tips-tutorials/g34821698/chicken-broth-substitute/',
 		)
 
 	// Illinois Extension: undiluted evaporated milk for half-and-half, 1:1 by volume.
@@ -779,6 +850,7 @@ export function swapGuidance({
 			'Stir undiluted evaporated milk into the soup.',
 			'Dùng sữa cô đặc không đường, không pha nước theo tỷ lệ 1:1; súp có thể ít béo hơn.',
 			'Khuấy sữa cô đặc không đường vào súp, không pha thêm nước.',
+			'https://extension.illinois.edu/food/recipe-substitutions',
 		)
 	return null
 }

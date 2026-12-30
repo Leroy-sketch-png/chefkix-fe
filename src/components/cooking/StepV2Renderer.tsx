@@ -18,6 +18,7 @@ import {
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { hasBatterLiquidConflict } from '@/lib/cooking/batter-liquid-conflict'
+import { reviewedCurrentCitrusInstruction } from '@/lib/cooking/applied-remaining-instructions'
 import { localizedStepText } from '@/lib/cooking/localized-step'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { TRANSITION_SMOOTH } from '@/lib/motion'
@@ -230,7 +231,12 @@ const StepInstruction = ({
 							</div>
 						)}
 						<p className={cn(className, 'font-semibold')}>
-							{adapted ??
+							{adapted ?? (choice.inlineAction
+								? reviewedCurrentCitrusInstruction(
+									localizedStepText(step.description, locale), locale,
+									choice.originalIngredient, choice.substituteIngredient,
+								)
+								: null) ??
 								t(
 									choice.inlineAction
 										? 'cookChoiceGuidedInstruction'
@@ -273,7 +279,10 @@ const StepInstruction = ({
 									className='text-sm text-text-secondary'
 									data-testid='accepted-swap-action-text'
 								>
-									{choice.inlineAction.action}
+									{reviewedCurrentCitrusInstruction(
+										localizedStepText(step.description, locale), locale,
+										choice.originalIngredient, choice.substituteIngredient,
+									) ?? choice.inlineAction.action}
 								</p>
 							</div>
 						)}
@@ -910,7 +919,7 @@ const CompactModeRenderer = ({
 						className='text-lg font-semibold leading-snug text-text-primary'
 						data-testid='accepted-swap-action-text'
 					>
-						{adapted ?? guided.inlineAction.action}
+						{adapted ?? reviewedCurrentCitrusInstruction(original, locale, guided.originalIngredient, guided.substituteIngredient) ?? guided.inlineAction.action}
 					</p>
 					{guided.inlineAction.amount && (
 						<p

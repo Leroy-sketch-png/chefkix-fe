@@ -66,6 +66,9 @@ import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
 import { swapDecision, swapDecisionCopy } from '@/lib/cooking/swap-decision'
 import { reviewedFillingRecovery } from '@/lib/cooking/reviewed-filling-recovery'
 import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
+import { confirmedPantryName } from '@/lib/cooking/confirmed-pantry-names'
+import { reviewedCurrentCitrusInstruction } from '@/lib/cooking/applied-remaining-instructions'
+import { localizedStepText } from '@/lib/cooking/localized-step'
 import {
 	partitionSavedSubstitutions,
 	type CulinaryUse,
@@ -346,8 +349,6 @@ export function CookingSubstitutionButton({
 	ingredientName,
 	ingredientIdentity,
 	recipeAmount,
-	recipeQuantity,
-	recipeUnit,
 	recipeTitle,
 	recipeIngredients = [],
 	confirmCookInputs = false,
@@ -576,6 +577,12 @@ export function CookingSubstitutionButton({
 	useLayoutEffect(() => {
 		if (!open || !confirmCookInputs) return
 		const invalidate = () => {
+			requestGenerationRef.current += 1
+			setLoading(false)
+			setSubstitutions([])
+			setWithheldSavedEvidence([])
+			setCookInputSubmitted(false)
+			setCookInputsOpen(true)
 			setAuthoredPreferences(null)
 			setRestrictionView(view => view + 1)
 		}
@@ -798,6 +805,19 @@ export function CookingSubstitutionButton({
 		contextOverride?: string | null,
 		confirmed?: { available: string[]; bowl: string },
 	) => {
+		if (confirmed) {
+			// The confirmed-pantry proxy independently reads saved restrictions
+			// and fails closed. The local read gates ranking and acceptance.
+			const names = confirmed.available.map(confirmedPantryName)
+			if (names.some(name => !name)) {
+				setError(t('cookPantryNameUnrecognized'))
+				return
+			}
+			confirmed = {
+				...confirmed,
+				available: [...new Set(names.filter((name): name is string => Boolean(name)))],
+			}
+		}
 		revealResultsRef.current = false
 		setConfirmedPantry(confirmed?.available ?? [])
 		setShowSecondarySubstitutions(false)
@@ -1039,11 +1059,6 @@ export function CookingSubstitutionButton({
 								.filter(item =>
 									available.has(normalizeEvidencePairName(item.name)),
 								)
-								.sort(
-									(a, b) =>
-										(available.get(normalizeEvidencePairName(a.name)) ?? 0) -
-										(available.get(normalizeEvidencePairName(b.name)) ?? 0),
-								)
 						: response.data.substitutions
 					if (
 						available &&
@@ -1253,6 +1268,13 @@ export function CookingSubstitutionButton({
 		modelNote?: string,
 	) => {
 		if (confirmCookInputs && cookActionState !== 'unfinished') return
+		if (confirmCookInputs && choice === 'accept' && (
+			!authoredPreferences ||
+			(substituteIngredient && resolveAllergenSafety(
+				{ name: substituteIngredient, ratio: null, notes: '', confidenceScore: null },
+				authoredFlags,
+			).status === 'blocked')
+		)) return
 		if (confirmCookInputs && panPastFatChoice && choice === 'accept') return
 		if (
 			confirmCookInputs &&
@@ -1441,13 +1463,15 @@ export function CookingSubstitutionButton({
 		stepContext: activeStepContext ?? stepContext,
 		recipeTitle,
 		pantry: confirmedPantry,
+		allergenFlags: authoredPreferences ? authoredFlags : undefined,
+		locale,
 	})
 	// Keep the existing rank order, but never lead with a blocked or reference-only item.
 	const firstActionable = confirmCookInputs
 		? rankedSubstitutions.findIndex(
 				({ item }) =>
 					item.namedOilOriginScope !== 'codex_named_oil' &&
-					resolveAllergenSafety(item, user?.allergenFlags).status !== 'blocked',
+								resolveAllergenSafety(item, authoredFlags).status !== 'blocked',
 			)
 		: 0
 	const presentedSubstitutions =
@@ -1882,15 +1906,8 @@ export function CookingSubstitutionButton({
 																? {
 																		step: stepContext,
 																		recipeTitle,
-																		amount: String(
-																			(stepQuantity != null
-																				? stepQuantity
-																				: recipeQuantity) ?? '',
-																		),
-																		unit:
-																			(stepQuantity != null
-																				? stepUnit
-																				: recipeUnit) ?? '',
+												amount: String(stepQuantity ?? ''),
+												unit: stepUnit ?? '',
 																	}
 																: undefined
 														}
@@ -2315,14 +2332,14 @@ export function CookingSubstitutionButton({
 														)}
 													>
 														<p className='font-semibold text-text-primary'>
-															{displayIngredient(substitution.name)}
+										{displayIngredient(substitution.name)}
 														</p>
 													</li>
 												)
 											}
 											const safety = resolveAllergenSafety(
 												substitution,
-												user?.allergenFlags,
+									authoredFlags,
 											)
 											const blocked = safety.status === 'blocked'
 											const existingGuidance =
@@ -2334,8 +2351,8 @@ export function CookingSubstitutionButton({
 															original: ingredientName,
 															replacement: substitution.name,
 															step: stepContext,
-															quantity: stepQuantity,
-															unit: stepUnit,
+												quantity: stepQuantity,
+												unit: stepUnit,
 															locale,
 															recipeTitle,
 														})
@@ -2360,10 +2377,9 @@ export function CookingSubstitutionButton({
 													: null
 											const guidance =
 												reviewedTofuGuidance ??
-												existingGuidance ??
 												(confirmCookInputs &&
 												stepContext &&
-												substitution.screenedPantry &&
+											confirmedPantry === true &&
 												!blocked &&
 												!referenceOnly
 													? swapGuidance({
@@ -2371,18 +2387,11 @@ export function CookingSubstitutionButton({
 															candidate: substitution.name,
 															step: stepContext,
 															recipeTitle,
-															amount: String(
-																(stepQuantity != null
-																	? stepQuantity
-																	: recipeQuantity) ?? '',
-															),
-															unit:
-																(stepQuantity != null
-																	? stepUnit
-																	: recipeUnit) ?? '',
+													amount: String(stepQuantity ?? ''),
+													unit: stepUnit ?? '',
 															locale,
 														})
-													: null)
+										: null) ?? existingGuidance
 								const decision = index === 0 && confirmCookInputs
 									? swapDecision(guidance, {
 										active: Boolean(sessionId && isActiveStep && cookActionState === 'unfinished'),
@@ -2466,7 +2475,9 @@ export function CookingSubstitutionButton({
 													<div className='flex items-center justify-between gap-3'>
 														<div>
 															<p className='font-semibold text-text-primary'>
-																{displayIngredient(substitution.name)}
+													{confirmCookInputs && index === 0 && guidance
+														? `${displayIngredient(ingredientName)} → ${displayIngredient(substitution.name)}`
+														: displayIngredient(substitution.name)}
 															</p>
 															{!confirmCookInputs &&
 															!guidance &&
@@ -2526,7 +2537,17 @@ export function CookingSubstitutionButton({
 												{decisionCopy.recommended}
 											</p>
 										)}
-										{guidance && (
+										{guidance && confirmCookInputs && index === 0 ? (
+											<div className='mt-2 space-y-1 text-sm text-text-primary'>
+												{guidance.amount && <p className='font-semibold'>{t('cookSwapAmount')}: {guidance.amount}</p>}
+												<p>{guidance.change}</p>
+												<p>{stepContext && reviewedCurrentCitrusInstruction(
+													localizedStepText(stepContext, locale, recipeTitle), locale,
+													ingredientName, substitution.name,
+												) || guidance.action}</p>
+												{decision && <p className='text-text-secondary'>{decisionCopy[decision.scope]}</p>}
+											</div>
+										) : guidance && (
 														<dl className='mt-3 space-y-2 text-sm text-text-primary'>
 															{guidance.amount && (
 																<div>
