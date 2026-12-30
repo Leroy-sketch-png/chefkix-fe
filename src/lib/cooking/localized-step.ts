@@ -1,4 +1,5 @@
 import { seedInstructionsVi } from './seed-instructions-vi'
+import reviewedSeedStepsVi from '../seed-step-vi.json'
 
 // Exact, reviewed phrases only. Unknown or edited instructions stay verbatim.
 const VI_TITLES: Readonly<Record<string, string>> = {
@@ -253,15 +254,18 @@ const VI_ACTIONS = new Map(
 
 export function localizedStepText(text: string, locale: string): string {
 	if (locale.trim().toLowerCase().split(/[-_]/)[0] !== 'vi') return text
+	const reviewed: Readonly<Record<string, string>> = reviewedSeedStepsVi
 	for (const phrases of [VI_TITLES, VI_STEPS, VI_GYOZA_TEXT]) {
 		if (Object.prototype.hasOwnProperty.call(phrases, text))
 			return phrases[text]
 	}
 	return (
 		VI_ACTIONS.get(text) ??
-		(Object.prototype.hasOwnProperty.call(seedInstructionsVi, text)
-			? seedInstructionsVi[text]
-			: text)
+		(Object.prototype.hasOwnProperty.call(reviewed, text)
+			? reviewed[text]
+			: Object.prototype.hasOwnProperty.call(seedInstructionsVi, text)
+				? seedInstructionsVi[text]
+				: text)
 	)
 }
 

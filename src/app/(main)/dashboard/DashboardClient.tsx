@@ -24,6 +24,7 @@ import {
 	DashboardCommandDeck,
 } from '@/components/dashboard'
 import { getFeedPosts } from '@/services/post'
+import { getAllRecipes } from '@/services/recipe'
 import type { Post } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { logDevError } from '@/lib/dev-log'
@@ -49,8 +50,27 @@ const getActivityHref = (post: Post) =>
 const getActivityTitle = (post: Post, fallbackTitle: string) =>
 	post.recipeTitle || post.content?.trim() || fallbackTitle
 
-const getActivityImage = (post: Post) =>
-	post.photoUrls?.[0] || post.photoUrl || '/placeholder-recipe.svg'
+const getPostImage = (post: Post) => post.photoUrls?.[0] || post.photoUrl
+
+function ActivityThumbnail({ src }: { src?: string | null }) {
+	const [failedSrc, setFailedSrc] = useState<string | null>(null)
+	return (
+		<div className='relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-bg-hover text-text-muted'>
+			{src && src !== failedSrc ? (
+				<Image
+					src={src}
+					alt=''
+					fill
+					sizes='56px'
+					className='object-cover'
+					onError={() => setFailedSrc(src)}
+				/>
+			) : (
+				<ChefHat className='size-5' aria-hidden='true' />
+			)}
+		</div>
+	)
+}
 
 const getActivityMeta = (post: Post, t: ReturnType<typeof useTranslations>) => {
 	const createdAt = new Date(post.createdAt)
@@ -79,6 +99,62 @@ function RecentActivityList() {
 		isLoading: true,
 		error: null,
 	})
+	const [recipeCovers, setRecipeCovers] = useState<Record<string, string>>({})
+
+	useEffect(() => {
+		const controller = new AbortController()
+		const candidates = new Map<string, string>()
+		for (const post of state.posts) {
+			if (
+				post.recipeId &&
+				post.recipeTitle &&
+				!post.isPrivateRecipe &&
+				!getPostImage(post)
+			) {
+				candidates.set(post.recipeId, post.recipeTitle)
+			}
+		}
+		setRecipeCovers({})
+		if (!candidates.size) return () => controller.abort()
+
+		// Search the published listing rather than opening recipe details, which
+		// can record a view. Match IDs, not titles, before using any cover.
+		const timeout = setTimeout(
+			() => controller.abort(),
+			RECENT_ACTIVITY_TIMEOUT_MS,
+		)
+		void Promise.all(
+			Array.from(candidates, async ([id, title]) => {
+				try {
+					const response = await getAllRecipes(
+						{ query: title, size: RECENT_ACTIVITY_LIMIT },
+						{ signal: controller.signal },
+					)
+					const recipe = response.success
+						? response.data?.find(
+								item => item.id === id && item.recipeStatus === 'PUBLISHED',
+							)
+						: undefined
+					const cover = recipe?.coverImageUrl?.[0]
+					return cover ? ([id, cover] as const) : null
+				} catch {
+					return null
+				}
+			}),
+		)
+			.then(results => {
+				if (!controller.signal.aborted) {
+					setRecipeCovers(
+						Object.fromEntries(results.filter(result => result !== null)),
+					)
+				}
+			})
+			.finally(() => clearTimeout(timeout))
+		return () => {
+			clearTimeout(timeout)
+			controller.abort()
+		}
+	}, [state.posts])
 
 	const loadActivity = async () => {
 		setState(prev => ({ ...prev, isLoading: true, error: null }))
@@ -225,15 +301,14 @@ function RecentActivityList() {
 							href={getActivityHref(post)}
 							className='group flex min-w-0 items-center gap-3 rounded-xl border border-border-subtle bg-bg-elevated p-3 transition-colors hover:border-brand/30 hover:bg-brand/5'
 						>
-							<div className='relative size-14 shrink-0 overflow-hidden rounded-lg bg-bg-hover'>
-								<Image
-									src={getActivityImage(post)}
-									alt=''
-									fill
-									sizes='56px'
-									className='object-cover'
-								/>
-							</div>
+							<ActivityThumbnail
+								src={
+									getPostImage(post) ||
+									(!post.isPrivateRecipe && post.recipeId
+										? recipeCovers[post.recipeId]
+										: undefined)
+								}
+							/>
 							<div className='min-w-0 flex-1'>
 								<p className='truncate text-sm font-semibold text-text-primary'>
 									{getActivityTitle(post, fallbackActivityTitle)}
@@ -302,10 +377,7 @@ export default function DashboardPage() {
 				<PageContainer maxWidth='lg'>
 					<div
 						data-testid='dashboard-page'
-						className={cn(
-							'space-y-5 pb-4',
-							'md:space-y-6 md:pb-8',
-						)}
+						className={cn('space-y-5 pb-4', 'md:space-y-6 md:pb-8')}
 					>
 						<DashboardCommandDeck
 							stats={user?.statistics}

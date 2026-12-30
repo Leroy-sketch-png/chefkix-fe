@@ -44,6 +44,15 @@ Crispy noodle topping|Shape|Cook|Make miso glaze|Broil|Mix dough|Rise|Shape and 
 		.map(text => text.trim())
 
 describe('localizedStepText', () => {
+	it('keeps edited text and English unchanged while translating reviewed instructions', () => {
+		const source =
+			'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.'
+		expect(localizedStepText(source, 'en')).toBe(source)
+		expect(localizedStepText(source, 'vi')).toContain('dầu mè')
+		expect(localizedStepText(source + ' Edited.', 'vi')).toBe(
+			source + ' Edited.',
+		)
+	})
 	it('covers every authored recipe and step title in Vietnamese', () => {
 		expect(recipeTitles).toHaveLength(44)
 		for (const text of [...recipeTitles, ...stepTitles]) {

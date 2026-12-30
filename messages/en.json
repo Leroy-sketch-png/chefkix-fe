@@ -1,4 +1,10 @@
 {
+	"instructionCue": {
+		"soySauce": "soy sauce",
+		"sesameOil": "sesame oil",
+		"soy": "soy",
+		"review": "Instructions mention {ingredients}, but these were not found by the limited ingredient-list check. Review the recipe before cooking."
+	},
 	"common": {
 		"other": "Other",
 		"user": "User",

@@ -4,6 +4,7 @@ import DashboardPage from '@/app/(main)/dashboard/DashboardClient'
 
 const mockGetPendingSessions = jest.fn()
 const mockGetFeedPosts = jest.fn()
+const mockGetAllRecipes = jest.fn()
 const mockRefreshCookingBalance = jest.fn()
 jest.mock('@/lib/refresh-cooking-balance', () => ({
 	refreshCookingBalance: (...args: unknown[]) =>
@@ -41,6 +42,10 @@ jest.mock('@/services/cookingSession', () => ({
 
 jest.mock('@/services/post', () => ({
 	getFeedPosts: (...args: unknown[]) => mockGetFeedPosts(...args),
+}))
+
+jest.mock('@/services/recipe', () => ({
+	getAllRecipes: (...args: unknown[]) => mockGetAllRecipes(...args),
 }))
 
 jest.mock('@/components/dashboard', () => ({
@@ -108,9 +113,61 @@ beforeEach(() => {
 		statusCode: 200,
 		data: [],
 	})
+	mockGetAllRecipes.mockResolvedValue({ success: true, data: [] })
 })
 
 describe('dashboard signal truth', () => {
+	it('uses only matching published recipe covers for photo-less public posts', async () => {
+		mockGetPendingSessions.mockResolvedValue({ success: true, data: [] })
+		mockGetFeedPosts.mockResolvedValue({
+			success: true,
+			data: [
+				{
+					id: 'a',
+					recipeId: 'r1',
+					recipeTitle: 'Soup',
+					createdAt: '2026-01-01',
+				},
+				{
+					id: 'b',
+					recipeId: 'r1',
+					recipeTitle: 'Soup',
+					createdAt: '2026-01-01',
+				},
+				{
+					id: 'c',
+					recipeId: 'private',
+					recipeTitle: 'Private',
+					isPrivateRecipe: true,
+				},
+				{
+					id: 'd',
+					recipeId: 'r2',
+					recipeTitle: 'Other',
+					photoUrls: ['/post.jpg'],
+				},
+			],
+		})
+		mockGetAllRecipes.mockResolvedValue({
+			success: true,
+			data: [
+				{
+					id: 'wrong',
+					recipeStatus: 'PUBLISHED',
+					coverImageUrl: ['/wrong.jpg'],
+				},
+				{ id: 'r1', recipeStatus: 'PUBLISHED', coverImageUrl: ['/soup.jpg'] },
+			],
+		})
+		const { container } = render(<DashboardPage />)
+		await waitFor(() => expect(mockGetAllRecipes).toHaveBeenCalledTimes(1))
+		await waitFor(() => {
+			expect(container.querySelectorAll('img[src*="soup.jpg"]')).toHaveLength(2)
+		})
+		expect(container.querySelector('img[src*="post.jpg"]')).toBeTruthy()
+		expect(container.querySelector('img[src*="wrong.jpg"]')).toBeNull()
+	})
+
 	it('waits for validated auth before surfacing live friend cooking', async () => {
 		mockGetPendingSessions.mockResolvedValue({
 			success: true,

@@ -6,6 +6,7 @@ import { motion } from 'framer-motion'
 import { DURATION_S } from '@/lib/motion'
 import { PATHS } from '@/constants/paths'
 import { navigateBackOrFallback } from '@/lib/safe-navigation'
+import { unlistedInstructionMentions } from '@/lib/recipe-instruction-mentions'
 import { copyToClipboard } from '@/lib/clipboard'
 import {
 	Recipe,
@@ -114,7 +115,8 @@ import { Breadcrumbs } from '@/components/ui/breadcrumbs'
 import { RevealOnScroll } from '@/components/ui/reveal-on-scroll'
 import { LazySection } from '@/components/ui/lazy-section'
 import { calibrateDifficulty, CalibrationResult } from '@/services/ml'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { localizedStepText } from '@/lib/cooking/localized-step'
 import { logDevError } from '@/lib/dev-log'
 import { settleOptimisticMutation } from '@/lib/optimistic-mutation'
 import { generateRecipeJsonLd, jsonLd } from '@/lib/seo'
@@ -158,6 +160,8 @@ function RecipeDetailContent() {
 	const searchParams = useSearchParams()
 	const recipeId = params?.id as string
 	const t = useTranslations('recipeDetail')
+	const locale = useLocale()
+	const cue = useTranslations('instructionCue')
 	const tRecipe = useTranslations('recipe')
 	const tCooking = useTranslations('cooking')
 
@@ -231,6 +235,10 @@ function RecipeDetailContent() {
 	const [recipe, setRecipe] = useState<Recipe | null>(null)
 	const recipeIngredientData = inspectRecipeIngredients(
 		recipe?.fullIngredientList,
+	)
+	const instructionMentions = unlistedInstructionMentions(
+		recipeIngredientData.names,
+		recipe?.steps?.map(step => step.description || '') || [],
 	)
 	const [isLoading, setIsLoading] = useState(true)
 	const [error, setError] = useState<string | null>(null)
@@ -1679,6 +1687,18 @@ function RecipeDetailContent() {
 								ingredients={recipeIngredientData.entries}
 								allergenFlags={user?.allergenFlags}
 							/>
+							{instructionMentions.length > 0 && (
+								<p
+									role='note'
+									className='mb-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-text-primary'
+								>
+									{cue('review', {
+										ingredients: instructionMentions
+											.map(key => cue(key))
+											.join(', '),
+									})}
+								</p>
+							)}
 							<h2 className='mb-4 flex items-center gap-2 text-2xl font-bold text-text-primary'>
 								<ChefHat className='size-6 text-brand' /> {t('ingredients')}
 							</h2>
@@ -1779,7 +1799,9 @@ function RecipeDetailContent() {
 												<Image
 													src={step.imageUrl}
 													alt={
-														step.title || t('altStep', { n: step.stepNumber })
+														step.title
+															? localizedStepText(step.title, locale)
+															: t('altStep', { n: step.stepNumber })
 													}
 													fill
 													sizes='(max-width: 768px) 100vw, 50vw'
@@ -1788,7 +1810,7 @@ function RecipeDetailContent() {
 											</div>
 										) : null}
 										<p className='leading-relaxed text-text-secondary'>
-											{step.description}
+											{localizedStepText(step.description, locale)}
 										</p>
 										{step.variations
 											?.filter(
