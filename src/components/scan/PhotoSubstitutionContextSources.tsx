@@ -6,8 +6,10 @@ import { isUsablePhotoSubstitutionSource } from '@/lib/scan/photo-substitution-s
 
 export function PhotoSubstitutionContextSources({
 	sources,
+	linkFirst = false,
 }: {
 	sources: NonNullable<PhotoGraphSubstitution['contextSources']>
+	linkFirst?: boolean
 }) {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
@@ -27,20 +29,8 @@ export function PhotoSubstitutionContextSources({
 			<p className='font-medium text-text-primary'>
 				{t('scanSubstitutionContextSources')}
 			</p>
-			{validSources.map(source => (
-				<div key={`${source.kind}:${source.url}`}>
-					<p className='font-medium'>
-						{t(
-							source.kind === 'SUBSTITUTION_GUIDE'
-								? 'scanSubstitutionSourceGuide'
-								: 'scanSubstitutionSourceExample',
-						)}
-					</p>
-					<p>
-						{locale.startsWith('vi')
-							? source.descriptionVi
-							: source.description}
-					</p>
+			{validSources.map(source => {
+				const link = (
 					<a
 						href={source.url}
 						target='_blank'
@@ -49,8 +39,26 @@ export function PhotoSubstitutionContextSources({
 					>
 						{source.title}
 					</a>
-				</div>
-			))}
+				)
+				return (
+					<div key={`${source.kind}:${source.url}`}>
+						<p className='font-medium'>
+							{t(
+								source.kind === 'SUBSTITUTION_GUIDE'
+									? 'scanSubstitutionSourceGuide'
+									: 'scanSubstitutionSourceExample',
+							)}
+						</p>
+						{linkFirst && link}
+						<p>
+							{locale.startsWith('vi')
+								? source.descriptionVi
+								: source.description}
+						</p>
+						{!linkFirst && link}
+					</div>
+				)
+			})}
 		</section>
 	)
 }

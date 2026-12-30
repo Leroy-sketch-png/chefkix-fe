@@ -8,9 +8,11 @@ import { PhotoSubstitutionContextSources } from './PhotoSubstitutionContextSourc
 export function PhotoGraphSubstitutionCard({
 	sourceIngredient,
 	candidate,
+	prioritizeSource = false,
 }: {
 	sourceIngredient: string
 	candidate: PhotoGraphSubstitution
+	prioritizeSource?: boolean
 }) {
 	const t = useTranslations('cooking')
 	const identity = candidate.productGraphIdentity
@@ -26,6 +28,12 @@ export function PhotoGraphSubstitutionCard({
 	return (
 		<li className='rounded-xl border border-border-subtle bg-bg-card p-3'>
 			<p className='font-medium text-text-primary'>{candidate.alternative}</p>
+			{prioritizeSource && (
+				<PhotoSubstitutionContextSources
+					sources={candidate.contextSources ?? []}
+					linkFirst
+				/>
+			)}
 			{candidate.context && (
 				<p className='mt-1 text-sm text-text-secondary'>{candidate.context}</p>
 			)}
@@ -39,7 +47,11 @@ export function PhotoGraphSubstitutionCard({
 					{t('scanSubstitutionTargetUnresolved')}
 				</p>
 			)}
-			<PhotoSubstitutionContextSources sources={candidate.contextSources ?? []} />
+			{!prioritizeSource && (
+				<PhotoSubstitutionContextSources
+					sources={candidate.contextSources ?? []}
+				/>
+			)}
 			{identity && (
 				<div
 					className='mt-2 rounded-lg border border-border-subtle bg-bg-elevated/50 p-2 text-xs text-text-secondary'
