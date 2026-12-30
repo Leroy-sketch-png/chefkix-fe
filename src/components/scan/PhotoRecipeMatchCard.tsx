@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
+import { localizedRecipeDifficulty } from '@/lib/recipe-localization'
 import { safeRecipeImageSrc } from '@/lib/imageSafety'
 import type { PhotoRecipeMatch } from '@/lib/types/photo-intelligence'
 
@@ -16,6 +17,7 @@ interface PhotoRecipeMatchCardProps {
 /** Displays one graph/retrieval match and keeps substitution actions local to the card. */
 export function PhotoRecipeMatchCard({ match }: PhotoRecipeMatchCardProps) {
 	const t = useTranslations('cooking')
+	const measurements = useTranslations('measurements')
 	const locale = useLocale()
 	const imageUrl = safeRecipeImageSrc(match.coverImageUrl ?? undefined)
 	const isStoredOverlap = match.matchMethod === 'exact-ingredient-overlap'
@@ -65,10 +67,13 @@ export function PhotoRecipeMatchCard({ match }: PhotoRecipeMatchCardProps) {
 					<div className='mt-2 flex flex-wrap gap-3 text-xs text-text-muted'>
 						{match.totalTimeMinutes !== undefined && (
 							<span className='inline-flex items-center gap-1'>
-								<Clock3 className='size-3.5' /> {match.totalTimeMinutes} min
+								<Clock3 className='size-3.5' />{' '}
+								{measurements('minutes', { count: match.totalTimeMinutes })}
 							</span>
 						)}
-						{match.difficulty && <span>{match.difficulty}</span>}
+						{match.difficulty && (
+							<span>{localizedRecipeDifficulty(match.difficulty, locale)}</span>
+						)}
 					</div>
 				</div>
 			</div>

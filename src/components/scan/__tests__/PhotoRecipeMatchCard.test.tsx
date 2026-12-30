@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react'
+import { useLocale } from 'next-intl'
 import { PhotoRecipeMatchCard } from '@/components/scan/PhotoRecipeMatchCard'
 
 jest.mock('next-intl', () => ({
-	useLocale: () => 'en',
+	useLocale: jest.fn(() => 'en'),
 	useTranslations: () => (key: string) => key,
 }))
 
@@ -11,6 +12,29 @@ jest.mock('@/components/recipe/SubstitutionButton', () => ({
 }))
 
 describe('PhotoRecipeMatchCard', () => {
+	it('shows the localized difficulty without changing the recipe link', () => {
+		jest.mocked(useLocale).mockReturnValue('vi')
+		try {
+			render(
+				<PhotoRecipeMatchCard
+					match={{
+						recipeId: 'recipe-1',
+						recipeTitle: 'Gyoza',
+						difficulty: 'Intermediate',
+						matchedIngredients: [],
+						missingIngredients: [],
+					}}
+				/>,
+			)
+			expect(screen.getByText('Trung bình')).toBeInTheDocument()
+			expect(
+				screen.getByRole('link', { name: 'scanViewRecipe' }),
+			).toHaveAttribute('href', '/recipes/recipe-1?from=scan')
+		} finally {
+			jest.mocked(useLocale).mockReturnValue('en')
+		}
+	})
+
 	it('shows overlap counts instead of a model-style percentage', () => {
 		render(
 			<PhotoRecipeMatchCard
