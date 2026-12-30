@@ -429,6 +429,49 @@ export const useCookingStore = create<CookingState>()(
 				}
 				return timers
 			}
+			// Bind a device-local adjustment to the server's actual timer identity.
+			// START may be idempotent and server clocks need not match the browser.
+			const bindAdjustedTimer = (
+				sessionId: string,
+				recipeId: string,
+				ownerId: string | null,
+				step: number,
+			) => {
+				const timer = get().localTimers.get(step)
+				if (!timer?.localAdjusted || timer.serverStartedAt || !ownerId) return
+				const version = timerVersions.get(step)
+				void apiGetSessionById(sessionId)
+					.then(response => {
+						if (
+							!response.success ||
+							!response.data ||
+							response.data.sessionId !== sessionId ||
+							response.data.recipeId !== recipeId ||
+							response.data.status !== 'in_progress' ||
+							!ownsCookRequest(sessionId, ownerId) ||
+							timerVersions.get(step) !== version
+						)
+							return
+						const remote = response.data.activeTimers?.find(
+							t => t.stepNumber === step,
+						)
+						const current = get().localTimers.get(step)
+						if (
+							!remote?.startedAt ||
+							!current?.localAdjusted ||
+							current.serverStartedAt
+						)
+							return
+						const next = new Map(get().localTimers)
+						next.set(step, { ...current, serverStartedAt: remote.startedAt })
+						markTimerChange(step)
+						set({ localTimers: next })
+					})
+					.catch(() => {
+						// Keep the local timer. A later resume/pause can bind it;
+						// restore still requires a matching server identity or start window.
+					})
+			}
 			const startRequests = new Set<string>()
 			const completingSessions = new Set<string>()
 			const invalidatePendingResume = (preserveTimerRequests = false) => {
@@ -1388,6 +1431,13 @@ export const useCookingStore = create<CookingState>()(
 						localAdjusted: true,
 					})
 					set({ localTimers: next })
+					if (!isPreviewMode)
+						bindAdjustedTimer(
+							session.sessionId,
+							session.recipeId,
+							sessionOwnerId,
+							stepNumber,
+						)
 				},
 				resumeTimer: (stepNumber: number) => {
 					const { session, sessionOwnerId, isPreviewMode, localTimers } = get()
@@ -1410,6 +1460,13 @@ export const useCookingStore = create<CookingState>()(
 						localAdjusted: true,
 					})
 					set({ localTimers: next })
+					if (!isPreviewMode)
+						bindAdjustedTimer(
+							session.sessionId,
+							session.recipeId,
+							sessionOwnerId,
+							stepNumber,
+						)
 				},
 				skipTimer: async (stepNumber: number) => {
 					const { session, localTimers, isPreviewMode, sessionOwnerId } = get()

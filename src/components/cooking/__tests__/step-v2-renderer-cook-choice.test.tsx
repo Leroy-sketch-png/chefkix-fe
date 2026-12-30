@@ -39,6 +39,26 @@ describe('StepV2Renderer cook choice guidance', () => {
 		mockLocale = 'en'
 	})
 
+	it.each(['full', 'kitchen'] as const)(
+		'prioritizes the instruction above bounded step media in %s mode',
+		mode => {
+			render(
+				<StepV2Renderer
+					step={{ ...step, imageUrl: '/step.jpg' }}
+					mode={mode}
+					totalSteps={2}
+				/>,
+			)
+			const instruction = screen.getByTestId('step-renderer-instruction')
+			const media = screen.getByTestId('step-media-frame')
+			expect(
+				instruction.compareDocumentPosition(media) &
+					Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy()
+			expect(media.className).toContain('max-h-[min(24dvh,12rem)]')
+		},
+	)
+
 	it('localizes screened tofu and pork in the Vietnamese step and accessible checklist only', () => {
 		mockLocale = 'vi'
 		const choice = {

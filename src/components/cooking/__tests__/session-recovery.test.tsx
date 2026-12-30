@@ -162,6 +162,28 @@ it('does not present unrecorded current-only guidance as an applied correction',
 	expect(useCookingStore.getState().recoveryOverlay).toBeNull()
 })
 
+it('makes a completed viewed step read-only without posting or planning', async () => {
+	const { post } = setup()
+	useCookingStore.setState(state => ({
+		session: { ...state.session!, currentStep: 1, completedSteps: [1] },
+	}))
+	const view = renderHook(() => usePlayer('en'))
+	expect(view.result.current.canRequest).toBe(false)
+	expect(view.result.current.snapshotRequest()).toBeNull()
+	await act(async () => {
+		expect(
+			await view.result.current.onApply(
+				proposal,
+				undefined,
+				context.confirmedAvailable,
+			),
+		).toBe(false)
+	})
+	expect(post).not.toHaveBeenCalled()
+	expect(pendingSnapshot()).toBeNull()
+	expect(recoverCookStep).not.toHaveBeenCalled()
+})
+
 it('saves only the qualified choice; restores on the later step via current and online, then undo survives a fresh read', async () => {
 	const { post, get } = setup()
 	const initial = renderHook(() => usePlayer('en'))
@@ -282,6 +304,41 @@ async function accepted() {
 	expect(view.result.current.hasRecovery).toBe(true)
 	return { ...f, view }
 }
+
+it.each([false, true])(
+	'reconciles a staged save on a completed step, committed=%s, without resending',
+	async committed => {
+		const { view, get, post, read } = await dropped(committed)
+		get.mockResolvedValueOnce({
+			data: { success: true, data: { ...read(), completedSteps: [1] } },
+		})
+		act(() => {
+			useCookingStore.setState(state => ({
+				session: { ...state.session!, completedSteps: [1] },
+			}))
+		})
+		await waitFor(() => expect(pendingSnapshot()).toBeNull())
+		expect(view.result.current.canRequest).toBe(false)
+		expect(view.result.current.hasRecovery).toBe(committed)
+		expect(view.result.current.rejected).toBe(!committed)
+		expect(post).toHaveBeenCalledTimes(1)
+		expect(recoverCookStep).not.toHaveBeenCalled()
+	},
+)
+
+it('retains a staged save if the server cannot verify it after completion', async () => {
+	const { view, get, post } = await dropped(false)
+	get.mockResolvedValueOnce({ data: { success: false, statusCode: 500 } })
+	act(() => {
+		useCookingStore.setState(state => ({
+			session: { ...state.session!, completedSteps: [1] },
+		}))
+	})
+	await waitFor(() => expect(get).toHaveBeenCalled())
+	expect(pendingSnapshot()).toBeTruthy()
+	expect(view.result.current.pending).toBe(true)
+	expect(post).toHaveBeenCalledTimes(1)
+})
 
 it.each([true, false])(
 	'interrupted Undo with commit=%s reads before retry and clears both languages',

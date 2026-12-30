@@ -286,6 +286,16 @@ export function useCookStepRecovery(options: Options) {
 	const inProgress = useCookingStore(
 		state => state.session?.status === 'in_progress',
 	)
+	const currentCompleted = useCookingStore(state =>
+		Boolean(state.session?.completedSteps?.includes(currentIndex + 1)),
+	)
+	const canEditCurrent = () => {
+		const { session } = useCookingStore.getState()
+		return Boolean(
+			session?.currentStep === currentIndex + 1 &&
+				!session.completedSteps?.includes(currentIndex + 1),
+		)
+	}
 	const eligible =
 		!!scope &&
 		!!recipe &&
@@ -476,15 +486,6 @@ export function useCookStepRecovery(options: Options) {
 				await reconcileUndo(raw, request)
 				return
 			}
-			if (
-				!replayChoice(
-					{ currentIndex, steps, ingredients, allergenFlags, protectedIndices },
-					request,
-				) ||
-				(await recoveryRecipeRevision(recipe)) !== request.recipeRevision
-			)
-				return rejectPending(raw)
-			if (!ownsPending(raw)) return
 			const response = await getCurrentSession()
 			if (!ownsPending(raw)) return
 			if (!response.success) {
@@ -516,11 +517,27 @@ export function useCookStepRecovery(options: Options) {
 				useCookingStore.getState().session?.currentStep !== request.currentStep
 			)
 				return rejectPending(raw)
+			// Reconcile the server first: a completed step may contain an already
+			// committed decision whose ACK was lost. Never resend onto that step.
+			if (
+				!canEditCurrent() ||
+				!replayChoice(
+					{ currentIndex, steps, ingredients, allergenFlags, protectedIndices },
+					request,
+				) ||
+				(await recoveryRecipeRevision(recipe)) !== request.recipeRevision
+			)
+				return rejectPending(raw)
+			if (!ownsPending(raw)) return
 			await sendPending(raw, request)
 		} finally {
 			busy.current = false
 			if (reconnectDuringUndo.current) {
 				reconnectDuringUndo.current = false
+				void retryRef.current()
+			}
+			if (reconnectDuringApply.current) {
+				reconnectDuringApply.current = false
 				void retryRef.current()
 			}
 		}
@@ -542,7 +559,7 @@ export function useCookStepRecovery(options: Options) {
 			window.removeEventListener('online', retry)
 			window.removeEventListener(RETRY_RECOVERY_EVENT, retry)
 		}
-	}, [eligible, scope, undoPending, inProgress])
+	}, [eligible, scope, undoPending, inProgress, currentCompleted])
 	const onApply = async (
 		proposal: RecoveryProposal,
 		localizedProposals?: LocalizedProposals,
@@ -551,12 +568,18 @@ export function useCookStepRecovery(options: Options) {
 		if (
 			!scope ||
 			!isCurrent() ||
+			!canEditCurrent() ||
 			!profileCurrent() ||
 			busy.current ||
 			pendingSnapshot()
 		)
 			return false
-		if (!(await verifyFresh()) || !isCurrent() || !profileCurrent())
+		if (
+			!(await verifyFresh()) ||
+			!isCurrent() ||
+			!canEditCurrent() ||
+			!profileCurrent()
+		)
 			return false
 		setRejected(false)
 		const parsed = parseRecoveryProposal(
@@ -602,6 +625,7 @@ export function useCookStepRecovery(options: Options) {
 			if (
 				!recipeRevision ||
 				!isCurrent() ||
+				!canEditCurrent() ||
 				!profileCurrent() ||
 				useCookingStore.getState().recipe !== recipe
 			)
@@ -622,6 +646,7 @@ export function useCookStepRecovery(options: Options) {
 					request,
 					() =>
 						isCurrent() &&
+						canEditCurrent() &&
 						profileCurrent() &&
 						useCookingStore.getState().recipe === recipe,
 				)
@@ -632,7 +657,10 @@ export function useCookStepRecovery(options: Options) {
 				if (!(await sendPending(raw, request))) return false
 			} finally {
 				busy.current = false
-				if (reconnectDuringApply.current) void retryRef.current()
+				if (reconnectDuringApply.current || !canEditCurrent()) {
+					reconnectDuringApply.current = false
+					void retryRef.current()
+				}
 			}
 			if (!isCurrent() || !profileCurrent()) return false
 			localizedProposals = match.variants
@@ -736,6 +764,7 @@ export function useCookStepRecovery(options: Options) {
 	const snapshotRequest = () => {
 		if (
 			!request ||
+			!canEditCurrent() ||
 			!isCurrent() ||
 			!profileCurrent() ||
 			request.steps.some(step => step.instruction.length > 1200)
@@ -765,9 +794,20 @@ export function useCookStepRecovery(options: Options) {
 		undoPending,
 		rejected,
 		retryPending,
-		canRequest: valid && active && profileAllowed && !savedDecision && !pending,
+		canRequest:
+			valid &&
+			active &&
+			!currentCompleted &&
+			profileAllowed &&
+			!savedDecision &&
+			!pending,
 		profileBlocked:
-			valid && active && !profileAllowed && !savedDecision && !pending,
+			valid &&
+			active &&
+			!currentCompleted &&
+			!profileAllowed &&
+			!savedDecision &&
+			!pending,
 		// A saved decision must remain undoable even when the profile cannot
 		// currently be verified and its instruction overlay is hidden.
 		hasRecovery:

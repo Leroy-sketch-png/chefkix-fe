@@ -30,6 +30,7 @@ const recipe = {
 		{
 			stepNumber: 1,
 			title: 'Prepare filling',
+			timerSeconds: 900,
 			description:
 				'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.',
 		},
@@ -82,6 +83,8 @@ test('saved Gyoza correction survives a real page reload without replanning', as
 	let decision: Record<string, unknown> | null = null
 	let saves = 0
 	let plannerCalls = 0
+	let timerStartedAt: string | null = null
+	let timerEvents = 0
 	let currentReads = 0
 	let holdCurrent: Promise<void> | null = null
 	let releaseCurrent = () => {}
@@ -92,7 +95,16 @@ test('saved Gyoza correction survives a real page reload without replanning', as
 		currentStep: 1,
 		completedSteps: [],
 		totalSteps: 3,
-		activeTimers: [],
+		activeTimers: timerStartedAt
+			? [
+					{
+						stepNumber: 1,
+						totalSeconds: 900,
+						startedAt: timerStartedAt,
+						remainingSeconds: 900,
+					},
+				]
+			: [],
 		recoveryRevision: decision ? 1 : 0,
 		recoveryDecision: decision,
 	})
@@ -118,6 +130,13 @@ test('saved Gyoza correction survives a real page reload without replanning', as
 			currentReads++
 			if (holdCurrent) await holdCurrent
 			data = session()
+		} else if (path.endsWith('/cooking-sessions/' + sessionId)) {
+			data = session()
+		} else if (path.endsWith('/' + sessionId + '/timer-event')) {
+			timerEvents++
+			// START can reuse an older server timer; the device pause must win on reload.
+			timerStartedAt = new Date(Date.now() - 300_000).toISOString()
+			data = { logged: true }
 		} else if (path.endsWith('/recipes/' + recipeId)) data = recipe
 		else if (
 			path.endsWith('/' + sessionId + '/recovery') &&
@@ -182,5 +201,26 @@ test('saved Gyoza correction survives a real page reload without replanning', as
 		page.getByText(/Chỉ trộn dần phần bắp cải/).first(),
 	).toBeVisible()
 	expect(saves).toBe(1)
+	expect(plannerCalls).toBe(initialPlannerCalls)
+
+	await page.getByRole('button', { name: 'Bắt đầu hẹn giờ' }).click()
+	const timer = page.getByRole('timer')
+	await expect(timer).toContainText(/14:5\d/, { timeout: 10_000 })
+	await page.getByRole('button', { name: 'Tạm dừng trên thiết bị này' }).click()
+	await expect(
+		page.getByRole('button', { name: 'Tiếp tục bộ đếm' }),
+	).toBeVisible()
+	const paused = await timer.getAttribute('aria-label')
+	await page.reload({ waitUntil: 'domcontentloaded' })
+	// /cook intentionally redirects to the dashboard. Background reload keeps
+	// the player docked; reopen that same cook rather than starting a session.
+	await page.getByRole('button', { name: 'Mở toàn màn hình' }).click()
+	await expect(
+		page.getByRole('button', { name: 'Tiếp tục bộ đếm' }),
+	).toBeVisible()
+	await expect(page.getByRole('timer')).toHaveAttribute('aria-label', paused!)
+	await page.waitForTimeout(1600)
+	await expect(page.getByRole('timer')).toHaveAttribute('aria-label', paused!)
+	expect(timerEvents).toBe(1)
 	expect(plannerCalls).toBe(initialPlannerCalls)
 })

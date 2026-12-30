@@ -368,7 +368,7 @@ const StepMedia = ({
 		<div
 			data-testid='step-media-frame'
 			className={cn(
-				'relative mx-auto aspect-video w-full max-w-2xl overflow-hidden rounded-2xl shadow-warm',
+				'relative mx-auto aspect-video max-h-[min(24dvh,12rem)] w-full max-w-2xl overflow-hidden rounded-2xl shadow-warm',
 				className,
 			)}
 		>
@@ -501,12 +501,6 @@ const FullModeRenderer = ({
 
 	return (
 		<div className='space-y-4'>
-			<StepMedia
-				key={`${step.videoUrl ?? ''}:${step.imageUrl ?? ''}`}
-				step={step}
-				controls
-			/>
-
 			{/* Step Title */}
 			<h3 className='break-words text-xl font-bold leading-snug text-text-primary md:text-2xl'>
 				{t('step', { stepNum: step.stepNumber })}
@@ -536,6 +530,11 @@ const FullModeRenderer = ({
 				cookChoiceActions={cookChoiceActions}
 				onUndoCookChoice={onUndoCookChoice}
 				className='max-w-[72ch] break-words text-lg font-medium leading-relaxed text-text-primary md:text-xl'
+			/>
+			<StepMedia
+				key={`${step.videoUrl ?? ''}:${step.imageUrl ?? ''}`}
+				step={step}
+				controls
 			/>
 
 			{/* Micro-Steps (V2) */}
@@ -736,12 +735,6 @@ const KitchenModeRenderer = ({
 	const { preferences, isReady: preferencesReady } = useRuntimePreferences()
 	return (
 		<div className='space-y-3 sm:space-y-6'>
-			<StepMedia
-				key={`${step.videoUrl ?? ''}:${step.imageUrl ?? ''}`}
-				step={step}
-				autoPlay={preferencesReady && preferences.autoPlayVideos}
-			/>
-
 			{/* Keep progress and the cooking action as separate, readable values. */}
 			<div className='text-center'>
 				<p className='text-sm font-semibold text-text-muted sm:text-base'>
@@ -767,6 +760,11 @@ const KitchenModeRenderer = ({
 				cookChoiceActions={cookChoiceActions}
 				onUndoCookChoice={onUndoCookChoice}
 				className='text-center text-xl font-medium leading-snug text-text-primary sm:text-2xl sm:leading-relaxed md:text-3xl'
+			/>
+			<StepMedia
+				key={`${step.videoUrl ?? ''}:${step.imageUrl ?? ''}`}
+				step={step}
+				autoPlay={preferencesReady && preferences.autoPlayVideos}
 			/>
 
 			{/* Timer - extra large */}
