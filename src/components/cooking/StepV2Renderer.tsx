@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useState } from 'react'
+import { createContext, memo, useContext, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -53,6 +53,8 @@ export type StepRenderMode = 'full' | 'quick' | 'kitchen'
 
 interface StepV2RendererProps {
 	step: Step
+	recipeTitle?: string
+	recipeDescription?: string
 	mode: StepRenderMode
 	totalSteps: number
 	cookChoiceActions?: Array<{
@@ -84,6 +86,16 @@ interface StepV2RendererProps {
 	className?: string
 }
 
+const RecipeTextContext = createContext<{
+	title?: string
+	description?: string
+}>({})
+function useRecipeStepText() {
+	const { title, description } = useContext(RecipeTextContext)
+	return (text: string, locale: string) =>
+		localizedStepText(text, locale, title, description)
+}
+
 const StepInstruction = ({
 	step,
 	cookChoiceActions = [],
@@ -96,6 +108,7 @@ const StepInstruction = ({
 	className: string
 }) => {
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
 	const t = useTranslations('cooking')
 	const continuation =
 		cookChoiceActions.length === 1 ? cookChoiceActions[0] : null
@@ -343,6 +356,7 @@ const StepMedia = ({
 	className?: string
 }) => {
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
 	const [videoFailed, setVideoFailed] = useState(false)
 	const [imageFailed, setImageFailed] = useState(false)
 	const showVideo = Boolean(step.videoUrl && !videoFailed)
@@ -482,6 +496,7 @@ const FullModeRenderer = ({
 }) => {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
 	const hasEnrichments = hasV2Fields(step)
 
 	return (
@@ -654,6 +669,7 @@ const QuickModeRenderer = ({
 }) => {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
 	return (
 		<div className='space-y-4'>
 			{/* Compact header */}
@@ -703,6 +719,7 @@ const KitchenModeRenderer = ({
 }) => {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
 	const { preferences, isReady: preferencesReady } = useRuntimePreferences()
 	return (
 		<div className='space-y-3 sm:space-y-6'>
@@ -835,6 +852,7 @@ const CompactModeRenderer = ({
 }: Omit<StepV2RendererProps, 'mode' | 'totalSteps' | 'className'>) => {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
 	const choice = cookChoiceActions.length === 1 ? cookChoiceActions[0] : null
 	const guided =
 		choice?.inlineAction &&
@@ -1049,7 +1067,17 @@ const StepV2RendererComponent = ({
 	)
 }
 
-export const StepV2Renderer = memo(StepV2RendererComponent)
+export const StepV2Renderer = memo(function StepV2Renderer(
+	props: StepV2RendererProps,
+) {
+	return (
+		<RecipeTextContext.Provider
+			value={{ title: props.recipeTitle, description: props.recipeDescription }}
+		>
+			<StepV2RendererComponent {...props} />
+		</RecipeTextContext.Provider>
+	)
+})
 
 // Utility to check if V2 rendering is beneficial
 export function shouldUseV2Renderer(step: Step): boolean {

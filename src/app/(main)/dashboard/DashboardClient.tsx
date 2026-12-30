@@ -25,6 +25,8 @@ import {
 } from '@/components/dashboard'
 import { getFeedPosts } from '@/services/post'
 import { getAllRecipes } from '@/services/recipe'
+import { useLocale } from 'next-intl'
+import { localizedRecipeTitle } from '@/lib/recipe-localization'
 import type { Post } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { logDevError } from '@/lib/dev-log'
@@ -44,8 +46,28 @@ type RecentActivityState = {
 	error: string | null
 }
 
-const getActivityHref = (post: Post) =>
-	post.recipeId ? `/recipes/${post.recipeId}` : `/post/${post.id}`
+const getActivityHref = (post: Post) => `/post/${post.id}`
+
+function groupActivity(posts: Post[]) {
+	const groups: Post[][] = []
+	const byRecipe = new Map<string, Post[]>()
+	const newestFirst = [...posts].sort((a, b) => {
+		const time = (post: Post) => Date.parse(post.createdAt) || 0
+		return time(b) - time(a)
+	})
+	for (const post of newestFirst) {
+		const key = !post.isPrivateRecipe ? post.recipeId : undefined
+		const existing = key ? byRecipe.get(key) : undefined
+		if (existing) {
+			existing.push(post)
+		} else {
+			const group = [post]
+			groups.push(group)
+			if (key) byRecipe.set(key, group)
+		}
+	}
+	return groups
+}
 
 const getActivityTitle = (post: Post, fallbackTitle: string) =>
 	post.recipeTitle || post.content?.trim() || fallbackTitle
@@ -295,37 +317,150 @@ function RecentActivityList() {
 
 			{!state.isLoading && !state.error && state.posts.length > 0 && (
 				<div className='grid gap-3'>
-					{state.posts.map(post => (
-						<Link
-							key={post.id}
-							href={getActivityHref(post)}
-							className='group flex min-w-0 items-center gap-3 rounded-xl border border-border-subtle bg-bg-elevated p-3 transition-colors hover:border-brand/30 hover:bg-brand/5'
-						>
-							<ActivityThumbnail
-								src={
-									getPostImage(post) ||
-									(!post.isPrivateRecipe && post.recipeId
-										? recipeCovers[post.recipeId]
-										: undefined)
-								}
-							/>
-							<div className='min-w-0 flex-1'>
-								<p className='truncate text-sm font-semibold text-text-primary'>
-									{getActivityTitle(post, fallbackActivityTitle)}
-								</p>
-								<div className='mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted'>
-									<span>{post.displayName}</span>
-									<span className='inline-flex items-center gap-1 tabular-nums'>
-										<Clock className='size-3' />
-										{getActivityMeta(post, t)}
-									</span>
+					{groupActivity(state.posts).map(([post, ...others]) => (
+						<div key={post.id}>
+							<Link
+								href={getActivityHref(post)}
+								className='group flex min-w-0 items-center gap-3 rounded-xl border border-border-subtle bg-bg-elevated p-3 transition-colors hover:border-brand/30 hover:bg-brand/5'
+							>
+								<ActivityThumbnail
+									src={
+										getPostImage(post) ||
+										(!post.isPrivateRecipe && post.recipeId
+											? recipeCovers[post.recipeId]
+											: undefined)
+									}
+								/>
+								<div className='min-w-0 flex-1'>
+									<p className='truncate text-sm font-semibold text-text-primary'>
+										{getActivityTitle(post, fallbackActivityTitle)}
+									</p>
+									<div className='mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted'>
+										<span>{post.displayName}</span>
+										<span className='inline-flex items-center gap-1 tabular-nums'>
+											<Clock className='size-3' />
+											{getActivityMeta(post, t)}
+										</span>
+									</div>
 								</div>
-							</div>
-							<ArrowRight className='size-4 shrink-0 text-text-muted transition-colors group-hover:text-brand' />
-						</Link>
+								<ArrowRight className='size-4 shrink-0 text-text-muted transition-colors group-hover:text-brand' />
+							</Link>
+							{others.length > 0 && (
+								<details className='mt-1 px-3 text-xs text-text-secondary'>
+									<summary className='cursor-pointer py-1'>
+										{t('recentActivityMorePosts', { count: others.length })}
+									</summary>
+									{others.map(other => (
+										<Link
+											key={other.id}
+											href={getActivityHref(other)}
+											className='block py-1 text-brand hover:underline'
+										>
+											{other.displayName} · {getActivityMeta(other, t)}
+										</Link>
+									))}
+								</details>
+							)}
+						</div>
 					))}
 				</div>
 			)}
+		</PremiumSurface>
+	)
+}
+
+function RecentPublicRecipes({ userId }: { userId: string }) {
+	const t = useTranslations('dashboard')
+	const locale = useLocale()
+	const [recipes, setRecipes] = useState<
+		{ id: string; title: string; description: string; cover: string }[]
+	>([])
+
+	useEffect(() => {
+		const controller = new AbortController()
+		const timeout = setTimeout(
+			() => controller.abort(),
+			RECENT_ACTIVITY_TIMEOUT_MS,
+		)
+		void getAllRecipes(
+			{ page: 0, size: 12, sortBy: 'newest' },
+			{ signal: controller.signal },
+		)
+			.then(response => {
+				if (!controller.signal.aborted && response.success) {
+					const seen = new Set<string>()
+					setRecipes(
+						(response.data ?? [])
+							.flatMap(recipe => {
+								const cover = recipe.coverImageUrl?.[0]
+								// Search also returns the viewer's own private recipes. Exclude them
+								// because the response does not expose visibility.
+								if (
+									recipe.recipeStatus !== 'PUBLISHED' ||
+									!recipe.author?.userId ||
+									recipe.author.userId === userId ||
+									!cover ||
+									seen.has(recipe.id)
+								)
+									return []
+								seen.add(recipe.id)
+								return [
+									{
+										id: recipe.id,
+										title: recipe.title,
+										description: recipe.description,
+										cover,
+									},
+								]
+							})
+							.slice(0, 4),
+					)
+				}
+			})
+			.catch(() => {})
+			.finally(() => clearTimeout(timeout))
+		return () => {
+			clearTimeout(timeout)
+			controller.abort()
+		}
+	}, [userId])
+
+	if (!recipes.length) return null
+	return (
+		<PremiumSurface className='p-4 sm:p-5'>
+			<div className='mb-4 flex flex-wrap items-center justify-between gap-2'>
+				<h2 className='text-lg font-bold text-text-primary'>
+					{t('recentPublicRecipes')}
+				</h2>
+				<Link
+					href='/explore'
+					className='text-sm font-semibold text-brand hover:underline'
+				>
+					{t('browsePublicRecipes')}
+				</Link>
+			</div>
+			<div className='grid grid-cols-2 gap-3 md:grid-cols-4'>
+				{recipes.map(recipe => (
+					<Link
+						key={recipe.id}
+						href={`/recipes/${recipe.id}`}
+						className='group min-w-0'
+					>
+						<div className='relative aspect-[4/3] overflow-hidden rounded-lg'>
+							<Image
+								src={recipe.cover}
+								alt=''
+								fill
+								sizes='(min-width: 768px) 25vw, 50vw'
+								className='object-cover'
+							/>
+						</div>
+						<p className='mt-2 text-sm font-semibold text-text-primary group-hover:text-brand'>
+							{localizedRecipeTitle(recipe.title, locale, recipe.description)}
+						</p>
+					</Link>
+				))}
+			</div>
 		</PremiumSurface>
 	)
 }
@@ -384,6 +519,10 @@ export default function DashboardPage() {
 							hasStreakAtRisk={isStreakAtRisk(user?.statistics)}
 							pendingSessionCount={pendingSessionCount}
 						/>
+
+						{user?.userId && (
+							<RecentPublicRecipes key={user.userId} userId={user.userId} />
+						)}
 
 						<SeasonalBanner />
 

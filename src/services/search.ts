@@ -10,6 +10,7 @@ import {
 import { API_ENDPOINTS } from '@/constants'
 import { logDevError } from '@/lib/dev-log'
 import type { AxiosError } from 'axios'
+import { reviewedRecipeSearchQuery } from '@/lib/recipe-localization'
 
 // ── Unified Search ──
 
@@ -31,7 +32,13 @@ export async function unifiedSearch(
 ): Promise<ApiResponse<UnifiedSearchResponse>> {
 	try {
 		const response = await api.get(API_ENDPOINTS.SEARCH.UNIFIED, {
-			params: { q, type, limit, page, ...filters },
+			params: {
+				q: type === 'recipes' ? reviewedRecipeSearchQuery(q) : q,
+				type,
+				limit,
+				page,
+				...filters,
+			},
 			paramsSerializer: { indexes: null },
 		})
 		return response.data
@@ -51,7 +58,11 @@ export async function autocompleteSearch(
 ): Promise<ApiResponse<UnifiedSearchResponse>> {
 	try {
 		const response = await api.get(API_ENDPOINTS.SEARCH.AUTOCOMPLETE, {
-			params: { q, type, limit },
+			params: {
+				q: type === 'recipes' ? reviewedRecipeSearchQuery(q) : q,
+				type,
+				limit,
+			},
 		})
 		return response.data
 	} catch (error) {

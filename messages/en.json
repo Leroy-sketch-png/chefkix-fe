@@ -853,6 +853,9 @@
 		"railVoiceCopilot": "Voice-Vision Copilot"
 	},
 	"dashboard": {
+		"recentPublicRecipes": "Recent public recipes",
+		"browsePublicRecipes": "Browse recipes",
+		"recentActivityMorePosts": "{count} more posts about this recipe",
 		"title": "Dashboard",
 		"titleBeginner": "Beginner",
 		"titleAmateur": "Amateur Chef",
@@ -2893,6 +2896,8 @@
 		"authActionVotePoll": "vote on this poll"
 	},
 	"profile": {
+		"railLevelValue": "Lv.{level}",
+		"railStreakValue": "{count}d",
 		"phFollow": "Follow",
 		"phUnfollow": "Unfollow",
 		"phFollowing": "Following",
@@ -4648,6 +4653,7 @@
 		"validationFixFollowing": "Please fix the following:"
 	},
 	"recipeDetail": {
+		"photoCredits": "Photo credits and license",
 		"explore": "Explore",
 		"back": "Back",
 		"save": "Save",
@@ -6522,6 +6528,9 @@
 		"timeSinceJustNow": "Just now"
 	},
 	"challengeWidget": {
+		"timeMinutes": "{count}m",
+		"timeHours": "{count}h",
+		"timeDays": "{count}d",
 		"unavailable": "Challenges unavailable right now",
 		"retry": "Retry",
 		"activeChallenges": "Active Challenges",

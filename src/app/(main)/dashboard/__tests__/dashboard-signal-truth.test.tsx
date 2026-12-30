@@ -96,6 +96,8 @@ jest.mock('@/i18n/hooks', () => ({
 	useTranslations: () => (key: string) => key,
 }))
 
+jest.mock('next-intl', () => ({ useLocale: () => 'vi' }))
+
 beforeEach(() => {
 	jest.clearAllMocks()
 	mockAuthUser = {
@@ -117,6 +119,58 @@ beforeEach(() => {
 })
 
 describe('dashboard signal truth', () => {
+	it('links distinct published recipes by original id and excludes missing covers', async () => {
+		mockGetPendingSessions.mockResolvedValue({ success: true, data: [] })
+		mockGetAllRecipes.mockResolvedValue({
+			success: true,
+			data: [
+				{
+					id: 'r1',
+					title: 'Soup',
+					recipeStatus: 'PUBLISHED',
+					coverImageUrl: ['/soup.jpg'],
+					author: { userId: 'other' },
+				},
+				{
+					id: 'r1',
+					title: 'Soup',
+					recipeStatus: 'PUBLISHED',
+					coverImageUrl: ['/soup.jpg'],
+					author: { userId: 'other' },
+				},
+				{
+					id: 'draft',
+					title: 'Draft',
+					recipeStatus: 'DRAFT',
+					coverImageUrl: ['/draft.jpg'],
+					author: { userId: 'other' },
+				},
+				{
+					id: 'r2',
+					title: 'No cover',
+					recipeStatus: 'PUBLISHED',
+					coverImageUrl: [],
+					author: { userId: 'other' },
+				},
+				{
+					id: 'own',
+					title: 'Own',
+					recipeStatus: 'PUBLISHED',
+					coverImageUrl: ['/own.jpg'],
+					author: { userId: 'user-1' },
+				},
+			],
+		})
+		const { container } = render(<DashboardPage />)
+		await waitFor(() =>
+			expect(container.querySelector('a[href="/recipes/r1"]')).toBeTruthy(),
+		)
+		expect(container.querySelectorAll('a[href="/recipes/r1"]')).toHaveLength(1)
+		expect(container.querySelector('a[href="/recipes/draft"]')).toBeNull()
+		expect(container.querySelector('a[href="/recipes/r2"]')).toBeNull()
+		expect(container.querySelector('a[href="/recipes/own"]')).toBeNull()
+	})
+
 	it('uses only matching published recipe covers for photo-less public posts', async () => {
 		mockGetPendingSessions.mockResolvedValue({ success: true, data: [] })
 		mockGetFeedPosts.mockResolvedValue({
@@ -132,7 +186,7 @@ describe('dashboard signal truth', () => {
 					id: 'b',
 					recipeId: 'r1',
 					recipeTitle: 'Soup',
-					createdAt: '2026-01-01',
+					createdAt: '2026-01-02',
 				},
 				{
 					id: 'c',
@@ -160,10 +214,16 @@ describe('dashboard signal truth', () => {
 			],
 		})
 		const { container } = render(<DashboardPage />)
-		await waitFor(() => expect(mockGetAllRecipes).toHaveBeenCalledTimes(1))
+		await waitFor(() => expect(mockGetAllRecipes).toHaveBeenCalled())
 		await waitFor(() => {
-			expect(container.querySelectorAll('img[src*="soup.jpg"]')).toHaveLength(2)
+			expect(container.querySelectorAll('img[src*="soup.jpg"]')).toHaveLength(1)
 		})
+		expect(screen.getByText('recentActivityMorePosts')).toBeTruthy()
+		expect(container.querySelector('a[href="/post/b"]')).toBeTruthy()
+		expect(container.querySelector('a[href="/post/a"]')).toBeTruthy()
+		expect(
+			container.querySelector('a[href^="/post/"]')?.getAttribute('href'),
+		).toBe('/post/b')
 		expect(container.querySelector('img[src*="post.jpg"]')).toBeTruthy()
 		expect(container.querySelector('img[src*="wrong.jpg"]')).toBeNull()
 	})

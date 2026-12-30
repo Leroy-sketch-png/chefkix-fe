@@ -1,0 +1,552 @@
+{
+	"notes": [
+		{
+			"source": "Use tongs, char until 70% black",
+			"vi": "Dùng kẹp nướng đến khi khoảng 70% bề mặt cháy đen."
+		},
+		{
+			"source": "Not charring enough - you want REAL char, not just warm",
+			"vi": "Đừng chỉ làm nóng sơ; cần nướng cho bề mặt cháy xém thật sự."
+		},
+		{
+			"source": "Keep them moving, 30 seconds between shakes",
+			"vi": "Đảo liên tục, khoảng 30 giây lại lắc một lần."
+		},
+		{
+			"source": "Burning spices - watch carefully, they go from perfect to bitter in seconds",
+			"vi": "Canh gia vị thật kỹ: chỉ vài giây là có thể chuyển từ thơm sang cháy đắng."
+		},
+		{
+			"source": "Don't skip this step - it's the difference between murky and crystal-clear broth",
+			"vi": "Đừng bỏ qua bước này; nó giúp nước dùng trong thay vì đục."
+		},
+		{
+			"source": "Not rinsing thoroughly after blanching",
+			"vi": "Rửa không kỹ sau khi chần xương."
+		},
+		{
+			"source": "NEVER let it boil vigorously - gentle bubbles only",
+			"vi": "Không để sôi mạnh; chỉ cho sủi tăm nhẹ."
+		},
+		{
+			"source": "Rolling boil = cloudy broth. Patience is everything.",
+			"vi": "Sôi cuộn mạnh làm nước dùng đục. Hãy kiên nhẫn."
+		},
+		{
+			"source": "Season in stages - add half, taste, adjust",
+			"vi": "Nêm từng đợt: cho một nửa, nếm rồi điều chỉnh."
+		},
+		{
+			"source": "Under-seasoning. Be generous with fish sauce.",
+			"vi": "Nêm quá nhạt. Đừng ngại dùng đủ nước mắm."
+		},
+		{
+			"source": "The broth must be BOILING when it hits the beef - this cooks the rare slices perfectly",
+			"vi": "Nước dùng phải đang sôi khi chan lên thịt bò tái."
+		},
+		{
+			"source": "Lukewarm broth won't cook the raw beef properly",
+			"vi": "Nước dùng âm ấm không làm thịt bò sống chín đủ."
+		},
+		{
+			"source": "Cut matchstick thin for better crunch",
+			"vi": "Thái thành sợi nhỏ như que diêm để giữ độ giòn."
+		},
+		{
+			"source": "You want audible crunch when you squeeze",
+			"vi": "Bóp nhẹ phải nghe tiếng giòn."
+		},
+		{
+			"source": "Thin layer - pate should complement, not dominate",
+			"vi": "Chỉ phết lớp pa tê mỏng để không lấn át các vị khác."
+		},
+		{
+			"source": "Overlap slices for even distribution",
+			"vi": "Xếp các lát hơi chồng lên nhau để trải đều."
+		},
+		{
+			"source": "Don't hold back on the cilantro",
+			"vi": "Dùng đủ ngò rí."
+		},
+		{
+			"source": "Use the bottom 4 inches only",
+			"vi": "Chỉ dùng phần gốc dài 4 inch."
+		},
+		{
+			"source": "Add shrimp paste gradually - it's potent",
+			"vi": "Cho mắm ruốc từng ít một vì mùi vị rất mạnh."
+		},
+		{
+			"source": "Scrub each bone individually for the clearest broth",
+			"vi": "Chà sạch từng khúc xương để nước dùng trong hơn."
+		},
+		{
+			"source": "Unlike clear broths, tonkotsu NEEDS aggressive boiling to emulsify fat into broth",
+			"vi": "Khác với nước dùng trong, tonkotsu cần sôi mạnh để mỡ hòa quyện vào nước."
+		},
+		{
+			"source": "Gentle simmer = clear broth, not tonkotsu",
+			"vi": "Ninh quá nhẹ sẽ cho nước dùng trong, không phải kiểu tonkotsu."
+		},
+		{
+			"source": "Tare is the soul of the bowl - get this right and the rest follows",
+			"vi": "Nước nêm tare là phần cốt lõi của tô mì; pha đúng sẽ giúp các vị hòa hợp."
+		},
+		{
+			"source": "The braising liquid becomes amazing for tare",
+			"vi": "Nước om thịt rất hợp để làm nước nêm tare."
+		},
+		{
+			"source": "Exactly 6.5 minutes for jammy center. Even 30 seconds off = wrong texture.",
+			"vi": "Luộc đúng 6,5 phút để lòng đỏ sệt; lệch 30 giây cũng làm đổi độ chín."
+		},
+		{
+			"source": "Overcooking = chalky yolk. Undercooking = runny mess",
+			"vi": "Luộc quá lâu làm lòng đỏ bở, còn quá ngắn thì lòng đỏ quá lỏng."
+		},
+		{
+			"source": "Noodles go in LAST, directly from boiling water",
+			"vi": "Cho mì vào sau cùng, vớt thẳng từ nước đang sôi."
+		},
+		{
+			"source": "Squeeze the cabbage DRY - excess moisture makes soggy gyoza",
+			"vi": "Vắt bắp cải thật ráo; quá nhiều nước sẽ làm gyoza bị nhũn."
+		},
+		{
+			"source": "Practice makes perfect. Flat bottom needed for the crispy base.",
+			"vi": "Tập gấp đều tay; cần đáy phẳng để chiên giòn."
+		},
+		{
+			"source": "Overfilling = burst during cooking",
+			"vi": "Cho quá nhiều nhân có thể làm bánh bục khi nấu."
+		},
+		{
+			"source": "The steam-then-crisp technique is the whole secret",
+			"vi": "Điểm quan trọng là hấp trước rồi chiên cho đáy giòn."
+		},
+		{
+			"source": "Golden onions are key - don't rush them",
+			"vi": "Hành vàng là phần quan trọng; đừng làm vội."
+		},
+		{
+			"source": "Double-coat for extra crunch: flour, egg, panko, egg, panko",
+			"vi": "Muốn giòn hơn, áo hai lượt: bột mì, trứng, panko, trứng rồi panko."
+		},
+		{
+			"source": "Don't cut immediately - resting keeps it juicy",
+			"vi": "Đừng cắt ngay; để thịt nghỉ giúp giữ nước."
+		},
+		{
+			"source": "The longer the marinade, the more flavorful and tender",
+			"vi": "Ướp càng lâu, thịt càng đậm vị và mềm."
+		},
+		{
+			"source": "Char is non-negotiable - it's the tandoori effect",
+			"vi": "Cần nướng cho xém để có vị đặc trưng kiểu tandoori."
+		},
+		{
+			"source": "Wait for the oil to separate from tomato - this is the sign it's ready for cream",
+			"vi": "Đợi dầu tách khỏi cà chua; đó là dấu hiệu có thể cho kem vào."
+		},
+		{
+			"source": "Don't boil - gentle simmer keeps chicken tender",
+			"vi": "Đừng đun sôi mạnh; nấu liu riu giúp thịt gà mềm."
+		},
+		{
+			"source": "Minimum 8 hours soak, 12 is better",
+			"vi": "Ngâm ít nhất 8 giờ, tốt hơn là 12 giờ."
+		},
+		{
+			"source": "The magic happens in the slow simmer. Cannot be rushed.",
+			"vi": "Món này cần ninh chậm, không nên nóng vội."
+		},
+		{
+			"source": "Fried onions in the marinade is the secret of Hyderabadi biryani",
+			"vi": "Hành phi trong phần ướp tạo vị đặc trưng cho biryani kiểu Hyderabad."
+		},
+		{
+			"source": "70% is KEY - rice finishes cooking in dum. Overcooked rice = mushy biryani disaster.",
+			"vi": "Chỉ nấu gạo chín khoảng 70% vì còn ủ trong nồi kín. Gạo quá chín sẽ bị nhão."
+		},
+		{
+			"source": "Fully cooking the rice = disaster",
+			"vi": "Nấu gạo chín hẳn từ đầu sẽ làm cơm bị nhão khi ủ."
+		},
+		{
+			"source": "Don't mix! The beauty is in the layers.",
+			"vi": "Đừng trộn; món ngon nhờ các lớp xếp riêng."
+		},
+		{
+			"source": "NEVER open the lid during dum cooking. Trust the process.",
+			"vi": "Không mở nắp khi ủ chín trong nồi kín."
+		},
+		{
+			"source": "Cold start extracts more fat and crisps better than hot start",
+			"vi": "Bắt đầu từ chảo nguội giúp mỡ chảy ra nhiều hơn và giòn hơn."
+		},
+		{
+			"source": "High heat = burnt outside, raw inside",
+			"vi": "Lửa quá lớn làm ngoài cháy mà trong còn sống."
+		},
+		{
+			"source": "Room temperature eggs emulsify better",
+			"vi": "Trứng ở nhiệt độ phòng dễ hòa quyện hơn."
+		},
+		{
+			"source": "The starchy pasta water is your emulsifier - don't throw it away!",
+			"vi": "Nước luộc mì chứa tinh bột giúp tạo sốt sánh; đừng đổ đi."
+		},
+		{
+			"source": "OFF HEAT is critical. Heat = scrambled eggs, not carbonara.",
+			"vi": "Phải trộn khi đã tắt bếp, nếu không trứng sẽ vón thành trứng khuấy."
+		},
+		{
+			"source": "Doing this on heat = scrambled eggs. The residual warmth is enough.",
+			"vi": "Nhiệt còn lại đã đủ; làm trên bếp sẽ khiến trứng vón."
+		},
+		{
+			"source": "This dish has a 2-minute window of perfection. Serve immediately!",
+			"vi": "Món ngon nhất trong khoảng 2 phút này; dùng ngay."
+		},
+		{
+			"source": "Fresh cracked, not pre-ground. The oils make the difference.",
+			"vi": "Dùng tiêu mới giã thay vì tiêu xay sẵn để giữ tinh dầu thơm."
+		},
+		{
+			"source": "Starchy water is the secret emulsifier - use less water than normal",
+			"vi": "Nước luộc mì có tinh bột giúp tạo sốt; dùng ít nước hơn bình thường."
+		},
+		{
+			"source": "Add cheese in small handfuls while tossing. Too much at once = clumps.",
+			"vi": "Cho phô mai từng nắm nhỏ trong lúc đảo; cho quá nhiều sẽ vón."
+		},
+		{
+			"source": "Adding all cheese at once = grainy, clumpy disaster",
+			"vi": "Cho hết phô mai một lúc dễ làm sốt lợn cợn và vón cục."
+		},
+		{
+			"source": "Don't move them for 3 min per side - let the Maillard reaction work",
+			"vi": "Để yên 3 phút mỗi mặt cho thịt chuyển vàng nâu."
+		},
+		{
+			"source": "The meat should be falling off the bone but not shredded",
+			"vi": "Thịt nên mềm đến mức dễ rời xương nhưng chưa nát thành sợi."
+		},
+		{
+			"source": "The brightness of gremolata cuts through the richness",
+			"vi": "Vị tươi của gremolata giúp cân bằng độ béo đậm của món hầm."
+		},
+		{
+			"source": "Use the OLDEST kimchi you have. The more fermented, the better the stew.",
+			"vi": "Dùng kimchi lên men lâu nhất đang có; càng chua đậm càng hợp món hầm."
+		},
+		{
+			"source": "Don't stir after adding tofu - it breaks apart",
+			"vi": "Đừng khuấy sau khi cho đậu phụ vào vì dễ làm vỡ."
+		},
+		{
+			"source": "Each vegetable is prepared individually - this is the beauty and the effort of bibimbap",
+			"vi": "Sơ chế từng loại rau riêng; đó là nét đặc trưng cũng là phần tốn công của bibimbap."
+		},
+		{
+			"source": "High heat, baste the top with hot oil for set whites and runny yolk",
+			"vi": "Dùng lửa lớn, rưới dầu nóng lên mặt để lòng trắng chín còn lòng đỏ mềm."
+		},
+		{
+			"source": "Brine = juicy chicken guaranteed",
+			"vi": "Ngâm nước muối giúp thịt gà mọng nước."
+		},
+		{
+			"source": "Rice flour is the Korean secret for extra crispiness",
+			"vi": "Bột gạo giúp lớp áo kiểu Hàn Quốc giòn hơn."
+		},
+		{
+			"source": "Low temp first fry cooks through gently",
+			"vi": "Lần chiên đầu ở nhiệt độ thấp để thịt chín từ từ."
+		},
+		{
+			"source": "This double-fry technique is what makes KFC legendary",
+			"vi": "Chiên hai lần là bí quyết tạo độ giòn của món gà này."
+		},
+		{
+			"source": "NOT hot water - they'll cook in the wok",
+			"vi": "Không dùng nước nóng; mì sẽ tiếp tục chín khi xào."
+		},
+		{
+			"source": "Hot water = mushy noodles",
+			"vi": "Nước nóng dễ làm mì nhũn."
+		},
+		{
+			"source": "Taste: should be equally sweet, sour, salty",
+			"vi": "Nếm để vị ngọt, chua và mặn cân bằng nhau."
+		},
+		{
+			"source": "Everything happens FAST at high heat. Mise en place is mandatory.",
+			"vi": "Mọi thứ diễn ra nhanh trên lửa lớn; hãy chuẩn bị sẵn nguyên liệu."
+		},
+		{
+			"source": "Oil separating = paste is cooked, no raw taste",
+			"vi": "Khi dầu tách ra là lúc phần sốt gia vị đã chín, không còn vị sống."
+		},
+		{
+			"source": "Add basil at THE LAST SECOND - heat kills the aroma",
+			"vi": "Cho húng quế vào giây cuối vì nhiệt làm mất mùi thơm."
+		},
+		{
+			"source": "Bigger chunks = juicier results",
+			"vi": "Miếng cắt lớn hơn sẽ giữ nước tốt hơn."
+		},
+		{
+			"source": "Check at 3 hours - fork should slide through with zero resistance",
+			"vi": "Kiểm tra sau 3 giờ; nĩa phải xuyên qua thịt dễ dàng."
+		},
+		{
+			"source": "Don't skip the broiling - the crispy bits are everything",
+			"vi": "Đừng bỏ qua bước nướng mặt trên cho giòn."
+		},
+		{
+			"source": "Thin slices absorb more flavor and cook faster",
+			"vi": "Thái mỏng giúp thấm vị và chín nhanh hơn."
+		},
+		{
+			"source": "Good trimming = even bark. Bad trimming = uneven cooking.",
+			"vi": "Tỉa gọn giúp lớp vỏ và độ chín đều hơn."
+		},
+		{
+			"source": "Dalmatian rub only. If you add more, it's not Texas BBQ.",
+			"vi": "Chỉ dùng hỗn hợp muối tiêu kiểu Dalmatian cho món nướng Texas này."
+		},
+		{
+			"source": "If you're looking, you're not cooking. Trust the temp probe.",
+			"vi": "Hạn chế mở lò; hãy theo dõi bằng nhiệt kế."
+		},
+		{
+			"source": "Opening the smoker constantly - every peek adds 15 min",
+			"vi": "Mỗi lần mở lò hun khói có thể làm chậm thêm 15 phút."
+		},
+		{
+			"source": "The stall tests your patience. Those who wrap get good results. Those who wait get transcendent results.",
+			"vi": "Giai đoạn nhiệt chững lại cần kiên nhẫn; có thể bọc thịt hoặc tiếp tục chờ."
+		},
+		{
+			"source": "The rest might be the most important step. Juices redistribute.",
+			"vi": "Để thịt nghỉ giúp nước phân bố lại."
+		},
+		{
+			"source": "Don't overwork the meat. Loose pack = more craggy edges = more crust.",
+			"vi": "Đừng nhào thịt quá kỹ; để tơi giúp mép thịt giòn hơn."
+		},
+		{
+			"source": "Smash ONCE and walk away. Never press again or you lose the juices.",
+			"vi": "Chỉ ép một lần rồi để yên; ép lại sẽ mất nước thịt."
+		},
+		{
+			"source": "Smashing more than once = dry burger",
+			"vi": "Ép nhiều lần làm miếng burger bị khô."
+		},
+		{
+			"source": "American cheese melts like nothing else. This is not the place for cheddar snobbery.",
+			"vi": "Phô mai Mỹ tan chảy tốt cho món này."
+		},
+		{
+			"source": "Gentle! Don't break the yolks. Space them evenly.",
+			"vi": "Nhẹ tay để không vỡ lòng đỏ, đặt các trứng cách đều nhau."
+		},
+		{
+			"source": "Check at 5 min - the window between runny and hard yolk is narrow",
+			"vi": "Kiểm tra sau 5 phút; khoảng thời gian từ lòng đỏ mềm đến chín cứng khá ngắn."
+		},
+		{
+			"source": "Serve in the pan - it's part of the charm",
+			"vi": "Dùng ngay trong chảo cũng là một phần nét riêng của món."
+		},
+		{
+			"source": "Salting removes bitterness and excess moisture",
+			"vi": "Rắc muối giúp giảm vị đắng và rút bớt nước."
+		},
+		{
+			"source": "Add milk GRADUALLY while whisking constantly. Lumps are unforgivable.",
+			"vi": "Cho sữa từ từ và khuấy liên tục để tránh vón."
+		},
+		{
+			"source": "Adding all milk at once = lumpy disaster",
+			"vi": "Cho hết sữa một lúc dễ làm sốt vón cục."
+		},
+		{
+			"source": "REAL caramelization takes 45-60 min. Anyone who says 10 min is lying to you.",
+			"vi": "Hành chuyển màu caramen thật sự cần 45–60 phút."
+		},
+		{
+			"source": "Rushing with high heat = burnt, not caramelized",
+			"vi": "Dùng lửa lớn để làm nhanh sẽ khiến hành cháy thay vì chuyển màu caramen."
+		},
+		{
+			"source": "The cheese should be overflowing the sides of the crock",
+			"vi": "Phô mai nên phủ tràn qua mép bát."
+		},
+		{
+			"source": "The wine marinade tenderizes and flavors deeply. Don't skip.",
+			"vi": "Ướp rượu vang giúp thịt mềm và thấm vị; đừng bỏ qua."
+		},
+		{
+			"source": "Stand back when you light the cognac!",
+			"vi": "Lùi ra xa khi châm lửa vào rượu cognac."
+		},
+		{
+			"source": "24-hour soak minimum. They should double in size.",
+			"vi": "Ngâm ít nhất 24 giờ; đậu nên nở gấp đôi."
+		},
+		{
+			"source": "Canned chickpeas = mushy, falling-apart falafel. Raw soaked only!",
+			"vi": "Đậu gà đóng hộp dễ làm chả falafel nhão, vỡ; dùng đậu khô đã ngâm nhưng chưa nấu."
+		},
+		{
+			"source": "Coarse texture, not hummus. You should see individual chickpea pieces.",
+			"vi": "Xay thô để vẫn thấy từng mảnh đậu gà, không xay mịn như hummus."
+		},
+		{
+			"source": "Fry a test one first to check seasoning",
+			"vi": "Chiên thử một miếng để kiểm tra gia vị."
+		},
+		{
+			"source": "Rinse quinoa to remove bitter saponins",
+			"vi": "Vo quinoa để loại bớt saponin có vị đắng."
+		},
+		{
+			"source": "Add water gradually - it seizes then loosens",
+			"vi": "Thêm nước từ từ; hỗn hợp lúc đầu sẽ đặc lại rồi mới lỏng dần."
+		},
+		{
+			"source": "Don't move them! Let them sear undisturbed for golden color.",
+			"vi": "Để yên cho nguyên liệu vàng mặt, đừng đảo."
+		},
+		{
+			"source": "Warm stock only. Cold stock shocks the rice and slows cooking.",
+			"vi": "Chỉ dùng nước dùng ấm; nước lạnh làm gạo nguội và chậm chín."
+		},
+		{
+			"source": "Adding all stock at once = rice porridge not risotto",
+			"vi": "Cho hết nước dùng một lúc sẽ thành cháo thay vì risotto."
+		},
+		{
+			"source": "This final step is called mantecatura - it creates the silk",
+			"vi": "Bước cuối gọi là mantecatura, giúp risotto sánh mịn."
+		},
+		{
+			"source": "Day-old rice is MANDATORY. Fresh rice is too wet.",
+			"vi": "Dùng cơm nguội từ hôm trước; cơm mới quá ướt."
+		},
+		{
+			"source": "Don't stir constantly - let it get a little crust on the bottom",
+			"vi": "Đừng đảo liên tục; để cơm hơi cháy giòn ở đáy."
+		},
+		{
+			"source": "Slurry prevents lumps - always mix starch with COLD water first",
+			"vi": "Luôn hòa tinh bột với nước lạnh trước để tránh vón."
+		},
+		{
+			"source": "The slower you pour and the hotter the broth, the more delicate the ribbons",
+			"vi": "Rót càng chậm và nước dùng càng nóng thì sợi trứng càng mảnh."
+		},
+		{
+			"source": "Let it rest 5 min before slicing - 30% juicier",
+			"vi": "Để thịt nghỉ 5 phút trước khi thái; theo nguồn, thịt sẽ mọng nước hơn 30%."
+		},
+		{
+			"source": "Use a mason jar for portion control and portability",
+			"vi": "Dùng lọ thủy tinh để chia khẩu phần và mang đi."
+		},
+		{
+			"source": "Chia seeds absorb liquid and create pudding-like texture",
+			"vi": "Hạt chia hút chất lỏng, tạo độ sánh như bánh pudding."
+		},
+		{
+			"source": "Wear gloves when handling Scotch bonnets. Seriously.",
+			"vi": "Đeo găng khi xử lý ớt Scotch bonnet."
+		},
+		{
+			"source": "Score to the bone - marinade should penetrate deep",
+			"vi": "Khía sâu đến xương để gia vị ướp thấm vào trong."
+		},
+		{
+			"source": "Hot water makes pliable, stretchy wrappers",
+			"vi": "Nước nóng giúp vỏ bánh mềm và dễ kéo giãn."
+		},
+		{
+			"source": "Season the filling well - taste a small cooked piece to check",
+			"vi": "Nêm kỹ nhân; nấu chín một ít để nếm thử."
+		},
+		{
+			"source": "Wet the edge to seal firmly. Practice makes perfect.",
+			"vi": "Làm ướt mép bánh để dán kín; tập gấp đều tay."
+		},
+		{
+			"source": "Even thickness = even cooking = no burnt pieces",
+			"vi": "Độ dày đều giúp bánh chín đều, tránh chỗ cháy."
+		},
+		{
+			"source": "Start cold! Hot pan + garlic = instant burn",
+			"vi": "Bắt đầu với chảo nguội; tỏi gặp chảo nóng dễ cháy ngay."
+		},
+		{
+			"source": "Brown garlic = bitter dish. Start over.",
+			"vi": "Tỏi chuyển nâu sẽ làm món bị đắng; hãy làm lại."
+		},
+		{
+			"source": "Patience here saves kneading later",
+			"vi": "Kiên nhẫn ở bước này sẽ bớt công nhào về sau."
+		},
+		{
+			"source": "Starter must pass the float test - if it floats in water, it's ready",
+			"vi": "Men cái sẵn sàng khi nổi trong nước trong phép thử."
+		},
+		{
+			"source": "Gentle - you're building structure, not kneading",
+			"vi": "Thao tác nhẹ để tạo cấu trúc, không cần nhào mạnh."
+		},
+		{
+			"source": "Temperature determines timing. Warmer = faster. Fridge = flavor.",
+			"vi": "Nhiệt độ quyết định thời gian: ấm thì nhanh hơn, để tủ lạnh giúp tăng vị."
+		},
+		{
+			"source": "Don't boil - you want gentle infusion",
+			"vi": "Không đun sôi; chỉ cần ngâm cho hương vị ngấm nhẹ."
+		},
+		{
+			"source": "Temper SLOWLY or you'll scramble the eggs",
+			"vi": "Hòa nhiệt thật từ từ để trứng không vón."
+		},
+		{
+			"source": "The jiggle should be like a firm jello, not liquid",
+			"vi": "Hỗn hợp nên rung như thạch mềm, không lỏng."
+		},
+		{
+			"source": "Thin, even sugar layer = better crack. Thick = chewy and sad.",
+			"vi": "Rải đường mỏng và đều để lớp mặt dễ giòn; lớp quá dày sẽ dai."
+		},
+		{
+			"source": "If your bananas look good enough to eat fresh, they're not ripe enough for bread",
+			"vi": "Nếu chuối còn đẹp để ăn tươi thì chưa đủ chín cho bánh."
+		},
+		{
+			"source": "Overmixing develops gluten = tough bread. Fold until JUST combined.",
+			"vi": "Trộn quá tay làm gluten phát triển khiến bánh dai. Chỉ trộn vừa hòa vào nhau."
+		},
+		{
+			"source": "Overmixing = dense, tough bread",
+			"vi": "Trộn quá tay làm bánh đặc và dai."
+		},
+		{
+			"source": "Spatchcocking = even cooking, more surface area for char",
+			"vi": "Dàn phẳng con gà giúp chín đều và tăng diện tích nướng xém."
+		},
+		{
+			"source": "If it cracks on the edges, add more water a tablespoon at a time",
+			"vi": "Nếu mép bột nứt, thêm nước từng thìa canh một."
+		},
+		{
+			"source": "The tap test: hollow sound = cooked through",
+			"vi": "Gõ vào bánh; tiếng rỗng cho thấy bánh đã chín."
+		}
+	]
+}

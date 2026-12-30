@@ -77,9 +77,7 @@ export function ProfileCommandRail({
 				className,
 			)}
 		>
-			<div
-				className='rounded-2xl border-none bg-bg-card/75 backdrop-blur-md p-4 shadow-card'
-			>
+			<div className='rounded-2xl border-none bg-bg-card/75 backdrop-blur-md p-4 shadow-card'>
 				<p className='text-2xs font-bold uppercase tracking-widest text-brand'>
 					{t('railEyebrow')}
 				</p>
@@ -88,16 +86,20 @@ export function ProfileCommandRail({
 				</h3>
 				<p className='text-xs text-text-muted'>@{username}</p>
 				<div className='mt-3 grid grid-cols-2 gap-2'>
-					<StatChip label={t('levelLabel')} value={`Lv.${level}`} />
+					<StatChip
+						label={t('levelLabel')}
+						value={t('railLevelValue', { level })}
+					/>
 					<StatChip label={t('railStatXp')} value={`${xp}/${xpGoal}`} />
-					<StatChip label={t('railStatStreak')} value={`${streakCount}d`} />
+					<StatChip
+						label={t('railStatStreak')}
+						value={t('railStreakValue', { count: streakCount })}
+					/>
 					<StatChip label={t('followersLabel')} value={followers.toString()} />
 				</div>
 			</div>
 
-			<div
-				className='rounded-2xl border-none bg-bg-card/75 backdrop-blur-md p-4 shadow-card'
-			>
+			<div className='rounded-2xl border-none bg-bg-card/75 backdrop-blur-md p-4 shadow-card'>
 				<p className='text-2xs font-bold uppercase tracking-widest text-text-muted'>
 					{t('railJumpToSection')}
 				</p>
@@ -117,8 +119,8 @@ export function ProfileCommandRail({
 										: 'border-border-subtle bg-bg-elevated text-text-secondary hover:border-brand/20 hover:bg-brand/8 hover:text-brand',
 								)}
 							>
-								<span className='inline-flex items-center gap-2'>
-									<Icon className='size-3.5' />
+								<span className='inline-flex min-w-0 items-center gap-2'>
+									<Icon className='size-3.5 shrink-0' />
 									{tab.label}
 								</span>
 								{typeof tab.count === 'number' && (
@@ -132,9 +134,7 @@ export function ProfileCommandRail({
 				</div>
 			</div>
 
-			<div
-				className='rounded-2xl border-none bg-bg-card/75 backdrop-blur-md p-4 shadow-card'
-			>
+			<div className='rounded-2xl border-none bg-bg-card/75 backdrop-blur-md p-4 shadow-card'>
 				<p className='text-2xs font-bold uppercase tracking-widest text-text-muted'>
 					{t('railIntensitySignals')}
 				</p>
@@ -154,9 +154,7 @@ export function ProfileCommandRail({
 				</div>
 			</div>
 
-			<div
-				className='rounded-2xl border-none bg-gradient-to-br from-brand/8 via-bg-card/75 to-xp/8 p-4 shadow-card backdrop-blur-md'
-			>
+			<div className='rounded-2xl border-none bg-gradient-to-br from-brand/8 via-bg-card/75 to-xp/8 p-4 shadow-card backdrop-blur-md'>
 				<p className='text-2xs font-bold uppercase tracking-widest text-text-muted'>
 					{t('railQuickMoves')}
 				</p>

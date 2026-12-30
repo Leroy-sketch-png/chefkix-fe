@@ -20,6 +20,10 @@ import { CookingSubstitutionButton } from './CookingSubstitutionButton'
 import { getExplicitStepOption } from '@/lib/explicit-recipe-option'
 import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
 import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
+import {
+	localizedRecipeIngredient,
+	localizedRecipeUnit,
+} from '@/lib/recipe-localization'
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
 import { SavedUseSourceText } from './SavedUseSourceText'
 
@@ -29,6 +33,7 @@ interface FullIngredientListDialogProps {
 	onOpenChange: (open: boolean) => void
 	ingredients: Ingredient[]
 	recipeTitle: string
+	recipeDescription?: string
 	sessionId?: string
 	stepNumber?: number
 	steps?: Step[]
@@ -57,6 +62,7 @@ export function FullIngredientListDialog({
 	onOpenChange,
 	ingredients,
 	recipeTitle,
+	recipeDescription,
 	sessionId,
 	stepNumber,
 	steps = [],
@@ -229,7 +235,10 @@ export function FullIngredientListDialog({
 								authoredSteps[0].stepNumber !== targetStepNumber
 									? authoredSteps[0]
 									: undefined
-							const amount = [ingredient.quantity, ingredient.unit]
+							const amount = [
+								ingredient.quantity,
+								localizedRecipeUnit(ingredient.unit, locale),
+							]
 								.map(value => value?.trim())
 								.filter(Boolean)
 								.join(' ')
@@ -241,7 +250,14 @@ export function FullIngredientListDialog({
 								>
 									<div className='flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3'>
 										<span className='min-w-0 font-medium text-text-primary'>
-											{cookingIngredientDisplay(locale, ingredient.name)}
+											{recipeDescription != null
+												? localizedRecipeIngredient(
+														recipeTitle,
+														recipeDescription,
+														ingredient.name,
+														locale,
+													)
+												: cookingIngredientDisplay(locale, ingredient.name)}
 										</span>
 										{onSubstitutionChoice && requiresExplicitTarget && (
 											<label className='flex min-w-0 flex-col gap-1 text-xs text-text-secondary'>

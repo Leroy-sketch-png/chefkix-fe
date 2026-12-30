@@ -22,22 +22,25 @@ interface ActiveChallengesWidgetProps {
 
 const CHALLENGE_WIDGET_TIMEOUT_MS = 8000
 
-function formatCountdown(endsAt: string, endedLabel = 'Ended'): string {
+function formatCountdown(
+	endsAt: string,
+	t: ReturnType<typeof useTranslations>,
+): string {
 	const end = new Date(endsAt)
 	if (isNaN(end.getTime())) return '-'
 
 	const diff = end.getTime() - Date.now()
-	if (diff <= 0) return endedLabel
+	if (diff <= 0) return t('ended')
 
 	const hours = Math.floor(diff / (1000 * 60 * 60))
 	if (hours < 1) {
 		const mins = Math.floor(diff / (1000 * 60))
-		return `${mins}m`
+		return t('timeMinutes', { count: mins })
 	}
-	if (hours < 24) return `${hours}h`
+	if (hours < 24) return t('timeHours', { count: hours })
 
 	const days = Math.floor(hours / 24)
-	return `${days}d`
+	return t('timeDays', { count: days })
 }
 
 export function ActiveChallengesWidget({
@@ -223,7 +226,7 @@ export function ActiveChallengesWidget({
 									<Clock className='size-3' />
 									<span>
 										{t('remaining', {
-											time: formatCountdown(daily.endsAt, t('ended')),
+											time: formatCountdown(daily.endsAt, t),
 										})}
 									</span>
 									{daily.bonusXp > 0 ? (

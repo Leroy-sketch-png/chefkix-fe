@@ -1,8 +1,12 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react'
 import { RecipeCardEnhanced } from '@/components/recipe/RecipeCardEnhanced'
+import reviewedRecipes from '@/lib/recipe-content-vi.json'
+
+let mockLocale = 'en'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => mockLocale,
 	useTranslations: () => (key: string) => {
 		switch (key) {
 			case 'somethingWentWrong':
@@ -87,6 +91,32 @@ jest.mock('@/components/ui/image-with-fallback', () => ({
 }))
 
 describe('RecipeCardEnhanced', () => {
+	it('switches reviewed card labels without changing the recipe link or edited content', () => {
+		const recipe = reviewedRecipes.recipes[0]
+		const card = (description: string) => (
+			<RecipeCardEnhanced
+				variant='grid'
+				id='public-recipe'
+				title={recipe.title}
+				description={description}
+				imageUrl='/recipe.webp'
+			/>
+		)
+		mockLocale = 'en'
+		const { rerender, container } = render(card(recipe.description))
+		expect(screen.getByText(recipe.title)).toBeTruthy()
+		mockLocale = 'vi'
+		rerender(card(recipe.description))
+		expect(screen.getByText(recipe.titleVi)).toBeTruthy()
+		expect(
+			container.querySelector('a[href="/recipes/public-recipe"]'),
+		).toBeTruthy()
+		rerender(card('An edited user description'))
+		expect(screen.getByText(recipe.title)).toBeTruthy()
+		mockLocale = 'en'
+		rerender(card(recipe.description))
+		expect(screen.getByText(recipe.title)).toBeTruthy()
+	})
 	it('shows a localized fallback when a card variant crashes', () => {
 		const consoleErrorSpy = jest
 			.spyOn(console, 'error')

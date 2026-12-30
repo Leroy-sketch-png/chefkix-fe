@@ -94,6 +94,12 @@ import { PendingCookChoicePrompt } from './PendingCookChoicePrompt'
 import { CreatorPreviewStepVariations } from './CreatorPreviewStepVariations'
 import { usePendingCookChoiceTargetStep } from './usePendingCookChoiceTargetStep'
 import type { StepRenderMode } from './StepV2Renderer'
+import {
+	localizedRecipeDifficulty,
+	localizedRecipeIngredient,
+	localizedRecipeTitle,
+	localizedRecipeUnit,
+} from '@/lib/recipe-localization'
 import { VoiceModeButton } from './VoiceModeButton'
 import { VoiceCommandToast } from './VoiceCommandToast'
 import { VoiceHelpOverlay } from './VoiceHelpOverlay'
@@ -1550,7 +1556,14 @@ export const CookingPlayer = () => {
 		if (!step || !voice.hasTTS) return
 		const tipsText =
 			!activeGuidedInstruction && instructionDetail === 'detailed' && step.tips
-				? t('ttsTipPrefix', { tips: localizedStepText(step.tips, locale) })
+				? t('ttsTipPrefix', {
+						tips: localizedStepText(
+							step.tips,
+							locale,
+							recipe?.title,
+							recipe?.description,
+						),
+					})
 				: ''
 		const speech =
 			instructionDetail === 'condensed'
@@ -1558,13 +1571,23 @@ export const CookingPlayer = () => {
 						stepNumber: step.stepNumber,
 						instruction:
 							activeGuidedInstruction ??
-							localizedStepText(step.title || step.description, locale),
+							localizedStepText(
+								step.title || step.description,
+								locale,
+								recipe?.title,
+								recipe?.description,
+							),
 					})
 				: t('ttsStepDetailed', {
 						stepNumber: step.stepNumber,
 						instruction:
 							activeGuidedInstruction ??
-							localizedStepText(step.description, locale),
+							localizedStepText(
+								step.description,
+								locale,
+								recipe?.title,
+								recipe?.description,
+							),
 						tips: tipsText,
 					})
 		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
@@ -1579,6 +1602,8 @@ export const CookingPlayer = () => {
 		instructionDetail,
 		locale,
 		activeGuidedInstruction,
+		recipe?.title,
+		recipe?.description,
 		session?.sessionId,
 		t,
 		cookChoiceNoteForStep,
@@ -1623,17 +1648,35 @@ export const CookingPlayer = () => {
 
 		const tipsText =
 			!activeGuidedInstruction && instructionDetail === 'detailed' && step.tips
-				? t('ttsTipPrefix', { tips: localizedStepText(step.tips, locale) })
+				? t('ttsTipPrefix', {
+						tips: localizedStepText(
+							step.tips,
+							locale,
+							recipe?.title,
+							recipe?.description,
+						),
+					})
 				: ''
 		const announcement = t('ttsAnnouncement', {
 			stepNumber: step.stepNumber,
 			totalSteps,
 			title:
 				!activeGuidedInstruction && step.title
-					? localizedStepText(step.title, locale)
+					? localizedStepText(
+							step.title,
+							locale,
+							recipe?.title,
+							recipe?.description,
+						)
 					: '',
 			instruction:
-				activeGuidedInstruction ?? localizedStepText(step.description, locale),
+				activeGuidedInstruction ??
+				localizedStepText(
+					step.description,
+					locale,
+					recipe?.title,
+					recipe?.description,
+				),
 			tips: tipsText,
 		})
 		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
@@ -1657,13 +1700,23 @@ export const CookingPlayer = () => {
 							stepNumber: step.stepNumber,
 							instruction:
 								activeGuidedInstruction ??
-								localizedStepText(step.title || step.description, locale),
+								localizedStepText(
+									step.title || step.description,
+									locale,
+									recipe?.title,
+									recipe?.description,
+								),
 						})
 					: t('ttsStepDetailed', {
 							stepNumber: step.stepNumber,
 							instruction:
 								activeGuidedInstruction ??
-								localizedStepText(step.description, locale),
+								localizedStepText(
+									step.description,
+									locale,
+									recipe?.title,
+									recipe?.description,
+								),
 							tips: tipsText,
 						})
 			void voice.speak(choiceNote ? `${choiceNote} ${speech}` : speech, {
@@ -1683,6 +1736,8 @@ export const CookingPlayer = () => {
 		activeGuidedInstruction,
 		session?.sessionId,
 		totalSteps,
+		recipe?.title,
+		recipe?.description,
 		t,
 		cookChoiceNoteForStep,
 	])
@@ -3068,17 +3123,21 @@ export const CookingPlayer = () => {
 												: 'col-span-3 row-start-2 min-w-0 px-3 sm:col-auto sm:row-auto sm:px-0 sm:pt-8',
 										)}
 									>
-							<div className='flex items-center justify-center gap-2'>
-								<motion.h2
-									initial={{ opacity: 0, y: -10 }}
-									animate={{ opacity: 1, y: 0 }}
-									className={cn(
-										'line-clamp-2 min-w-0 break-words text-sm font-bold leading-tight sm:whitespace-normal sm:text-2xl md:text-3xl',
-										isPrepMode && 'text-lg sm:text-2xl',
-									)}
-								>
-									{localizedStepText(recipe.title, locale)}
-								</motion.h2>
+										<div className='flex items-center justify-center gap-2'>
+											<motion.h2
+												initial={{ opacity: 0, y: -10 }}
+												animate={{ opacity: 1, y: 0 }}
+												className={cn(
+													'line-clamp-2 min-w-0 break-words text-sm font-bold leading-tight sm:whitespace-normal sm:text-2xl md:text-3xl',
+													isPrepMode && 'text-lg sm:text-2xl',
+												)}
+											>
+												{localizedRecipeTitle(
+													recipe.title,
+													locale,
+													recipe.description,
+												)}
+											</motion.h2>
 											<LocaleSwitcher className='inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white hover:bg-white/30 focus-visible:ring-2 focus-visible:ring-white' />
 										</div>
 										<div className='mt-1 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs opacity-90 sm:mt-3 sm:flex sm:gap-x-4 sm:gap-y-2 sm:text-sm md:gap-x-6'>
@@ -3091,7 +3150,8 @@ export const CookingPlayer = () => {
 												{recipe.totalTimeMinutes ?? 0} {t('unitMin')}
 											</span>
 											<span className='flex items-center gap-1.5'>
-												<BarChart2 className='size-4' /> {recipe.difficulty}
+												<BarChart2 className='size-4' />{' '}
+												{localizedRecipeDifficulty(recipe.difficulty, locale)}
 											</span>
 										</div>
 
@@ -3356,7 +3416,12 @@ export const CookingPlayer = () => {
 																		pendingCookChoiceTargetStep,
 																)?.title
 																return title
-																	? localizedStepText(title, locale)
+																	? localizedStepText(
+																			title,
+																			locale,
+																			recipe?.title,
+																			recipe?.description,
+																		)
 																	: undefined
 															})()}
 															currentStepNumber={currentStepNumber}
@@ -3369,6 +3434,8 @@ export const CookingPlayer = () => {
 														/>
 													)}
 												<StepV2Renderer
+													recipeTitle={recipe?.title}
+													recipeDescription={recipe?.description}
 													step={
 														displayedActiveRecoveryInstruction
 															? {
@@ -3419,6 +3486,16 @@ export const CookingPlayer = () => {
 																				className='group flex items-center gap-1'
 																			>
 																				<IngredientCheck
+																					displayName={localizedRecipeIngredient(
+																						recipe.title,
+																						recipe.description,
+																						ing.name,
+																						locale,
+																					)}
+																					displayUnit={localizedRecipeUnit(
+																						ing.unit ?? '',
+																						locale,
+																					)}
 																					ingredient={{
 																						name: ing.name,
 																						quantity: ing.quantity ?? '',
@@ -3645,7 +3722,14 @@ export const CookingPlayer = () => {
 														<summary className='cursor-pointer font-medium text-brand'>
 															{t('originalRecipeInstruction')}
 														</summary>
-														<p>{localizedStepText(step.description, locale)}</p>
+														<p>
+															{localizedStepText(
+																step.description,
+																locale,
+																recipe?.title,
+																recipe?.description,
+															)}
+														</p>
 													</details>
 												)}
 												<KitchenAudioControl
@@ -3834,6 +3918,7 @@ export const CookingPlayer = () => {
 				onOpenChange={setShowIngredientList}
 				ingredients={fullIngredients}
 				recipeTitle={recipe.title}
+				recipeDescription={recipe.description}
 				sessionId={session?.sessionId}
 				stepNumber={currentStepNumber}
 				steps={recipe.steps ?? []}

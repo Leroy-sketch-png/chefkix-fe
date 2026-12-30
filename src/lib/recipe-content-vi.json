@@ -1,0 +1,2456 @@
+{
+	"recipes": [
+		{
+			"title": "Pho Bo Ha Noi",
+			"titleVi": "Phở bò Hà Nội",
+			"description": "Authentic Hanoi-style beef pho with rich bone broth simmered for 8 hours. The soul of Vietnamese cuisine.",
+			"descriptionVi": "Phở bò kiểu Hà Nội với nước xương đậm đà, ninh trong 8 giờ.",
+			"ingredients": [
+				{
+					"name": "Beef bones",
+					"nameVi": "xương bò"
+				},
+				{
+					"name": "Beef brisket",
+					"nameVi": "ức bò"
+				},
+				{
+					"name": "Rice noodles",
+					"nameVi": "bánh phở"
+				},
+				{
+					"name": "Star anise",
+					"nameVi": "hoa hồi"
+				},
+				{
+					"name": "Cinnamon stick",
+					"nameVi": "thanh quế"
+				},
+				{
+					"name": "Fish sauce",
+					"nameVi": "nước mắm"
+				},
+				{
+					"name": "Rock sugar",
+					"nameVi": "đường phèn"
+				},
+				{
+					"name": "Onion",
+					"nameVi": "hành tây"
+				},
+				{
+					"name": "Ginger",
+					"nameVi": "gừng"
+				},
+				{
+					"name": "Thai basil",
+					"nameVi": "húng quế Thái"
+				}
+			],
+			"steps": [
+				{
+					"title": "Char aromatics",
+					"titleVi": "Nướng xém nguyên liệu tạo hương",
+					"description": "Char onion and ginger halves directly over open flame until blackened on all sides. This creates the signature smoky sweetness of Hanoi pho.",
+					"descriptionVi": "Nướng trực tiếp hai nửa hành tây và gừng trên ngọn lửa cho đến khi cháy đen mọi mặt. Cách này tạo vị ngọt khói đặc trưng của phở Hà Nội."
+				},
+				{
+					"title": "Toast spices",
+					"titleVi": "Rang gia vị",
+					"description": "Dry toast star anise, cinnamon stick, cloves, and coriander seeds in a pan until fragrant.",
+					"descriptionVi": "Rang khô hoa hồi, thanh quế, đinh hương và hạt ngò trong chảo đến khi dậy mùi."
+				},
+				{
+					"title": "Blanch bones",
+					"titleVi": "Chần xương",
+					"description": "Boil beef bones vigorously for 10 minutes, then drain and rinse under cold water. This removes impurities for a clear broth.",
+					"descriptionVi": "Luộc xương bò sôi mạnh trong 10 phút, sau đó đổ nước và rửa dưới nước lạnh. Việc này giúp loại tạp chất để nước dùng trong."
+				},
+				{
+					"title": "Build broth",
+					"titleVi": "Nấu nước dùng",
+					"description": "Add cleaned bones, charred aromatics, and toasted spices to fresh water. Bring to gentle boil, then reduce to bare simmer for 8 hours.",
+					"descriptionVi": "Cho xương đã rửa, hành gừng đã nướng và gia vị đã rang vào nước mới. Đun sôi nhẹ rồi hạ xuống mức chỉ sủi lăn tăn trong 8 giờ."
+				},
+				{
+					"title": "Season broth",
+					"titleVi": "Nêm nước dùng",
+					"description": "Strain broth. Add fish sauce, rock sugar, and salt. The broth should be slightly saltier than you want - noodles will dilute it.",
+					"descriptionVi": "Lọc nước dùng. Thêm nước mắm, đường phèn và muối. Nước dùng nên mặn hơn mức mong muốn một chút vì bánh phở sẽ làm nhạt vị."
+				},
+				{
+					"title": "Assemble bowls",
+					"titleVi": "Xếp nguyên liệu vào tô",
+					"description": "Cook rice noodles, place in bowl. Layer with thin rare beef slices. Ladle boiling hot broth over everything. Serve with herbs, sprouts, and lime.",
+					"descriptionVi": "Luộc bánh phở, cho vào tô. Xếp thịt bò tái thái mỏng lên trên. Chan nước dùng đang sôi lên tất cả. Dùng với rau thơm, giá và chanh."
+				}
+			]
+		},
+		{
+			"title": "Banh Mi Thit Nguoi",
+			"titleVi": "Bánh mì thịt nguội",
+			"description": "Vietnamese baguette sandwich. Crispy bread, savory cold cuts, pickled daikon and carrots, fresh herbs.",
+			"descriptionVi": "Bánh mì Việt Nam với vỏ giòn, thịt nguội đậm vị, đồ chua củ cải trắng và cà rốt, cùng rau thơm tươi.",
+			"ingredients": [
+				{
+					"name": "Vietnamese baguettes",
+					"nameVi": "bánh mì Việt Nam"
+				},
+				{
+					"name": "Cha lua",
+					"nameVi": "chả lụa"
+				},
+				{
+					"name": "Pate",
+					"nameVi": "pa tê"
+				},
+				{
+					"name": "Daikon",
+					"nameVi": "củ cải trắng"
+				},
+				{
+					"name": "Carrots",
+					"nameVi": "cà rốt"
+				},
+				{
+					"name": "Fresh cilantro",
+					"nameVi": "ngò rí tươi"
+				},
+				{
+					"name": "Cucumber",
+					"nameVi": "dưa leo"
+				},
+				{
+					"name": "Jalapeno",
+					"nameVi": "ớt jalapeño"
+				}
+			],
+			"steps": [
+				{
+					"title": "Quick pickle veggies",
+					"titleVi": "Muối chua rau củ nhanh",
+					"description": "Julienne daikon and carrots. Toss with rice vinegar, sugar, and salt. Let sit 15 min.",
+					"descriptionVi": "Thái củ cải trắng và cà rốt thành sợi mảnh. Trộn với giấm gạo, đường và muối. Để yên 15 phút."
+				},
+				{
+					"title": "Warm baguettes",
+					"titleVi": "Làm nóng bánh mì",
+					"description": "Crisp baguettes in 400F oven for 3-5 minutes until outside is crunchy.",
+					"descriptionVi": "Nướng bánh mì baguette trong lò ở 400F trong 3-5 phút đến khi vỏ giòn."
+				},
+				{
+					"title": "Spread pate",
+					"titleVi": "Phết pa-tê",
+					"description": "Split baguette, spread thin layer of pate on one side, mayo on the other.",
+					"descriptionVi": "Rạch bánh mì, phết một lớp pa tê mỏng lên một bên, sốt mayonnaise lên bên còn lại."
+				},
+				{
+					"title": "Layer meats",
+					"titleVi": "Xếp các lớp thịt",
+					"description": "Add sliced cha lua (Vietnamese ham), headcheese, and/or cold cuts.",
+					"descriptionVi": "Thêm chả lụa thái lát, giò thủ và/hoặc thịt nguội."
+				},
+				{
+					"title": "Add toppings",
+					"titleVi": "Thêm đồ ăn kèm",
+					"description": "Pile on pickled veggies, cucumber, cilantro, jalapeno slices. Press gently.",
+					"descriptionVi": "Xếp đồ chua, dưa leo, ngò rí và lát ớt jalapeño lên trên. Ép nhẹ."
+				}
+			]
+		},
+		{
+			"title": "Bun Bo Hue",
+			"titleVi": "Bún bò Huế",
+			"description": "Spicy beef noodle soup from Central Vietnam. Complex, fiery, aromatic - the other Vietnamese soup masterpiece.",
+			"descriptionVi": "Món bún nước cay, đậm đà và thơm nức từ miền Trung Việt Nam.",
+			"ingredients": [
+				{
+					"name": "Pork hock",
+					"nameVi": "giò heo"
+				},
+				{
+					"name": "Beef shank",
+					"nameVi": "bắp bò"
+				},
+				{
+					"name": "Lemongrass",
+					"nameVi": "sả"
+				},
+				{
+					"name": "Shrimp paste",
+					"nameVi": "mắm ruốc"
+				},
+				{
+					"name": "Annatto oil",
+					"nameVi": "dầu điều"
+				},
+				{
+					"name": "Thick rice noodles",
+					"nameVi": "bún sợi to"
+				}
+			],
+			"steps": [
+				{
+					"title": "Prepare lemongrass paste",
+					"titleVi": "Làm sả xay",
+					"description": "Bruise and mince lemongrass. Blend half into paste with shallots and garlic.",
+					"descriptionVi": "Đập dập rồi băm sả. Xay một nửa với hành tím và tỏi thành hỗn hợp nhuyễn."
+				},
+				{
+					"title": "Bloom annatto oil",
+					"titleVi": "Phi hạt điều màu lấy dầu",
+					"description": "Steep annatto seeds in hot oil for the signature red color.",
+					"descriptionVi": "Ngâm hạt điều màu trong dầu nóng để lấy màu đỏ đặc trưng."
+				},
+				{
+					"title": "Build broth",
+					"titleVi": "Nấu nước dùng",
+					"description": "Simmer pork hock and beef shank with lemongrass, shrimp paste, and aromatics for 6 hours.",
+					"descriptionVi": "Ninh giò heo và bắp bò với sả, mắm ruốc và các rau gia vị trong 6 giờ."
+				},
+				{
+					"title": "Assemble",
+					"titleVi": "Xếp nguyên liệu",
+					"description": "Cook thick round noodles, slice meats, ladle broth. Top with banana blossom, Vietnamese coriander, lime.",
+					"descriptionVi": "Luộc bún sợi tròn to, thái thịt rồi chan nước dùng. Thêm bắp chuối, rau răm và chanh lên trên."
+				}
+			]
+		},
+		{
+			"title": "Tonkotsu Ramen",
+			"titleVi": "Ramen Tonkotsu",
+			"description": "Creamy pork bone ramen, Hakata style. 12-hour simmer for the signature milky white broth.",
+			"descriptionVi": "Ramen kiểu Hakata với nước dùng xương heo béo mịn, ninh 12 giờ để có màu trắng sữa đặc trưng.",
+			"ingredients": [
+				{
+					"name": "Pork bones",
+					"nameVi": "xương heo"
+				},
+				{
+					"name": "Pork belly",
+					"nameVi": "thịt ba chỉ heo"
+				},
+				{
+					"name": "Ramen noodles",
+					"nameVi": "mì ramen"
+				},
+				{
+					"name": "Eggs",
+					"nameVi": "trứng"
+				},
+				{
+					"name": "Soy sauce",
+					"nameVi": "nước tương"
+				},
+				{
+					"name": "Mirin",
+					"nameVi": "rượu mirin"
+				},
+				{
+					"name": "Garlic",
+					"nameVi": "tỏi"
+				},
+				{
+					"name": "Ginger",
+					"nameVi": "gừng"
+				}
+			],
+			"steps": [
+				{
+					"title": "Blanch bones",
+					"titleVi": "Chần xương",
+					"description": "Boil pork bones vigorously for 15 min. Drain, scrub clean under running water.",
+					"descriptionVi": "Luộc xương heo sôi mạnh trong 15 phút. Đổ nước, chà sạch xương dưới vòi nước."
+				},
+				{
+					"title": "Rolling boil",
+					"titleVi": "Đun sôi mạnh",
+					"description": "Fresh water, bones in. VIGOROUS rolling boil for 12 hours. This is the opposite of pho - violence creates the emulsion.",
+					"descriptionVi": "Thêm nước mới và cho xương vào. Đun sôi sùng sục trong 12 giờ. Trái với phở, độ sôi mạnh giúp chất béo nhũ hóa."
+				},
+				{
+					"title": "Make tare",
+					"titleVi": "Pha nước nêm tare",
+					"description": "Combine soy sauce, mirin, sake, kombu, dried sardines. Simmer 30 min. This is the seasoning base.",
+					"descriptionVi": "Trộn nước tương, mirin, sake, kombu và cá mòi khô. Ninh 30 phút để làm nước gia vị nền."
+				},
+				{
+					"title": "Braise chashu",
+					"titleVi": "Om thịt chashu",
+					"description": "Roll and tie pork belly. Sear hard, then braise in soy, mirin, sake, sugar for 2 hours until fork-tender.",
+					"descriptionVi": "Cuộn và buộc ba chỉ heo. Áp chảo thật đậm màu, rồi om với nước tương, mirin, sake và đường trong 2 giờ đến khi mềm dùng nĩa xé được."
+				},
+				{
+					"title": "Marinated eggs",
+					"titleVi": "Ngâm trứng với nước ướp",
+					"description": "6.5 minute boil, ice bath, peel. Marinate in tare + water (1:1) for 4-24 hours.",
+					"descriptionVi": "Luộc trứng 6,5 phút, ngâm nước đá rồi bóc vỏ. Ướp trong tare pha nước (1:1) trong 4-24 giờ."
+				},
+				{
+					"title": "Assemble bowl",
+					"titleVi": "Xếp nguyên liệu vào tô",
+					"description": "2 tbsp tare in bowl. Ladle broth. Add cooked noodles. Top with chashu, egg, nori, green onion, sesame.",
+					"descriptionVi": "Cho 2 tbsp tare vào tô. Chan nước dùng, thêm mì đã luộc. Xếp chashu, trứng, rong biển nori, hành lá và mè lên trên."
+				}
+			]
+		},
+		{
+			"title": "Japanese Gyoza",
+			"titleVi": "Gyoza Nhật Bản",
+			"description": "Pan-fried dumplings with crispy bottoms and juicy pork filling. The perfect bite-sized revelation.",
+			"descriptionVi": "Bánh gyoza áp chảo có đáy giòn và nhân thịt heo mọng nước.",
+			"ingredients": [
+				{
+					"name": "Ground pork",
+					"nameVi": "thịt heo xay"
+				},
+				{
+					"name": "Cabbage",
+					"nameVi": "bắp cải"
+				},
+				{
+					"name": "Gyoza wrappers",
+					"nameVi": "vỏ bánh gyoza"
+				},
+				{
+					"name": "Garlic",
+					"nameVi": "tỏi"
+				},
+				{
+					"name": "Ginger",
+					"nameVi": "gừng"
+				},
+				{
+					"name": "Green onion",
+					"nameVi": "hành lá"
+				}
+			],
+			"steps": [
+				{
+					"title": "Prepare filling",
+					"titleVi": "Chuẩn bị nhân",
+					"description": "Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.",
+					"descriptionVi": "Băm nhỏ bắp cải, trộn muối rồi vắt ráo nước. Trộn với thịt heo, tỏi, gừng, nước tương và dầu mè."
+				},
+				{
+					"title": "Fold gyoza",
+					"titleVi": "Gấp gyoza",
+					"description": "Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.",
+					"descriptionVi": "Cho 1 thìa cà phê nhân lên vỏ bánh. Làm ướt mép, gấp và xếp 5-7 nếp ở một bên."
+				},
+				{
+					"title": "Pan-fry",
+					"titleVi": "Chiên áp chảo",
+					"description": "Oil in hot pan, place gyoza flat-side down. Cook 2 min until golden. Add water, cover, steam 5 min. Uncover, cook until water evaporates and bottoms re-crisp.",
+					"descriptionVi": "Cho dầu vào chảo nóng, đặt gyoza xuống với đáy phẳng úp vào chảo. Chiên 2 phút đến khi vàng. Thêm nước, đậy nắp, hấp 5 phút. Mở nắp, nấu đến khi nước cạn và đáy giòn trở lại."
+				}
+			]
+		},
+		{
+			"title": "Katsu Curry",
+			"titleVi": "Cà ri katsu",
+			"description": "Crispy panko-breaded pork cutlet over rice with rich Japanese curry. Crowd favorite comfort food.",
+			"descriptionVi": "Thịt heo tẩm vụn bánh mì panko chiên giòn, dùng với cơm và cà ri Nhật đậm đà.",
+			"ingredients": [
+				{
+					"name": "Pork loin",
+					"nameVi": "thăn heo"
+				},
+				{
+					"name": "Panko breadcrumbs",
+					"nameVi": "vụn bánh mì panko"
+				},
+				{
+					"name": "Japanese curry blocks",
+					"nameVi": "viên cà ri Nhật"
+				},
+				{
+					"name": "Onion",
+					"nameVi": "hành tây"
+				},
+				{
+					"name": "Carrot",
+					"nameVi": "cà rốt"
+				},
+				{
+					"name": "Potato",
+					"nameVi": "khoai tây"
+				}
+			],
+			"steps": [
+				{
+					"title": "Make curry",
+					"titleVi": "Nấu cà ri",
+					"description": "Saute onions until golden. Add carrots, potatoes, water. Simmer until tender. Add curry blocks, stir until dissolved.",
+					"descriptionVi": "Xào hành tây đến vàng. Thêm cà rốt, khoai tây và nước. Ninh đến khi mềm. Cho viên cà ri vào, khuấy đến khi tan."
+				},
+				{
+					"title": "Bread the pork",
+					"titleVi": "Áo bột và vụn bánh mì cho thịt heo",
+					"description": "Season pork, dust with flour, dip in egg, coat in panko. Press panko firmly.",
+					"descriptionVi": "Nêm thịt heo, áo bột mì, nhúng trứng rồi lăn qua vụn bánh mì panko. Ấn panko cho bám chắc."
+				},
+				{
+					"title": "Fry katsu",
+					"titleVi": "Chiên katsu",
+					"description": "Deep fry at 170C for 6-8 min until deep golden. Rest on wire rack 3 min before cutting.",
+					"descriptionVi": "Chiên ngập dầu ở 170C trong 6-8 phút đến khi vàng sẫm. Để trên giá ráo 3 phút trước khi cắt."
+				},
+				{
+					"title": "Plate",
+					"titleVi": "Bày ra đĩa",
+					"description": "Rice on one side, cut katsu laid over top, curry sauce ladled alongside. Pickles on the side.",
+					"descriptionVi": "Xới cơm sang một bên, xếp katsu đã cắt lên trên, chan xốt cà ri bên cạnh. Dọn kèm dưa muối."
+				}
+			]
+		},
+		{
+			"title": "Butter Chicken",
+			"titleVi": "Gà cà ri bơ",
+			"description": "Creamy tomato curry with tandoori chicken. Restaurant-quality makhani at home.",
+			"descriptionVi": "Cà ri cà chua béo mịn với gà tandoori, ăn cùng sốt makhani.",
+			"ingredients": [
+				{
+					"name": "Chicken thighs",
+					"nameVi": "đùi trên gà"
+				},
+				{
+					"name": "Yogurt",
+					"nameVi": "sữa chua"
+				},
+				{
+					"name": "Heavy cream",
+					"nameVi": "kem sữa béo"
+				},
+				{
+					"name": "Tomato puree",
+					"nameVi": "cà chua nghiền"
+				},
+				{
+					"name": "Butter",
+					"nameVi": "bơ"
+				},
+				{
+					"name": "Garam masala",
+					"nameVi": "gia vị garam masala"
+				},
+				{
+					"name": "Kasuri methi",
+					"nameVi": "lá cỏ cà ri khô"
+				},
+				{
+					"name": "Ginger-garlic paste",
+					"nameVi": "gừng tỏi xay"
+				}
+			],
+			"steps": [
+				{
+					"title": "Marinate chicken",
+					"titleVi": "Ướp gà",
+					"description": "Mix yogurt, kashmiri chili, garam masala, turmeric. Coat chicken. Refrigerate 2h minimum, overnight ideal.",
+					"descriptionVi": "Trộn sữa chua, ớt Kashmiri, garam masala và nghệ. Áo đều thịt gà. Ướp lạnh ít nhất 2 giờ, ngon nhất là qua đêm."
+				},
+				{
+					"title": "Grill chicken",
+					"titleVi": "Nướng gà",
+					"description": "High heat grill or broiler until charred spots appear. Cook 80% through - it finishes in the sauce.",
+					"descriptionVi": "Nướng trên lửa cao hoặc dưới thanh nhiệt đến khi có đốm cháy xém. Nướng chín khoảng 80% vì gà sẽ chín tiếp trong xốt."
+				},
+				{
+					"title": "Make makhani sauce",
+					"titleVi": "Nấu sốt makhani",
+					"description": "Butter + ginger garlic paste. Add tomato puree, simmer 20 min until oil separates. Add cream, sugar, garam masala.",
+					"descriptionVi": "Cho bơ và hỗn hợp gừng tỏi xay vào. Thêm cà chua xay, ninh 20 phút đến khi dầu tách ra. Thêm kem, đường và garam masala."
+				},
+				{
+					"title": "Combine",
+					"titleVi": "Trộn chung",
+					"description": "Add grilled chicken to sauce. Simmer 10 min gently.",
+					"descriptionVi": "Cho gà nướng vào xốt. Ninh nhẹ 10 phút."
+				},
+				{
+					"title": "Finish",
+					"titleVi": "Hoàn tất",
+					"description": "Stir in extra butter, cream, and crushed kasuri methi. Serve with naan or rice.",
+					"descriptionVi": "Khuấy thêm bơ, kem và lá cỏ cà ri khô nghiền vụn. Dùng với naan hoặc cơm."
+				}
+			]
+		},
+		{
+			"title": "Dal Makhani",
+			"titleVi": "Đậu lăng Dal Makhani",
+			"description": "Creamy black lentil dal slow-cooked for hours. The vegetarian crown jewel of North Indian cuisine.",
+			"descriptionVi": "Đậu lăng đen nấu chậm nhiều giờ thành món cà ri chay béo mịn của miền Bắc Ấn Độ.",
+			"ingredients": [
+				{
+					"name": "Whole black urad dal",
+					"nameVi": "đậu urad đen nguyên hạt"
+				},
+				{
+					"name": "Rajma (kidney beans)",
+					"nameVi": "đậu thận (rajma)"
+				},
+				{
+					"name": "Butter",
+					"nameVi": "bơ"
+				},
+				{
+					"name": "Cream",
+					"nameVi": "kem sữa"
+				},
+				{
+					"name": "Tomato puree",
+					"nameVi": "cà chua nghiền"
+				},
+				{
+					"name": "Ginger-garlic paste",
+					"nameVi": "gừng tỏi xay"
+				}
+			],
+			"steps": [
+				{
+					"title": "Soak lentils",
+					"titleVi": "Ngâm đậu lăng",
+					"description": "Soak urad dal and rajma overnight in plenty of water.",
+					"descriptionVi": "Ngâm đậu urad dal và đậu rajma trong nhiều nước qua đêm."
+				},
+				{
+					"title": "Pressure cook",
+					"titleVi": "Nấu bằng nồi áp suất",
+					"description": "Cook soaked lentils with water, salt until completely soft. Mash slightly.",
+					"descriptionVi": "Nấu đậu đã ngâm với nước và muối đến khi thật mềm. Nghiền nhẹ."
+				},
+				{
+					"title": "Make tadka",
+					"titleVi": "Phi gia vị làm tadka",
+					"description": "Butter, cumin, ginger-garlic, onions, tomato puree. Cook until oil separates.",
+					"descriptionVi": "Cho bơ, thì là Ai Cập, gừng tỏi, hành tây và cà chua xay vào. Nấu đến khi dầu tách ra."
+				},
+				{
+					"title": "Slow simmer",
+					"titleVi": "Ninh nhỏ lửa",
+					"description": "Combine tadka with lentils. Add cream and butter. Simmer on lowest heat for 2-4 hours, stirring occasionally.",
+					"descriptionVi": "Trộn phần gia vị phi tadka vào đậu. Thêm kem và bơ. Ninh ở lửa nhỏ nhất trong 2-4 giờ, thỉnh thoảng khuấy."
+				}
+			]
+		},
+		{
+			"title": "Biryani Hyderabadi",
+			"titleVi": "Biryani kiểu Hyderabad",
+			"description": "Layered rice and meat masterpiece. The dish wars are fought over. This is the Hyderabadi dum style.",
+			"descriptionVi": "Cơm và thịt xếp từng lớp, ủ chín trong nồi đậy kín theo cách nấu dum của Hyderabad.",
+			"ingredients": [
+				{
+					"name": "Basmati rice",
+					"nameVi": "gạo Basmati"
+				},
+				{
+					"name": "Goat meat",
+					"nameVi": "thịt dê"
+				},
+				{
+					"name": "Yogurt",
+					"nameVi": "sữa chua"
+				},
+				{
+					"name": "Fried onions",
+					"nameVi": "hành phi"
+				},
+				{
+					"name": "Saffron",
+					"nameVi": "nhụy nghệ tây"
+				},
+				{
+					"name": "Ghee",
+					"nameVi": "bơ ghee"
+				}
+			],
+			"steps": [
+				{
+					"title": "Marinate meat",
+					"titleVi": "Ướp thịt",
+					"description": "Yogurt, fried onions, green chilies, mint, ginger-garlic, biryani masala. Minimum 2 hours.",
+					"descriptionVi": "Trộn sữa chua, hành tây chiên, ớt xanh, bạc hà, gừng tỏi và gia vị biryani. Ướp ít nhất 2 giờ."
+				},
+				{
+					"title": "Par-cook rice",
+					"titleVi": "Nấu sơ gạo",
+					"description": "Soak 30 min, cook in seasoned water (star anise, cardamom, bay leaf) until 70% done. Drain immediately.",
+					"descriptionVi": "Ngâm 30 phút, nấu trong nước có gia vị (hoa hồi, bạch đậu khấu, lá nguyệt quế) đến khi chín 70%. Đổ nước ngay."
+				},
+				{
+					"title": "Layer",
+					"titleVi": "Xếp từng lớp",
+					"description": "Marinated meat on bottom. Rice on top. Drizzle saffron milk, ghee, fried onions, mint between layers.",
+					"descriptionVi": "Cho thịt đã ướp xuống đáy. Xếp cơm lên trên. Rưới sữa nghệ tây, bơ ghee, hành tây chiên và bạc hà giữa các lớp."
+				},
+				{
+					"title": "Dum cook",
+					"titleVi": "Ủ chín trong nồi đậy kín",
+					"description": "Seal pot lid with dough. Cook on high 5 min, then lowest flame 45 min. Don't open!",
+					"descriptionVi": "Dùng bột nhào dán kín nắp nồi. Nấu lửa lớn 5 phút, rồi hạ lửa nhỏ nhất trong 45 phút. Đừng mở nắp!"
+				}
+			]
+		},
+		{
+			"title": "Carbonara Classica",
+			"titleVi": "Carbonara cổ điển",
+			"description": "Roman carbonara. No cream. Just eggs, guanciale, pecorino, and black pepper. Perfection in simplicity.",
+			"descriptionVi": "Mì carbonara kiểu Rome không dùng kem, chỉ có trứng, guanciale, phô mai pecorino và tiêu đen.",
+			"ingredients": [
+				{
+					"name": "Spaghetti",
+					"nameVi": "mì spaghetti"
+				},
+				{
+					"name": "Guanciale",
+					"nameVi": "thịt má heo muối guanciale"
+				},
+				{
+					"name": "Pecorino Romano",
+					"nameVi": "phô mai Pecorino Romano"
+				},
+				{
+					"name": "Eggs",
+					"nameVi": "trứng"
+				},
+				{
+					"name": "Egg yolks",
+					"nameVi": "lòng đỏ trứng"
+				},
+				{
+					"name": "Black pepper",
+					"nameVi": "tiêu đen"
+				}
+			],
+			"steps": [
+				{
+					"title": "Render guanciale",
+					"titleVi": "Rán guanciale cho ra mỡ",
+					"description": "Cut into lardons. Start in COLD pan on medium-low. Render slowly until crispy and golden.",
+					"descriptionVi": "Cắt thịt thành thanh nhỏ. Cho vào chảo NGUỘI, bật lửa vừa nhỏ. Rán từ từ đến khi giòn và vàng."
+				},
+				{
+					"title": "Make egg mixture",
+					"titleVi": "Trộn hỗn hợp trứng",
+					"description": "Whisk eggs, yolks, most of the pecorino, generous black pepper. Should be thick and creamy.",
+					"descriptionVi": "Đánh trứng, lòng đỏ, phần lớn phô mai pecorino và nhiều tiêu đen. Hỗn hợp phải sánh và béo mịn."
+				},
+				{
+					"title": "Cook pasta",
+					"titleVi": "Luộc mì",
+					"description": "Boil in VERY salty water until 1 minute short of al dente. SAVE 2 cups pasta water before draining.",
+					"descriptionVi": "Luộc trong nước THẬT mặn đến khi còn 1 phút nữa mới đạt độ al dente. GIỮ LẠI 2 cốc nước luộc mì trước khi chắt."
+				},
+				{
+					"title": "Combine off heat",
+					"titleVi": "Trộn khi đã tắt bếp",
+					"description": "Turn off heat. Add pasta to guanciale pan. Toss 30 sec. Then add egg mixture OFF HEAT, tossing constantly. Add pasta water splash by splash.",
+					"descriptionVi": "Tắt bếp. Cho mì vào chảo guanciale. Đảo 30 giây. Sau đó cho hỗn hợp trứng vào KHI ĐÃ TẮT BẾP, đảo liên tục. Thêm từng chút nước luộc mì."
+				},
+				{
+					"title": "Serve immediately",
+					"titleVi": "Dùng ngay",
+					"description": "Extra pecorino, fresh cracked black pepper. Eat within 2 minutes - carbonara waits for no one.",
+					"descriptionVi": "Rắc thêm pecorino và tiêu đen mới xay. Ăn trong vòng 2 phút, carbonara không chờ được lâu."
+				}
+			]
+		},
+		{
+			"title": "Cacio e Pepe",
+			"titleVi": "Mì Cacio e Pepe",
+			"description": "Cheese and pepper. Three ingredients, infinite technique. The simplest yet hardest Italian pasta.",
+			"descriptionVi": "Mì Ý với phô mai và tiêu, ít nguyên liệu nhưng cần khéo léo khi trộn sốt.",
+			"ingredients": [
+				{
+					"name": "Tonnarelli or spaghetti",
+					"nameVi": "mì tonnarelli hoặc spaghetti"
+				},
+				{
+					"name": "Pecorino Romano",
+					"nameVi": "phô mai Pecorino Romano"
+				},
+				{
+					"name": "Black pepper",
+					"nameVi": "tiêu đen"
+				}
+			],
+			"steps": [
+				{
+					"title": "Toast pepper",
+					"titleVi": "Rang tiêu",
+					"description": "Coarse crack peppercorns. Toast in dry pan until fragrant. Add a ladle of pasta water to create a pepper-infused cream.",
+					"descriptionVi": "Đập dập hạt tiêu thành mảnh thô. Rang khô trong chảo đến khi thơm. Thêm một vá nước luộc mì để tạo xốt kem tiêu."
+				},
+				{
+					"title": "Cook pasta",
+					"titleVi": "Luộc mì",
+					"description": "Less water than usual (for starchier water). Cook to 1 min under al dente.",
+					"descriptionVi": "Dùng ít nước hơn bình thường để nước có nhiều tinh bột. Luộc mì ít hơn độ al dente 1 phút."
+				},
+				{
+					"title": "Emulsify",
+					"titleVi": "Khuấy tạo nhũ tương",
+					"description": "Toss pasta with pepper cream and gradually add finely grated pecorino while tossing vigorously, splashing pasta water as needed.",
+					"descriptionVi": "Đảo mì với xốt kem tiêu, từ từ thêm pecorino bào mịn và đảo mạnh, thêm chút nước luộc mì khi cần."
+				}
+			]
+		},
+		{
+			"title": "Osso Buco alla Milanese",
+			"titleVi": "Osso Buco kiểu Milan",
+			"description": "Braised veal shanks in white wine and vegetables. Served with gremolata and risotto.",
+			"descriptionVi": "Bắp bê hầm với rượu vang trắng và rau củ, dùng cùng gremolata và risotto.",
+			"ingredients": [
+				{
+					"name": "Veal shanks",
+					"nameVi": "bắp bê"
+				},
+				{
+					"name": "White wine",
+					"nameVi": "rượu vang trắng"
+				},
+				{
+					"name": "Chicken stock",
+					"nameVi": "nước dùng gà"
+				},
+				{
+					"name": "Onion",
+					"nameVi": "hành tây"
+				},
+				{
+					"name": "Celery",
+					"nameVi": "cần tây"
+				},
+				{
+					"name": "Carrot",
+					"nameVi": "cà rốt"
+				}
+			],
+			"steps": [
+				{
+					"title": "Sear shanks",
+					"titleVi": "Áp chảo thịt bắp",
+					"description": "Season heavily, dust with flour. Sear in olive oil until deeply browned on all sides.",
+					"descriptionVi": "Nêm đậm, áo một lớp bột mì. Áp chảo trong dầu ô liu đến khi vàng nâu đều mọi mặt."
+				},
+				{
+					"title": "Build base",
+					"titleVi": "Nấu phần nền",
+					"description": "Saute soffritto (onion, celery, carrot) in the same pan. Deglaze with white wine.",
+					"descriptionVi": "Xào soffritto (hành tây, cần tây, cà rốt) trong chính chảo đó. Rót vang trắng vào để vét phần cháy nâu dưới đáy."
+				},
+				{
+					"title": "Braise",
+					"titleVi": "Hầm nhỏ lửa",
+					"description": "Return shanks, add stock until 2/3 covered. Cover, braise in 325F oven for 2.5-3 hours.",
+					"descriptionVi": "Cho bắp bê trở lại chảo, thêm nước dùng ngập 2/3 thịt. Đậy nắp, om trong lò ở 325F trong 2,5-3 giờ."
+				},
+				{
+					"title": "Make gremolata",
+					"titleVi": "Làm gremolata",
+					"description": "Finely chop parsley, lemon zest, garlic. Mix. Sprinkle over finished dish.",
+					"descriptionVi": "Băm nhuyễn mùi tây, vỏ chanh vàng và tỏi. Trộn đều rồi rắc lên món đã nấu xong."
+				}
+			]
+		},
+		{
+			"title": "Kimchi Jjigae",
+			"titleVi": "Canh kimchi Jjigae",
+			"description": "Spicy Korean kimchi stew. Best with well-fermented kimchi. Ultimate comfort food.",
+			"descriptionVi": "Canh kimchi Hàn Quốc cay đậm vị, ngon nhất khi dùng kimchi đã lên men kỹ.",
+			"ingredients": [
+				{
+					"name": "Aged kimchi",
+					"nameVi": "kimchi lên men lâu"
+				},
+				{
+					"name": "Pork belly",
+					"nameVi": "thịt ba chỉ heo"
+				},
+				{
+					"name": "Silken tofu",
+					"nameVi": "đậu phụ non"
+				},
+				{
+					"name": "Gochugaru",
+					"nameVi": "ớt bột Hàn Quốc"
+				},
+				{
+					"name": "Gochujang",
+					"nameVi": "tương ớt lên men Hàn Quốc"
+				},
+				{
+					"name": "Green onion",
+					"nameVi": "hành lá"
+				}
+			],
+			"steps": [
+				{
+					"title": "Saute pork belly",
+					"titleVi": "Xào thịt ba chỉ",
+					"description": "Slice thin, render in pot until edges are crispy.",
+					"descriptionVi": "Thái mỏng thịt, rán trong nồi cho mỡ chảy ra đến khi rìa giòn."
+				},
+				{
+					"title": "Add kimchi",
+					"titleVi": "Thêm kimchi",
+					"description": "Stir-fry kimchi with pork for 5 min until slightly caramelized.",
+					"descriptionVi": "Xào kimchi với thịt heo trong 5 phút đến khi hơi xém caramel."
+				},
+				{
+					"title": "Add liquid and season",
+					"titleVi": "Thêm nước và nêm gia vị",
+					"description": "Add water, gochugaru, gochujang, soy sauce. Bring to boil.",
+					"descriptionVi": "Thêm nước, ớt bột gochugaru, tương gochujang và nước tương. Đun sôi."
+				},
+				{
+					"title": "Simmer",
+					"titleVi": "Nấu liu riu",
+					"description": "Reduce heat, simmer 15-20 minutes for flavors to meld.",
+					"descriptionVi": "Hạ lửa, nấu liu riu 15-20 phút để các vị hòa quyện."
+				},
+				{
+					"title": "Add tofu and serve",
+					"titleVi": "Thêm đậu phụ và dùng ngay",
+					"description": "Gently add cubed silken tofu. Simmer 3 more minutes. Top with green onion.",
+					"descriptionVi": "Nhẹ tay cho đậu hũ non thái khối vào. Nấu thêm 3 phút. Rắc hành lá lên trên."
+				}
+			]
+		},
+		{
+			"title": "Bibimbap",
+			"titleVi": "Cơm trộn Bibimbap",
+			"description": "Mixed rice bowl with assorted vegetables, gochujang, and a perfect fried egg. Korea's most iconic dish.",
+			"descriptionVi": "Cơm trộn với nhiều loại rau, sốt gochujang và trứng chiên.",
+			"ingredients": [
+				{
+					"name": "Short grain rice",
+					"nameVi": "gạo hạt ngắn"
+				},
+				{
+					"name": "Bulgogi beef",
+					"nameVi": "thịt bò ướp bulgogi"
+				},
+				{
+					"name": "Spinach",
+					"nameVi": "cải bó xôi"
+				},
+				{
+					"name": "Bean sprouts",
+					"nameVi": "giá đỗ"
+				},
+				{
+					"name": "Carrot",
+					"nameVi": "cà rốt"
+				},
+				{
+					"name": "Gochujang",
+					"nameVi": "tương ớt lên men Hàn Quốc"
+				},
+				{
+					"name": "Eggs",
+					"nameVi": "trứng"
+				},
+				{
+					"name": "Sesame oil",
+					"nameVi": "dầu mè"
+				}
+			],
+			"steps": [
+				{
+					"title": "Prepare namul (vegetables)",
+					"titleVi": "Chuẩn bị rau namul",
+					"description": "Blanch spinach, season with sesame oil and garlic. Saute bean sprouts. Julienne and saute carrots. Each veggie seasoned separately.",
+					"descriptionVi": "Chần rau bina, nêm dầu mè và tỏi. Xào giá đỗ. Thái cà rốt thành sợi rồi xào. Nêm riêng từng loại rau."
+				},
+				{
+					"title": "Cook bulgogi",
+					"titleVi": "Nấu bulgogi",
+					"description": "Marinated beef, seared hot and fast. Caramelized edges.",
+					"descriptionVi": "Áp chảo thịt bò đã ướp trên lửa thật lớn trong thời gian ngắn. Để rìa thịt xém vàng."
+				},
+				{
+					"title": "Fry eggs",
+					"titleVi": "Chiên trứng",
+					"description": "Sunny side up with crispy edges and runny yolk. This goes on top.",
+					"descriptionVi": "Chiên trứng một mặt cho rìa giòn, lòng đỏ còn chảy. Đặt trứng lên trên."
+				},
+				{
+					"title": "Assemble",
+					"titleVi": "Xếp nguyên liệu",
+					"description": "Hot rice in stone bowl (or regular bowl). Arrange toppings in sections. Egg on top. Gochujang on the side. MIX before eating.",
+					"descriptionVi": "Cho cơm nóng vào bát đá (hoặc bát thường). Xếp từng loại đồ ăn thành từng phần. Đặt trứng lên trên, gochujang bên cạnh. TRỘN trước khi ăn."
+				}
+			]
+		},
+		{
+			"title": "Korean Fried Chicken",
+			"titleVi": "Gà rán Hàn Quốc",
+			"description": "Double-fried for ultimate crunch. Coated in sweet-spicy gochujang glaze.",
+			"descriptionVi": "Gà chiên hai lần cho thật giòn, phủ sốt gochujang ngọt cay.",
+			"ingredients": [
+				{
+					"name": "Chicken wings",
+					"nameVi": "cánh gà"
+				},
+				{
+					"name": "Cornstarch",
+					"nameVi": "tinh bột bắp"
+				},
+				{
+					"name": "Rice flour",
+					"nameVi": "bột gạo"
+				},
+				{
+					"name": "Gochujang",
+					"nameVi": "tương ớt lên men Hàn Quốc"
+				},
+				{
+					"name": "Honey",
+					"nameVi": "mật ong"
+				},
+				{
+					"name": "Soy sauce",
+					"nameVi": "nước tương"
+				}
+			],
+			"steps": [
+				{
+					"title": "Brine chicken",
+					"titleVi": "Ngâm gà trong nước muối",
+					"description": "Salt, sugar, water brine for 1 hour minimum.",
+					"descriptionVi": "Ngâm nước muối pha đường trong ít nhất 1 giờ."
+				},
+				{
+					"title": "Coat",
+					"titleVi": "Áo bột",
+					"description": "Cornstarch and rice flour coating. The combination creates the shatter-crunch.",
+					"descriptionVi": "Áo hỗn hợp bột bắp và bột gạo. Hai loại bột tạo lớp vỏ giòn rộp, vỡ rôm rốp."
+				},
+				{
+					"title": "First fry",
+					"titleVi": "Chiên lần một",
+					"description": "Fry at 160C for 10-12 minutes. Remove and rest 10 minutes.",
+					"descriptionVi": "Chiên ở 160C trong 10-12 phút. Vớt ra, để nghỉ 10 phút."
+				},
+				{
+					"title": "Second fry",
+					"titleVi": "Chiên lần hai",
+					"description": "Fry again at 190C for 3-4 minutes until deeply golden and shattering crisp.",
+					"descriptionVi": "Chiên lần nữa ở 190C trong 3-4 phút đến khi vàng đậm và giòn rụm."
+				},
+				{
+					"title": "Glaze",
+					"titleVi": "Phủ sốt",
+					"description": "Toss in gochujang, honey, soy sauce, garlic glaze. Sprinkle sesame seeds.",
+					"descriptionVi": "Trộn với xốt phủ gồm gochujang, mật ong, nước tương và tỏi. Rắc mè."
+				}
+			]
+		},
+		{
+			"title": "Pad Thai",
+			"titleVi": "Mì xào Pad Thai",
+			"description": "Thailand's national dish. Sweet, sour, salty, umami in perfect balance.",
+			"descriptionVi": "Mì xào Thái Lan cân bằng vị ngọt, chua, mặn và vị umami.",
+			"ingredients": [
+				{
+					"name": "Rice noodles",
+					"nameVi": "bánh phở"
+				},
+				{
+					"name": "Shrimp",
+					"nameVi": "tôm"
+				},
+				{
+					"name": "Firm tofu",
+					"nameVi": "đậu phụ cứng"
+				},
+				{
+					"name": "Tamarind paste",
+					"nameVi": "me me nghiền"
+				},
+				{
+					"name": "Fish sauce",
+					"nameVi": "nước mắm"
+				},
+				{
+					"name": "Peanuts",
+					"nameVi": "đậu phộng"
+				},
+				{
+					"name": "Bean sprouts",
+					"nameVi": "giá đỗ"
+				},
+				{
+					"name": "Lime",
+					"nameVi": "chanh xanh"
+				}
+			],
+			"steps": [
+				{
+					"title": "Soak noodles",
+					"titleVi": "Ngâm mì",
+					"description": "Room temperature water for 30 minutes. They should be pliable but still firm.",
+					"descriptionVi": "Ngâm bánh phở trong nước ở nhiệt độ phòng 30 phút. Sợi phải mềm dẻo nhưng vẫn còn chắc."
+				},
+				{
+					"title": "Make pad thai sauce",
+					"titleVi": "Pha sốt pad thai",
+					"description": "Tamarind paste, fish sauce, palm sugar. Heat until sugar dissolves.",
+					"descriptionVi": "Trộn me xay, nước mắm và đường thốt nốt. Đun đến khi đường tan."
+				},
+				{
+					"title": "Wok fire",
+					"titleVi": "Xào trên chảo nóng",
+					"description": "Screaming hot wok. Shrimp first, then tofu. Push aside. Crack egg in, scramble. Add noodles and sauce.",
+					"descriptionVi": "Làm nóng chảo wok thật già. Xào tôm trước rồi đến đậu hũ. Gạt sang bên, đập trứng vào đảo. Thêm mì và xốt."
+				},
+				{
+					"title": "Toss and finish",
+					"titleVi": "Đảo đều và hoàn tất",
+					"description": "Add bean sprouts, green onion. Toss 30 seconds. Plate with crushed peanuts, lime wedge, chili flakes.",
+					"descriptionVi": "Thêm giá và hành lá. Đảo 30 giây. Bày ra đĩa với đậu phộng giã, miếng chanh và ớt vụn."
+				}
+			]
+		},
+		{
+			"title": "Thai Green Curry",
+			"titleVi": "Cà ri xanh Thái Lan",
+			"description": "Aromatic coconut curry with homemade green paste. Fragrant, spicy, creamy.",
+			"descriptionVi": "Cà ri dừa Thái Lan với hỗn hợp gia vị xanh tự làm, thơm, cay và béo mịn.",
+			"ingredients": [
+				{
+					"name": "Coconut milk",
+					"nameVi": "nước cốt dừa"
+				},
+				{
+					"name": "Chicken thighs",
+					"nameVi": "đùi trên gà"
+				},
+				{
+					"name": "Thai eggplant",
+					"nameVi": "cà tím Thái"
+				},
+				{
+					"name": "Thai basil",
+					"nameVi": "húng quế Thái"
+				},
+				{
+					"name": "Green curry paste",
+					"nameVi": "sốt cà ri xanh"
+				},
+				{
+					"name": "Fish sauce",
+					"nameVi": "nước mắm"
+				}
+			],
+			"steps": [
+				{
+					"title": "Crack the coconut cream",
+					"titleVi": "Nấu kem dừa đến khi tách dầu",
+					"description": "Scoop thick cream from top of coconut milk can. Fry paste in this cream until oil separates.",
+					"descriptionVi": "Múc lớp kem đặc trên mặt lon nước cốt dừa. Xào xốt cà ri trong lớp kem này đến khi tách dầu."
+				},
+				{
+					"title": "Build curry",
+					"titleVi": "Nấu phần cà ri",
+					"description": "Add remaining coconut milk, chicken, eggplant. Simmer until chicken is cooked through.",
+					"descriptionVi": "Thêm phần nước cốt dừa còn lại, thịt gà và cà tím. Nấu liu riu đến khi gà chín hẳn."
+				},
+				{
+					"title": "Season",
+					"titleVi": "Nêm gia vị",
+					"description": "Fish sauce for salt, palm sugar for balance. Torn Thai basil leaves.",
+					"descriptionVi": "Thêm nước mắm tạo vị mặn, đường thốt nốt để cân vị. Xé lá húng quế Thái vào."
+				}
+			]
+		},
+		{
+			"title": "Carnitas",
+			"titleVi": "Thịt heo Carnitas",
+			"description": "Slow-braised pulled pork in its own fat. Crispy edges, melt-in-mouth center.",
+			"descriptionVi": "Thịt heo hầm chậm trong mỡ của chính nó, rìa giòn còn bên trong mềm, dễ tách sợi.",
+			"ingredients": [
+				{
+					"name": "Pork shoulder",
+					"nameVi": "vai heo"
+				},
+				{
+					"name": "Orange",
+					"nameVi": "cam"
+				},
+				{
+					"name": "Lime",
+					"nameVi": "chanh xanh"
+				},
+				{
+					"name": "Garlic",
+					"nameVi": "tỏi"
+				},
+				{
+					"name": "Cumin",
+					"nameVi": "hạt thì là Ai Cập"
+				},
+				{
+					"name": "Lard",
+					"nameVi": "mỡ heo"
+				}
+			],
+			"steps": [
+				{
+					"title": "Cube and season",
+					"titleVi": "Thái miếng và ướp gia vị",
+					"description": "Cut pork into 3-inch chunks. Season aggressively with salt, cumin, oregano.",
+					"descriptionVi": "Cắt thịt heo thành miếng 3 inch. Nêm đậm muối, thì là Ai Cập và lá oregano."
+				},
+				{
+					"title": "Braise low and slow",
+					"titleVi": "Hầm lâu trên lửa nhỏ",
+					"description": "Pack into Dutch oven with orange juice, lime juice, garlic, lard. Cover, 300F for 3.5-4 hours.",
+					"descriptionVi": "Xếp chặt vào nồi gang cùng nước cam, nước chanh, tỏi và mỡ heo. Đậy nắp, nấu ở 300F trong 3,5-4 giờ."
+				},
+				{
+					"title": "Crisp edges",
+					"titleVi": "Làm giòn các cạnh",
+					"description": "Shred pork. Broil on sheet pan under high heat for 5-8 minutes until edges char and crisp.",
+					"descriptionVi": "Xé thịt heo. Trải lên khay, nướng lửa trên ở nhiệt cao 5-8 phút đến khi rìa cháy xém và giòn."
+				}
+			]
+		},
+		{
+			"title": "Tacos Al Pastor",
+			"titleVi": "Tacos thịt heo Al Pastor",
+			"description": "Marinated pork inspired by Lebanese shawarma. Mexico's most popular taco filling.",
+			"descriptionVi": "Thịt heo ướp gia vị theo cảm hứng từ shawarma Lebanon, dùng làm nhân taco kiểu Mexico.",
+			"ingredients": [
+				{
+					"name": "Pork shoulder",
+					"nameVi": "vai heo"
+				},
+				{
+					"name": "Dried guajillo chiles",
+					"nameVi": "ớt guajillo khô"
+				},
+				{
+					"name": "Pineapple",
+					"nameVi": "dứa"
+				},
+				{
+					"name": "Achiote paste",
+					"nameVi": "sốt hạt điều màu nghiền"
+				},
+				{
+					"name": "Corn tortillas",
+					"nameVi": "bánh tortilla ngô"
+				},
+				{
+					"name": "Onion",
+					"nameVi": "hành tây"
+				}
+			],
+			"steps": [
+				{
+					"title": "Make adobo marinade",
+					"titleVi": "Pha nước ướp adobo",
+					"description": "Blend rehydrated guajillo chiles with achiote paste, vinegar, spices, pineapple juice.",
+					"descriptionVi": "Xay ớt guajillo đã ngâm mềm với xốt achiote, giấm, gia vị và nước dứa."
+				},
+				{
+					"title": "Marinate pork",
+					"titleVi": "Ướp thịt heo",
+					"description": "Slice pork thin, coat in marinade. Minimum 4 hours, overnight best.",
+					"descriptionVi": "Thái thịt heo thật mỏng, áo đều xốt ướp. Ướp ít nhất 4 giờ, ngon nhất là qua đêm."
+				},
+				{
+					"title": "Grill with pineapple",
+					"titleVi": "Nướng cùng dứa",
+					"description": "High heat grill. Pork slices alongside pineapple rings until charred and caramelized.",
+					"descriptionVi": "Nướng lửa lớn. Nướng lát thịt cùng khoanh dứa đến khi cháy xém và lên màu caramel."
+				},
+				{
+					"title": "Assemble tacos",
+					"titleVi": "Xếp nhân vào tacos",
+					"description": "Double corn tortillas, diced pork, grilled pineapple, onion, cilantro, salsa verde.",
+					"descriptionVi": "Chồng hai bánh tortilla ngô, thêm thịt heo thái hạt lựu, dứa nướng, hành tây, ngò và salsa verde."
+				}
+			]
+		},
+		{
+			"title": "Texas Brisket",
+			"titleVi": "Ức bò hun khói kiểu Texas",
+			"description": "Salt, pepper, smoke, time. The holy grail of BBQ. 14-hour smoke for bark perfection.",
+			"descriptionVi": "Ức bò kiểu Texas ướp muối, tiêu và hun khói 14 giờ để tạo lớp vỏ đậm vị.",
+			"ingredients": [
+				{
+					"name": "Whole packer brisket",
+					"nameVi": "ức bò nguyên miếng"
+				},
+				{
+					"name": "Coarse black pepper",
+					"nameVi": "tiêu đen xay thô"
+				},
+				{
+					"name": "Coarse salt",
+					"nameVi": "muối hạt"
+				},
+				{
+					"name": "Post oak wood",
+					"nameVi": "gỗ sồi post oak"
+				}
+			],
+			"steps": [
+				{
+					"title": "Trim brisket",
+					"titleVi": "Sơ chế ức bò",
+					"description": "Trim fat cap to 1/4 inch. Remove hard fat and silver skin. Shape aerodynamically for even cooking.",
+					"descriptionVi": "Tỉa lớp mỡ dày còn 1/4 inch. Bỏ mỡ cứng và màng bạc. Tạo dáng gọn để thịt chín đều."
+				},
+				{
+					"title": "Season",
+					"titleVi": "Nêm gia vị",
+					"description": "50/50 coarse salt and pepper. That's it. No sugar, no garlic. This is Texas.",
+					"descriptionVi": "Trộn muối hạt và tiêu theo tỷ lệ 50/50. Chỉ vậy thôi. Không đường, không tỏi. Đúng kiểu Texas."
+				},
+				{
+					"title": "Smoke",
+					"titleVi": "Hun khói",
+					"description": "Post oak at 250F, fat side up. Maintain clean smoke for 10-12 hours. Don't peek.",
+					"descriptionVi": "Hun bằng gỗ sồi post oak ở 250F, mặt mỡ hướng lên. Giữ khói sạch trong 10-12 giờ. Đừng mở xem."
+				},
+				{
+					"title": "The stall",
+					"titleVi": "Giai đoạn nhiệt chững lại",
+					"description": "At ~155F internal, temp will stall for hours. This is normal - the moisture is evaporating. Wait it out.",
+					"descriptionVi": "Khi nhiệt độ lõi khoảng 155F, nhiệt có thể chững lại hàng giờ. Đây là bình thường vì hơi nước đang bay hơi. Cứ chờ."
+				},
+				{
+					"title": "Rest",
+					"titleVi": "Để thịt nghỉ",
+					"description": "Pull at 203F internal. Wrap in butcher paper, rest in cooler for 1-2 hours minimum.",
+					"descriptionVi": "Lấy thịt ra khi nhiệt độ lõi đạt 203F. Bọc giấy chuyên dụng, để nghỉ trong thùng giữ nhiệt ít nhất 1-2 giờ."
+				}
+			]
+		},
+		{
+			"title": "Smash Burger",
+			"titleVi": "Burger bò ép giòn",
+			"description": "Thin, crispy, caramelized beef. The burger renaissance started here.",
+			"descriptionVi": "Thịt bò ép mỏng trên chảo nóng để mặt thịt vàng giòn.",
+			"ingredients": [
+				{
+					"name": "Ground beef 80/20",
+					"nameVi": "thịt bò xay (80% nạc, 20% mỡ)"
+				},
+				{
+					"name": "American cheese",
+					"nameVi": "phô mai Mỹ"
+				},
+				{
+					"name": "Potato buns",
+					"nameVi": "bánh burger khoai tây"
+				},
+				{
+					"name": "Pickles",
+					"nameVi": "rau củ muối chua"
+				},
+				{
+					"name": "Onion",
+					"nameVi": "hành tây"
+				},
+				{
+					"name": "Butter",
+					"nameVi": "bơ"
+				}
+			],
+			"steps": [
+				{
+					"title": "Make loose balls",
+					"titleVi": "Vo thịt thành viên lỏng tay",
+					"description": "2oz balls, loosely packed. Season with salt only BEFORE smashing.",
+					"descriptionVi": "Nặn lỏng thành viên 2oz. Chỉ nêm muối TRƯỚC KHI ép."
+				},
+				{
+					"title": "Smash on griddle",
+					"titleVi": "Ép thịt trên mặt chảo",
+					"description": "Screaming hot flat surface. Ball down, press hard with spatula for 10 seconds. Don't touch for 2 minutes.",
+					"descriptionVi": "Làm mặt chảo phẳng thật nóng. Đặt viên thịt xuống, ép mạnh bằng xẻng trong 10 giây. Đừng đụng đến trong 2 phút."
+				},
+				{
+					"title": "Cheese and stack",
+					"titleVi": "Thêm phô mai và xếp bánh",
+					"description": "Flip, add American cheese immediately. Stack two patties per bun. Buttered, toasted bun.",
+					"descriptionVi": "Lật mặt, cho phô mai American lên ngay. Xếp hai miếng thịt vào mỗi bánh. Dùng bánh đã phết bơ và nướng."
+				}
+			]
+		},
+		{
+			"title": "Shakshuka",
+			"titleVi": "Trứng sốt cà chua Shakshuka",
+			"description": "Middle Eastern eggs poached in spiced tomato sauce. Perfect brunch dish.",
+			"descriptionVi": "Trứng chín trong sốt cà chua nêm gia vị kiểu Trung Đông, hợp dùng cho bữa sáng muộn.",
+			"ingredients": [
+				{
+					"name": "Canned tomatoes",
+					"nameVi": "cà chua đóng hộp"
+				},
+				{
+					"name": "Eggs",
+					"nameVi": "trứng"
+				},
+				{
+					"name": "Bell pepper",
+					"nameVi": "ớt chuông"
+				},
+				{
+					"name": "Onion",
+					"nameVi": "hành tây"
+				},
+				{
+					"name": "Cumin",
+					"nameVi": "hạt thì là Ai Cập"
+				},
+				{
+					"name": "Paprika",
+					"nameVi": "ớt bột paprika"
+				},
+				{
+					"name": "Feta cheese",
+					"nameVi": "phô mai feta"
+				}
+			],
+			"steps": [
+				{
+					"title": "Build sauce",
+					"titleVi": "Nấu sốt",
+					"description": "Saute onion and peppers until soft. Add cumin, paprika, cayenne. Add tomatoes, simmer 15 min until thickened.",
+					"descriptionVi": "Xào hành tây và ớt ngọt đến khi mềm. Thêm thì là Ai Cập, paprika và ớt cayenne. Thêm cà chua, nấu 15 phút đến khi sệt."
+				},
+				{
+					"title": "Make wells",
+					"titleVi": "Tạo hõm trong sốt",
+					"description": "Create 6 wells in the sauce. Crack an egg into each. Cover pan.",
+					"descriptionVi": "Tạo 6 hõm trong xốt. Đập một quả trứng vào mỗi hõm. Đậy chảo."
+				},
+				{
+					"title": "Poach eggs",
+					"titleVi": "Nấu trứng chín trong sốt",
+					"description": "Cover and cook 5-8 min until whites are set and yolks are still runny.",
+					"descriptionVi": "Đậy nắp nấu 5-8 phút đến khi lòng trắng đông, lòng đỏ vẫn còn chảy."
+				},
+				{
+					"title": "Finish",
+					"titleVi": "Hoàn tất",
+					"description": "Crumble feta, fresh herbs, drizzle olive oil. Serve with crusty bread IN the pan.",
+					"descriptionVi": "Rắc feta vụn, rau thơm tươi, rưới dầu ô liu. Dùng ngay TRONG chảo với bánh mì vỏ giòn."
+				}
+			]
+		},
+		{
+			"title": "Greek Moussaka",
+			"titleVi": "Moussaka Hy Lạp",
+			"description": "Layers of eggplant, spiced meat, and creamy bechamel. Greece's answer to lasagna.",
+			"descriptionVi": "Món Hy Lạp xếp lớp cà tím, thịt nêm gia vị và sốt bechamel béo mịn.",
+			"ingredients": [
+				{
+					"name": "Eggplant",
+					"nameVi": "cà tím"
+				},
+				{
+					"name": "Ground lamb",
+					"nameVi": "thịt cừu xay"
+				},
+				{
+					"name": "Tomato sauce",
+					"nameVi": "sốt cà chua"
+				},
+				{
+					"name": "Milk",
+					"nameVi": "sữa"
+				},
+				{
+					"name": "Butter",
+					"nameVi": "bơ"
+				},
+				{
+					"name": "Flour",
+					"nameVi": "bột mì"
+				},
+				{
+					"name": "Nutmeg",
+					"nameVi": "nhục đậu khấu"
+				}
+			],
+			"steps": [
+				{
+					"title": "Prep eggplant",
+					"titleVi": "Sơ chế cà tím",
+					"description": "Slice 1cm thick, salt heavily, let drain 30 min. Pat dry. Brush with oil, broil until golden.",
+					"descriptionVi": "Thái lát dày 1cm, rắc nhiều muối, để ráo 30 phút. Thấm khô. Phết dầu, nướng lửa trên đến khi vàng."
+				},
+				{
+					"title": "Make meat sauce",
+					"titleVi": "Nấu sốt thịt",
+					"description": "Brown lamb with onion, garlic. Add tomato sauce, cinnamon, allspice. Simmer 20 min.",
+					"descriptionVi": "Xào thịt cừu với hành tây và tỏi cho vàng. Thêm xốt cà chua, quế và tiêu Jamaica. Nấu liu riu 20 phút."
+				},
+				{
+					"title": "Make bechamel",
+					"titleVi": "Nấu sốt bechamel",
+					"description": "Melt butter, whisk in flour, gradually add warm milk. Cook until thick. Add nutmeg, season.",
+					"descriptionVi": "Đun chảy bơ, đánh bột mì vào, từ từ thêm sữa ấm. Nấu đến khi đặc. Thêm nhục đậu khấu và nêm gia vị."
+				},
+				{
+					"title": "Layer and bake",
+					"titleVi": "Xếp lớp và nướng",
+					"description": "Eggplant, meat, eggplant, meat, generous bechamel on top. Bake 375F for 45 min.",
+					"descriptionVi": "Xếp cà tím, thịt, cà tím, thịt, rồi phủ nhiều xốt béchamel lên trên. Nướng ở 375F trong 45 phút."
+				}
+			]
+		},
+		{
+			"title": "French Onion Soup",
+			"titleVi": "Súp hành tây kiểu Pháp",
+			"description": "Deeply caramelized onions in rich broth, topped with melted Gruyere crouton.",
+			"descriptionVi": "Súp kiểu Pháp với hành tây nấu đến màu nâu caramen trong nước dùng đậm đà, bên trên là bánh mì nướng phủ phô mai Gruyère chảy.",
+			"ingredients": [
+				{
+					"name": "Yellow onions",
+					"nameVi": "hành tây vàng"
+				},
+				{
+					"name": "Butter",
+					"nameVi": "bơ"
+				},
+				{
+					"name": "Beef stock",
+					"nameVi": "nước dùng bò"
+				},
+				{
+					"name": "Dry white wine",
+					"nameVi": "rượu vang trắng khô"
+				},
+				{
+					"name": "Gruyere cheese",
+					"nameVi": "phô mai Gruyère"
+				},
+				{
+					"name": "Baguette",
+					"nameVi": "bánh mì baguette"
+				}
+			],
+			"steps": [
+				{
+					"title": "Caramelize onions",
+					"titleVi": "Om hành đến khi chuyển màu caramen",
+					"description": "Thin-sliced onions in butter on medium-low heat. Stir every 5-10 min for 45 min-1 hour.",
+					"descriptionVi": "Thái hành tây mỏng, xào với bơ trên lửa vừa nhỏ. Khuấy mỗi 5-10 phút trong 45 phút đến 1 giờ."
+				},
+				{
+					"title": "Deglaze and build",
+					"titleVi": "Hòa tan lớp nâu đáy nồi và nấu súp",
+					"description": "Add wine, scrape fond. Add beef stock, thyme. Simmer 20 min.",
+					"descriptionVi": "Thêm rượu vang, vét lớp nâu dưới đáy nồi. Thêm nước dùng bò và cỏ xạ hương. Nấu liu riu 20 phút."
+				},
+				{
+					"title": "Assemble and broil",
+					"titleVi": "Xếp vào bát và nướng mặt trên",
+					"description": "Ladle into oven-safe crocks. Float thick baguette slice. Pile on Gruyere. Broil until bubbly and golden.",
+					"descriptionVi": "Chan vào bát chịu nhiệt dùng được trong lò. Đặt một lát baguette dày lên mặt. Phủ nhiều phô mai Gruyère. Nướng lửa trên đến khi sủi và vàng."
+				}
+			]
+		},
+		{
+			"title": "Coq Au Vin",
+			"titleVi": "Gà hầm rượu vang (Coq Au Vin)",
+			"description": "Chicken braised in red wine with mushrooms, pearl onions, and lardons. A French bistro classic.",
+			"descriptionVi": "Món gà hầm rượu vang đỏ kiểu Pháp với nấm, hành nhỏ và thịt heo xông khói cắt miếng.",
+			"ingredients": [
+				{
+					"name": "Chicken pieces",
+					"nameVi": "thịt gà chặt miếng"
+				},
+				{
+					"name": "Red wine (Burgundy)",
+					"nameVi": "rượu vang đỏ Burgundy"
+				},
+				{
+					"name": "Lardons",
+					"nameVi": "thịt heo muối cắt que"
+				},
+				{
+					"name": "Pearl onions",
+					"nameVi": "hành tây nhỏ"
+				},
+				{
+					"name": "Mushrooms",
+					"nameVi": "nấm"
+				},
+				{
+					"name": "Cognac",
+					"nameVi": "rượu cognac"
+				}
+			],
+			"steps": [
+				{
+					"title": "Marinate chicken",
+					"titleVi": "Ướp gà",
+					"description": "Submerge chicken in red wine with aromatics overnight.",
+					"descriptionVi": "Ngâm ngập thịt gà trong vang đỏ cùng rau gia vị qua đêm."
+				},
+				{
+					"title": "Sear and flambe",
+					"titleVi": "Áp chảo và đốt rượu",
+					"description": "Pat chicken dry, sear in rendered lardon fat. Flambe with cognac for drama and flavor.",
+					"descriptionVi": "Thấm khô gà, áp chảo trong mỡ chảy ra từ thịt muối thái thanh. Châm lửa đốt cognac để tạo hương vị."
+				},
+				{
+					"title": "Braise in wine",
+					"titleVi": "Hầm trong rượu vang",
+					"description": "Return marinade wine to pot. Add tomato paste, thyme, bay leaf. Braise in 325F oven for 1.5 hours.",
+					"descriptionVi": "Đổ rượu ướp trở lại nồi. Thêm tương cà chua cô đặc, cỏ xạ hương và lá nguyệt quế. Om trong lò ở 325F trong 1,5 giờ."
+				},
+				{
+					"title": "Finish sauce",
+					"titleVi": "Hoàn thiện sốt",
+					"description": "Remove chicken. Reduce sauce to coat a spoon. Add sauteed mushrooms and pearl onions.",
+					"descriptionVi": "Gắp gà ra. Cô xốt đến khi bám một lớp trên thìa. Thêm nấm và hành ngọc trai đã xào."
+				}
+			]
+		},
+		{
+			"title": "Falafel",
+			"titleVi": "Chả đậu gà Falafel",
+			"description": "Crispy chickpea fritters. Made from raw (never canned!) chickpeas for the authentic texture.",
+			"descriptionVi": "Chả đậu gà chiên giòn, làm từ đậu gà khô chưa nấu thay vì đậu đóng hộp để giữ kết cấu đặc trưng.",
+			"ingredients": [
+				{
+					"name": "Dried chickpeas",
+					"nameVi": "đậu gà khô"
+				},
+				{
+					"name": "Fresh parsley",
+					"nameVi": "mùi tây tươi"
+				},
+				{
+					"name": "Fresh cilantro",
+					"nameVi": "ngò rí tươi"
+				},
+				{
+					"name": "Cumin",
+					"nameVi": "hạt thì là Ai Cập"
+				},
+				{
+					"name": "Garlic",
+					"nameVi": "tỏi"
+				},
+				{
+					"name": "Baking powder",
+					"nameVi": "bột nở"
+				}
+			],
+			"steps": [
+				{
+					"title": "Soak chickpeas",
+					"titleVi": "Ngâm đậu gà",
+					"description": "Soak dried chickpeas 24 hours. NEVER use canned - wrong texture entirely.",
+					"descriptionVi": "Ngâm đậu gà khô 24 giờ. TUYỆT ĐỐI không dùng đậu hộp vì kết cấu sẽ khác hẳn."
+				},
+				{
+					"title": "Process",
+					"titleVi": "Xay nguyên liệu",
+					"description": "Pulse chickpeas with herbs, spices, onion in food processor. Coarse, not smooth. Mix in baking powder.",
+					"descriptionVi": "Xay nhấp đậu gà với rau thơm, gia vị và hành tây trong máy xay thực phẩm. Xay thô, không nhuyễn. Trộn bột nở vào."
+				},
+				{
+					"title": "Shape and fry",
+					"titleVi": "Tạo hình và chiên",
+					"description": "Form into patties or balls. Fry at 350F for 3-4 min until deeply golden brown.",
+					"descriptionVi": "Nặn thành miếng dẹt hoặc viên. Chiên ở 350F trong 3-4 phút đến khi nâu vàng đậm."
+				}
+			]
+		},
+		{
+			"title": "Vegan Buddha Bowl",
+			"titleVi": "Bowl rau củ thuần chay Buddha",
+			"description": "Rainbow bowl of roasted vegetables, grains, greens, and tahini dressing. Pure plant power.",
+			"descriptionVi": "Tô rau củ nướng, ngũ cốc và rau lá xanh, dùng với sốt tahini, hoàn toàn từ thực vật.",
+			"ingredients": [
+				{
+					"name": "Sweet potato",
+					"nameVi": "khoai lang"
+				},
+				{
+					"name": "Chickpeas",
+					"nameVi": "đậu gà"
+				},
+				{
+					"name": "Quinoa",
+					"nameVi": "hạt quinoa"
+				},
+				{
+					"name": "Kale",
+					"nameVi": "cải xoăn"
+				},
+				{
+					"name": "Avocado",
+					"nameVi": "bơ quả"
+				},
+				{
+					"name": "Tahini",
+					"nameVi": "sốt mè xay"
+				}
+			],
+			"steps": [
+				{
+					"title": "Roast vegetables",
+					"titleVi": "Nướng rau củ",
+					"description": "Cube sweet potato, toss chickpeas with cumin and paprika. Roast at 400F for 25 min.",
+					"descriptionVi": "Cắt khoai lang thành khối, trộn đậu gà với thì là Ai Cập và paprika. Nướng ở 400F trong 25 phút."
+				},
+				{
+					"title": "Cook quinoa",
+					"titleVi": "Nấu hạt quinoa",
+					"description": "Rinse, cook in water 15 min. Fluff with fork.",
+					"descriptionVi": "Vo sạch, nấu trong nước 15 phút. Xới tơi bằng nĩa."
+				},
+				{
+					"title": "Make tahini dressing",
+					"titleVi": "Pha sốt tahini",
+					"description": "Whisk tahini, lemon juice, garlic, water until creamy and pourable.",
+					"descriptionVi": "Đánh tahini, nước chanh, tỏi và nước đến khi sánh mịn, rót được."
+				},
+				{
+					"title": "Assemble bowl",
+					"titleVi": "Xếp nguyên liệu vào tô",
+					"description": "Quinoa base. Arrange roasted veg, raw kale (massaged), avocado, pickled onion. Drizzle dressing.",
+					"descriptionVi": "Lót quinoa dưới đáy. Xếp rau củ nướng, cải xoăn sống đã bóp mềm, bơ quả và hành ngâm chua lên trên. Rưới xốt."
+				}
+			]
+		},
+		{
+			"title": "Mushroom Risotto",
+			"titleVi": "Risotto nấm",
+			"description": "Creamy Arborio rice with mixed mushrooms. Patience in a pot.",
+			"descriptionVi": "Risotto béo mịn từ gạo Arborio và nhiều loại nấm.",
+			"ingredients": [
+				{
+					"name": "Arborio rice",
+					"nameVi": "gạo Arborio"
+				},
+				{
+					"name": "Mixed mushrooms",
+					"nameVi": "các loại nấm"
+				},
+				{
+					"name": "Vegetable stock",
+					"nameVi": "nước dùng rau củ"
+				},
+				{
+					"name": "White wine",
+					"nameVi": "rượu vang trắng"
+				},
+				{
+					"name": "Parmesan",
+					"nameVi": "phô mai Parmesan"
+				},
+				{
+					"name": "Butter",
+					"nameVi": "bơ"
+				}
+			],
+			"steps": [
+				{
+					"title": "Saute mushrooms",
+					"titleVi": "Xào nấm",
+					"description": "High heat, don't crowd. Cook until golden and all liquid evaporates. Season.",
+					"descriptionVi": "Xào lửa lớn, không để chảo quá đầy. Nấu đến khi vàng và nước bay hết. Nêm gia vị."
+				},
+				{
+					"title": "Toast rice",
+					"titleVi": "Rang gạo",
+					"description": "In same pan with butter and shallots, toast rice until edges turn translucent.",
+					"descriptionVi": "Trong cùng chảo với bơ và hành tím, rang gạo đến khi rìa hạt trong."
+				},
+				{
+					"title": "Cook risotto",
+					"titleVi": "Nấu risotto",
+					"description": "Deglaze with wine. Add warm stock ladle by ladle, stirring, waiting for each to absorb before adding next. 18-20 minutes.",
+					"descriptionVi": "Rót vang vào vét đáy chảo. Thêm từng vá nước dùng ấm, khuấy và chờ gạo hút hết mỗi vá rồi mới thêm. Nấu 18-20 phút."
+				},
+				{
+					"title": "Mantecatura",
+					"titleVi": "Trộn bơ và phô mai vào risotto (mantecatura)",
+					"description": "Off heat: fold in butter, parmesan. The risotto should flow like lava when you tap the bowl.",
+					"descriptionVi": "Tắt bếp, trộn nhẹ bơ và parmesan vào. Khi gõ nhẹ vào bát, risotto phải sánh chảy như dung nham."
+				}
+			]
+		},
+		{
+			"title": "Garlic Fried Rice",
+			"titleVi": "Cơm chiên tỏi",
+			"description": "Filipino sinangag. Leftover rice, garlic, egg. 10 minutes. 50 cents. Life-saving.",
+			"descriptionVi": "Cơm chiên tỏi kiểu Philippines (sinangag) với cơm nguội và trứng, làm trong 10 phút.",
+			"ingredients": [
+				{
+					"name": "Day-old rice",
+					"nameVi": "cơm nguội từ hôm trước"
+				},
+				{
+					"name": "Garlic",
+					"nameVi": "tỏi"
+				},
+				{
+					"name": "Eggs",
+					"nameVi": "trứng"
+				},
+				{
+					"name": "Soy sauce",
+					"nameVi": "nước tương"
+				},
+				{
+					"name": "Oil",
+					"nameVi": "dầu ăn"
+				}
+			],
+			"steps": [
+				{
+					"title": "Fry garlic",
+					"titleVi": "Phi tỏi",
+					"description": "Thinly sliced garlic in oil on medium heat until golden and crispy. Remove half for topping.",
+					"descriptionVi": "Phi tỏi thái lát mỏng trong dầu trên lửa vừa đến khi vàng giòn. Vớt một nửa ra để rắc lên trên."
+				},
+				{
+					"title": "Fry rice",
+					"titleVi": "Chiên cơm",
+					"description": "High heat. Add cold rice, break up clumps. Toss in garlic oil, splash of soy.",
+					"descriptionVi": "Bật lửa lớn. Thêm cơm nguội, xới tơi các cục. Đảo với dầu tỏi và một chút nước tương."
+				},
+				{
+					"title": "Add egg",
+					"titleVi": "Thêm trứng",
+					"description": "Push rice aside, crack eggs in. Scramble, then mix through rice.",
+					"descriptionVi": "Gạt cơm sang bên, đập trứng vào. Đảo trứng rồi trộn đều với cơm."
+				}
+			]
+		},
+		{
+			"title": "Egg Drop Soup",
+			"titleVi": "Súp trứng",
+			"description": "Silky egg ribbons in savory chicken broth. 5 minutes, 4 ingredients. Ultimate comfort.",
+			"descriptionVi": "Súp trứng sợi mềm trong nước dùng gà đậm vị, làm trong 5 phút với 4 nguyên liệu.",
+			"ingredients": [
+				{
+					"name": "Chicken stock",
+					"nameVi": "nước dùng gà"
+				},
+				{
+					"name": "Eggs",
+					"nameVi": "trứng"
+				},
+				{
+					"name": "Cornstarch",
+					"nameVi": "tinh bột bắp"
+				},
+				{
+					"name": "Green onion",
+					"nameVi": "hành lá"
+				}
+			],
+			"steps": [
+				{
+					"title": "Thicken broth",
+					"titleVi": "Làm sánh nước dùng",
+					"description": "Bring stock to boil. Mix cornstarch with cold water, stir into broth.",
+					"descriptionVi": "Đun sôi nước dùng. Hòa bột bắp với nước lạnh rồi khuấy vào nước dùng."
+				},
+				{
+					"title": "Stream eggs",
+					"titleVi": "Rót trứng thành dòng mảnh",
+					"description": "Beat eggs. While stirring broth in ONE direction, slowly stream beaten eggs in thin ribbons.",
+					"descriptionVi": "Đánh trứng. Trong khi khuấy nước dùng theo MỘT chiều, từ từ rót trứng đánh thành sợi mảnh."
+				}
+			]
+		},
+		{
+			"title": "Protein Power Bowl",
+			"titleVi": "Bowl giàu đạm",
+			"description": "Grilled chicken, roasted sweet potato, greens, and lemon tahini. 45g protein, 500 cal.",
+			"descriptionVi": "Tô gồm gà nướng, khoai lang nướng, rau xanh và sốt tahini chanh; 45 g protein, 500 calo.",
+			"ingredients": [
+				{
+					"name": "Chicken breast",
+					"nameVi": "ức gà"
+				},
+				{
+					"name": "Sweet potato",
+					"nameVi": "khoai lang"
+				},
+				{
+					"name": "Mixed greens",
+					"nameVi": "rau lá xanh hỗn hợp"
+				},
+				{
+					"name": "Quinoa",
+					"nameVi": "hạt quinoa"
+				},
+				{
+					"name": "Avocado",
+					"nameVi": "bơ quả"
+				},
+				{
+					"name": "Lemon",
+					"nameVi": "chanh vàng"
+				}
+			],
+			"steps": [
+				{
+					"title": "Prep and roast",
+					"titleVi": "Sơ chế và nướng",
+					"description": "Cube sweet potato, toss with olive oil and smoked paprika. Roast 400F for 20 min.",
+					"descriptionVi": "Cắt khoai lang thành khối, trộn với dầu ô liu và paprika xông khói. Nướng ở 400F trong 20 phút."
+				},
+				{
+					"title": "Grill chicken",
+					"titleVi": "Nướng gà",
+					"description": "Season with garlic powder, onion powder, salt. Grill 6 min per side until 165F internal.",
+					"descriptionVi": "Nêm bột tỏi, bột hành và muối. Nướng 6 phút mỗi mặt đến khi nhiệt độ lõi đạt 165F."
+				},
+				{
+					"title": "Assemble",
+					"titleVi": "Xếp nguyên liệu",
+					"description": "Quinoa base, greens, sliced chicken, sweet potato, avocado. Drizzle lemon-tahini.",
+					"descriptionVi": "Lót quinoa, thêm rau lá, gà thái lát, khoai lang và bơ quả. Rưới xốt chanh-tahini."
+				}
+			]
+		},
+		{
+			"title": "Overnight Oats",
+			"titleVi": "Yến mạch ngâm qua đêm",
+			"description": "No-cook breakfast. Prep in 5 min, eat in the morning. Meal prep hero.",
+			"descriptionVi": "Bữa sáng yến mạch không cần nấu: chuẩn bị trong 5 phút rồi để qua đêm.",
+			"ingredients": [
+				{
+					"name": "Rolled oats",
+					"nameVi": "yến mạch cán"
+				},
+				{
+					"name": "Greek yogurt",
+					"nameVi": "sữa chua Hy Lạp"
+				},
+				{
+					"name": "Milk",
+					"nameVi": "sữa"
+				},
+				{
+					"name": "Chia seeds",
+					"nameVi": "hạt chia"
+				},
+				{
+					"name": "Honey",
+					"nameVi": "mật ong"
+				},
+				{
+					"name": "Mixed berries",
+					"nameVi": "các loại quả mọng"
+				}
+			],
+			"steps": [
+				{
+					"title": "Combine",
+					"titleVi": "Trộn chung",
+					"description": "Mix oats, yogurt, milk, chia seeds, honey in a jar. Layer berries on top.",
+					"descriptionVi": "Trộn yến mạch, sữa chua, sữa, hạt chia và mật ong trong lọ. Xếp quả mọng lên trên."
+				},
+				{
+					"title": "Refrigerate overnight",
+					"titleVi": "Để trong tủ lạnh qua đêm",
+					"description": "Seal and refrigerate at least 4 hours, ideally overnight.",
+					"descriptionVi": "Đậy kín, để lạnh ít nhất 4 giờ, ngon nhất là qua đêm."
+				}
+			]
+		},
+		{
+			"title": "Jerk Chicken",
+			"titleVi": "Gà nướng Jerk",
+			"description": "Fiery Jamaican jerk marinade with Scotch bonnet peppers. Grilled to smoky perfection.",
+			"descriptionVi": "Gà nướng kiểu Jamaica ướp jerk cay với ớt Scotch bonnet, thơm vị khói.",
+			"ingredients": [
+				{
+					"name": "Chicken leg quarters",
+					"nameVi": "đùi gà nguyên góc tư"
+				},
+				{
+					"name": "Scotch bonnet peppers",
+					"nameVi": "ớt Scotch bonnet"
+				},
+				{
+					"name": "Allspice",
+					"nameVi": "tiêu Jamaica"
+				},
+				{
+					"name": "Thyme",
+					"nameVi": "cỏ xạ hương"
+				},
+				{
+					"name": "Green onion",
+					"nameVi": "hành lá"
+				},
+				{
+					"name": "Soy sauce",
+					"nameVi": "nước tương"
+				}
+			],
+			"steps": [
+				{
+					"title": "Make jerk paste",
+					"titleVi": "Làm hỗn hợp gia vị jerk",
+					"description": "Blend Scotch bonnet, allspice, thyme, green onion, garlic, ginger, soy, lime juice into thick paste.",
+					"descriptionVi": "Xay ớt Scotch bonnet, tiêu Jamaica, cỏ xạ hương, hành lá, tỏi, gừng, nước tương và nước chanh thành xốt đặc."
+				},
+				{
+					"title": "Marinate",
+					"titleVi": "Ướp",
+					"description": "Score chicken deeply. Rub paste into every crevice. Marinate 4-24 hours.",
+					"descriptionVi": "Khía sâu thịt gà. Xoa xốt vào mọi khe. Ướp 4-24 giờ."
+				},
+				{
+					"title": "Grill low then high",
+					"titleVi": "Nướng lửa nhỏ rồi tăng lửa",
+					"description": "Indirect heat 30 min until 160F internal. Then direct high heat to char the marinade.",
+					"descriptionVi": "Nướng gián tiếp 30 phút đến khi nhiệt độ lõi đạt 160F. Sau đó nướng trực tiếp trên lửa lớn để lớp xốt ướp cháy xém."
+				}
+			]
+		},
+		{
+			"title": "Moroccan Lamb Tagine",
+			"titleVi": "Tagine cừu kiểu Maroc",
+			"description": "Slow-cooked lamb with preserved lemons, olives, and warming spices in a conical pot.",
+			"descriptionVi": "Thịt cừu nấu chậm với chanh muối, ô liu và gia vị ấm trong nồi hình nón.",
+			"ingredients": [
+				{
+					"name": "Lamb shoulder",
+					"nameVi": "vai cừu"
+				},
+				{
+					"name": "Preserved lemons",
+					"nameVi": "chanh muối"
+				},
+				{
+					"name": "Green olives",
+					"nameVi": "ô liu xanh"
+				},
+				{
+					"name": "Saffron",
+					"nameVi": "nhụy nghệ tây"
+				},
+				{
+					"name": "Onion",
+					"nameVi": "hành tây"
+				},
+				{
+					"name": "Cilantro",
+					"nameVi": "ngò rí"
+				}
+			],
+			"steps": [
+				{
+					"title": "Brown lamb",
+					"titleVi": "Áp chảo thịt cừu cho vàng",
+					"description": "Sear lamb chunks in batches until deeply golden.",
+					"descriptionVi": "Áp chảo thịt cừu cắt miếng theo từng mẻ đến khi vàng nâu đậm."
+				},
+				{
+					"title": "Build tagine",
+					"titleVi": "Xếp nguyên liệu vào nồi tagine",
+					"description": "Layer onions, saffron, ginger, cinnamon beneath the lamb. Add water to half-cover.",
+					"descriptionVi": "Xếp hành tây, nghệ tây, gừng và quế dưới thịt cừu. Thêm nước ngập nửa thịt."
+				},
+				{
+					"title": "Slow cook",
+					"titleVi": "Nấu chậm",
+					"description": "Cover and cook on lowest heat for 2-2.5 hours until lamb is meltingly tender.",
+					"descriptionVi": "Đậy nắp, nấu ở lửa nhỏ nhất trong 2-2,5 giờ đến khi thịt cừu mềm rục."
+				},
+				{
+					"title": "Finish",
+					"titleVi": "Hoàn tất",
+					"description": "Add preserved lemon quarters and olives in last 20 min. Garnish with fresh cilantro.",
+					"descriptionVi": "Thêm các phần tư quả chanh muối và ô liu trong 20 phút cuối. Rắc ngò rí tươi lên trên."
+				}
+			]
+		},
+		{
+			"title": "Dumplings (Jiaozi)",
+			"titleVi": "Bánh chẻo (Jiaozi)",
+			"description": "Chinese pork and cabbage dumplings. Hand-wrapped. Soul food across China.",
+			"descriptionVi": "Bánh chẻo Trung Quốc nhân thịt heo và bắp cải, gói bằng tay.",
+			"ingredients": [
+				{
+					"name": "All-purpose flour",
+					"nameVi": "bột mì đa dụng"
+				},
+				{
+					"name": "Ground pork",
+					"nameVi": "thịt heo xay"
+				},
+				{
+					"name": "Napa cabbage",
+					"nameVi": "cải thảo"
+				},
+				{
+					"name": "Ginger",
+					"nameVi": "gừng"
+				},
+				{
+					"name": "Soy sauce",
+					"nameVi": "nước tương"
+				},
+				{
+					"name": "Sesame oil",
+					"nameVi": "dầu mè"
+				}
+			],
+			"steps": [
+				{
+					"title": "Make dough",
+					"titleVi": "Làm bột",
+					"description": "Hot water dough: pour boiling water into flour, mix, knead until smooth. Rest 30 min.",
+					"descriptionVi": "Làm bột bằng nước nóng: đổ nước sôi vào bột mì, trộn rồi nhào đến khi mịn. Để nghỉ 30 phút."
+				},
+				{
+					"title": "Make filling",
+					"titleVi": "Làm nhân",
+					"description": "Mix pork with finely chopped cabbage (salted and squeezed dry), ginger, soy, sesame oil.",
+					"descriptionVi": "Trộn thịt heo với bắp cải băm nhuyễn (đã ướp muối và vắt ráo), gừng, nước tương và dầu mè."
+				},
+				{
+					"title": "Wrap dumplings",
+					"titleVi": "Gói bánh",
+					"description": "Roll tiny circles, fill with 1 tbsp filling, pleat and seal.",
+					"descriptionVi": "Cán thành những miếng tròn nhỏ, cho 1 tbsp nhân vào mỗi miếng, xếp nếp và dán kín."
+				},
+				{
+					"title": "Cook (boil method)",
+					"titleVi": "Luộc bánh",
+					"description": "Boil in large pot. Add cold water twice when water returns to boil. Done when they float.",
+					"descriptionVi": "Luộc trong nồi lớn. Khi nước sôi trở lại, thêm nước lạnh hai lần. Bánh chín khi nổi lên."
+				}
+			]
+		},
+		{
+			"title": "Spaghetti Aglio e Olio",
+			"titleVi": "Spaghetti tỏi và dầu ô liu",
+			"description": "Garlic, olive oil, chili, parsley. Roman midnight pasta. 15 minutes, 5 ingredients.",
+			"descriptionVi": "Mì spaghetti kiểu Rome với tỏi, dầu ô liu, ớt và mùi tây; 5 nguyên liệu, làm trong 15 phút.",
+			"ingredients": [
+				{
+					"name": "Spaghetti",
+					"nameVi": "mì spaghetti"
+				},
+				{
+					"name": "Garlic",
+					"nameVi": "tỏi"
+				},
+				{
+					"name": "Extra virgin olive oil",
+					"nameVi": "dầu ô liu nguyên chất extra virgin"
+				},
+				{
+					"name": "Chili flakes",
+					"nameVi": "ớt khô vụn"
+				},
+				{
+					"name": "Parsley",
+					"nameVi": "mùi tây"
+				}
+			],
+			"steps": [
+				{
+					"title": "Slice garlic",
+					"titleVi": "Thái tỏi",
+					"description": "Thin, even slices. Not minced - sliced. This matters.",
+					"descriptionVi": "Thái tỏi thành lát mỏng đều. Không băm, phải thái lát. Điều này rất quan trọng."
+				},
+				{
+					"title": "Cook garlic gently",
+					"titleVi": "Làm chín tỏi trên lửa nhỏ",
+					"description": "Cold pan, garlic, olive oil. Heat together slowly until garlic is golden, not brown. Add chili.",
+					"descriptionVi": "Cho tỏi và dầu ô liu vào chảo nguội. Đun cùng nhau từ từ đến khi tỏi vàng, không nâu. Thêm ớt."
+				},
+				{
+					"title": "Toss with pasta",
+					"titleVi": "Trộn với mì",
+					"description": "Add al dente pasta with 1/2 cup pasta water to garlic oil. Toss vigorously to emulsify. Add parsley.",
+					"descriptionVi": "Cho mì luộc đến độ al dente cùng 1/2 cốc nước luộc mì vào dầu tỏi. Đảo mạnh cho nhũ hóa. Thêm mùi tây."
+				}
+			]
+		},
+		{
+			"title": "Sourdough Bread",
+			"titleVi": "Bánh mì men chua",
+			"description": "The ancient art of leavened bread. Flour, water, salt, time. No yeast needed.",
+			"descriptionVi": "Bánh mì men chua kiểu truyền thống từ bột mì, nước, muối và thời gian ủ, không cần men bánh mì.",
+			"ingredients": [
+				{
+					"name": "Bread flour",
+					"nameVi": "bột mì làm bánh mì"
+				},
+				{
+					"name": "Sourdough starter",
+					"nameVi": "men cái chua"
+				},
+				{
+					"name": "Water",
+					"nameVi": "nước"
+				},
+				{
+					"name": "Salt",
+					"nameVi": "muối"
+				}
+			],
+			"steps": [
+				{
+					"title": "Autolyse",
+					"titleVi": "Ủ bột với nước",
+					"description": "Mix flour and water. Rest 1 hour. Gluten develops without work.",
+					"descriptionVi": "Trộn bột mì với nước. Để nghỉ 1 giờ để gluten tự hình thành mà không cần nhào."
+				},
+				{
+					"title": "Add starter and salt",
+					"titleVi": "Thêm men cái và muối",
+					"description": "Incorporate active, bubbly starter and salt. Pinch and fold until combined.",
+					"descriptionVi": "Cho men cái đang hoạt động, nổi bọt và muối vào. Bóp và gấp bột đến khi hòa đều."
+				},
+				{
+					"title": "Stretch and fold",
+					"titleVi": "Kéo và gấp bột",
+					"description": "Every 30 minutes for 3 hours. Stretch one side up and fold over. Rotate. Repeat.",
+					"descriptionVi": "Cứ 30 phút một lần trong 3 giờ. Kéo một bên bột lên rồi gấp qua. Xoay bột và lặp lại."
+				},
+				{
+					"title": "Bulk ferment",
+					"titleVi": "Ủ bột lần đầu",
+					"description": "Let dough rise 4-8 hours at room temp (or overnight in fridge). Should increase 50% in volume.",
+					"descriptionVi": "Ủ bột 4-8 giờ ở nhiệt độ phòng (hoặc qua đêm trong tủ lạnh). Thể tích bột nên tăng 50%."
+				},
+				{
+					"title": "Shape and proof",
+					"titleVi": "Tạo hình và ủ bột",
+					"description": "Pre-shape into round. Rest 20 min. Final shape into batard or boule. Proof in banneton.",
+					"descriptionVi": "Vê sơ thành viên tròn. Để nghỉ 20 phút. Tạo hình cuối thành ổ dài batard hoặc ổ tròn boule. Ủ trong giỏ banneton."
+				},
+				{
+					"title": "Score and bake",
+					"titleVi": "Rạch mặt bánh và nướng",
+					"description": "Score with razor. Bake in preheated Dutch oven at 500F covered 20 min, then 450F uncovered 25 min.",
+					"descriptionVi": "Rạch mặt bột bằng lưỡi dao cạo. Nướng trong nồi gang đã làm nóng ở 500F, đậy nắp 20 phút, rồi mở nắp và nướng ở 450F trong 25 phút."
+				}
+			]
+		},
+		{
+			"title": "Creme Brulee",
+			"titleVi": "Kem trứng đường cháy (Crème brûlée)",
+			"description": "Silky vanilla custard with crackling caramelized sugar top. The sound of the first crack is iconic.",
+			"descriptionVi": "Kem trứng vani mịn với lớp đường caramen giòn trên mặt.",
+			"ingredients": [
+				{
+					"name": "Heavy cream",
+					"nameVi": "kem sữa béo"
+				},
+				{
+					"name": "Egg yolks",
+					"nameVi": "lòng đỏ trứng"
+				},
+				{
+					"name": "Sugar",
+					"nameVi": "đường"
+				},
+				{
+					"name": "Vanilla bean",
+					"nameVi": "quả vani"
+				}
+			],
+			"steps": [
+				{
+					"title": "Infuse cream",
+					"titleVi": "Ủ kem với hương liệu",
+					"description": "Heat cream with scraped vanilla bean and seeds until just simmering. Steep 15 min.",
+					"descriptionVi": "Đun kem cùng vỏ quả và hạt vani đã cạo đến khi vừa sủi lăn tăn. Ngâm 15 phút."
+				},
+				{
+					"title": "Make custard",
+					"titleVi": "Pha kem trứng",
+					"description": "Whisk yolks with sugar until pale. Slowly temper with warm cream. Strain into ramekins.",
+					"descriptionVi": "Đánh lòng đỏ với đường đến khi nhạt màu. Từ từ hòa kem ấm vào để làm ấm trứng. Lọc vào các cốc ramekin."
+				},
+				{
+					"title": "Bake in water bath",
+					"titleVi": "Nướng cách thủy",
+					"description": "Ramekins in deep pan, pour hot water halfway up sides. Bake 325F for 40 min until edges set, center jiggles.",
+					"descriptionVi": "Đặt cốc vào khay sâu, rót nước nóng đến nửa chiều cao cốc. Nướng ở 325F trong 40 phút đến khi rìa đông, giữa còn rung nhẹ."
+				},
+				{
+					"title": "Torch the sugar",
+					"titleVi": "Khò đường",
+					"description": "Chill custard 4h. Sprinkle thin, even layer of sugar. Torch in circles until amber and crackling.",
+					"descriptionVi": "Làm lạnh kem 4 giờ. Rắc một lớp đường mỏng đều. Khò theo vòng tròn đến khi đường màu hổ phách và giòn."
+				}
+			]
+		},
+		{
+			"title": "Banana Bread",
+			"titleVi": "Bánh mì chuối",
+			"description": "The classic comfort bake. Use the brownest, ugliest bananas you have.",
+			"descriptionVi": "Món bánh nướng quen thuộc, ngon nhất khi dùng chuối thật chín thâm.",
+			"ingredients": [
+				{
+					"name": "Overripe bananas",
+					"nameVi": "chuối chín thâm"
+				},
+				{
+					"name": "Butter",
+					"nameVi": "bơ"
+				},
+				{
+					"name": "Sugar",
+					"nameVi": "đường"
+				},
+				{
+					"name": "Eggs",
+					"nameVi": "trứng"
+				},
+				{
+					"name": "Flour",
+					"nameVi": "bột mì"
+				},
+				{
+					"name": "Baking soda",
+					"nameVi": "muối nở"
+				}
+			],
+			"steps": [
+				{
+					"title": "Mash bananas",
+					"titleVi": "Nghiền chuối",
+					"description": "The blacker and mushier the bananas, the better. Mash until mostly smooth with some chunks.",
+					"descriptionVi": "Chuối càng thâm đen và mềm nhũn càng ngon. Nghiền đến khi khá mịn nhưng vẫn còn vài miếng nhỏ."
+				},
+				{
+					"title": "Mix wet",
+					"titleVi": "Trộn nguyên liệu ướt",
+					"description": "Melted butter, sugar, eggs, mashed banana.",
+					"descriptionVi": "Trộn bơ đun chảy, đường, trứng và chuối đã nghiền."
+				},
+				{
+					"title": "Fold in dry",
+					"titleVi": "Trộn nhẹ nguyên liệu khô vào",
+					"description": "Gently fold flour, baking soda, salt. Do NOT overmix - lumpy is fine.",
+					"descriptionVi": "Nhẹ tay trộn gấp bột mì, baking soda và muối vào. ĐỪNG trộn quá tay, bột còn lợn cợn cũng được."
+				},
+				{
+					"title": "Bake",
+					"titleVi": "Nướng",
+					"description": "Pour into greased loaf pan. Bake 350F for 50-55 min until skewer comes out with moist crumbs.",
+					"descriptionVi": "Đổ vào khuôn bánh mì đã phết mỡ. Nướng ở 350F trong 50-55 phút đến khi xiên thử rút ra có vụn bánh ẩm bám vào."
+				}
+			]
+		},
+		{
+			"title": "Peri-Peri Chicken",
+			"titleVi": "Gà Peri-Peri",
+			"description": "Portuguese-African grilled chicken with fiery peri-peri sauce. Nando's inspiration.",
+			"descriptionVi": "Gà nướng kiểu Bồ Đào Nha và châu Phi với sốt peri-peri cay nóng.",
+			"ingredients": [
+				{
+					"name": "Chicken",
+					"nameVi": "thịt gà"
+				},
+				{
+					"name": "Bird's eye chili",
+					"nameVi": "ớt hiểm"
+				},
+				{
+					"name": "Lemon",
+					"nameVi": "chanh vàng"
+				},
+				{
+					"name": "Garlic",
+					"nameVi": "tỏi"
+				},
+				{
+					"name": "Paprika",
+					"nameVi": "ớt bột paprika"
+				},
+				{
+					"name": "Olive oil",
+					"nameVi": "dầu ô liu"
+				}
+			],
+			"steps": [
+				{
+					"title": "Make peri-peri sauce",
+					"titleVi": "Làm sốt peri-peri",
+					"description": "Blend chilies, garlic, lemon juice, paprika, oregano, oil.",
+					"descriptionVi": "Xay ớt, tỏi, nước chanh, paprika, lá oregano và dầu."
+				},
+				{
+					"title": "Spatchcock and marinate",
+					"titleVi": "Xẻ gà dẹt và ướp",
+					"description": "Remove backbone, flatten chicken. Coat in peri-peri sauce. Marinate 4+ hours.",
+					"descriptionVi": "Bỏ xương sống, ép dẹt gà. Áo xốt peri-peri. Ướp ít nhất 4 giờ."
+				},
+				{
+					"title": "Grill",
+					"titleVi": "Nướng",
+					"description": "Indirect heat 30 min, then direct heat to char. Baste with extra sauce throughout.",
+					"descriptionVi": "Nướng lửa gián tiếp 30 phút, rồi chuyển sang lửa trực tiếp cho cháy xém. Phết thêm xốt trong suốt lúc nướng."
+				}
+			]
+		},
+		{
+			"title": "Khao Soi",
+			"titleVi": "Mì Khao Soi",
+			"description": "Northern Thai coconut curry noodle soup. Rich, complex, with crispy noodle topping.",
+			"descriptionVi": "Mì nước cà ri dừa kiểu Bắc Thái đậm đà, bên trên có mì chiên giòn.",
+			"ingredients": [
+				{
+					"name": "Egg noodles",
+					"nameVi": "mì trứng"
+				},
+				{
+					"name": "Chicken thighs",
+					"nameVi": "đùi trên gà"
+				},
+				{
+					"name": "Coconut milk",
+					"nameVi": "nước cốt dừa"
+				},
+				{
+					"name": "Red curry paste",
+					"nameVi": "sốt cà ri đỏ"
+				},
+				{
+					"name": "Turmeric",
+					"nameVi": "nghệ"
+				},
+				{
+					"name": "Shallots",
+					"nameVi": "hành tím"
+				}
+			],
+			"steps": [
+				{
+					"title": "Fry curry paste",
+					"titleVi": "Xào hỗn hợp cà ri",
+					"description": "Fry paste in coconut cream until fragrant and oil separates.",
+					"descriptionVi": "Xào xốt gia vị trong kem dừa đến khi thơm và tách dầu."
+				},
+				{
+					"title": "Build soup",
+					"titleVi": "Nấu nước súp",
+					"description": "Add remaining coconut milk, chicken, turmeric. Simmer until chicken is cooked.",
+					"descriptionVi": "Thêm phần nước cốt dừa còn lại, thịt gà và nghệ. Nấu liu riu đến khi gà chín."
+				},
+				{
+					"title": "Crispy noodle topping",
+					"titleVi": "Làm mì giòn ăn kèm",
+					"description": "Deep fry a handful of egg noodles until crispy and golden.",
+					"descriptionVi": "Chiên ngập dầu một nắm mì trứng đến khi vàng giòn."
+				},
+				{
+					"title": "Assemble",
+					"titleVi": "Xếp nguyên liệu",
+					"description": "Soft noodles in bowl, ladle curry, top with crispy noodles, pickled mustard greens, shallots, lime.",
+					"descriptionVi": "Cho mì mềm vào tô, chan cà ri, thêm mì giòn, cải bẹ muối chua, hành tím và chanh lên trên."
+				}
+			]
+		},
+		{
+			"title": "Arepas",
+			"titleVi": "Bánh ngô Arepas",
+			"description": "Venezuelan/Colombian corn cakes. Crispy outside, doughy inside. Split and fill.",
+			"descriptionVi": "Bánh ngô kiểu Venezuela và Colombia, vỏ giòn, ruột mềm; rạch bánh để thêm nhân.",
+			"ingredients": [
+				{
+					"name": "Pre-cooked corn flour",
+					"nameVi": "bột ngô đã nấu chín"
+				},
+				{
+					"name": "Water",
+					"nameVi": "nước"
+				},
+				{
+					"name": "Salt",
+					"nameVi": "muối"
+				},
+				{
+					"name": "Oil",
+					"nameVi": "dầu ăn"
+				}
+			],
+			"steps": [
+				{
+					"title": "Make dough",
+					"titleVi": "Làm bột",
+					"description": "Mix corn flour, water, salt. Knead until smooth and no cracks when you press. Rest 5 min.",
+					"descriptionVi": "Trộn bột ngô, nước và muối. Nhào đến khi mịn, ấn không nứt. Để nghỉ 5 phút."
+				},
+				{
+					"title": "Shape",
+					"titleVi": "Tạo hình",
+					"description": "Form into 3-inch rounds, about 3/4 inch thick. Smooth the edges.",
+					"descriptionVi": "Nặn thành miếng tròn rộng 3 inch, dày khoảng 3/4 inch. Vuốt nhẵn mép."
+				},
+				{
+					"title": "Cook",
+					"titleVi": "Nấu",
+					"description": "Griddle until golden crust forms on both sides. Then bake 350F for 15 min to cook through.",
+					"descriptionVi": "Áp chảo đến khi cả hai mặt có vỏ vàng. Sau đó nướng ở 350F trong 15 phút cho chín bên trong."
+				}
+			]
+		},
+		{
+			"title": "Cucumber Lime Ribbon Salad",
+			"titleVi": "Salad dưa leo sợi dài với chanh xanh",
+			"description": "A crisp cucumber salad with a light lime and sesame dressing. Staging QA recipe with an AI-generated illustration.",
+			"descriptionVi": "Salad dưa leo giòn mát với nước trộn chanh xanh và mè nhẹ vị.",
+			"ingredients": [
+				{
+					"name": "cucumber",
+					"nameVi": "dưa leo"
+				},
+				{
+					"name": "fresh lime juice",
+					"nameVi": "nước cốt chanh xanh tươi"
+				},
+				{
+					"name": "toasted sesame oil",
+					"nameVi": "dầu mè rang"
+				},
+				{
+					"name": "honey",
+					"nameVi": "mật ong"
+				},
+				{
+					"name": "salt",
+					"nameVi": "muối"
+				}
+			],
+			"steps": [
+				{
+					"description": "Wash the cucumber, trim the ends and peel it lengthwise into thin ribbons. Place the ribbons in a bowl.",
+					"descriptionVi": "Rửa dưa leo, cắt bỏ hai đầu rồi bào dọc thành những dải mỏng. Cho vào tô."
+				},
+				{
+					"description": "Whisk the lime juice, sesame oil, honey and salt in a small cup until blended.",
+					"descriptionVi": "Khuấy nước cốt chanh xanh, dầu mè, mật ong và muối trong một cốc nhỏ đến khi hòa đều."
+				},
+				{
+					"description": "Pour the dressing over the cucumber ribbons, toss gently and divide between two plates. Serve immediately.",
+					"descriptionVi": "Rưới nước trộn lên dưa leo, trộn nhẹ rồi chia ra hai đĩa. Dùng ngay."
+				}
+			]
+		}
+	]
+}

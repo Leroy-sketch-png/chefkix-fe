@@ -1,0 +1,396 @@
+{
+	"recipes": [
+		{
+			"title": "Vietnamese iced milk coffee",
+			"titleVi": "Cà phê sữa đá",
+			"description": "Strong phin coffee stirred into sweet condensed milk and poured over ice.",
+			"descriptionVi": "Cà phê phin đậm vị hòa cùng sữa đặc ngọt béo, uống với đá.",
+			"ingredients": [
+				{
+					"name": "Ground Vietnamese coffee",
+					"nameVi": "Cà phê xay pha phin"
+				},
+				{
+					"name": "Hot water",
+					"nameVi": "Nước nóng"
+				},
+				{
+					"name": "Sweetened condensed milk",
+					"nameVi": "Sữa đặc có đường"
+				},
+				{
+					"name": "Ice",
+					"nameVi": "Đá viên"
+				}
+			],
+			"steps": [
+				{
+					"title": "Prepare the phin",
+					"titleVi": "Tráng phin",
+					"description": "Rinse the phin with hot water. Put the condensed milk in a heatproof glass.",
+					"descriptionVi": "Tráng phin bằng nước nóng. Cho sữa đặc vào ly chịu nhiệt."
+				},
+				{
+					"title": "Brew",
+					"titleVi": "Ủ và pha cà phê",
+					"description": "Add the coffee to the phin and level the press loosely. Pour in a little hot water and wait 30 seconds. Add the remaining water and let it drip for 4–7 minutes.",
+					"descriptionVi": "Cho cà phê vào phin, đặt nhẹ nắp gài lên lớp cà phê. Rót ít nước nóng, chờ 30 giây rồi rót phần còn lại. Để cà phê nhỏ giọt 4–7 phút."
+				},
+				{
+					"title": "Serve over ice",
+					"titleVi": "Khuấy với đá",
+					"description": "Stir the coffee and milk until smooth, then pour over the ice.",
+					"descriptionVi": "Khuấy tan sữa với cà phê rồi rót vào ly đá."
+				}
+			]
+		},
+		{
+			"title": "Vietnamese shrimp and pork fresh rolls",
+			"titleVi": "Gỏi cuốn tôm thịt",
+			"description": "Fresh rice-paper rolls with shrimp, pork, herbs and rice noodles, served with a savory dipping sauce.",
+			"descriptionVi": "Cuốn bánh tráng với tôm, thịt heo, bún và rau thơm, chấm cùng tương đậu phộng.",
+			"ingredients": [
+				{
+					"name": "Rice paper wrappers",
+					"nameVi": "Bánh tráng cuốn"
+				},
+				{
+					"name": "Peeled shrimp",
+					"nameVi": "Tôm bóc vỏ"
+				},
+				{
+					"name": "Pork belly",
+					"nameVi": "Thịt ba chỉ"
+				},
+				{
+					"name": "Rice vermicelli",
+					"nameVi": "Bún tươi"
+				},
+				{
+					"name": "Lettuce",
+					"nameVi": "Xà lách"
+				},
+				{
+					"name": "Mint and perilla",
+					"nameVi": "Húng lủi và tía tô"
+				},
+				{
+					"name": "Hoisin sauce",
+					"nameVi": "Tương hoisin"
+				},
+				{
+					"name": "Peanut butter",
+					"nameVi": "Bơ đậu phộng"
+				},
+				{
+					"name": "Water",
+					"nameVi": "Nước lọc"
+				}
+			],
+			"steps": [
+				{
+					"title": "Cook the fillings",
+					"titleVi": "Luộc tôm thịt",
+					"description": "Simmer the pork until its center reaches 63°C, then rest 3 minutes and slice thinly. Cook shrimp until opaque and firm, then halve lengthwise. Keep raw meat utensils separate.",
+					"descriptionVi": "Luộc thịt đến khi tâm đạt 63°C, nghỉ 3 phút rồi thái mỏng. Luộc tôm chín đục, săn chắc rồi xẻ đôi. Tách dụng cụ đựng thịt sống khỏi đồ ăn chín."
+				},
+				{
+					"title": "Prepare greens and sauce",
+					"titleVi": "Sơ chế rau và pha tương",
+					"description": "Wash and drain the greens. Warm hoisin, peanut butter and water together until smooth. Loosen with a little more water if needed.",
+					"descriptionVi": "Rửa sạch, để ráo rau. Đun nhẹ tương, bơ đậu phộng và nước đến khi mịn. Thêm chút nước nếu đặc."
+				},
+				{
+					"title": "Roll",
+					"titleVi": "Cuốn bánh",
+					"description": "Briefly dip a wrapper in water. Lay it on a clean board, add lettuce, herbs, noodles and pork. Place shrimp near the far edge, fold in the sides and roll snugly. Repeat and serve with sauce.",
+					"descriptionVi": "Nhúng nhanh bánh tráng vào nước rồi đặt lên thớt sạch. Xếp xà lách, rau thơm, bún và thịt. Đặt tôm gần mép phía trên, gập hai bên rồi cuốn chặt vừa tay. Làm tiếp và dùng với tương."
+				}
+			]
+		},
+		{
+			"title": "Vietnamese crispy rice crepes",
+			"titleVi": "Bánh xèo",
+			"description": "Thin turmeric rice crepes folded around shrimp, pork and bean sprouts, wrapped in greens at the table.",
+			"descriptionVi": "Bánh bột gạo vàng giòn, nhân tôm thịt và giá, ăn kèm rau sống và nước mắm chua ngọt.",
+			"ingredients": [
+				{
+					"name": "Rice flour",
+					"nameVi": "Bột gạo"
+				},
+				{
+					"name": "Coconut milk",
+					"nameVi": "Nước cốt dừa"
+				},
+				{
+					"name": "Water",
+					"nameVi": "Nước lọc"
+				},
+				{
+					"name": "Turmeric powder",
+					"nameVi": "Bột nghệ"
+				},
+				{
+					"name": "Shrimp",
+					"nameVi": "Tôm"
+				},
+				{
+					"name": "Pork shoulder",
+					"nameVi": "Thịt vai heo"
+				},
+				{
+					"name": "Bean sprouts",
+					"nameVi": "Giá đỗ"
+				},
+				{
+					"name": "Scallions",
+					"nameVi": "Hành lá"
+				},
+				{
+					"name": "Cooking oil",
+					"nameVi": "Dầu ăn"
+				},
+				{
+					"name": "Fish sauce",
+					"nameVi": "Nước mắm"
+				},
+				{
+					"name": "Lime juice",
+					"nameVi": "Nước cốt chanh"
+				},
+				{
+					"name": "Sugar",
+					"nameVi": "Đường"
+				},
+				{
+					"name": "Lettuce and herbs",
+					"nameVi": "Xà lách và rau thơm"
+				}
+			],
+			"steps": [
+				{
+					"title": "Mix the batter",
+					"titleVi": "Pha bột",
+					"description": "Whisk flour, coconut milk, water, turmeric and sliced scallions. Rest 20 minutes. Thinly slice pork and peel shrimp.",
+					"descriptionVi": "Khuấy bột gạo với nước cốt dừa, nước, nghệ và hành lá thái nhỏ. Để nghỉ 20 phút. Thái mỏng thịt, bóc vỏ tôm."
+				},
+				{
+					"title": "Cook the crepes",
+					"titleVi": "Đổ bánh",
+					"description": "Heat a lightly oiled skillet. Cook a portion of pork and shrimp thoroughly, reaching 63°C plus a 3-minute rest for whole-cut pork and opaque firm shrimp. Swirl in a thin layer of batter. Add sprouts, cover briefly until cooked, then uncover and crisp the base. Fold and repeat.",
+					"descriptionVi": "Làm nóng chảo với ít dầu. Xào từng phần thịt và tôm đến chín, thịt nguyên miếng đạt 63°C và nghỉ 3 phút, tôm chín đục. Tráng một lớp bột mỏng, thêm giá, đậy đến khi chín rồi mở nắp cho đáy giòn. Gập bánh và làm tiếp."
+				},
+				{
+					"title": "Mix the dipping sauce",
+					"titleVi": "Pha nước chấm",
+					"description": "Dissolve sugar in 3 tbsp warm water, then stir in fish sauce and lime juice. Serve the hot crepes with washed greens and sauce.",
+					"descriptionVi": "Hòa đường với 3 thìa canh nước ấm, thêm nước mắm và chanh. Dùng bánh nóng với rau rửa sạch và nước chấm."
+				}
+			]
+		},
+		{
+			"title": "Broken rice with grilled pork chop",
+			"titleVi": "Cơm tấm sườn nướng",
+			"description": "Grilled lemongrass pork over broken rice with cucumber, pickles and sweet fish sauce.",
+			"descriptionVi": "Cơm tấm ăn cùng sườn ướp sả nướng, dưa leo, đồ chua và nước mắm.",
+			"ingredients": [
+				{
+					"name": "Broken rice",
+					"nameVi": "Gạo tấm"
+				},
+				{
+					"name": "Pork chops",
+					"nameVi": "Sườn cốt lết"
+				},
+				{
+					"name": "Minced lemongrass",
+					"nameVi": "Sả băm"
+				},
+				{
+					"name": "Minced garlic",
+					"nameVi": "Tỏi băm"
+				},
+				{
+					"name": "Fish sauce",
+					"nameVi": "Nước mắm"
+				},
+				{
+					"name": "Sugar",
+					"nameVi": "Đường"
+				},
+				{
+					"name": "Cooking oil",
+					"nameVi": "Dầu ăn"
+				},
+				{
+					"name": "Cucumber",
+					"nameVi": "Dưa leo"
+				},
+				{
+					"name": "Carrot",
+					"nameVi": "Cà rốt"
+				},
+				{
+					"name": "Daikon",
+					"nameVi": "Củ cải trắng"
+				},
+				{
+					"name": "Rice vinegar",
+					"nameVi": "Giấm gạo"
+				},
+				{
+					"name": "Lime juice",
+					"nameVi": "Nước cốt chanh"
+				},
+				{
+					"name": "Water",
+					"nameVi": "Nước lọc"
+				}
+			],
+			"steps": [
+				{
+					"title": "Marinate the pork",
+					"titleVi": "Ướp sườn",
+					"description": "Mix lemongrass, garlic, 2 tbsp fish sauce, 1 tbsp sugar and oil. Coat the pork and refrigerate for 30 minutes.",
+					"descriptionVi": "Trộn sả, tỏi, 2 thìa canh nước mắm, 1 thìa canh đường và dầu. Ướp sườn trong ngăn mát 30 phút."
+				},
+				{
+					"title": "Cook rice and pickles",
+					"titleVi": "Nấu cơm và làm đồ chua",
+					"description": "Rinse and cook rice according to its package. Julienne carrot and daikon. Toss with 2 tbsp vinegar, 1 tbsp sugar and a little water; rest 20 minutes.",
+					"descriptionVi": "Vo và nấu gạo theo hướng dẫn trên bao. Thái sợi cà rốt, củ cải. Trộn với 2 thìa canh giấm, 1 thìa canh đường và ít nước, để 20 phút."
+				},
+				{
+					"title": "Grill and serve",
+					"titleVi": "Nướng và dọn cơm",
+					"description": "Grill pork until the center reaches 63°C; rest 3 minutes. Mix remaining fish sauce, sugar, lime juice and 4 tbsp water for dressing. Serve with rice, sliced cucumber and drained pickles.",
+					"descriptionVi": "Nướng sườn đến khi tâm đạt 63°C, nghỉ 3 phút. Pha phần nước mắm, đường còn lại với chanh và 4 thìa canh nước. Dùng cùng cơm, dưa leo và đồ chua đã ráo."
+				}
+			]
+		},
+		{
+			"title": "Hanoi grilled pork vermicelli",
+			"titleVi": "Bún chả Hà Nội",
+			"description": "Charred pork patties and sliced pork belly served with rice noodles, herbs and a warm sweet-sour fish sauce.",
+			"descriptionVi": "Chả miếng và chả viên nướng ăn với bún, rau thơm và nước chấm chua ngọt ấm.",
+			"ingredients": [
+				{
+					"name": "Ground pork",
+					"nameVi": "Thịt heo xay"
+				},
+				{
+					"name": "Pork belly",
+					"nameVi": "Ba chỉ heo"
+				},
+				{
+					"name": "Shallots",
+					"nameVi": "Hành tím"
+				},
+				{
+					"name": "Garlic",
+					"nameVi": "Tỏi"
+				},
+				{
+					"name": "Fish sauce",
+					"nameVi": "Nước mắm"
+				},
+				{
+					"name": "Sugar",
+					"nameVi": "Đường"
+				},
+				{
+					"name": "Rice vinegar",
+					"nameVi": "Giấm gạo"
+				},
+				{
+					"name": "Rice vermicelli",
+					"nameVi": "Bún tươi"
+				},
+				{
+					"name": "Green papaya or kohlrabi",
+					"nameVi": "Đu đủ xanh hoặc su hào"
+				},
+				{
+					"name": "Herbs and lettuce",
+					"nameVi": "Rau thơm và xà lách"
+				},
+				{
+					"name": "Water",
+					"nameVi": "Nước lọc"
+				}
+			],
+			"steps": [
+				{
+					"title": "Season the pork",
+					"titleVi": "Ướp thịt",
+					"description": "Mince shallots and garlic. Mix with 2 tbsp fish sauce and 2 tbsp sugar. Divide the seasoning in half. Mix one half with ground pork and the other with thinly sliced belly in a separate bowl. Refrigerate 30 minutes.",
+					"descriptionVi": "Băm hành tỏi, trộn với 2 thìa canh nước mắm và 2 thìa canh đường. Chia gia vị làm hai phần. Trộn riêng một phần với thịt xay, phần kia với ba chỉ thái mỏng. Ướp lạnh 30 phút."
+				},
+				{
+					"title": "Grill the meat",
+					"titleVi": "Nướng chả",
+					"description": "Shape the ground pork into small flat patties. Grill patties to 71°C in the center and belly to 63°C with a 3-minute rest. Turn often to avoid burning.",
+					"descriptionVi": "Vo thịt xay thành viên dẹt. Nướng chả viên đến tâm 71°C, ba chỉ đến 63°C và nghỉ 3 phút. Trở đều để khỏi cháy."
+				},
+				{
+					"title": "Make the dipping broth",
+					"titleVi": "Pha nước chấm",
+					"description": "Dissolve remaining sugar in warm water, then add remaining fish sauce and vinegar. Slice the peeled papaya thinly and soak briefly in the dressing. Serve pork in the warm dressing with noodles and washed herbs.",
+					"descriptionVi": "Hòa đường còn lại vào nước ấm, thêm nước mắm và giấm. Gọt, thái mỏng đu đủ rồi ngâm trong nước chấm. Cho thịt vào bát nước chấm ấm, ăn cùng bún và rau rửa sạch."
+				}
+			]
+		},
+		{
+			"title": "Vietnamese black bean sweet soup",
+			"titleVi": "Chè đậu đen",
+			"description": "Tender black beans simmered in pandan-scented syrup, served warm or chilled with coconut milk. Soak the beans overnight before cooking.",
+			"descriptionVi": "Đậu đen nấu mềm với đường và lá dứa, dùng nóng hoặc thêm đá cùng nước cốt dừa. Ngâm đậu qua đêm trước khi nấu.",
+			"ingredients": [
+				{
+					"name": "Dried black beans",
+					"nameVi": "Đậu đen khô"
+				},
+				{
+					"name": "Water",
+					"nameVi": "Nước lọc"
+				},
+				{
+					"name": "Sugar",
+					"nameVi": "Đường"
+				},
+				{
+					"name": "Pandan leaves",
+					"nameVi": "Lá dứa"
+				},
+				{
+					"name": "Coconut milk",
+					"nameVi": "Nước cốt dừa"
+				},
+				{
+					"name": "Salt",
+					"nameVi": "Muối"
+				}
+			],
+			"steps": [
+				{
+					"title": "Soak the beans",
+					"titleVi": "Ngâm đậu",
+					"description": "Sort and rinse the beans. Soak in plenty of water in the refrigerator overnight. Drain and rinse before cooking.",
+					"descriptionVi": "Nhặt và rửa đậu. Ngâm ngập nước trong ngăn mát qua đêm. Đổ nước ngâm, rửa lại trước khi nấu."
+				},
+				{
+					"title": "Simmer until tender",
+					"titleVi": "Nấu đậu",
+					"description": "Cover beans with fresh water and knotted pandan leaves. Bring to a boil, then simmer until fully tender, about 45–75 minutes. Add water as needed. Stir in sugar only after the beans soften and simmer 10 minutes.",
+					"descriptionVi": "Cho đậu vào nồi với nước mới và lá dứa buộc gọn. Đun sôi rồi hạ lửa nấu đến khi mềm hẳn, khoảng 45–75 phút, thêm nước khi cần. Đậu mềm mới cho đường, nấu thêm 10 phút."
+				},
+				{
+					"title": "Serve with coconut milk",
+					"titleVi": "Dùng với nước cốt dừa",
+					"description": "Warm coconut milk gently with salt. Remove pandan leaves. Spoon chè into bowls and top with coconut milk. Cool promptly and refrigerate leftovers.",
+					"descriptionVi": "Đun nhẹ nước cốt dừa với muối. Vớt lá dứa. Múc chè ra bát, rưới nước cốt dừa. Làm nguội nhanh và cất lạnh phần còn lại."
+				}
+			]
+		}
+	]
+}

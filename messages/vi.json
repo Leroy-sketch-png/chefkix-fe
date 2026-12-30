@@ -1,4 +1,31 @@
 {
+	"challenge": {
+		"dailyChallenge": "Thử thách hằng ngày",
+		"bonus": "thưởng",
+		"remaining": "còn lại",
+		"tryThese": "Thử các món này:",
+		"findRecipe": "Tìm công thức",
+		"minimize": "Thu gọn",
+		"expand": "Mở rộng",
+		"expired": "Đã hết hạn",
+		"daysCount": "{count} ngày",
+		"daysCompact": "{days} ngày",
+		"hoursMinutes": "{hours} giờ {mins} phút",
+		"dailyCompact": "Hằng ngày: {title}",
+		"xpBonus": "Thưởng {n} XP"
+	},
+	"challengeWidget": {
+		"timeMinutes": "{count} phút",
+		"timeHours": "{count} giờ",
+		"timeDays": "{count} ngày",
+		"unavailable": "Hiện không tải được thử thách",
+		"retry": "Thử lại",
+		"activeChallenges": "Thử thách đang diễn ra",
+		"viewAll": "Xem tất cả",
+		"remaining": "Còn {time}",
+		"ended": "Đã kết thúc",
+		"emptyState": "Hiện không có thử thách nào."
+	},
 	"instructionCue": {
 		"soySauce": "nước tương",
 		"sesameOil": "dầu mè",
@@ -6,6 +33,28 @@
 		"review": "Các bước có nhắc đến {ingredients}, nhưng chưa tìm thấy trong danh sách nguyên liệu qua đối chiếu giới hạn. Hãy kiểm tra công thức trước khi nấu."
 	},
 	"profile": {
+		"railLevelValue": "Cấp {level}",
+		"railStreakValue": "{count} ngày",
+		"recipesTab": "Công thức",
+		"postsTab": "Bài viết",
+		"collectionsTab": "Bộ sưu tập",
+		"cookingTab": "Nấu ăn",
+		"savedTab": "Đã lưu",
+		"likedTab": "Đã thích",
+		"achievementsTab": "Thành tích",
+		"railEyebrow": "Tổng quan hồ sơ",
+		"railStatXp": "Điểm kinh nghiệm",
+		"railStatStreak": "Chuỗi nấu ăn",
+		"railJumpToSection": "Đến mục",
+		"railIntensitySignals": "Hoạt động",
+		"railRecipesCooked": "{count} công thức đã nấu",
+		"railPostsPublished": "{count} bài viết đã đăng",
+		"railPendingLoops": "{count} tin đang chờ",
+		"railQuickMoves": "Lối tắt",
+		"railExploreRecipes": "Khám phá công thức",
+		"railCreateContent": "Tạo nội dung",
+		"railFindCreators": "Tìm người sáng tạo",
+		"railBadgeCatalog": "Danh mục huy hiệu",
 		"phFollow": "Theo dõi",
 		"phUnfollow": "Bỏ theo dõi",
 		"phFollowing": "Đang theo dõi",
@@ -42,6 +91,7 @@
 		"shareProfileAria": "Chia sẻ hồ sơ"
 	},
 	"social": {
+		"exploreNow": "Khám phá ngay",
 		"friendsOnline": "Bạn bè trực tuyến",
 		"friendsOnlineEmpty": "Theo dõi thêm đầu bếp để xem họ đang nấu gì!",
 		"onlineCount": "{count} bạn bè trực tuyến",
@@ -49,6 +99,21 @@
 		"cookingGeneric": "Đang nấu"
 	},
 	"streak": {
+		"swDayMon": "T2",
+		"swDayTue": "T3",
+		"swDayWed": "T4",
+		"swDayThu": "T5",
+		"swDayFri": "T6",
+		"swDaySat": "T7",
+		"swDaySun": "CN",
+		"swDayFullMon": "Thứ Hai",
+		"swDayFullTue": "Thứ Ba",
+		"swDayFullWed": "Thứ Tư",
+		"swDayFullThu": "Thứ Năm",
+		"swDayFullFri": "Thứ Sáu",
+		"swDayFullSat": "Thứ Bảy",
+		"swDayFullSun": "Chủ nhật",
+		"swToday": "Hôm nay",
 		"swCookingStreak": "Chuỗi nấu ăn",
 		"swActive": "Đang duy trì",
 		"swAtRisk": "Sắp gián đoạn",
@@ -58,6 +123,9 @@
 		"swCookToExtend": "Nấu hôm nay để duy trì chuỗi"
 	},
 	"dashboard": {
+		"recentPublicRecipes": "Công thức công khai gần đây",
+		"browsePublicRecipes": "Khám phá công thức",
+		"recentActivityMorePosts": "{count} bài viết khác về công thức này",
 		"titleDefault": "Đầu bếp",
 		"tpLabel": "Gợi ý tối nay",
 		"tpErrorMsg": "Không tải được gợi ý tối nay",
@@ -508,6 +576,7 @@
 		"aiFlowParseGenericFailure": "Không thể chuyển nội dung này thành công thức. Hãy thử lại hoặc dùng Nhập thủ công."
 	},
 	"recipeDetail": {
+		"photoCredits": "Nguồn ảnh và giấy phép",
 		"explore": "Khám phá",
 		"back": "Quay lại",
 		"save": "Lưu",
@@ -936,6 +1005,17 @@
 		"productPositioning": "Mạng xã hội về ẩm thực"
 	},
 	"cooking": {
+		"friendsCookingEmptyTitle": "Chưa có bạn bè nào đang nấu",
+		"friendsCookingEmptyDesc": "Mời bạn bè hoặc xem bảng tin cộng đồng để tìm các buổi nấu đang diễn ra.",
+		"friendsCookingUnavailableTitle": "Tạm thời không xem được hoạt động nấu",
+		"friendsCookingUnavailableDesc": "Chưa kiểm tra được ai đang nấu. Bạn bè vẫn có thể đang hoạt động.",
+		"friendsCookingCountUnavailable": "Không tải được số người đang nấu",
+		"friendsCookingPartial": "Chưa cập nhật được một phần hoạt động trực tiếp.",
+		"friendsCookingRetry": "Thử lại",
+		"friendsCookingDiscoverFriends": "Tìm bạn bè",
+		"friendsCookingStartCocooking": "Bắt đầu nấu cùng",
+		"friendsCookingLiveRooms": "Phòng đang hoạt động",
+		"friendsCookingSoloSessions": "Buổi nấu cá nhân",
 		"friendsCookingNow": "Bạn bè đang nấu",
 		"offlineMessage": "Mất kết nối. Tiến độ sẽ đồng bộ khi có mạng trở lại.",
 		"recoveryPending": "Đang chờ lưu. Hãy ở lại bước này trong tab này.",

@@ -57,6 +57,11 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { IngredientCheck } from './IngredientCheck'
+import {
+	localizedRecipeIngredient,
+	localizedRecipeTitle,
+	localizedRecipeUnit,
+} from '@/lib/recipe-localization'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
 import {
 	Dialog,
@@ -270,7 +275,14 @@ export const CookingPanel = () => {
 			!activeRecoveryInstruction &&
 			instructionDetail === 'detailed' &&
 			step.tips
-				? t('ttsTipPrefix', { tips: localizedStepText(step.tips, locale) })
+				? t('ttsTipPrefix', {
+						tips: localizedStepText(
+							step.tips,
+							locale,
+							recipe?.title,
+							recipe?.description,
+						),
+					})
 				: ''
 		const speech =
 			instructionDetail === 'condensed'
@@ -278,13 +290,23 @@ export const CookingPanel = () => {
 						stepNumber: step.stepNumber,
 						instruction:
 							activeRecoveryInstruction ??
-							localizedStepText(step.title ?? step.description, locale),
+							localizedStepText(
+								step.title ?? step.description,
+								locale,
+								recipe?.title,
+								recipe?.description,
+							),
 					})
 				: t('ttsStepDetailed', {
 						stepNumber: step.stepNumber,
 						instruction:
 							activeRecoveryInstruction ??
-							localizedStepText(step.description, locale),
+							localizedStepText(
+								step.description,
+								locale,
+								recipe?.title,
+								recipe?.description,
+							),
 						tips: tipsText,
 					})
 		void voice.speak(speech, {
@@ -300,6 +322,8 @@ export const CookingPanel = () => {
 		t,
 		activeRecoveryInstruction,
 		locale,
+		recipe?.title,
+		recipe?.description,
 	])
 
 	useClapDetection({
@@ -319,17 +343,34 @@ export const CookingPanel = () => {
 			!activeRecoveryInstruction &&
 			instructionDetail === 'detailed' &&
 			step.tips
-				? t('ttsTipPrefix', { tips: localizedStepText(step.tips, locale) })
+				? t('ttsTipPrefix', {
+						tips: localizedStepText(
+							step.tips,
+							locale,
+							recipe?.title,
+							recipe?.description,
+						),
+					})
 				: ''
 		const announcement = t('ttsAnnouncement', {
 			stepNumber: step.stepNumber,
 			totalSteps,
 			title: activeRecoveryInstruction
 				? ''
-				: localizedStepText(step.title ?? t('ttsTitleFallback'), locale),
+				: localizedStepText(
+						step.title ?? t('ttsTitleFallback'),
+						locale,
+						recipe?.title,
+						recipe?.description,
+					),
 			instruction:
 				activeRecoveryInstruction ??
-				localizedStepText(step.description, locale),
+				localizedStepText(
+					step.description,
+					locale,
+					recipe?.title,
+					recipe?.description,
+				),
 			tips: tipsText,
 		})
 		setLiveAnnouncement(announcement)
@@ -339,13 +380,23 @@ export const CookingPanel = () => {
 				instructionDetail === 'condensed'
 					? t('ttsStepCondensed', {
 							stepNumber: step.stepNumber,
-							instruction: step.title ?? step.description,
+							instruction: localizedStepText(
+								step.title ?? step.description,
+								locale,
+								recipe?.title,
+								recipe?.description,
+							),
 						})
 					: t('ttsStepDetailed', {
 							stepNumber: step.stepNumber,
 							instruction:
 								activeRecoveryInstruction ??
-								localizedStepText(step.description, locale),
+								localizedStepText(
+									step.description,
+									locale,
+									recipe?.title,
+									recipe?.description,
+								),
 							tips: tipsText,
 						})
 			void voice.speak(speech, {
@@ -363,6 +414,8 @@ export const CookingPanel = () => {
 		instructionDetail,
 		activeRecoveryInstruction,
 		locale,
+		recipe?.title,
+		recipe?.description,
 		session?.sessionId,
 		totalSteps,
 		t,
@@ -543,7 +596,9 @@ export const CookingPanel = () => {
 						<ChefHat className='size-5' />
 					</div>
 					<div className='min-w-0 flex-1'>
-						<h3 className='truncate text-sm font-bold'>{recipe.title}</h3>
+						<h3 className='truncate text-sm font-bold'>
+							{localizedRecipeTitle(recipe.title, locale, recipe.description)}
+						</h3>
 						<div className='flex items-center gap-2 text-xs opacity-80'>
 							<Clock className='size-3' />
 							<span>
@@ -629,6 +684,8 @@ export const CookingPanel = () => {
 						: localizedStepText(
 								step?.title || t('cpStepFallback', { step: currentStepNumber }),
 								locale,
+								recipe?.title,
+								recipe?.description,
 							)}
 				</h4>
 
@@ -667,7 +724,12 @@ export const CookingPanel = () => {
 				>
 					{activeRecoveryInstruction ??
 						(step?.description
-							? localizedStepText(step.description, locale)
+							? localizedStepText(
+									step.description,
+									locale,
+									recipe?.title,
+									recipe?.description,
+								)
 							: '')}
 				</p>
 				{activeRecoveryInstruction && step?.description && (
@@ -675,7 +737,14 @@ export const CookingPanel = () => {
 						<summary className='cursor-pointer font-medium text-brand'>
 							{t('originalRecipeInstruction')}
 						</summary>
-						<p>{localizedStepText(step.description, locale)}</p>
+						<p>
+							{localizedStepText(
+								step.description,
+								locale,
+								recipe?.title,
+								recipe?.description,
+							)}
+						</p>
 					</details>
 				)}
 
@@ -693,7 +762,14 @@ export const CookingPanel = () => {
 							)}
 						>
 							<span className='mr-2'>💡</span>
-							<span className='text-bonus'>{step.tips}</span>
+							<span className='text-bonus'>
+								{localizedStepText(
+									step.tips,
+									locale,
+									recipe?.title,
+									recipe?.description,
+								)}
+							</span>
 						</div>
 					)}
 				{!pendingRecovery &&
@@ -735,6 +811,13 @@ export const CookingPanel = () => {
 								return (
 									<div key={id} className='group flex items-center gap-1'>
 										<IngredientCheck
+											displayName={localizedRecipeIngredient(
+												recipe.title,
+												recipe.description,
+												ing.name,
+												locale,
+											)}
+											displayUnit={localizedRecipeUnit(ing.unit ?? '', locale)}
 											ingredient={{
 												name: ing.name,
 												quantity: ing.quantity ?? '',

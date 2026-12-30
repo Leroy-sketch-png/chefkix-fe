@@ -117,6 +117,14 @@ import { LazySection } from '@/components/ui/lazy-section'
 import { calibrateDifficulty, CalibrationResult } from '@/services/ml'
 import { useLocale, useTranslations } from 'next-intl'
 import { localizedStepText } from '@/lib/cooking/localized-step'
+import {
+	localizedRecipeTitle,
+	localizedRecipeDescription,
+	localizedRecipeIngredient,
+	localizedRecipeUnit,
+	localizedRecipeDifficulty,
+	recipePhotoCredit,
+} from '@/lib/recipe-localization'
 import { logDevError } from '@/lib/dev-log'
 import { settleOptimisticMutation } from '@/lib/optimistic-mutation'
 import { generateRecipeJsonLd, jsonLd } from '@/lib/seo'
@@ -920,7 +928,7 @@ function RecipeDetailContent() {
 								)}
 								data-testid='recipe-detail-desktop-difficulty'
 							>
-								{recipe.difficulty}
+								{localizedRecipeDifficulty(recipe.difficulty, locale)}
 							</motion.div>
 
 							{/* Video play button overlay */}
@@ -972,15 +980,31 @@ function RecipeDetailContent() {
 									data-testid='recipe-detail-desktop-title'
 									className='mb-4 text-3xl font-black leading-[1.1] tracking-tight text-white drop-shadow-lg md:text-4xl'
 								>
-									{recipe.title}
+									{localizedRecipeTitle(
+										recipe.title,
+										locale,
+										recipe.description,
+									)}
 								</motion.h1>
 								<motion.p
 									initial={{ opacity: 0 }}
 									animate={{ opacity: 1 }}
 									className='mb-2 line-clamp-3 max-w-3xl text-lg font-medium leading-relaxed text-white/90 drop-shadow-md md:line-clamp-none'
 								>
-									{recipe.description}
+									{localizedRecipeDescription(
+										recipe.title,
+										recipe.description,
+										locale,
+									)}
 								</motion.p>
+								{recipePhotoCredit(recipe.coverImageUrl?.[0]) && (
+									<a
+										className='text-sm text-white underline'
+										href={recipePhotoCredit(recipe.coverImageUrl?.[0])}
+									>
+										{t('photoCredits')}
+									</a>
+								)}
 							</div>
 						</div>
 
@@ -997,7 +1021,7 @@ function RecipeDetailContent() {
 											difficultyBadgeClass,
 										)}
 									>
-										{recipe.difficulty}
+										{localizedRecipeDifficulty(recipe.difficulty, locale)}
 									</span>
 									{recipe.xpReward != null && recipe.xpReward > 0 && (
 										<span
@@ -1015,14 +1039,30 @@ function RecipeDetailContent() {
 									data-testid='recipe-detail-mobile-title'
 									className='break-words text-2xl font-black leading-tight tracking-tight text-text-primary'
 								>
-									{recipe.title}
+									{localizedRecipeTitle(
+										recipe.title,
+										locale,
+										recipe.description,
+									)}
 								</h1>
 								<p
 									data-testid='recipe-detail-mobile-description'
 									className='break-words text-base leading-relaxed text-text-secondary'
 								>
-									{recipe.description}
+									{localizedRecipeDescription(
+										recipe.title,
+										recipe.description,
+										locale,
+									)}
 								</p>
+								{recipePhotoCredit(recipe.coverImageUrl?.[0]) && (
+									<a
+										className='text-sm text-brand underline'
+										href={recipePhotoCredit(recipe.coverImageUrl?.[0])}
+									>
+										{t('photoCredits')}
+									</a>
+								)}
 							</div>
 
 							<div className='mb-6'>
@@ -1721,6 +1761,13 @@ function RecipeDetailContent() {
 									<RecipeIngredientChecklistItem
 										key={`ingredient-${index}-${ingredient.name}`}
 										ingredient={ingredient}
+										displayName={localizedRecipeIngredient(
+											recipe.title,
+											recipe.description,
+											ingredient.name,
+											locale,
+										)}
+										displayUnit={localizedRecipeUnit(ingredient.unit, locale)}
 										isChecked={Boolean(checkedIngredients[index])}
 										onToggle={() => {
 											setCheckedIngredients(prev => ({
@@ -1781,7 +1828,12 @@ function RecipeDetailContent() {
 										whileHover={STAT_ITEM_HOVER}
 										className='group relative overflow-hidden rounded-2xl border border-border-subtle bg-bg-card p-6 shadow-card transition-all duration-300 hover:shadow-warm'
 									>
-										<RecipeStepPreviewHeader step={step} stepIndex={index} />
+										<RecipeStepPreviewHeader
+											step={step}
+											stepIndex={index}
+											recipeTitle={recipe.title}
+											recipeDescription={recipe.description}
+										/>
 										{step.videoUrl ? (
 											<div className='relative mb-4 aspect-video overflow-hidden rounded-xl'>
 												<video
@@ -1800,7 +1852,12 @@ function RecipeDetailContent() {
 													src={step.imageUrl}
 													alt={
 														step.title
-															? localizedStepText(step.title, locale)
+															? localizedStepText(
+																	step.title,
+																	locale,
+																	recipe?.title,
+																	recipe?.description,
+																)
 															: t('altStep', { n: step.stepNumber })
 													}
 													fill
@@ -1810,7 +1867,12 @@ function RecipeDetailContent() {
 											</div>
 										) : null}
 										<p className='leading-relaxed text-text-secondary'>
-											{localizedStepText(step.description, locale)}
+											{localizedStepText(
+												step.description,
+												locale,
+												recipe?.title,
+												recipe?.description,
+											)}
 										</p>
 										{step.variations
 											?.filter(
