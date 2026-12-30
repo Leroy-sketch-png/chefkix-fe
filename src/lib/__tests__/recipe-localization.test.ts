@@ -8,10 +8,27 @@ import {
 	localizedRecipeTitle,
 	localizedRecipeUnit,
 	localizedReviewedNote,
+	recipePhotoCredit,
 	reviewedRecipeSearchQuery,
 } from '../recipe-localization'
 
 describe('reviewed recipe display localization', () => {
+	it('localizes measured units without changing English or guessing sheet context', () => {
+		const cases: [string, string | undefined, string][] = [
+			['glass', 'Ice', 'ly'],
+			['handful', 'Mint and perilla', 'nắm'],
+			['leaves', 'Lettuce', 'lá'],
+			['sheets', 'Rice paper wrappers', 'lá'],
+			['sheets', undefined, 'tờ'],
+			['L plus soaking water', 'Water', 'lít, thêm nước ngâm'],
+		]
+		for (const [unit, ingredient, expected] of cases) {
+			expect(localizedRecipeUnit(unit, 'vi', ingredient)).toBe(expected)
+			expect(localizedRecipeUnit(unit, 'en', ingredient)).toBe(unit)
+		}
+		expect(localizedRecipeUnit('unknown measure', 'vi')).toBe('unknown measure')
+	})
+
 	it('round-trips every public source title, description, ingredient and step without mutating source', () => {
 		const before = JSON.stringify(content)
 		let ingredients = 0
@@ -128,5 +145,33 @@ describe('reviewed recipe display localization', () => {
 		expect(reviewedRecipeSearchQuery('một món chưa biết')).toBe(
 			'một món chưa biết',
 		)
+	})
+
+	it('credits only exact bundled photos, whether relative or on the app origin', () => {
+		const origin = 'https://example.test'
+		for (const slug of [
+			'ca-phe-sua-da',
+			'goi-cuon-tom-thit',
+			'banh-xeo',
+			'com-tam-suon-nuong',
+			'bun-cha-ha-noi',
+			'che-dau-den',
+		]) {
+			const path = `/chefkix-bep/${slug}.webp`
+			const credit = `/chefkix-bep/credits.html#${slug}`
+			expect(recipePhotoCredit(path, origin)).toBe(credit)
+			expect(recipePhotoCredit(`${origin}${path}`, origin)).toBe(credit)
+			expect(
+				recipePhotoCredit(`https://other.test${path}`, origin),
+			).toBeUndefined()
+			expect(
+				recipePhotoCredit(`https://user@example.test${path}`, origin),
+			).toBeUndefined()
+			expect(recipePhotoCredit(`//example.test${path}`, origin)).toBeUndefined()
+			expect(recipePhotoCredit(`${origin}${path}?v=1`, origin)).toBeUndefined()
+		}
+		expect(
+			recipePhotoCredit('/chefkix-bep/unknown.webp', origin),
+		).toBeUndefined()
 	})
 })

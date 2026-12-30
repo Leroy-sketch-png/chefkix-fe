@@ -237,7 +237,7 @@ export function FullIngredientListDialog({
 									: undefined
 							const amount = [
 								ingredient.quantity,
-								localizedRecipeUnit(ingredient.unit, locale),
+								localizedRecipeUnit(ingredient.unit, locale, ingredient.name),
 							]
 								.map(value => value?.trim())
 								.filter(Boolean)

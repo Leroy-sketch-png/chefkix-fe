@@ -817,7 +817,11 @@ export const CookingPanel = () => {
 												ing.name,
 												locale,
 											)}
-											displayUnit={localizedRecipeUnit(ing.unit ?? '', locale)}
+											displayUnit={localizedRecipeUnit(
+												ing.unit ?? '',
+												locale,
+												ing.name,
+											)}
 											ingredient={{
 												name: ing.name,
 												quantity: ing.quantity ?? '',

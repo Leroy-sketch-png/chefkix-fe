@@ -1767,7 +1767,11 @@ function RecipeDetailContent() {
 											ingredient.name,
 											locale,
 										)}
-										displayUnit={localizedRecipeUnit(ingredient.unit, locale)}
+										displayUnit={localizedRecipeUnit(
+											ingredient.unit,
+											locale,
+											ingredient.name,
+										)}
 										isChecked={Boolean(checkedIngredients[index])}
 										onToggle={() => {
 											setCheckedIngredients(prev => ({

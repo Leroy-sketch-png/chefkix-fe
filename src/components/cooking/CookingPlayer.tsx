@@ -3495,6 +3495,7 @@ export const CookingPlayer = () => {
 																					displayUnit={localizedRecipeUnit(
 																						ing.unit ?? '',
 																						locale,
+																						ing.name,
 																					)}
 																					ingredient={{
 																						name: ing.name,

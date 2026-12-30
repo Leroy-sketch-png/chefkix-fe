@@ -142,8 +142,31 @@ const creditedPhotoSlugs = new Set([
 ])
 
 // Credit only the exact bundled photo, never an unrelated creator upload.
-export function recipePhotoCredit(cover?: string): string | undefined {
-	const match = cover?.match(/^\/chefkix-bep\/([a-z0-9-]+)\.webp$/)
+export function recipePhotoCredit(
+	cover?: string,
+	origin = typeof window === 'undefined'
+		? process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+		: window.location.origin,
+): string | undefined {
+	if (!cover) return undefined
+	let path = cover
+	if (!cover.startsWith('/')) {
+		// Require an exact bundled path on this app's origin, not a remote
+		// image with a similar filename or an encoded/redirecting path.
+		const absolute = cover.match(
+			/^https?:\/\/[^/?#]+(\/chefkix-bep\/[a-z0-9-]+\.webp)$/,
+		)
+		if (!absolute) return undefined
+		try {
+			const url = new URL(cover)
+			if (url.username || url.password || url.origin !== new URL(origin).origin)
+				return undefined
+			path = absolute[1]
+		} catch {
+			return undefined
+		}
+	}
+	const match = path.match(/^\/chefkix-bep\/([a-z0-9-]+)\.webp$/)
 	return match && creditedPhotoSlugs.has(match[1])
 		? `/chefkix-bep/credits.html#${match[1]}`
 		: undefined
@@ -155,6 +178,10 @@ const unitsVi: Record<string, string> = {
 	cloves: 'tép',
 	cup: 'cốc',
 	cups: 'cốc',
+	glass: 'ly',
+	handful: 'nắm',
+	leaves: 'lá',
+	'l plus soaking water': 'lít, thêm nước ngâm',
 	liter: 'lít',
 	large: 'lớn',
 	medium: 'vừa',
@@ -172,8 +199,19 @@ const unitsVi: Record<string, string> = {
 	whole: 'nguyên',
 }
 
-export function localizedRecipeUnit(unit: string, locale: string): string {
-	return isVietnamese(locale) ? unitsVi[unit.toLowerCase()] || unit : unit
+export function localizedRecipeUnit(
+	unit: string,
+	locale: string,
+	ingredientName?: string,
+): string {
+	if (!isVietnamese(locale)) return unit
+	const key = unit.toLowerCase()
+	if (key === 'sheets') {
+		return ingredientName?.trim().toLowerCase() === 'rice paper wrappers'
+			? 'lá'
+			: 'tờ'
+	}
+	return unitsVi[key] || unit
 }
 
 export function localizedRecipeDifficulty(
