@@ -290,7 +290,7 @@
 					"title": "Assemble bowl",
 					"titleVi": "Xếp nguyên liệu vào tô",
 					"description": "2 tbsp tare in bowl. Ladle broth. Add cooked noodles. Top with chashu, egg, nori, green onion, sesame.",
-					"descriptionVi": "Cho 2 tbsp tare vào tô. Chan nước dùng, thêm mì đã luộc. Xếp chashu, trứng, rong biển nori, hành lá và mè lên trên."
+					"descriptionVi": "Cho 2 thìa canh nước nêm tare vào tô. Chan nước dùng, thêm mì đã luộc. Xếp chashu, trứng, rong biển nori, hành lá và mè lên trên."
 				}
 			]
 		},
@@ -1572,7 +1572,7 @@
 		},
 		{
 			"title": "Vegan Buddha Bowl",
-			"titleVi": "Bowl rau củ thuần chay Buddha",
+			"titleVi": "Tô rau củ và đậu gà thuần chay",
 			"description": "Rainbow bowl of roasted vegetables, grains, greens, and tahini dressing. Pure plant power.",
 			"descriptionVi": "Tô rau củ nướng, ngũ cốc và rau lá xanh, dùng với sốt tahini, hoàn toàn từ thực vật.",
 			"ingredients": [
@@ -1774,7 +1774,7 @@
 		},
 		{
 			"title": "Protein Power Bowl",
-			"titleVi": "Bowl giàu đạm",
+			"titleVi": "Tô gà và rau củ giàu đạm",
 			"description": "Grilled chicken, roasted sweet potato, greens, and lemon tahini. 45g protein, 500 cal.",
 			"descriptionVi": "Tô gồm gà nướng, khoai lang nướng, rau xanh và sốt tahini chanh; 45 g protein, 500 calo.",
 			"ingredients": [
@@ -2028,7 +2028,7 @@
 					"title": "Wrap dumplings",
 					"titleVi": "Gói bánh",
 					"description": "Roll tiny circles, fill with 1 tbsp filling, pleat and seal.",
-					"descriptionVi": "Cán thành những miếng tròn nhỏ, cho 1 tbsp nhân vào mỗi miếng, xếp nếp và dán kín."
+					"descriptionVi": "Cán thành những miếng tròn nhỏ, cho 1 thìa canh nhân vào mỗi miếng, xếp nếp và dán kín."
 				},
 				{
 					"title": "Cook (boil method)",
@@ -2246,7 +2246,7 @@
 					"title": "Fold in dry",
 					"titleVi": "Trộn nhẹ nguyên liệu khô vào",
 					"description": "Gently fold flour, baking soda, salt. Do NOT overmix - lumpy is fine.",
-					"descriptionVi": "Nhẹ tay trộn gấp bột mì, baking soda và muối vào. ĐỪNG trộn quá tay, bột còn lợn cợn cũng được."
+					"descriptionVi": "Nhẹ tay trộn bột mì, muối nở và muối vào. Không trộn quá tay; bột còn lợn cợn cũng được."
 				},
 				{
 					"title": "Bake",
