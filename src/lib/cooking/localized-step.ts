@@ -1,4 +1,5 @@
 import { seedInstructionsVi } from './seed-instructions-vi'
+import { recoveryDisplayCopy } from './recovery-copy'
 import reviewedSeedStepsVi from '../seed-step-vi.json'
 import {
 	localizedRecipeStep,
@@ -286,6 +287,16 @@ export function localizedStepText(
 
 /** Localize only the unchanged source-step suffix of provider guidance. */
 export function localizedRecoveryInstruction(
+	instruction: string,
+	originalStep: string,
+	locale: string,
+): string {
+	return recoveryDisplayCopy(
+		localizeRecoveryInstruction(instruction, originalStep, locale),
+	)
+}
+
+function localizeRecoveryInstruction(
 	instruction: string,
 	originalStep: string,
 	locale: string,

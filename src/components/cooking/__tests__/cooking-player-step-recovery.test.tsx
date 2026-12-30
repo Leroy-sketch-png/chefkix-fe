@@ -338,9 +338,8 @@ it('keeps a restricted direct excess report local and never sends it to the prov
 		{ target: { value: 'water' } },
 	)
 	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
-	expect(
-		await screen.findByText(/do not guess an amount of water/i),
-	).toBeInTheDocument()
+	expect(await screen.findByText(/if salt is still loose/i)).toBeInTheDocument()
+	expect(screen.getByText(/do not taste it raw/i)).toBeInTheDocument()
 	expect(mockRecover).not.toHaveBeenCalled()
 	expect(
 		screen.queryByRole('button', { name: 'Apply recovery' }),
@@ -690,7 +689,7 @@ it('uses the deterministic Vietnamese variant after an English provider proposal
 	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
 	expect(
 		await screen.findByText(
-			'Only combine the confirmed unseasoned Cabbage gradually; do not guess an amount or taste it raw.',
+			'Only combine the confirmed unseasoned Cabbage gradually. Do not taste it raw.',
 		),
 	).toBeInTheDocument()
 	mockLocale = 'vi'

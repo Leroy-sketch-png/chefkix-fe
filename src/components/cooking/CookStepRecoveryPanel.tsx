@@ -14,6 +14,7 @@ import {
 } from '@/lib/cooking/step-recovery'
 import { localizedRecoveryInstruction } from '@/lib/cooking/localized-step'
 import { recoveryDisplaySummary } from '@/lib/cooking/recovery-presentation'
+import { recoveryDisplayCopy } from '@/lib/cooking/recovery-copy'
 import { processNotice, qualifyPantry } from '@/lib/cooking/recovery-process'
 import { findRecipeAllergenConflicts } from '@/lib/allergen-safety'
 import { instructionPrecaution } from '@/lib/cooking/instruction-precaution'
@@ -131,11 +132,14 @@ export function CookStepRecoveryPanel({
 			mistake,
 		)
 		const confirmedKeys = new Set(unseasoned.map(key))
-		const result = [...qualified, ...selected.map(name =>
-			canConfirmUnseasoned(mistake) && confirmedKeys.has(key(name))
-				? 'unseasoned ' + name
-				: name,
-		)]
+		const result = [
+			...qualified,
+			...selected.map(name =>
+				canConfirmUnseasoned(mistake) && confirmedKeys.has(key(name))
+					? 'unseasoned ' + name
+					: name,
+			),
+		]
 		return result.length <= 60 && result.every(name => name.length <= 200)
 			? result
 			: null
@@ -481,7 +485,9 @@ export function CookStepRecoveryPanel({
 					{!request.allergen_flags.length && (
 						<RecoverySupplies
 							ingredients={request.ingredients}
-							stepInstruction={request.steps[request.current_step_index]?.instruction ?? ''}
+							stepInstruction={
+								request.steps[request.current_step_index]?.instruction ?? ''
+							}
 							confirmedPantry={parseRecoveryPantry(pantry) ?? []}
 							selected={selectedSupplies}
 							onChange={values => {
@@ -554,7 +560,7 @@ export function CookStepRecoveryPanel({
 								{safetyOnly && (
 									<span className='block'>{t('recoveryAllergyStop')}</span>
 								)}
-								{displayedProposal.immediate}
+								{recoveryDisplayCopy(displayedProposal.immediate)}
 							</p>
 							{recoveryDisplaySummary(displayedProposal, !safetyOnly) && (
 								<p>{recoveryDisplaySummary(displayedProposal, !safetyOnly)}</p>
@@ -586,18 +592,22 @@ export function CookStepRecoveryPanel({
 									<button
 										type='button'
 										onClick={async () => {
-								if (!isCurrent() || conflictingUnseasonedSupply(mistake, selectedSupplies)) return
-								const confirmed = confirmedPantry()
-								if (!confirmed) {
-									setPantryError(true)
-									return
-								}
+											if (
+												!isCurrent() ||
+												conflictingUnseasonedSupply(mistake, selectedSupplies)
+											)
+												return
+											const confirmed = confirmedPantry()
+											if (!confirmed) {
+												setPantryError(true)
+												return
+											}
 											setProposal(null)
 											setState('loading')
 											const applied = await onApply(
 												displayedProposal,
 												localizedProposalsRef.current,
-									confirmed,
+												confirmed,
 											)
 											if (!mounted.current) return
 											localizedProposalsRef.current = undefined
@@ -605,8 +615,8 @@ export function CookStepRecoveryPanel({
 											if (applied) {
 												setMistake('')
 												setPantry('')
-								setSelectedSupplies([])
-									setUnseasoned([])
+												setSelectedSupplies([])
+												setUnseasoned([])
 												setOpen(false)
 											}
 										}}

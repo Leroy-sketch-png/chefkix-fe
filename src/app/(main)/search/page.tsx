@@ -54,6 +54,7 @@ import {
 import {
 	autocompleteSearch,
 	getTrendingSearches,
+	startInitialSearch,
 	unifiedSearch,
 } from '@/services/search'
 import { toggleFollow } from '@/services/social'
@@ -83,7 +84,6 @@ import { getSearchSuggestionLabels } from '@/lib/search-suggestions'
 import {
 	localizedRecipeDifficulty,
 	localizedRecipeTitle,
-	reviewedRecipeSearchQuery,
 } from '@/lib/recipe-localization'
 import {
 	hasMoreSearchResults,
@@ -661,16 +661,14 @@ function SearchContent() {
 			addRecentSearch(query)
 			setRecentSearches(getRecentSearches())
 			try {
-				const res = await unifiedSearch(query, 'all', 20)
+				const requests = startInitialSearch(query)
+				const res = await requests.all
 				if (cancelled) return
 
 				if (res.success && res.data) {
 					// Keep people and posts on the original query; only reviewed
 					// recipe queries need the separate transliterated search.
-					const recipeResponse =
-						reviewedRecipeSearchQuery(query) !== query
-							? await unifiedSearch(query, 'recipes', 20).catch(() => null)
-							: res
+					const recipeResponse = requests.recipes ? await requests.recipes : res
 					if (cancelled) return
 					const recipeResults =
 						recipeResponse?.success && recipeResponse.data?.recipes

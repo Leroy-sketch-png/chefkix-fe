@@ -74,11 +74,19 @@ type CookingPreviewSnapshot = {
 	recipe: Recipe | null
 	cookChoiceNotes: CookChoiceNote[]
 	checkedIngredients: Record<string, boolean>
-	localTimers: Map<
-		number,
-		{ initialDuration: number; startedAt: number; remaining: number }
-	>
+	localTimers: Map<number, LocalCookingTimer>
 	interactionMode: KitchenInteractionMode | null
+}
+
+type LocalCookingTimer = {
+	initialDuration: number
+	startedAt: number
+	remaining: number
+	/** Device-local adjustment. The server timer continues until completion or stop. */
+	paused?: boolean
+	localAdjusted?: boolean
+	serverStartedAt?: string
+	startWindow?: [number, number]
 }
 
 export type CookChoiceNote = {
@@ -218,10 +226,7 @@ interface CookingState {
 	// Local timer state (UI-managed, synced on events)
 	// startedAt: original start time, initialDuration: total seconds
 	// remaining is calculated as: initialDuration - elapsed
-	localTimers: Map<
-		number,
-		{ initialDuration: number; startedAt: number; remaining: number }
-	>
+	localTimers: Map<number, LocalCookingTimer>
 
 	// Co-cooking room state
 	roomCode: string | null
@@ -240,6 +245,8 @@ interface CookingState {
 	completeStep: (stepNumber: number) => Promise<boolean>
 	startTimer: (stepNumber: number) => Promise<void>
 	skipTimer: (stepNumber: number) => Promise<void>
+	pauseTimer: (stepNumber: number) => void
+	resumeTimer: (stepNumber: number) => void
 	pauseCooking: () => Promise<void>
 	resumeCooking: () => Promise<void>
 	completeCooking: (
@@ -279,11 +286,8 @@ interface CookingState {
 // STORE
 // ============================================
 
-const restoreLocalTimer = (timer: {
-	initialDuration: number
-	startedAt: number
-	remaining: number
-}) => {
+const restoreLocalTimer = (timer: LocalCookingTimer) => {
+	if (timer.paused === true) return timer
 	const now = Date.now()
 	const elapsed = Math.max(0, Math.floor((now - timer.startedAt) / 1000))
 	const remaining = Math.min(
@@ -360,6 +364,7 @@ export const useCookingStore = create<CookingState>()(
 						serverRemaining <= timer.remainingSeconds + 1 &&
 						serverRemaining >= remaining - 1
 					timers.set(timer.stepNumber, {
+						serverStartedAt: timer.startedAt,
 						initialDuration: usableStart
 							? timer.totalSeconds
 							: timer.remainingSeconds,
@@ -388,8 +393,38 @@ export const useCookingStore = create<CookingState>()(
 						if (local) timers.set(step, local)
 						else timers.delete(step)
 					}
-					for (const [step, timer] of state.localTimers) {
-						if (timer.remaining === 0) timers.set(step, timer)
+					for (const [step, local] of state.localTimers) {
+						const remote = session.activeTimers?.find(
+							t => t.stepNumber === step,
+						)
+						// The server uses LocalDateTime. Accept its UTC interpretation as well
+						// as the browser-local interpretation when binding a new start.
+						const remoteStarts = remote
+							? [
+									Date.parse(remote.startedAt),
+									/^\d{4}-\d\d-\d\dT[\d:.]+$/.test(remote.startedAt)
+										? Date.parse(remote.startedAt + 'Z')
+										: NaN,
+								]
+							: []
+						const sameTimer =
+							!!remote &&
+							(local.serverStartedAt === remote.startedAt ||
+								(!!local.startWindow &&
+									remoteStarts.some(
+										start =>
+											Number.isFinite(start) &&
+											start >= local.startWindow![0] &&
+											start <= local.startWindow![1],
+									)))
+						if (local.localAdjusted && sameTimer) {
+							timers.set(step, {
+								...restoreLocalTimer(local),
+								serverStartedAt: remote!.startedAt,
+							})
+						} else if (local.remaining === 0 && (!remote || sameTimer)) {
+							timers.set(step, local)
+						}
 					}
 				}
 				return timers
@@ -1286,6 +1321,7 @@ export const useCookingStore = create<CookingState>()(
 					const timerSeconds =
 						recipe.steps?.find(s => s.stepNumber === stepNumber)
 							?.timerSeconds || 60
+					const startRequestedAt = Date.now()
 					const request = Symbol()
 					markTimerChange(stepNumber)
 					timerRequests.set(stepNumber, request)
@@ -1305,6 +1341,7 @@ export const useCookingStore = create<CookingState>()(
 							initialDuration: timerSeconds,
 							startedAt: Date.now(),
 							remaining: timerSeconds,
+							startWindow: [startRequestedAt, Date.now()],
 						})
 						set({ localTimers })
 					} catch (error) {
@@ -1321,6 +1358,59 @@ export const useCookingStore = create<CookingState>()(
 					}
 				},
 
+				pauseTimer: (stepNumber: number) => {
+					const { session, sessionOwnerId, isPreviewMode, localTimers } = get()
+					if (
+						!session ||
+						session.status !== 'in_progress' ||
+						(!isPreviewMode &&
+							!ownsCookRequest(session.sessionId, sessionOwnerId))
+					)
+						return
+					const timer = localTimers.get(stepNumber)
+					if (!timer || timer.paused || timer.remaining <= 0) return
+					const remaining = Math.min(
+						timer.remaining,
+						Math.max(
+							0,
+							timer.initialDuration -
+								Math.floor(Math.max(0, Date.now() - timer.startedAt) / 1000),
+						),
+					)
+					// Let the normal tick perform the one completion event if already due.
+					if (remaining <= 0) return
+					markTimerChange(stepNumber)
+					const next = new Map(localTimers)
+					next.set(stepNumber, {
+						...timer,
+						remaining,
+						paused: true,
+						localAdjusted: true,
+					})
+					set({ localTimers: next })
+				},
+				resumeTimer: (stepNumber: number) => {
+					const { session, sessionOwnerId, isPreviewMode, localTimers } = get()
+					if (
+						!session ||
+						session.status !== 'in_progress' ||
+						(!isPreviewMode &&
+							!ownsCookRequest(session.sessionId, sessionOwnerId))
+					)
+						return
+					const timer = localTimers.get(stepNumber)
+					if (!timer?.paused || timer.remaining <= 0) return
+					markTimerChange(stepNumber)
+					const next = new Map(localTimers)
+					next.set(stepNumber, {
+						...timer,
+						initialDuration: timer.remaining,
+						startedAt: Date.now(),
+						paused: false,
+						localAdjusted: true,
+					})
+					set({ localTimers: next })
+				},
 				skipTimer: async (stepNumber: number) => {
 					const { session, localTimers, isPreviewMode, sessionOwnerId } = get()
 					if (
@@ -1759,7 +1849,7 @@ export const useCookingStore = create<CookingState>()(
 					const completed: [number, number][] = []
 					const now = Date.now()
 					for (const [step, timer] of localTimers) {
-						if (timer.remaining <= 0) continue
+						if (timer.remaining <= 0 || timer.paused) continue
 						const elapsed = Math.max(
 							0,
 							Math.floor((now - timer.startedAt) / 1000),
@@ -2091,17 +2181,11 @@ export const useCookingStore = create<CookingState>()(
 			merge: (persisted: unknown, currentState: CookingState) => {
 				const p = persisted as Partial<
 					CookingState & {
-						localTimers: [
-							number,
-							{ initialDuration: number; startedAt: number; remaining: number },
-						][]
+						localTimers: [number, LocalCookingTimer][]
 					}
 				>
 				const timersArray = Array.isArray(p?.localTimers) ? p.localTimers : []
-				const rehydratedTimers = new Map<
-					number,
-					{ initialDuration: number; startedAt: number; remaining: number }
-				>()
+				const rehydratedTimers = new Map<number, LocalCookingTimer>()
 				for (const [step, timer] of timersArray) {
 					if (
 						!timer ||

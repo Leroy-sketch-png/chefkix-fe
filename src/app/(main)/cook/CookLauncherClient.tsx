@@ -66,7 +66,7 @@ export function CookLauncherClient() {
 	const { isAuthenticated, isHydrated, isLoading, isLoggingOut, user } =
 		useAuth()
 	const { session, sessionOwnerId, resumeExistingSession } = useCookingStore()
-	const { openCookingPanel, expandCookingPanel } = useUiStore()
+	const { expandCookingPanel } = useUiStore()
 	const [isCheckingSession, setIsCheckingSession] = useState(true)
 	const [recipesLoading, setRecipesLoading] = useState(false)
 	const [recommendedRecipes, setRecommendedRecipes] = useState<Recipe[]>([])
@@ -84,14 +84,9 @@ export function CookLauncherClient() {
 		if (!user?.userId || launchStartedRef.current === user.userId) return
 		launchStartedRef.current = user.userId
 
-		const openCookingUi = () => {
-			const isDesktop = window.innerWidth >= 1280
-			if (isDesktop) {
-				openCookingPanel()
-			} else {
-				expandCookingPanel()
-			}
-		}
+		// Visiting /cook explicitly means returning to the full player, unlike
+		// background restoration on other pages, which may stay docked or minimized.
+		const openCookingUi = () => expandCookingPanel()
 
 		const launch = async () => {
 			const hasStoreSession =
@@ -130,7 +125,6 @@ export function CookLauncherClient() {
 		router,
 		session,
 		resumeExistingSession,
-		openCookingPanel,
 		expandCookingPanel,
 	])
 

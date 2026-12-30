@@ -68,13 +68,8 @@ function ScanIngredientWorkspaceContent({
 	const t = useTranslations('cooking')
 	const locale = useLocale()
 	useEffect(() => setOwnerId(ownerId), [ownerId, setOwnerId])
-	const [graphRequest, setGraphRequest] = useState<string | null>(null)
-	const consumeGraphRequest = useCallback(() => setGraphRequest(null), [])
 	const handleConfirmedIngredientsChange = useCallback(
 		(ingredients: string[]) => {
-			setGraphRequest(current =>
-				ingredients.length === 1 && current === ingredients[0] ? current : null,
-			)
 			setConfirmedScanIngredients(ownerId, ingredients)
 		},
 		[ownerId, setConfirmedScanIngredients],
@@ -114,9 +109,7 @@ function ScanIngredientWorkspaceContent({
 				}
 				onConfirmAndShow={name => {
 					handleConfirmedIngredientsChange([name])
-					setGraphRequest(name)
 				}}
-				onConfirmedScanIngredient={name => setGraphRequest(name)}
 				onConfirmedIngredientsChange={handleConfirmedIngredientsChange}
 				canPrefillManualEntry={!manualDraft.trim()}
 				onRequestManualEntry={suggestedName => {
@@ -240,8 +233,6 @@ function ScanIngredientWorkspaceContent({
 				</Link>
 			)}
 			<PhotoIntelligencePanel
-				graphRequest={graphRequest}
-				onGraphRequestConsumed={consumeGraphRequest}
 				ingredients={ingredients}
 				confirmedScanIngredients={scannedIngredients}
 				inputSource={inputSource}

@@ -64,6 +64,7 @@ import {
 	localizedRecipeUnit,
 } from '@/lib/recipe-localization'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
+import { TimerPauseControls } from './TimerPauseControls'
 import {
 	Dialog,
 	DialogContent,
@@ -76,10 +77,12 @@ import {
 const MiniTimer = ({
 	seconds,
 	isRunning,
+	isActive,
 	onToggle,
 }: {
 	seconds: number
 	isRunning: boolean
+	isActive: boolean
 	onToggle: () => void
 }) => {
 	const t = useTranslations('cooking')
@@ -91,7 +94,7 @@ const MiniTimer = ({
 		<button
 			type='button'
 			onClick={onToggle}
-			aria-label={`${seconds === 0 ? t('timerRestart') : isRunning ? t('timerStop') : t('timerStart')}: ${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`}
+			aria-label={`${seconds === 0 ? t('timerRestart') : isActive ? t('timerStop') : t('timerStart')}: ${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`}
 			className={cn(
 				'flex items-center gap-2 rounded-xl px-3 py-2 font-mono tabular-nums text-lg font-bold transition-all',
 				isRunning
@@ -106,7 +109,7 @@ const MiniTimer = ({
 			{seconds === 0 && (
 				<span className='font-sans text-xs'>{t('timerComplete')}</span>
 			)}
-			{isRunning ? <Square className='size-4' /> : <Play className='size-4' />}
+			{isActive ? <Square className='size-4' /> : <Play className='size-4' />}
 		</button>
 	)
 }
@@ -432,7 +435,8 @@ export const CookingPanel = () => {
 	}, [])
 	// Timer state
 	const activeTimer = localTimers.get(currentStepNumber)
-	const timerRunning = (activeTimer?.remaining ?? 0) > 0
+	const timerActive = (activeTimer?.remaining ?? 0) > 0
+	const timerRunning = timerActive && !activeTimer?.paused
 	const timerRemaining = activeTimer?.remaining ?? step?.timerSeconds ?? 0
 
 	// Timer ticking is now centralized in CookingTimerProvider
@@ -499,12 +503,12 @@ export const CookingPanel = () => {
 
 	const handleTimerToggle = useCallback(() => {
 		if (!step?.timerSeconds) return
-		if (timerRunning) {
+		if (timerActive) {
 			skipTimer(currentStepNumber)
 		} else {
 			startTimer(currentStepNumber)
 		}
-	}, [step, currentStepNumber, timerRunning, startTimer, skipTimer])
+	}, [step, currentStepNumber, timerActive, startTimer, skipTimer])
 
 	// When all steps are complete in docked mode, expand to show the rating form
 	const handleComplete = useCallback(() => {
@@ -794,12 +798,14 @@ export const CookingPanel = () => {
 
 				{/* Timer */}
 				{step?.timerSeconds && step.timerSeconds > 0 && (
-					<div className='mb-4 flex justify-center'>
+					<div className='mb-4 flex flex-wrap items-center justify-center gap-2'>
 						<MiniTimer
 							seconds={timerRemaining}
 							isRunning={timerRunning}
+							isActive={timerActive}
 							onToggle={handleTimerToggle}
 						/>
+						<TimerPauseControls stepNumber={currentStepNumber} />
 					</div>
 				)}
 

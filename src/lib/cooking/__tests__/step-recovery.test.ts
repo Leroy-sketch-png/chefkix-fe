@@ -552,17 +552,20 @@ it.each([
 )
 
 it('does not carry filling changes into a wrapper-only step', () => {
-	const proposal = deterministicRecoveryProposal({
-		currentIndex: 0,
-		locale: 'en',
-		steps: [
-			{ step_index: 0, instruction: 'Salt the cabbage and mix the filling.' },
-			{ step_index: 1, instruction: 'Separate the wrappers and cover them.' },
-		],
-		ingredients: ['Cabbage', 'Salt'],
-		allergenFlags: [],
-		confirmedAvailable: ['unsalted cabbage'],
-	}, 'The filling is too salty before wrapping.')
+	const proposal = deterministicRecoveryProposal(
+		{
+			currentIndex: 0,
+			locale: 'en',
+			steps: [
+				{ step_index: 0, instruction: 'Salt the cabbage and mix the filling.' },
+				{ step_index: 1, instruction: 'Separate the wrappers and cover them.' },
+			],
+			ingredients: ['Cabbage', 'Salt'],
+			allergenFlags: [],
+			confirmedAvailable: ['unsalted cabbage'],
+		},
+		'The filling is too salty before wrapping.',
+	)
 	if (proposal) expect(proposal.steps).toHaveLength(0)
 })
 
@@ -574,14 +577,23 @@ it.each([
 	['Place the new filling on the wrapper.', false],
 	['Separate the wrappers.', false],
 ])('limits carry-through to the same filling: %s', (instruction, expected) => {
-	const proposal = deterministicRecoveryProposal({
-		currentIndex: 0, locale: 'en',
-		steps: [
-			{ step_index: 0, instruction: 'Mix salt into the tofu filling before wrapping.' },
-			{ step_index: 1, instruction },
-		],
-		ingredients: ['tofu', 'salt'], allergenFlags: [], confirmedAvailable: ['unsalted tofu'],
-	}, 'The filling is too salty before wrapping.')
+	const proposal = deterministicRecoveryProposal(
+		{
+			currentIndex: 0,
+			locale: 'en',
+			steps: [
+				{
+					step_index: 0,
+					instruction: 'Mix salt into the tofu filling before wrapping.',
+				},
+				{ step_index: 1, instruction },
+			],
+			ingredients: ['tofu', 'salt'],
+			allergenFlags: [],
+			confirmedAvailable: ['unsalted tofu'],
+		},
+		'The filling is too salty before wrapping.',
+	)
 	expect(Boolean(proposal?.steps.length)).toBe(expected)
 })
 
@@ -983,3 +995,81 @@ it('recognizes a named kneading process without requiring flour or water in the 
 	)
 	expect(proposal?.immediate).toContain('water')
 })
+
+it('binds pork shorthand only to the unique reviewed filling ingredient', () => {
+	const context = {
+		currentIndex: 0,
+		locale: 'en',
+		steps: [
+			{
+				step_index: 0,
+				instruction:
+					'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.',
+			},
+			{
+				step_index: 1,
+				instruction:
+					'Place 1 teaspoon of filling on a wrapper. Wet the edge, fold, and pleat.',
+			},
+		],
+		ingredients: ['Cabbage', 'Ground pork', 'Salt'],
+		allergenFlags: [],
+		confirmedAvailable: ['unseasoned Ground pork'],
+	}
+	const mistake = 'The filling is too salty before wrapping.'
+	const proposal = deterministicRecoveryProposal(context, mistake)
+	expect(proposal?.immediate).toContain('Ground pork')
+	expect(proposal?.steps).toHaveLength(1)
+	for (const changed of [
+		{ ...context, ingredients: [...context.ingredients, 'Pork shoulder'] },
+		{ ...context, confirmedAvailable: ['unseasoned Pork shoulder'] },
+		{
+			...context,
+			steps: [
+				{
+					step_index: 0,
+					instruction: 'Mix with pork, garlic and ginger. Salt the filling.',
+				},
+				context.steps[1],
+			],
+		},
+	]) {
+		expect(
+			deterministicRecoveryProposal(changed, mistake)?.steps ?? [],
+		).toHaveLength(0)
+		expect(
+			deterministicRecoveryProposal(changed, mistake)?.immediate ?? '',
+		).not.toContain('confirmed unseasoned Ground pork')
+	}
+})
+
+it.each([
+	['Mix with pork belly, garlic and salt.', 'Place filling on a wrapper.'],
+	[
+		'Mix with pork, then add pork shoulder and salt.',
+		'Place filling on a wrapper.',
+	],
+	['Mix with pork, garlic and salt.', 'Do not place filling on a wrapper.'],
+	['Mix with pork, garlic and salt.', 'Store the filling in a bowl.'],
+])(
+	'does not resolve conflicting or unrelated pork roles: %s',
+	(current, next) => {
+		const proposal = deterministicRecoveryProposal(
+			{
+				currentIndex: 0,
+				locale: 'en',
+				steps: [
+					{ step_index: 0, instruction: current },
+					{ step_index: 1, instruction: next },
+				],
+				ingredients: ['Ground pork', 'Salt'],
+				allergenFlags: [],
+				confirmedAvailable: ['unseasoned Ground pork'],
+			},
+			'The filling is too salty before wrapping.',
+		)
+		expect(proposal?.immediate ?? '').not.toContain(
+			'confirmed unseasoned Ground pork',
+		)
+	},
+)

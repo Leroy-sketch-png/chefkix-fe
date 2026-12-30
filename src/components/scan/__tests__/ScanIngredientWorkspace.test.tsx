@@ -51,7 +51,7 @@ jest.mock('@/components/scan/IngredientScanner', () => {
 			canPrefillManualEntry,
 		}: {
 			onConfirmedIngredientsChange: (ingredients: string[]) => void
-			onConfirmedScanIngredient: (name: string) => void
+			onConfirmedScanIngredient?: (name: string) => void
 			onRequestManualEntry: (name?: string) => void
 			canPrefillManualEntry: boolean
 		}) =>
@@ -73,7 +73,7 @@ jest.mock('@/components/scan/IngredientScanner', () => {
 						type: 'button',
 						onClick: () => {
 							onConfirmedIngredientsChange(['Tofu'])
-							onConfirmedScanIngredient('Tofu')
+							onConfirmedScanIngredient?.('Tofu')
 						},
 					},
 					'Use one confirmed scan ingredient',
@@ -190,7 +190,7 @@ describe('ScanIngredientWorkspace', () => {
 		await screen.findByText('scanYouHaveIngredientsFor')
 	})
 
-	it('opens the photo substitution request automatically for one confirmed scan ingredient', async () => {
+	it('confirms available ingredients without automatically requesting alternatives', async () => {
 		render(<ScanIngredientWorkspace />)
 
 		fireEvent.click(
@@ -199,13 +199,10 @@ describe('ScanIngredientWorkspace', () => {
 			}),
 		)
 
-		await waitFor(() =>
-			expect(
-				screen.getByRole('button', {
-					name: 'findGraphSubstitutions:Tofu',
-				}),
-			).toHaveAttribute('data-auto-request', 'Tofu'),
-		)
+		await screen.findByText('scanYouHaveIngredientsFor')
+		expect(
+			screen.getByRole('button', { name: 'findGraphSubstitutions:Tofu' }),
+		).not.toHaveAttribute('data-auto-request')
 	})
 
 	it('prefills an editable manual draft without adding a scan or searching', async () => {

@@ -176,7 +176,7 @@ test('saved Gyoza correction survives a real page reload without replanning', as
 	await expect(
 		page.getByText(/Japanese Gyoza|Gyoza Nhật Bản/).first(),
 	).toBeVisible()
-	if (await expand.first().isVisible()) await expand.first().click()
+	await expect(page.locator('[data-expanded-cook]')).toBeVisible()
 	await expect(page.getByText('Hướng dẫn đã điều chỉnh').first()).toBeVisible()
 	await expect(
 		page.getByText(/Chỉ trộn dần phần bắp cải/).first(),

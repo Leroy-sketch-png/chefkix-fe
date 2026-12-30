@@ -51,6 +51,16 @@ export async function unifiedSearch(
 	}
 }
 
+// The reviewed recipe query is independent of the all-category response.
+export function startInitialSearch(q: string) {
+	const all = unifiedSearch(q, 'all', 20)
+	const recipes =
+		reviewedRecipeSearchQuery(q) !== q
+			? unifiedSearch(q, 'recipes', 20).catch(() => null)
+			: null
+	return { all, recipes }
+}
+
 export async function autocompleteSearch(
 	q: string,
 	type: SearchType = 'all',

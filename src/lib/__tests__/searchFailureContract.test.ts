@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { api } from '@/lib/axios'
-import { unifiedSearch } from '@/services/search'
+import { startInitialSearch, unifiedSearch } from '@/services/search'
 
 jest.mock('@/lib/axios', () => ({
 	api: {
@@ -43,6 +43,45 @@ describe('truthful primary search failure contract', () => {
 		await expect(unifiedSearch('not-indexed')).resolves.toBe(response)
 	})
 
+	it('starts the reviewed recipe lookup before the all-category response settles', async () => {
+		let finishAll!: (value: unknown) => void
+		mockedApi.get
+			.mockReturnValueOnce(
+				new Promise(resolve => {
+					finishAll = resolve
+				}),
+			)
+			.mockResolvedValueOnce({
+				data: { success: true, data: { recipes: { hits: [] } } },
+			})
+		const requests = startInitialSearch('phở bò')
+		expect(mockedApi.get).toHaveBeenCalledTimes(2)
+		expect(mockedApi.get.mock.calls[0][1].params).toMatchObject({
+			q: 'phở bò',
+			type: 'all',
+		})
+		expect(mockedApi.get.mock.calls[1][1].params).toMatchObject({
+			q: 'Pho Bo',
+			type: 'recipes',
+		})
+		await expect(requests.recipes).resolves.toMatchObject({ success: true })
+		finishAll({ data: { success: true } })
+		await requests.all
+	})
+
+	it('does not duplicate ordinary queries and tolerates reviewed lookup failure', async () => {
+		mockedApi.get.mockResolvedValueOnce({ data: { success: true } })
+		const ordinary = startInitialSearch('chicken')
+		expect(ordinary.recipes).toBeNull()
+		await ordinary.all
+		mockedApi.get
+			.mockResolvedValueOnce({ data: { success: true } })
+			.mockRejectedValueOnce(Error('offline'))
+		const reviewed = startInitialSearch('phở bò')
+		await expect(reviewed.recipes).resolves.toBeNull()
+		await expect(reviewed.all).resolves.toMatchObject({ success: true })
+	})
+
 	it('rejects an unavailable primary search instead of inventing empty results', async () => {
 		const outage = {
 			response: {
@@ -64,7 +103,7 @@ describe('truthful primary search failure contract', () => {
 		expect(searchPageSource).toContain(
 			'setResults({ recipes: [], people: [], posts: [] })',
 		)
-		expect(searchPageSource).toContain("setRetryKey(k => k + 1)")
+		expect(searchPageSource).toContain('setRetryKey(k => k + 1)')
 		expect(searchPageSource).not.toMatch(
 			/SEARCH_VOCABULARY|levenshtein|findSuggestion|didYouMean/,
 		)

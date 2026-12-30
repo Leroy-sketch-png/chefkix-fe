@@ -72,6 +72,14 @@ jest.mock('@/services/photo-substitution', () => ({
 	findIngredientGraphSubstitutions: jest.fn(),
 }))
 
+const requestGraph = async (name: string) => {
+	fireEvent.click(
+		await screen.findByRole('button', {
+			name: `See alternatives for ${name} if unavailable or insufficient`,
+		}),
+	)
+}
+
 describe('scan correction through the ingredient workspace', () => {
 	beforeEach(() => {
 		useAuthStore.setState({
@@ -103,7 +111,7 @@ describe('scan correction through the ingredient workspace', () => {
 		Reflect.set(globalThis, '__scanTestLocale', 'en')
 	})
 
-	it('uses one explicit confirmation for graph search and cancels on reset', async () => {
+	it('requires an explicit graph request after confirmation and cancels on reset', async () => {
 		const graph = jest.mocked(findIngredientGraphSubstitutions)
 		graph.mockImplementationOnce(() => new Promise(() => {}))
 		render(<ScanIngredientWorkspace />, { reactStrictMode: true })
@@ -116,10 +124,12 @@ describe('scan correction through the ingredient workspace', () => {
 			},
 		})
 		const show = await screen.findByRole('button', {
-			name: 'Confirm carrot and show substitutes',
+			name: 'Confirm carrot is available',
 		})
 		expect(graph).not.toHaveBeenCalled()
 		fireEvent.click(show)
+		expect(graph).not.toHaveBeenCalled()
+		await requestGraph('carrot')
 		await waitFor(() => expect(graph).toHaveBeenCalledTimes(1))
 		expect(graph.mock.calls[0].slice(0, 3)).toEqual([
 			'carrot',
@@ -167,15 +177,16 @@ describe('scan correction through the ingredient workspace', () => {
 			})
 			fireEvent.click(
 				await screen.findByRole('button', {
-					name: 'Confirm carrot and show substitutes',
+					name: 'Confirm carrot is available',
 				}),
 			)
+			await requestGraph('carrot')
 			expect(await screen.findByText('Parsnip')).toBeInTheDocument()
 			fireEvent.click(screen.getByRole('button', { name: 'Remove carrot' }))
 			await waitFor(() =>
 				expect(
 					screen.queryByRole('button', {
-						name: 'See alternatives for carrot',
+						name: /See alternatives for carrot/,
 					}),
 				).not.toBeInTheDocument(),
 			)
@@ -205,9 +216,10 @@ describe('scan correction through the ingredient workspace', () => {
 			})
 			fireEvent.click(
 				await screen.findByRole('button', {
-					name: 'Confirm carrot and show substitutes',
+					name: 'Confirm carrot is available',
 				}),
 			)
+			await requestGraph('carrot')
 			await waitFor(() => expect(graph).toHaveBeenCalled())
 			fireEvent.click(
 				screen.getByRole('checkbox', { name: 'Use carrot in recipe search' }),
@@ -215,20 +227,21 @@ describe('scan correction through the ingredient workspace', () => {
 			await waitFor(() =>
 				expect(
 					screen.queryByRole('button', {
-						name: 'See alternatives for carrot',
+						name: /See alternatives for carrot/,
 					}),
 				).not.toBeInTheDocument(),
 			)
 			fireEvent.click(
 				screen.getByRole('button', {
-					name: 'Confirm carrot and show substitutes',
+					name: 'Confirm carrot is available',
 				}),
 			)
+			await requestGraph('carrot')
 			fireEvent.click(screen.getByRole('button', { name: 'Remove carrot' }))
 			await waitFor(() =>
 				expect(
 					screen.queryByRole('button', {
-						name: 'See alternatives for carrot',
+						name: /See alternatives for carrot/,
 					}),
 				).not.toBeInTheDocument(),
 			)
@@ -286,6 +299,8 @@ describe('scan correction through the ingredient workspace', () => {
 		).toHaveLength(1)
 		expect(graph).not.toHaveBeenCalled()
 		fireEvent.click(candidate)
+		expect(graph).not.toHaveBeenCalled()
+		await requestGraph('lemon')
 		expect(await screen.findByText('Lime')).toBeInTheDocument()
 		fireEvent(
 			window,
@@ -304,7 +319,7 @@ describe('scan correction through the ingredient workspace', () => {
 			candidates: [],
 		})
 		fireEvent.click(
-			screen.getByRole('button', { name: 'See alternatives for lemon' }),
+			screen.getByRole('button', { name: /See alternatives for lemon/ }),
 		)
 		expect(
 			await screen.findByText(/could not verify your saved allergy profile/),
@@ -459,6 +474,8 @@ describe('scan correction through the ingredient workspace', () => {
 		expect(graph).not.toHaveBeenCalled()
 
 		fireEvent.click(candidate)
+		expect(graph).not.toHaveBeenCalled()
+		await requestGraph('lemon')
 		await waitFor(() =>
 			expect(
 				useScanIngredientDraftStore.getState().confirmedScanIngredients,
@@ -485,7 +502,7 @@ describe('scan correction through the ingredient workspace', () => {
 		)
 		expect(screen.queryByText('Lime')).not.toBeInTheDocument()
 		expect(
-			screen.queryByRole('button', { name: 'See alternatives for lemon' }),
+			screen.queryByRole('button', { name: /See alternatives for lemon/ }),
 		).not.toBeInTheDocument()
 		expect(graph).toHaveBeenCalledTimes(1)
 	})
@@ -524,7 +541,7 @@ describe('scan correction through the ingredient workspace', () => {
 				},
 			})
 			await screen.findByRole('button', {
-				name: 'Confirm carrot and show substitutes',
+				name: 'Confirm carrot is available',
 			})
 			fireEvent.click(screen.getByRole('button', { name: 'Correct name' }))
 			fireEvent.change(
@@ -537,6 +554,8 @@ describe('scan correction through the ingredient workspace', () => {
 			fireEvent.click(
 				screen.getByRole('button', { name: 'Use corrected name' }),
 			)
+			expect(graph).not.toHaveBeenCalled()
+			await requestGraph('parsnip')
 			await waitFor(() => expect(graph).toHaveBeenCalledTimes(1))
 			expect(graph.mock.calls[0].slice(0, 3)).toEqual([
 				'parsnip',
@@ -619,13 +638,8 @@ describe('scan correction through the ingredient workspace', () => {
 			fireEvent.click(
 				screen.getByRole('button', { name: 'Use corrected name' }),
 			)
-			if (!single) {
-				fireEvent.click(
-					await screen.findByRole('button', {
-						name: 'See alternatives for butter',
-					}),
-				)
-			}
+			expect(graph).not.toHaveBeenCalled()
+			await requestGraph('butter')
 			expect(await screen.findByText('Supported fixture')).toBeInTheDocument()
 			expect(screen.queryByText('Ghee')).not.toBeInTheDocument()
 			expect(screen.queryByText('Coconut oil')).not.toBeInTheDocument()
@@ -666,7 +680,7 @@ describe('scan correction through the ingredient workspace', () => {
 		).toEqual([])
 		expect(graph).not.toHaveBeenCalled()
 		expect(
-			screen.queryByRole('button', { name: 'See alternatives for carrot' }),
+			screen.queryByRole('button', { name: /See alternatives for carrot/ }),
 		).not.toBeInTheDocument()
 		fireEvent.click(screen.getByRole('button', { name: 'Correct name' }))
 		fireEvent.change(
@@ -698,14 +712,10 @@ describe('scan correction through the ingredient workspace', () => {
 			useScanIngredientDraftStore.getState().confirmedScanIngredients,
 		).toEqual(['parsnip'])
 		expect(
-			screen.queryByRole('button', { name: 'See alternatives for carrot' }),
+			screen.queryByRole('button', { name: /See alternatives for carrot/ }),
 		).not.toBeInTheDocument()
 		expect(graph).not.toHaveBeenCalled()
-		fireEvent.click(
-			await screen.findByRole('button', {
-				name: 'See alternatives for parsnip',
-			}),
-		)
+		await requestGraph('parsnip')
 		expect(graph).toHaveBeenCalledWith(
 			'parsnip',
 			['parsnip'],
@@ -729,7 +739,7 @@ describe('scan correction through the ingredient workspace', () => {
 			).toEqual([]),
 		)
 		expect(
-			screen.queryByRole('button', { name: 'See alternatives for parsnip' }),
+			screen.queryByRole('button', { name: /See alternatives for parsnip/ }),
 		).not.toBeInTheDocument()
 		expect(graph).toHaveBeenCalledTimes(1)
 	})

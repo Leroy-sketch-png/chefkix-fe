@@ -89,6 +89,7 @@ import { IngredientCheck } from './IngredientCheck'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
 import { CookStepRecoveryPanel } from './CookStepRecoveryPanel'
+import { TimerPauseControls } from './TimerPauseControls'
 import { useCookStepRecovery } from './useCookStepRecovery'
 import { adaptedDisplayInstruction, StepV2Renderer } from './StepV2Renderer'
 import { PendingCookChoicePrompt } from './PendingCookChoicePrompt'
@@ -266,12 +267,14 @@ const StepDots = ({
 const StepTimer = ({
 	seconds,
 	isRunning,
+	isPaused = false,
 	onToggle,
 	kitchenMode = false,
 	compact = false,
 }: {
 	seconds: number
 	isRunning: boolean
+	isPaused?: boolean
 	onToggle: () => void
 	kitchenMode?: boolean
 	compact?: boolean
@@ -337,7 +340,7 @@ const StepTimer = ({
 					aria-label={
 						isComplete
 							? t('timerRestart')
-							: isRunning
+							: isRunning || isPaused
 								? t('timerStop')
 								: t('timerStart')
 					}
@@ -357,7 +360,7 @@ const StepTimer = ({
 				>
 					{isComplete ? (
 						<RotateCcw className='size-5' />
-					) : isRunning ? (
+					) : isRunning || isPaused ? (
 						<Square className='size-5' />
 					) : (
 						<Play className='ml-0.5 size-5' />
@@ -1763,7 +1766,7 @@ export const CookingPlayer = () => {
 	// Finished timers remain in the store, but no longer require monitoring.
 	// MESSY_HANDS takes priority — if user set messy hands, timer start does NOT override it.
 	const hasRunningTimers = Array.from(localTimers.values()).some(
-		timer => timer.remaining > 0,
+		timer => timer.remaining > 0 && !timer.paused,
 	)
 	const hasFinishedTimers = Array.from(localTimers.values()).some(
 		timer => timer.remaining === 0,
@@ -1773,7 +1776,7 @@ export const CookingPlayer = () => {
 		const starts = new Map<number, number>()
 		let timerStarted = false
 		for (const [stepNumber, timer] of localTimers) {
-			if (timer.remaining <= 0) continue
+			if (timer.remaining <= 0 || timer.paused) continue
 			starts.set(stepNumber, timer.startedAt)
 			if (runningTimerStarts.current.get(stepNumber) !== timer.startedAt)
 				timerStarted = true
@@ -2904,7 +2907,7 @@ export const CookingPlayer = () => {
 
 	// Get timer state for current step
 	const activeTimer = localTimers.get(currentStepNumber)
-	const timerRunning = (activeTimer?.remaining ?? 0) > 0
+	const timerRunning = (activeTimer?.remaining ?? 0) > 0 && !activeTimer?.paused
 	const timerRemaining = activeTimer?.remaining ?? step?.timerSeconds ?? 0
 	const fullIngredients = recipe.fullIngredientList ?? []
 	const hasFullIngredients = fullIngredients.length > 0
@@ -3272,14 +3275,16 @@ export const CookingPlayer = () => {
 										step.timerSeconds > 0 && (
 											<div
 												data-testid='active-timer-row'
-												className='shrink-0 border-b border-border-subtle/60 bg-bg-card px-3 py-1.5 sm:px-6 sm:py-2'
+												className='flex shrink-0 flex-wrap items-center gap-2 border-b border-border-subtle/60 bg-bg-card px-3 py-1.5 sm:px-6 sm:py-2'
 											>
 												<StepTimer
 													seconds={timerRemaining}
 													isRunning={timerRunning}
+													isPaused={!!activeTimer?.paused && timerRemaining > 0}
 													onToggle={handleTimerToggle}
 													compact
 												/>
+												<TimerPauseControls stepNumber={currentStepNumber} />
 											</div>
 										)}
 									{/* PREP mode overlay: show "Ready to cook?" over step 1 */}

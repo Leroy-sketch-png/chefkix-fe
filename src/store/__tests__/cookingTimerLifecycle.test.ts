@@ -82,6 +82,7 @@ describe('cooking timer lifecycle', () => {
 			initialDuration: 3,
 			startedAt: startedAt + 8000,
 			remaining: 3,
+			startWindow: [startedAt + 8000, startedAt + 8000],
 		})
 	})
 
@@ -175,18 +176,14 @@ describe('cooking timer lifecycle', () => {
 	)
 
 	it('applies a step response for the same active cook', async () => {
-		jest
-			.mocked(navigateStep)
-			.mockResolvedValueOnce({
-				success: true,
-				data: { currentStep: 3 },
-			} as never)
-		jest
-			.mocked(completeStep)
-			.mockResolvedValueOnce({
-				success: true,
-				data: { completedSteps: [1, 2] },
-			} as never)
+		jest.mocked(navigateStep).mockResolvedValueOnce({
+			success: true,
+			data: { currentStep: 3 },
+		} as never)
+		jest.mocked(completeStep).mockResolvedValueOnce({
+			success: true,
+			data: { completedSteps: [1, 2] },
+		} as never)
 		await state().completeStep(2)
 		await state().navigateToStep('next')
 		expect(state().session?.completedSteps).toEqual([1, 2])

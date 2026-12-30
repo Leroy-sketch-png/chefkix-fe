@@ -505,24 +505,25 @@ const FullModeRenderer = ({
 				key={`${step.videoUrl ?? ''}:${step.imageUrl ?? ''}`}
 				step={step}
 				controls
-				className='mb-4'
 			/>
 
 			{/* Step Title */}
-			<h3 className='text-center text-xl font-bold text-text-primary md:text-2xl'>
-				{t('step', { stepNum: step.stepNumber })}:{' '}
-				{localizedStepText(step.title || step.description, locale)}
+			<h3 className='break-words text-xl font-bold leading-snug text-text-primary md:text-2xl'>
+				{t('step', { stepNum: step.stepNumber })}
+				{step.title && step.title !== step.description && (
+					<>: {localizedStepText(step.title, locale)}</>
+				)}
 			</h3>
 
 			{/* Goal (V2) - prominent display */}
 			{step.goal && (
-				<div className='mx-auto flex max-w-lg items-start gap-3 rounded-xl border border-brand/20 bg-brand/5 p-4'>
+				<div className='flex items-start gap-3 rounded-xl border border-brand/20 bg-brand/5 p-3'>
 					<Target className='mt-0.5 size-5 shrink-0 text-brand' />
 					<div>
 						<p className='text-xs font-semibold uppercase tracking-wide text-brand'>
 							{t('stepGoalLabel')}
 						</p>
-						<p className='text-text-primary'>
+						<p className='break-words leading-relaxed text-text-primary'>
 							{localizedStepText(step.goal, locale)}
 						</p>
 					</div>
@@ -534,12 +535,12 @@ const FullModeRenderer = ({
 				step={step}
 				cookChoiceActions={cookChoiceActions}
 				onUndoCookChoice={onUndoCookChoice}
-				className='text-center text-lg leading-relaxed text-text-secondary md:text-xl'
+				className='max-w-[72ch] break-words text-lg font-medium leading-relaxed text-text-primary md:text-xl'
 			/>
 
 			{/* Micro-Steps (V2) */}
 			{step.microSteps && step.microSteps.length > 0 && (
-				<div className='mx-auto max-w-md rounded-xl border border-border-subtle bg-bg-card p-4'>
+				<div className='rounded-xl border border-border-subtle bg-bg-card p-3'>
 					<div className='mb-3 flex items-center gap-2'>
 						<ListChecks className='size-4 text-text-muted' />
 						<span className='text-sm font-semibold text-text-primary'>
@@ -555,59 +556,71 @@ const FullModeRenderer = ({
 								<span className='flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand'>
 									{idx + 1}
 								</span>
-								<span>{localizedStepText(microStep, locale)}</span>
+								<span className='break-words leading-relaxed'>
+									{localizedStepText(microStep, locale)}
+								</span>
 							</li>
 						))}
 					</ol>
 				</div>
 			)}
 
-			{/* Timer */}
-			{timerComponent && <div className='mb-4'>{timerComponent}</div>}
+			{/* Keep timing and doneness cues together, wrapping in narrow panels. */}
+			{(timerComponent ||
+				step.visualCues ||
+				step.commonMistake ||
+				step.chefTip ||
+				step.tips) && (
+				<div className='flex flex-wrap items-start gap-3'>
+					{timerComponent && (
+						<div className='min-w-0 flex-1 basis-64'>{timerComponent}</div>
+					)}
 
-			{/* Visual Cues (V2) */}
-			{step.visualCues && (
-				<div className='mx-auto flex max-w-md items-start gap-3 rounded-xl border border-success/30 bg-success/5 p-4'>
-					<Eye className='mt-0.5 size-5 shrink-0 text-success' />
-					<div>
-						<p className='text-xs font-semibold uppercase tracking-wide text-success'>
-							{t('lookForLabel')}
-						</p>
-						<p className='text-success'>
-							{localizedStepText(step.visualCues, locale)}
-						</p>
-					</div>
-				</div>
-			)}
+					{/* Visual Cues (V2) */}
+					{step.visualCues && (
+						<div className='flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-xl border border-success/30 bg-success/5 p-3'>
+							<Eye className='mt-0.5 size-5 shrink-0 text-success' />
+							<div>
+								<p className='text-xs font-semibold uppercase tracking-wide text-success'>
+									{t('lookForLabel')}
+								</p>
+								<p className='break-words leading-relaxed text-success'>
+									{localizedStepText(step.visualCues, locale)}
+								</p>
+							</div>
+						</div>
+					)}
 
-			{/* Common Mistake (V2) */}
-			{step.commonMistake && (
-				<div className='mx-auto flex max-w-md items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4'>
-					<AlertTriangle className='mt-0.5 size-5 shrink-0 text-warning' />
-					<div>
-						<p className='text-xs font-semibold uppercase tracking-wide text-warning-vivid'>
-							{t('avoidMistakeLabel')}
-						</p>
-						<p className='text-warning-vivid'>
-							{localizedStepText(step.commonMistake, locale)}
-						</p>
-					</div>
-				</div>
-			)}
+					{/* Common Mistake (V2) */}
+					{step.commonMistake && (
+						<div className='flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-3'>
+							<AlertTriangle className='mt-0.5 size-5 shrink-0 text-warning' />
+							<div>
+								<p className='text-xs font-semibold uppercase tracking-wide text-warning-vivid'>
+									{t('avoidMistakeLabel')}
+								</p>
+								<p className='break-words leading-relaxed text-warning-vivid'>
+									{localizedStepText(step.commonMistake, locale)}
+								</p>
+							</div>
+						</div>
+					)}
 
-			{/* Chef Tip / Tips */}
-			{(step.chefTip || step.tips) && (
-				<div className='mx-auto flex max-w-md items-start gap-3 rounded-xl bg-bonus/10 p-4'>
-					<span className='text-lg'>💡</span>
-					<p className='text-bonus'>
-						{localizedStepText(step.chefTip || step.tips || '', locale)}
-					</p>
+					{/* Chef Tip / Tips */}
+					{(step.chefTip || step.tips) && (
+						<div className='flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-xl bg-bonus/10 p-3'>
+							<Lightbulb className='mt-0.5 size-5 shrink-0 text-bonus' />
+							<p className='break-words leading-relaxed text-bonus'>
+								{localizedStepText(step.chefTip || step.tips || '', locale)}
+							</p>
+						</div>
+					)}
 				</div>
 			)}
 
 			{/* Collapsible enrichments */}
 			{hasEnrichments && (
-				<div className='mx-auto max-w-md space-y-2'>
+				<div className='space-y-2'>
 					{/* Technique Explanation */}
 					{step.techniqueExplanation && (
 						<CollapsibleSection
