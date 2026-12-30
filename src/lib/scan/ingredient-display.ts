@@ -7,6 +7,8 @@ export function scanIngredientDisplay(locale: string, name: string): string {
 	const generic = name.trim().toLowerCase()
 	if (generic === 'rice') return 'Gạo hoặc cơm'
 	if (generic === 'flour') return 'Bột (chưa rõ loại)'
+	if (generic === 'cauliflower rice') return 'Cơm súp lơ trắng'
+	if (generic === 'quinoa') return 'Hạt diêm mạch (quinoa)'
 	const translated = cookingIngredientDisplay('vi', name)
 	return translated === name
 		? name
