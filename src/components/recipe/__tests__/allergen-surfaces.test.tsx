@@ -133,6 +133,9 @@ it.each(['recipe', 'cooking'])(
 						: 'findSubstituteForIngredient',
 			}),
 		)
+		for (const summary of await screen.findAllByText('compoundComparisonTitle')) {
+			fireEvent.click(summary)
+		}
 		expect(
 			await screen.findByText('compoundComparisonPairChecks'),
 		).toBeInTheDocument()
