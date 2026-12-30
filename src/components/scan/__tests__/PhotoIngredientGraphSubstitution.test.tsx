@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PhotoIngredientGraphSubstitution } from '../PhotoIngredientGraphSubstitution'
 import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
 import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
+import { ApiError } from '@/lib/error-utils'
 
 jest.mock('next-intl', () => ({
 	useLocale: () => 'en',
@@ -131,6 +132,55 @@ const deferred = <T,>() => {
 	})
 	return { promise, resolve, reject }
 }
+
+it('retries only the current confirmed context and ignores a superseded retry', async () => {
+	const pending = deferred<PhotoSubstitutionResult>()
+	const lookup = jest.mocked(findIngredientGraphSubstitutions)
+	lookup
+		.mockRejectedValueOnce(new ApiError('internal graph detail', 503))
+		.mockReturnValueOnce(pending.promise)
+	const { rerender } = render(
+		<PhotoIngredientGraphSubstitution
+			ingredientName='rice'
+			ingredients={['rice']}
+			allergenConstraints={['soy']}
+			profileRevision={1}
+		/>,
+	)
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'scanFindGraphSubstitutionsForIngredient:rice',
+		}),
+	)
+	expect(await screen.findByRole('alert')).toHaveTextContent(
+		'scanRequestError_unavailable',
+	)
+	expect(screen.queryByText('internal graph detail')).not.toBeInTheDocument()
+	const retry = screen.getByRole('button', { name: 'scanRequestRetry' })
+	fireEvent.click(retry)
+	fireEvent.click(retry)
+	expect(lookup).toHaveBeenCalledTimes(2)
+	expect(lookup.mock.calls[1].slice(0, 3)).toEqual([
+		'rice',
+		['rice'],
+		{ allergenConstraints: ['soy'] },
+	])
+	const signal = lookup.mock.calls[1][3]
+	rerender(
+		<PhotoIngredientGraphSubstitution
+			ingredientName='lemon'
+			ingredients={['lemon']}
+			allergenConstraints={['milk']}
+			profileRevision={2}
+		/>,
+	)
+	expect(signal?.aborted).toBe(true)
+	await act(async () =>
+		pending.resolve(recommendation('rice', 'stale alternative')),
+	)
+	expect(screen.queryByText('stale alternative')).not.toBeInTheDocument()
+	expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
 
 it('queries only the confirmed scan list and renders mapped IDs beside graph candidates', async () => {
 	jest.mocked(findIngredientGraphSubstitutions).mockResolvedValue({
@@ -297,7 +347,7 @@ it('shows the service error and clears loading after a failed lookup', async () 
 		}),
 	)
 	expect(await screen.findByRole('alert')).toHaveTextContent(
-		'Graph temporarily unavailable',
+		'scanRequestError_unavailable',
 	)
 	expect(screen.queryByText('scanSubstitutionWorking')).not.toBeInTheDocument()
 })
@@ -313,7 +363,7 @@ it('uses the fallback message for an unknown lookup error', async () => {
 		}),
 	)
 	expect(await screen.findByRole('alert')).toHaveTextContent(
-		'scanSubstitutionUnavailable',
+		'scanRequestError_unavailable',
 	)
 })
 

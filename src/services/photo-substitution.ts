@@ -6,7 +6,8 @@ import type {
 	PhotoSubstitutionResult,
 } from '@/lib/types/photo-intelligence'
 import { aiApi } from '@/lib/axios'
-import { ApiError, AuthRefreshError, parseError } from '@/lib/error-utils'
+import { ApiError } from '@/lib/error-utils'
+import { scanRequestError } from '@/lib/scan/request-error'
 
 const PHOTO_SUBSTITUTIONS_ENDPOINT =
 	'/api/photo-intelligence/photo-substitutions'
@@ -68,8 +69,8 @@ export async function findIngredientGraphSubstitutions(
 		.catch(error => {
 			// Preserve authentication/cancellation and HTTP status for the local
 			// retry UI. A retry must never start another photo upload.
-			if (error instanceof AuthRefreshError || signal?.aborted) throw error
-			throw parseError(error)
+			if (signal?.aborted) throw error
+			throw scanRequestError(error)
 		})
 	if (!response.data.success || !response.data.data) {
 		throw new ApiError(

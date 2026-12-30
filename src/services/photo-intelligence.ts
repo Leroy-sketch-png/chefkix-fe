@@ -7,12 +7,8 @@ import type {
 import type { Recipe } from '@/lib/types/recipe'
 import { isAxiosError } from 'axios'
 import { aiApi } from '@/lib/axios'
-import {
-	ApiError,
-	AuthRefreshError,
-	getUserFriendlyMessage,
-	parseError,
-} from '@/lib/error-utils'
+import { ApiError, getUserFriendlyMessage } from '@/lib/error-utils'
+import { scanRequestError } from '@/lib/scan/request-error'
 import {
 	cleanIngredientQuery,
 	ingredientIdentityKey,
@@ -74,17 +70,6 @@ export async function findRecipesFromIngredients(
 		payload = response.data
 	} catch (error) {
 		throwIfAborted(signal)
-		if (error instanceof AuthRefreshError) {
-			throw new ApiError(
-				getUserFriendlyMessage(error),
-				error.reason === 'EXPIRED'
-					? 401
-					: error.reason === 'CHANGED'
-						? 409
-						: 503,
-				'AUTH_REFRESH_FAILED',
-			)
-		}
 		if (
 			isAxiosError(error) &&
 			error.response?.status === 503 &&
@@ -93,7 +78,7 @@ export async function findRecipesFromIngredients(
 		) {
 			return matchVisibleStoredRecipes(normalizedIngredients, signal)
 		}
-		throw parseError(error)
+		throw scanRequestError(error)
 	}
 	if (!payload.success || !payload.data) {
 		throw new ApiError(

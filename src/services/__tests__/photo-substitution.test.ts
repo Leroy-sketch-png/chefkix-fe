@@ -16,11 +16,9 @@ beforeEach(() => {
 it.each([401, 403, 503])(
 	'preserves graph HTTP status %i for the retry boundary',
 	async status => {
-		jest
-			.mocked(aiApi.post)
-			.mockRejectedValue({
-				response: { status, data: { code: 'GRAPH_ERROR' } },
-			})
+		jest.mocked(aiApi.post).mockRejectedValue({
+			response: { status, data: { code: 'GRAPH_ERROR' } },
+		})
 		await expect(
 			findIngredientGraphSubstitutions('rice', ['rice']),
 		).rejects.toMatchObject({
@@ -34,9 +32,12 @@ it.each([401, 403, 503])(
 it('preserves auth refresh failures and cancellation instead of marking them retryable', async () => {
 	const authError = new AuthRefreshError('CHANGED')
 	jest.mocked(aiApi.post).mockRejectedValueOnce(authError)
-	await expect(findIngredientGraphSubstitutions('rice', ['rice'])).rejects.toBe(
-		authError,
-	)
+	await expect(
+		findIngredientGraphSubstitutions('rice', ['rice']),
+	).rejects.toMatchObject({
+		status: 409,
+		code: 'AUTH_REFRESH_FAILED',
+	})
 	const controller = new AbortController()
 	controller.abort()
 	const cancelled = new Error('cancelled')

@@ -224,7 +224,7 @@ describe('PhotoIntelligencePanel', () => {
 		)
 
 		expect(await screen.findByRole('alert')).toHaveTextContent(
-			'Network error. Please check your connection.',
+			'Scan request failed.',
 		)
 		expect(
 			screen.getByRole('button', { name: 'scanRetryIngredientMatching' }),

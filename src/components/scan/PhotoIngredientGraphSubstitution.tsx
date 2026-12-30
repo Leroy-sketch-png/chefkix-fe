@@ -10,6 +10,9 @@ import type { CulinaryUse } from '@/lib/cooking/saved-substitution-context'
 import { m02Timing, observeM02Suggestion } from '@/lib/scan/m02-timing'
 import { hasPhotoSubstitutionEvidence } from '@/lib/scan/photo-substitution-sources'
 import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
+import type { ApiError } from '@/lib/error-utils'
+import { scanRequestError } from '@/lib/scan/request-error'
+import { ScanRequestError } from './ScanRequestError'
 
 type NonRecommendationResult = Omit<PhotoSubstitutionResult, 'status'> & {
 	status: Exclude<PhotoSubstitutionResult['status'], 'recommendations'>
@@ -57,7 +60,7 @@ export function PhotoIngredientGraphSubstitution({
 		contextKey: string
 		open: boolean
 		loading: boolean
-		error: string | null
+		error: ApiError | null
 		result: PhotoSubstitutionResult | null
 	}>({ contextKey, open: false, loading: false, error: null, result: null })
 	const [useSelection, setUseSelection] = useState<{
@@ -132,21 +135,8 @@ export function PhotoIngredientGraphSubstitution({
 		}
 	}
 
-	const toggleAndSearch = async () => {
-		if (open) {
-			setUseSelection({ contextKey, use: '' })
-			controllerRef.current?.controller.abort()
-			onRequestSettled?.(contextKey)
-			controllerRef.current = null
-			setQueryState({
-				contextKey,
-				open: false,
-				loading: false,
-				error: null,
-				result: null,
-			})
-			return
-		}
+	const runSearch = async () => {
+		if (controllerRef.current) return
 		if (fromPhoto) m02Timing.request(ingredientName)
 		setQueryState({
 			contextKey,
@@ -155,7 +145,6 @@ export function PhotoIngredientGraphSubstitution({
 			error: null,
 			result: null,
 		})
-		controllerRef.current?.controller.abort()
 		const controller = new AbortController()
 		controllerRef.current = { controller, contextKey }
 		try {
@@ -186,10 +175,7 @@ export function PhotoIngredientGraphSubstitution({
 					contextKey,
 					open: true,
 					loading: false,
-					error:
-						requestError instanceof Error
-							? requestError.message
-							: t('scanSubstitutionUnavailable'),
+					error: scanRequestError(requestError),
 					result: null,
 				})
 			}
@@ -199,6 +185,23 @@ export function PhotoIngredientGraphSubstitution({
 				onRequestSettled?.(contextKey)
 			}
 		}
+	}
+	const toggleAndSearch = async () => {
+		if (!open) {
+			await runSearch()
+			return
+		}
+		setUseSelection({ contextKey, use: '' })
+		controllerRef.current?.controller.abort()
+		onRequestSettled?.(contextKey)
+		controllerRef.current = null
+		setQueryState({
+			contextKey,
+			open: false,
+			loading: false,
+			error: null,
+			result: null,
+		})
 	}
 	consumeRequestRef.current = consumeRequest
 	const openRef = useRef(open)
@@ -314,9 +317,7 @@ export function PhotoIngredientGraphSubstitution({
 						</p>
 					)}
 					{error && (
-						<p className='text-xs text-warning-vivid' role='alert'>
-							{error}
-						</p>
+						<ScanRequestError error={error} onRetry={() => void runSearch()} />
 					)}
 					{result && (
 						<div className='space-y-2'>

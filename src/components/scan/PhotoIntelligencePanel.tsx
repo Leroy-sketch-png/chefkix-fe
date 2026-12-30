@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
-import { parseError, type ApiError } from '@/lib/error-utils'
+import type { ApiError } from '@/lib/error-utils'
+import { scanRequestError } from '@/lib/scan/request-error'
 import type { PhotoRecipeMatch } from '@/lib/types/photo-intelligence'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
 import { ALLERGEN_PROFILE_CHANGE_KEY } from '@/lib/allergen-profile-change'
@@ -39,6 +40,7 @@ export function PhotoIntelligencePanel({
 	const [loading, setLoading] = useState(false)
 	const [error, setError] = useState<ApiError | null>(null)
 	const [retryKey, setRetryKey] = useState(0)
+	const [resultContextKey, setResultContextKey] = useState<string | null>(null)
 	const [graphRequestPendingKey, setGraphRequestPendingKey] = useState<
 		string | null
 	>(null)
@@ -71,6 +73,13 @@ export function PhotoIntelligencePanel({
 	)
 	const blockBackgroundMatching =
 		prioritizeGraph || graphRequestPendingKey !== null
+	const matchContextKey = JSON.stringify([
+		ingredients,
+		profileContext,
+		blockBackgroundMatching,
+		retryKey,
+	])
+	const hasCurrentResult = resultContextKey === matchContextKey
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
 			if (event.key === ALLERGEN_PROFILE_CHANGE_KEY)
@@ -113,6 +122,7 @@ export function PhotoIntelligencePanel({
 		setError(null)
 		void findRecipesFromIngredients(ingredients, controller.signal)
 			.then(response => {
+				if (active) setResultContextKey(matchContextKey)
 				if (active) setMatches(response.matches)
 				if (active) setMatchSource(response.source)
 				if (active) setWithheldRecipeCount(response.withheldRecipeCount ?? 0)
@@ -120,11 +130,12 @@ export function PhotoIntelligencePanel({
 			})
 			.catch(matchError => {
 				if (active && !controller.signal.aborted) {
+					setResultContextKey(matchContextKey)
 					setMatches([])
 					setMatchSource(null)
 					setWithheldRecipeCount(0)
 					setSearchTruncated(false)
-					setError(parseError(matchError))
+					setError(scanRequestError(matchError))
 				}
 			})
 			.finally(() => {
@@ -138,7 +149,7 @@ export function PhotoIntelligencePanel({
 			controller.abort()
 			loadingRef.current = false
 		}
-	}, [blockBackgroundMatching, ingredients, retryKey, t])
+	}, [blockBackgroundMatching, ingredients, matchContextKey, retryKey, t])
 
 	const retryMatching = () => {
 		if (loadingRef.current) return
@@ -234,7 +245,7 @@ export function PhotoIntelligencePanel({
 							</ul>
 						</section>
 					)}
-					{!loading && !error && (
+					{hasCurrentResult && !loading && !error && (
 						<p className='mt-1 text-sm font-medium text-brand'>
 							{matchSource === 'stored-overlap'
 								? t('scanStoredOverlapResultsCount', {
@@ -250,7 +261,8 @@ export function PhotoIntelligencePanel({
 					{t(`scanRecipeInputSource${inputSource}`)}
 				</span>
 			</div>
-			{matchSource === 'stored-overlap' &&
+			{hasCurrentResult &&
+				matchSource === 'stored-overlap' &&
 				(matches.length > 0 || withheldRecipeCount > 0 || searchTruncated) && (
 					<div className='mb-3 rounded-xl border border-border-subtle bg-bg-elevated p-3 text-xs text-text-secondary'>
 						{matches.length > 0 && <p>{t('scanStoredOverlapSummary')}</p>}
@@ -277,9 +289,9 @@ export function PhotoIntelligencePanel({
 					</div>
 				)}
 			<PhotoRecipeMatches
-				matches={matches}
-				loading={loading}
-				error={error}
+				matches={hasCurrentResult ? matches : []}
+				loading={loading || !hasCurrentResult}
+				error={hasCurrentResult ? error : null}
 				mode='ingredients'
 				source={matchSource ?? 'backend'}
 				searchTruncated={searchTruncated}
