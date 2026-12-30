@@ -175,7 +175,7 @@ describe('scan correction through the ingredient workspace', () => {
 			await waitFor(() =>
 				expect(
 					screen.queryByRole('button', {
-						name: 'Find graph options for carrot',
+						name: 'See alternatives for carrot',
 					}),
 				).not.toBeInTheDocument(),
 			)
@@ -215,7 +215,7 @@ describe('scan correction through the ingredient workspace', () => {
 			await waitFor(() =>
 				expect(
 					screen.queryByRole('button', {
-						name: 'Find graph options for carrot',
+						name: 'See alternatives for carrot',
 					}),
 				).not.toBeInTheDocument(),
 			)
@@ -228,7 +228,7 @@ describe('scan correction through the ingredient workspace', () => {
 			await waitFor(() =>
 				expect(
 					screen.queryByRole('button', {
-						name: 'Find graph options for carrot',
+						name: 'See alternatives for carrot',
 					}),
 				).not.toBeInTheDocument(),
 			)
@@ -304,7 +304,7 @@ describe('scan correction through the ingredient workspace', () => {
 			candidates: [],
 		})
 		fireEvent.click(
-			screen.getByRole('button', { name: 'Find graph options for lemon' }),
+			screen.getByRole('button', { name: 'See alternatives for lemon' }),
 		)
 		expect(
 			await screen.findByText(/could not verify your saved allergy profile/),
@@ -454,7 +454,7 @@ describe('scan correction through the ingredient workspace', () => {
 			useScanIngredientDraftStore.getState().confirmedScanIngredients,
 		).toEqual([])
 		expect(
-			screen.queryByRole('button', { name: 'Find graph options for lemon' }),
+			screen.queryByRole('button', { name: 'See alternatives for lemon' }),
 		).not.toBeInTheDocument()
 		expect(graph).not.toHaveBeenCalled()
 
@@ -485,7 +485,7 @@ describe('scan correction through the ingredient workspace', () => {
 		)
 		expect(screen.queryByText('Lime')).not.toBeInTheDocument()
 		expect(
-			screen.queryByRole('button', { name: 'Find graph options for lemon' }),
+			screen.queryByRole('button', { name: 'See alternatives for lemon' }),
 		).not.toBeInTheDocument()
 		expect(graph).toHaveBeenCalledTimes(1)
 	})
@@ -622,7 +622,7 @@ describe('scan correction through the ingredient workspace', () => {
 			if (!single) {
 				fireEvent.click(
 					await screen.findByRole('button', {
-						name: 'Find graph options for butter',
+						name: 'See alternatives for butter',
 					}),
 				)
 			}
@@ -666,7 +666,7 @@ describe('scan correction through the ingredient workspace', () => {
 		).toEqual([])
 		expect(graph).not.toHaveBeenCalled()
 		expect(
-			screen.queryByRole('button', { name: 'Find graph options for carrot' }),
+			screen.queryByRole('button', { name: 'See alternatives for carrot' }),
 		).not.toBeInTheDocument()
 		fireEvent.click(screen.getByRole('button', { name: 'Correct name' }))
 		fireEvent.change(
@@ -698,12 +698,12 @@ describe('scan correction through the ingredient workspace', () => {
 			useScanIngredientDraftStore.getState().confirmedScanIngredients,
 		).toEqual(['parsnip'])
 		expect(
-			screen.queryByRole('button', { name: 'Find graph options for carrot' }),
+			screen.queryByRole('button', { name: 'See alternatives for carrot' }),
 		).not.toBeInTheDocument()
 		expect(graph).not.toHaveBeenCalled()
 		fireEvent.click(
 			await screen.findByRole('button', {
-				name: 'Find graph options for parsnip',
+				name: 'See alternatives for parsnip',
 			}),
 		)
 		expect(graph).toHaveBeenCalledWith(
@@ -729,7 +729,7 @@ describe('scan correction through the ingredient workspace', () => {
 			).toEqual([]),
 		)
 		expect(
-			screen.queryByRole('button', { name: 'Find graph options for parsnip' }),
+			screen.queryByRole('button', { name: 'See alternatives for parsnip' }),
 		).not.toBeInTheDocument()
 		expect(graph).toHaveBeenCalledTimes(1)
 	})
