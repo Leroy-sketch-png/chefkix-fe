@@ -14,6 +14,7 @@ describe('cooking ingredient display', () => {
 	})
 
 	it.each([
+		['fresh lime juice', 'nước cốt chanh xanh tươi'],
 		['mayonnaise', 'sốt mayonnaise'],
 		['sour cream', 'kem chua'],
 		['plain (Greek) yogurt', 'sữa chua nguyên vị (kiểu Hy Lạp)'],

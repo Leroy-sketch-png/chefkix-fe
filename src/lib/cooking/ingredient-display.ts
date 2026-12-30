@@ -32,6 +32,7 @@ const NAMES = [
 	['lime', 'chanh xanh'],
 	['lemon juice', 'nước cốt chanh vàng'],
 	['lime juice', 'nước cốt chanh xanh'],
+	['fresh lime juice', 'nước cốt chanh xanh tươi'],
 	['peanut butter', 'bơ đậu phộng'],
 	['sunflower seed butter', 'bơ hạt hướng dương'],
 	['mayonnaise', 'sốt mayonnaise'],
