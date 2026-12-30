@@ -1,6 +1,9 @@
 import { unlistedInstructionMentions } from '../recipe-instruction-mentions'
 
 describe('instruction list consistency cues', () => {
+	it('does not infer omissions when the ingredient list is unavailable', () => {
+		expect(unlistedInstructionMentions(null, ['Add soy sauce.'])).toEqual([])
+	})
 	it('reports literal unlisted mentions without inferring amounts', () => {
 		expect(
 			unlistedInstructionMentions(

@@ -13,7 +13,12 @@ function normalize(text: string) {
 		.toLowerCase()
 }
 
-export function unlistedInstructionMentions(names: string[], steps: string[]) {
+export function unlistedInstructionMentions(
+	names: string[] | null,
+	steps: string[],
+) {
+	// An unavailable or incomplete ingredient list cannot establish an omission.
+	if (!names) return []
 	const listed = names.map(normalize)
 	// Do not infer intent from optional, negative or alternative instructions.
 	const positive = steps
