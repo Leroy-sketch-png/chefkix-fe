@@ -1162,7 +1162,7 @@ function RecipeDetailContent() {
 										<Tooltip>
 											<TooltipTrigger asChild>
 												<span className='cursor-help font-medium underline decoration-dotted underline-offset-4'>
-													{recipe.difficulty}
+													{localizedRecipeDifficulty(recipe.difficulty, locale)}
 												</span>
 											</TooltipTrigger>
 											<TooltipContent className='max-w-xs p-3'>
@@ -1188,7 +1188,10 @@ function RecipeDetailContent() {
 												) : (
 													<p className='text-sm text-text-secondary'>
 														{t('difficultyLevelRecipe', {
-															difficulty: recipe.difficulty,
+															difficulty: localizedRecipeDifficulty(
+																recipe.difficulty,
+																locale,
+															),
 														})}
 													</p>
 												)}
@@ -1204,7 +1207,10 @@ function RecipeDetailContent() {
 														<span className='inline-flex items-center gap-1 rounded-full bg-xp/10 px-2 py-0.5 text-xs font-medium text-xp'>
 															<Sparkles className='size-3' />
 															{t('aiLabel')}
-															{calibration.predictedDifficulty}
+															{localizedRecipeDifficulty(
+																calibration.predictedDifficulty,
+																locale,
+															)}
 														</span>
 													</TooltipTrigger>
 													<TooltipContent className='max-w-xs p-3'>
@@ -1217,7 +1223,10 @@ function RecipeDetailContent() {
 																	steps: recipe.steps?.length ?? 0,
 																	ingredients:
 																		recipe.fullIngredientList?.length ?? 0,
-																	difficulty: calibration.predictedDifficulty,
+																	difficulty: localizedRecipeDifficulty(
+																		calibration.predictedDifficulty,
+																		locale,
+																	),
 																	confidence: Math.round(
 																		calibration.confidence * 100,
 																	),
@@ -1623,7 +1632,12 @@ function RecipeDetailContent() {
 										+<AnimatedNumber value={recipe.xpBreakdown.base} />
 									</div>
 									<div className='text-xs text-text-muted'>
-										{t('xpBase', { difficulty: recipe.difficulty })}
+										{t('xpBase', {
+											difficulty: localizedRecipeDifficulty(
+												recipe.difficulty,
+												locale,
+											),
+										})}
 									</div>
 								</div>
 								<div className='rounded-xl bg-bg-card p-4 text-center'>

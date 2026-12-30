@@ -6,7 +6,7 @@ import { findRecipesFromIngredients } from '@/services/photo-intelligence'
 
 jest.mock('next-intl', () => {
 	const translate = (key: string) => key
-	return { useTranslations: () => translate }
+	return { useLocale: () => 'en', useTranslations: () => translate }
 })
 jest.mock('@/services/photo-substitution', () => ({
 	findIngredientGraphSubstitutions: jest.fn(),

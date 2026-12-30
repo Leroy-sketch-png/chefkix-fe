@@ -8,10 +8,11 @@ import {
 	useState,
 	type FormEvent,
 } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Search } from 'lucide-react'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
+import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
 import { useAuthStore } from '@/store/authStore'
 import {
 	MAX_SCAN_INGREDIENTS,
@@ -65,6 +66,7 @@ function ScanIngredientWorkspaceContent({
 		state.ownerId === ownerId ? state.manualIngredients : EMPTY_INGREDIENTS,
 	)
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	useEffect(() => setOwnerId(ownerId), [ownerId, setOwnerId])
 	const [graphRequest, setGraphRequest] = useState<string | null>(null)
 	const consumeGraphRequest = useCallback(() => setGraphRequest(null), [])
@@ -138,7 +140,7 @@ function ScanIngredientWorkspaceContent({
 								className='inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-border-subtle bg-bg-card px-3 py-1 text-sm text-text-primary'
 							>
 								<span className='min-w-0 [overflow-wrap:anywhere]'>
-									{ingredient}
+									{scanIngredientDisplay(locale, ingredient)}
 								</span>
 								<button
 									type='button'
@@ -196,7 +198,7 @@ function ScanIngredientWorkspaceContent({
 								className='inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-border-subtle bg-bg-card px-3 py-1 text-sm text-text-primary'
 							>
 								<span className='min-w-0 [overflow-wrap:anywhere]'>
-									{ingredient}
+									{scanIngredientDisplay(locale, ingredient)}
 								</span>
 								<button
 									type='button'

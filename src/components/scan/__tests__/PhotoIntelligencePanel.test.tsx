@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/error-utils'
 
 jest.mock('next-intl', () => {
 	const translate = (key: string) => key
-	return { useTranslations: () => translate }
+	return { useLocale: () => 'en', useTranslations: () => translate }
 })
 
 jest.mock('@/services/photo-intelligence', () => ({

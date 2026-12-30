@@ -9,7 +9,7 @@ import { useScanIngredientDraftStore } from '@/store/scanIngredientDraftStore'
 
 jest.mock('next-intl', () => {
 	const translate = (key: string) => key
-	return { useTranslations: () => translate }
+	return { useLocale: () => 'en', useTranslations: () => translate }
 })
 
 jest.mock('next-intl/server', () => ({
@@ -83,7 +83,9 @@ it('keeps dish-photo guesses out of confirmed pantry until the scanner confirms 
 	if (!photoInput) throw new Error('Expected the /scan dish photo input')
 	fireEvent.change(photoInput, {
 		target: {
-			files: [new File(['fixed photo bytes'], 'dish.jpg', { type: 'image/jpeg' })],
+			files: [
+				new File(['fixed photo bytes'], 'dish.jpg', { type: 'image/jpeg' }),
+			],
 		},
 	})
 	await screen.findByText('Lemon dressing')

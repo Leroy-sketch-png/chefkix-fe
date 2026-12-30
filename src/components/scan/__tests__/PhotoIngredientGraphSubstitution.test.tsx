@@ -5,8 +5,13 @@ import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 
 jest.mock('next-intl', () => ({
 	useLocale: () => 'en',
-	useTranslations: () => (key: string, values?: { ingredient?: string }) =>
-		values?.ingredient ? `${key}:${values.ingredient}` : key,
+	useTranslations:
+		() => (key: string, values?: { ingredient?: string; count?: number }) =>
+			values?.ingredient
+				? `${key}:${values.ingredient}`
+				: values?.count !== undefined
+					? `${key}:${values.count}`
+					: key,
 }))
 
 jest.mock('@/services/photo-substitution', () => ({
@@ -229,9 +234,42 @@ it.each([
 				name: 'scanFindGraphSubstitutionsForIngredient:lemon',
 			}),
 		)
-		expect(await screen.findByText(message)).toBeInTheDocument()
+		expect(await screen.findByText(new RegExp(message))).toBeInTheDocument()
 	},
 )
+
+it('reports visible, missing-evidence and conflicting options separately', async () => {
+	jest.mocked(findIngredientGraphSubstitutions).mockResolvedValue({
+		...recommendation('rice', 'tofu'),
+		withheldCount: 2,
+		blockedCount: 1,
+	})
+	render(
+		<PhotoIngredientGraphSubstitution
+			ingredientName='rice'
+			ingredients={['rice']}
+		/>,
+	)
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'scanFindGraphSubstitutionsForIngredient:rice',
+		}),
+	)
+	expect(
+		await screen.findByText(/scanSubstitutionVisibleCount:1/),
+	).toBeInTheDocument()
+	expect(
+		screen.getByText('scanSubstitutionAllergenEvidenceMissing:2'),
+	).toBeInTheDocument()
+	expect(
+		screen.getByText('scanSubstitutionConflictBlocked:1'),
+	).toBeInTheDocument()
+	expect(screen.getByText('tofu')).toBeInTheDocument()
+	const details = screen
+		.getByText('scanSubstitutionSourceDetails')
+		.closest('details')
+	expect(details).not.toHaveAttribute('open')
+})
 
 it('names the dish when the graph reports that the source is outside it', async () => {
 	jest

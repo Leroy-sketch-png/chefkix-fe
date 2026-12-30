@@ -9,7 +9,10 @@ import { IngredientScanner } from '@/components/scan/IngredientScanner'
 import { aiApi } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 
-jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
+	useTranslations: () => (key: string) => key,
+}))
 jest.mock('@/lib/axios', () => ({ aiApi: { post: jest.fn() } }))
 
 describe('ingredient scanner upload limits', () => {

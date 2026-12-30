@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
+import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
 import { parseError, type ApiError } from '@/lib/error-utils'
 import type { PhotoRecipeMatch } from '@/lib/types/photo-intelligence'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
@@ -28,6 +29,7 @@ export function PhotoIntelligencePanel({
 	inputSource,
 }: PhotoIntelligencePanelProps) {
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	const [matches, setMatches] = useState<PhotoRecipeMatch[]>([])
 	const [matchSource, setMatchSource] = useState<
 		'backend' | 'stored-overlap' | null
@@ -173,7 +175,7 @@ export function PhotoIntelligencePanel({
 								key={ingredientIdentityKey(ingredient)}
 								className='rounded-full border border-border-subtle bg-bg-card px-2.5 py-1 text-xs text-text-primary'
 							>
-								{ingredient}
+								{scanIngredientDisplay(locale, ingredient)}
 							</li>
 						))}
 					</ul>
@@ -192,7 +194,7 @@ export function PhotoIntelligencePanel({
 										className='flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-bg-card px-3 py-2 text-sm text-text-primary'
 									>
 										<span className='flex min-w-0 flex-col [overflow-wrap:anywhere]'>
-											<span>{ingredient}</span>
+											<span>{scanIngredientDisplay(locale, ingredient)}</span>
 											<span className='text-[11px] text-text-muted'>
 												{photoIngredientKeys.has(
 													ingredientIdentityKey(ingredient),
@@ -248,18 +250,32 @@ export function PhotoIntelligencePanel({
 					{t(`scanRecipeInputSource${inputSource}`)}
 				</span>
 			</div>
-			{matchSource === 'stored-overlap' && (
-				<p className='mb-3 rounded-xl border border-border-subtle bg-bg-elevated p-3 text-xs text-text-secondary'>
-					{t('scanStoredOverlapDisclosure', {
-						withheld: withheldRecipeCount,
-					})}
-					{searchTruncated && (
-						<span className='mt-1 block font-medium'>
-							{t('scanStoredOverlapTruncated')}
-						</span>
-					)}
-				</p>
-			)}
+			{matchSource === 'stored-overlap' &&
+				(matches.length > 0 || withheldRecipeCount > 0 || searchTruncated) && (
+					<div className='mb-3 rounded-xl border border-border-subtle bg-bg-elevated p-3 text-xs text-text-secondary'>
+						{matches.length > 0 && <p>{t('scanStoredOverlapSummary')}</p>}
+						{withheldRecipeCount > 0 && (
+							<p className='mt-1'>
+								{t('scanStoredOverlapExcluded', { count: withheldRecipeCount })}
+							</p>
+						)}
+						{searchTruncated && (
+							<p className='mt-1 font-medium'>
+								{t('scanStoredOverlapTruncated')}
+							</p>
+						)}
+						<details className='mt-2'>
+							<summary className='cursor-pointer font-medium text-text-primary'>
+								{t('scanStoredOverlapMethod')}
+							</summary>
+							<p className='mt-1'>
+								{t('scanStoredOverlapDisclosure', {
+									withheld: withheldRecipeCount,
+								})}
+							</p>
+						</details>
+					</div>
+				)}
 			<PhotoRecipeMatches
 				matches={matches}
 				loading={loading}

@@ -81,6 +81,7 @@ import {
 } from '@/lib/positive-social-proof'
 import { getSearchSuggestionLabels } from '@/lib/search-suggestions'
 import {
+	localizedRecipeDifficulty,
 	localizedRecipeTitle,
 	reviewedRecipeSearchQuery,
 } from '@/lib/recipe-localization'
@@ -275,7 +276,9 @@ const RecipeResultCard = ({ recipe }: { recipe: RecipeSearchResult }) => {
 							{recipe.difficulty !== undefined && (
 								<div className='flex items-center gap-1 text-text-secondary'>
 									<Flame className='size-3.5' />
-									<span className='text-caption'>{recipe.difficulty}</span>
+									<span className='text-caption'>
+										{localizedRecipeDifficulty(recipe.difficulty, locale)}
+									</span>
 								</div>
 							)}
 						</div>

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { PhotoRecipeMatchCard } from '@/components/scan/PhotoRecipeMatchCard'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations: () => (key: string) => key,
 }))
 

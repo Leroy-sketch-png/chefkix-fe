@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, Search } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
 import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
 import type { CulinaryUse } from '@/lib/cooking/saved-substitution-context'
 import { m02Timing, observeM02Suggestion } from '@/lib/scan/m02-timing'
 import { hasPhotoSubstitutionEvidence } from '@/lib/scan/photo-substitution-sources'
+import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
 
 type NonRecommendationResult = Omit<PhotoSubstitutionResult, 'status'> & {
 	status: Exclude<PhotoSubstitutionResult['status'], 'recommendations'>
@@ -34,6 +35,7 @@ export function PhotoIngredientGraphSubstitution({
 	fromPhoto?: boolean
 }) {
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	const resultsRef = useRef<HTMLDivElement>(null)
 	const reveal = useRef<string | null>(null)
 	const consumedRequestRef = useRef<string | null>(null)
@@ -122,7 +124,11 @@ export function PhotoIngredientGraphSubstitution({
 			case 'allergen_profile_unavailable':
 				return t('scanSubstitutionAllergenProfileUnavailable')
 			case 'no_candidates_after_filter':
-				return t('scanSubstitutionNoCandidatesAfterFilter')
+				return response.blockedCount > 0
+					? t('scanSubstitutionConflictBlocked', {
+							count: response.blockedCount,
+						})
+					: t('scanSubstitutionNoCandidatesAfterFilter')
 		}
 	}
 
@@ -281,7 +287,7 @@ export function PhotoIngredientGraphSubstitution({
 			<button
 				type='button'
 				aria-label={t('scanFindGraphSubstitutionsForIngredient', {
-					ingredient: ingredientName,
+					ingredient: scanIngredientDisplay(locale, ingredientName),
 				})}
 				aria-expanded={open}
 				onClick={() => void toggleAndSearch()}
@@ -314,9 +320,35 @@ export function PhotoIngredientGraphSubstitution({
 					)}
 					{result && (
 						<div className='space-y-2'>
+							{result.status === 'recommendations' && (
+								<p className='text-xs font-semibold text-text-primary'>
+									{scanIngredientDisplay(locale, ingredientName)} ·{' '}
+									{t('scanSubstitutionVisibleCount', {
+										count: matchingCandidates.length,
+									})}
+								</p>
+							)}
+							{result.status === 'recommendations' &&
+								result.withheldCount > 0 && (
+									<p className='text-xs text-text-secondary' role='status'>
+										{t('scanSubstitutionAllergenEvidenceMissing', {
+											count: result.withheldCount,
+										})}
+									</p>
+								)}
+							{result.blockedCount > 0 &&
+								result.status !== 'no_candidates_after_filter' && (
+									<p className='text-xs text-warning-vivid' role='status'>
+										{t('scanSubstitutionConflictBlocked', {
+											count: result.blockedCount,
+										})}
+									</p>
+								)}
 							{result.status !== 'recommendations' ? (
 								<p className='text-xs text-text-secondary' role='status'>
-									{statusMessage(result as NonRecommendationResult)}
+									{result.status === 'constraint_evidence_incomplete'
+										? `${scanIngredientDisplay(locale, ingredientName)} · ${statusMessage(result as NonRecommendationResult)}`
+										: statusMessage(result as NonRecommendationResult)}
 								</p>
 							) : fromPhoto && eligibleCandidates.length === 0 ? (
 								<p className='text-xs text-text-secondary' role='status'>
@@ -324,11 +356,11 @@ export function PhotoIngredientGraphSubstitution({
 								</p>
 							) : (
 								<>
-									<p className='text-xs font-semibold text-text-primary'>
-										{t('scanSubstitutionGraphMatches', {
-											ingredient: result.sourceIngredient,
-										})}
-									</p>
+									{matchingCandidates.length > 0 && (
+										<p className='text-[11px] leading-5 text-text-secondary'>
+											{t('scanSubstitutionGraphCaveat')}
+										</p>
+									)}
 									<label className='block text-xs font-medium text-text-primary'>
 										{t('scanSubstitutionUseLabel')}
 										<select
@@ -392,9 +424,6 @@ export function PhotoIngredientGraphSubstitution({
 									</ul>
 								</>
 							)}
-							<p className='text-[11px] leading-5 text-text-muted'>
-								{t('scanSubstitutionGraphCaveat')}
-							</p>
 						</div>
 					)}
 				</div>

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
 import {
 	AlertTriangle,
 	Camera,
@@ -115,6 +116,7 @@ export function IngredientScanner({
 	onRequestManualEntry,
 }: IngredientScannerProps) {
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
 	const isAuthHydrated = useAuthStore(state => state.isHydrated)
 	const isAuthLoading = useAuthStore(state => state.isLoading)
@@ -1052,7 +1054,10 @@ export function IngredientScanner({
 														}}
 													>
 														{t('scanConfirmGraph', {
-															ingredient: selectedName,
+															ingredient: scanIngredientDisplay(
+																locale,
+																selectedName,
+															),
 														})}
 													</button>
 												)}
@@ -1078,7 +1083,7 @@ export function IngredientScanner({
 													}}
 												/>
 												<span className='font-semibold text-text-primary'>
-													{selectedName}
+													{scanIngredientDisplay(locale, selectedName)}
 												</span>
 											</label>
 											<span className='text-xs text-text-muted'>

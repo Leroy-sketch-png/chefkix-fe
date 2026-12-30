@@ -3,6 +3,7 @@ import newContent from '../new-recipe-content-vi.json'
 import { localizedStepText } from '../cooking/localized-step'
 import {
 	localizedRecipeDescription,
+	localizedRecipeDifficulty,
 	localizedRecipeIngredient,
 	localizedRecipeStep,
 	localizedRecipeTitle,
@@ -13,6 +14,19 @@ import {
 } from '../recipe-localization'
 
 describe('reviewed recipe display localization', () => {
+	it('localizes difficulty labels without changing English or unknown values', () => {
+		for (const [source, vi] of [
+			['Beginner', 'Dành cho người mới'],
+			['Intermediate', 'Trung bình'],
+			['Advanced', 'Nâng cao'],
+			['Expert', 'Chuyên gia'],
+		]) {
+			expect(localizedRecipeDifficulty(source, 'vi')).toBe(vi)
+			expect(localizedRecipeDifficulty(source, 'en')).toBe(source)
+		}
+		expect(localizedRecipeDifficulty('Custom level', 'vi')).toBe('Custom level')
+	})
+
 	it('localizes measured units without changing English or guessing sheet context', () => {
 		const cases: [string, string | undefined, string][] = [
 			['glass', 'Ice', 'ly'],

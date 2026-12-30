@@ -15,6 +15,7 @@ import {
 } from '@/services/ingredient-detection'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations:
 		() => (key: string, values?: Record<string, string | number>) => {
 			const messages: Record<string, string> = {

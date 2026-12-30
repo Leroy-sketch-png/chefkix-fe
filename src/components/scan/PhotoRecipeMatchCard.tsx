@@ -2,9 +2,10 @@
 
 import Link from 'next/link'
 import { ArrowRight, Clock3, Sparkles } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
+import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
 import { safeRecipeImageSrc } from '@/lib/imageSafety'
 import type { PhotoRecipeMatch } from '@/lib/types/photo-intelligence'
 
@@ -15,6 +16,7 @@ interface PhotoRecipeMatchCardProps {
 /** Displays one graph/retrieval match and keeps substitution actions local to the card. */
 export function PhotoRecipeMatchCard({ match }: PhotoRecipeMatchCardProps) {
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	const imageUrl = safeRecipeImageSrc(match.coverImageUrl ?? undefined)
 	const isStoredOverlap = match.matchMethod === 'exact-ingredient-overlap'
 	const recipeIngredients =
@@ -85,7 +87,9 @@ export function PhotoRecipeMatchCard({ match }: PhotoRecipeMatchCardProps) {
 							{match.matchedIngredients === null
 								? t('scanMatchedIngredientsUnavailable')
 								: match.matchedIngredients.length > 0
-									? match.matchedIngredients.join(', ')
+									? match.matchedIngredients
+											.map(name => scanIngredientDisplay(locale, name))
+											.join(', ')
 									: t('scanNoMatchedIngredients')}
 						</p>
 					</div>
@@ -108,7 +112,7 @@ export function PhotoRecipeMatchCard({ match }: PhotoRecipeMatchCardProps) {
 										key={ingredientIdentityKey(ingredient)}
 										className='group flex items-center justify-between gap-2'
 									>
-										<span>{ingredient}</span>
+										<span>{scanIngredientDisplay(locale, ingredient)}</span>
 										<SubstitutionButton
 											ingredientName={ingredient}
 											recipeTitle={match.recipeTitle}

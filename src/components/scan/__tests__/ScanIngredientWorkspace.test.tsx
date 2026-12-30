@@ -14,7 +14,7 @@ import { useAuthStore } from '@/store/authStore'
 jest.mock('next-intl', () => {
 	const translate = (key: string, values?: Record<string, string>) =>
 		values ? key.replace('{ingredient}', values.ingredient ?? '') : key
-	return { useTranslations: () => translate }
+	return { useLocale: () => 'en', useTranslations: () => translate }
 })
 
 jest.mock('@/services/photo-intelligence', () => ({
