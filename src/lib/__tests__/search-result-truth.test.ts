@@ -134,7 +134,11 @@ describe('truthful search result mapping', () => {
 		const source = read('src/app/(main)/search/page.tsx')
 
 		expect(source).toContain('const [resultCounts, setResultCounts]')
-		expect(source).toContain('res.data.recipes?.found ?? recipes.length')
+		// Recipe-only searches may use the reviewed localized query while
+		// people and posts retain the original query's response.
+		expect(source).toContain('recipeResponse.data.recipes')
+		expect(source).toContain(': res.data.recipes')
+		expect(source).toContain('recipeResults?.found ?? recipes.length')
 		expect(source).toContain('res.data.users?.found ?? people.length')
 		expect(source).toContain('res.data.posts?.found ?? posts.length')
 		expect(source).toContain(
