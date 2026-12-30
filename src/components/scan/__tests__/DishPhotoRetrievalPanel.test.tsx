@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { DishPhotoRetrievalPanel } from '../DishPhotoRetrievalPanel'
 import {
 	analyzeDishPhoto,
@@ -6,6 +6,7 @@ import {
 } from '@/services/photo-intelligence'
 import { findPhotoDishSubstitutions } from '@/services/photo-substitution'
 import { ApiError } from '@/lib/error-utils'
+import { ALLERGEN_PROFILE_CHANGE_KEY } from '@/lib/allergen-profile-change'
 
 jest.mock('next-intl', () => ({
 	useLocale: () => 'en',
@@ -80,6 +81,55 @@ it('localizes a failed substitution without exposing the upstream message', asyn
 	expect(
 		jest.mocked(findPhotoDishSubstitutions).mock.calls[1].slice(0, 2),
 	).toEqual([analysis, intent])
+})
+
+it('discards a pending graph result after a profile change without re-uploading', async () => {
+	jest.mocked(analyzeDishPhoto).mockResolvedValue(analysis)
+	jest.mocked(parseSubstitutionIntent).mockResolvedValue(intent)
+	let finish!: (
+		value: Awaited<ReturnType<typeof findPhotoDishSubstitutions>>,
+	) => void
+	jest.mocked(findPhotoDishSubstitutions).mockReturnValueOnce(
+		new Promise(resolve => {
+			finish = resolve
+		}),
+	)
+	const { container } = render(<DishPhotoRetrievalPanel />)
+	fireEvent.change(container.querySelector('input[type="file"]')!, {
+		target: {
+			files: [new File(['image'], 'dish.jpg', { type: 'image/jpeg' })],
+		},
+	})
+	await screen.findByText('Lemon dressing')
+	fireEvent.change(screen.getByLabelText('scanSubstitutionPromptLabel'), {
+		target: { value: 'replace lemon' },
+	})
+	fireEvent.submit(
+		screen.getByLabelText('scanSubstitutionPromptLabel').closest('form')!,
+	)
+	await waitFor(() =>
+		expect(findPhotoDishSubstitutions).toHaveBeenCalledTimes(1),
+	)
+	const signal = jest.mocked(findPhotoDishSubstitutions).mock.calls[0][2]
+	fireEvent(
+		window,
+		new StorageEvent('storage', { key: ALLERGEN_PROFILE_CHANGE_KEY }),
+	)
+	expect(signal?.aborted).toBe(true)
+	await act(async () =>
+		finish({
+			status: 'no_graph_edges',
+			dishName: 'Lemon dressing',
+			sourceIngredient: 'lemon',
+			allergenConstraints: [],
+			candidates: [],
+			withheldCount: 0,
+			blockedCount: 0,
+			graphScope: 'ingredient_level',
+		}),
+	)
+	expect(screen.queryByText('scanSubstitutionNoEdges')).not.toBeInTheDocument()
+	expect(analyzeDishPhoto).toHaveBeenCalledTimes(1)
 })
 
 it('shows evidence and keeps uncertain ingredients visibly separate', async () => {
