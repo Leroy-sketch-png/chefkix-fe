@@ -6,7 +6,7 @@ import type {
 	PhotoSubstitutionResult,
 } from '@/lib/types/photo-intelligence'
 import { aiApi } from '@/lib/axios'
-import { getUserFriendlyMessage } from '@/lib/error-utils'
+import { ApiError, AuthRefreshError, parseError } from '@/lib/error-utils'
 
 const PHOTO_SUBSTITUTIONS_ENDPOINT =
 	'/api/photo-intelligence/photo-substitutions'
@@ -62,16 +62,21 @@ export async function findIngredientGraphSubstitutions(
 		dietaryConstraints: options.dietaryConstraints ?? [],
 	}
 	const response = await aiApi
-		.post<ApiResponse<PhotoSubstitutionResult>>(
-			PHOTO_SUBSTITUTIONS_ENDPOINT,
-			request,
-			{ signal },
-		)
+		.post<
+			ApiResponse<PhotoSubstitutionResult>
+		>(PHOTO_SUBSTITUTIONS_ENDPOINT, request, { signal })
 		.catch(error => {
-			throw new Error(getUserFriendlyMessage(error))
+			// Preserve authentication/cancellation and HTTP status for the local
+			// retry UI. A retry must never start another photo upload.
+			if (error instanceof AuthRefreshError || signal?.aborted) throw error
+			throw parseError(error)
 		})
 	if (!response.data.success || !response.data.data) {
-		throw new Error(response.data.message || 'Knowledge graph lookup failed.')
+		throw new ApiError(
+			response.data.message || 'Knowledge graph lookup failed.',
+			422,
+			'GRAPH_LOOKUP_REJECTED',
+		)
 	}
 	return response.data.data
 }

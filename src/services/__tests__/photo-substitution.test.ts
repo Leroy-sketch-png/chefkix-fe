@@ -1,4 +1,5 @@
 import { aiApi } from '@/lib/axios'
+import { AuthRefreshError } from '@/lib/error-utils'
 import {
 	findIngredientGraphSubstitutions,
 	findPhotoDishSubstitutions,
@@ -10,6 +11,39 @@ jest.mock('@/lib/axios', () => ({
 
 beforeEach(() => {
 	jest.clearAllMocks()
+})
+
+it.each([401, 403, 503])(
+	'preserves graph HTTP status %i for the retry boundary',
+	async status => {
+		jest
+			.mocked(aiApi.post)
+			.mockRejectedValue({
+				response: { status, data: { code: 'GRAPH_ERROR' } },
+			})
+		await expect(
+			findIngredientGraphSubstitutions('rice', ['rice']),
+		).rejects.toMatchObject({
+			name: 'ApiError',
+			status,
+			code: 'GRAPH_ERROR',
+		})
+	},
+)
+
+it('preserves auth refresh failures and cancellation instead of marking them retryable', async () => {
+	const authError = new AuthRefreshError('CHANGED')
+	jest.mocked(aiApi.post).mockRejectedValueOnce(authError)
+	await expect(findIngredientGraphSubstitutions('rice', ['rice'])).rejects.toBe(
+		authError,
+	)
+	const controller = new AbortController()
+	controller.abort()
+	const cancelled = new Error('cancelled')
+	jest.mocked(aiApi.post).mockRejectedValueOnce(cancelled)
+	await expect(
+		findIngredientGraphSubstitutions('rice', ['rice'], {}, controller.signal),
+	).rejects.toBe(cancelled)
 })
 
 it('keeps inferred and unresolved photo guesses out of graph inputs', async () => {
