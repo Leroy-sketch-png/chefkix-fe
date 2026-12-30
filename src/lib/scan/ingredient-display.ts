@@ -3,7 +3,10 @@ import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 // Display labels only: requests, confirmation and identity keys keep the source name.
 export function scanIngredientDisplay(locale: string, name: string): string {
 	if (locale.toLowerCase().split(/[-_]/)[0] !== 'vi') return name
-	if (name.trim().toLowerCase() === 'rice') return 'Gạo'
+	// Generic source labels do not establish preparation or flour type.
+	const generic = name.trim().toLowerCase()
+	if (generic === 'rice') return 'Gạo hoặc cơm'
+	if (generic === 'flour') return 'Bột (chưa rõ loại)'
 	const translated = cookingIngredientDisplay('vi', name)
 	return translated === name
 		? name
