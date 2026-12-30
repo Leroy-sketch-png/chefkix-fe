@@ -392,6 +392,7 @@ it.each([
 			message: 'fixture refusal',
 		})
 	useCookingStore.setState({
+		sessionOwnerId: owner,
 		session: {
 			sessionId: 'fixture-cook',
 			recipeId: 'fixture-recipe',
@@ -905,6 +906,7 @@ it.each(['screened', 'empty', 'ai'] as const)(
 			substituteIngredient: 'Sea salt',
 		}
 		useCookingStore.setState({
+			sessionOwnerId: owner,
 			session: {
 				sessionId: 'gyoza-session',
 				recipeId: 'gyoza',

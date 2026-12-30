@@ -7,7 +7,10 @@ import { useCookingStore } from '@/store/cookingStore'
 import { useUiStore } from '@/store/uiStore'
 
 let mockLocale = 'en'
-jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1', useRouter: () => ({ refresh: jest.fn() }) }))
+jest.mock('next/navigation', () => ({
+	usePathname: () => '/recipes/recipe-1',
+	useRouter: () => ({ refresh: jest.fn() }),
+}))
 jest.mock('next-intl', () => ({
 	useLocale: () => mockLocale,
 	useTranslations: () => (key: string, values?: Record<string, string>) => {
@@ -149,6 +152,9 @@ function mountPlayer(options?: {
 			allergenFlags: options?.allergenFlags ?? [],
 		} as never,
 		isAuthenticated: true,
+		isHydrated: true,
+		isLoading: false,
+		isLoggingOut: false,
 	})
 	useCookingStore.setState({
 		sessionOwnerId: 'owner-1',
@@ -282,7 +288,9 @@ it('previews then applies only future instructions, retains the swap and reverts
 	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
 		'Cook the tomatoes.',
 	)
-	await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' })) })
+	await act(async () => {
+		fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' }))
+	})
 	expect(useCookingStore.getState().session?.currentStep).toBe(1)
 	act(() => {
 		const session = useCookingStore.getState().session!
@@ -566,7 +574,9 @@ it('hands pre-wrap over-salt filling to the intent route before applying it', as
 			confirmed_available: ['unsalted tofu', 'unsalted cabbage'],
 		}),
 	)
-	await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' })) })
+	await act(async () => {
+		fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' }))
+	})
 	act(() => {
 		const session = useCookingStore.getState().session!
 		useCookingStore.setState({ session: { ...session, currentStep: 2 } })
@@ -693,9 +703,11 @@ it('uses the deterministic Vietnamese variant after an English provider proposal
 	)
 	expect(viImmediate).toBeInTheDocument()
 	expect(mockRecover).toHaveBeenCalledTimes(1)
-	await act(async () => { fireEvent.click(
-		screen.getByRole('button', { name: 'Áp dụng cách khắc phục' }),
-	) })
+	await act(async () => {
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Áp dụng cách khắc phục' }),
+		)
+	})
 	act(() => {
 		const session = useCookingStore.getState().session!
 		useCookingStore.setState({ session: { ...session, currentStep: 2 } })
@@ -887,7 +899,9 @@ it('snapshots the current timer and known progress without invalidating a pendin
 		resolve({ ...proposal, proposal: { ...proposal.proposal, steps: [] } }),
 	)
 	expect(await screen.findByText('Pause adding seasoning.')).toBeInTheDocument()
-	await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' })) })
+	await act(async () => {
+		fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' }))
+	})
 	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
 		'Pause adding seasoning.',
 	)
@@ -964,9 +978,11 @@ it('applies and undoes a cue-only response on the final step in Vietnamese', asy
 			timer_remaining_seconds: null,
 		}),
 	)
-	await act(async () => { fireEvent.click(
-		screen.getByRole('button', { name: 'Áp dụng cách khắc phục' }),
-	) })
+	await act(async () => {
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Áp dụng cách khắc phục' }),
+		)
+	})
 	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
 		'Tạm dừng nêm thêm.',
 	)

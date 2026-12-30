@@ -7,7 +7,10 @@ import { useUiStore } from '@/store/uiStore'
 const mockShowImmediateRewards = jest.fn()
 const mockVoiceOptions = jest.fn()
 
-jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1', useRouter: () => ({ refresh: jest.fn() }) }))
+jest.mock('next/navigation', () => ({
+	usePathname: () => '/recipes/recipe-1',
+	useRouter: () => ({ refresh: jest.fn() }),
+}))
 jest.mock('next-intl', () => ({
 	useLocale: () => 'en',
 	useTranslations: () => (key: string, values?: Record<string, string>) => {
@@ -86,9 +89,9 @@ jest.mock('@/services/cookingSession', () => ({
 	}),
 }))
 jest.mock('../StepV2Renderer', () => ({
-	adaptedDisplayInstruction: jest.requireActual<typeof import('../StepV2Renderer')>(
-		'../StepV2Renderer',
-	).adaptedDisplayInstruction,
+	adaptedDisplayInstruction:
+		jest.requireActual<typeof import('../StepV2Renderer')>('../StepV2Renderer')
+			.adaptedDisplayInstruction,
 	StepV2Renderer: ({
 		ingredientChecklistComponent,
 		cookChoiceActions = [],
@@ -174,8 +177,12 @@ it('routes a session-backed active-step shortcut through the smart swap contract
 	useAuthStore.setState({
 		user: { userId: 'owner-1', allergenFlags: [] } as never,
 		isAuthenticated: true,
+		isHydrated: true,
+		isLoading: false,
+		isLoggingOut: false,
 	})
 	useCookingStore.setState({
+		sessionOwnerId: 'owner-1',
 		session: {
 			sessionId: 'session-1',
 			recipeId: 'recipe-1',

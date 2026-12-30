@@ -28,7 +28,9 @@ jest.mock('next/navigation', () => ({
 	usePathname: () => '/cook-together/room',
 	useRouter: () => ({ refresh: mockRefresh }),
 }))
-jest.mock('@/i18n/set-locale', () => ({ setLocale: (...args: unknown[]) => mockSetLocale(...args) }))
+jest.mock('@/i18n/set-locale', () => ({
+	setLocale: (...args: unknown[]) => mockSetLocale(...args),
+}))
 jest.mock('next-intl', () => ({
 	useLocale: () => mockLocale,
 	useTranslations: () => (key: string, values?: Record<string, string>) =>
@@ -90,9 +92,17 @@ function setTimer(remaining: number) {
 
 beforeEach(() => {
 	jest.clearAllMocks()
+	useAuthStore.setState({
+		user: { userId: 'owner-a' } as never,
+		isAuthenticated: true,
+		isHydrated: true,
+		isLoading: false,
+		isLoggingOut: false,
+	})
 	mockLocale = 'en'
 	mockDoubleclap = undefined
 	useCookingStore.setState({
+		sessionOwnerId: 'owner-a',
 		session: {
 			sessionId: 'gyoza-session',
 			recipeId: 'gyoza',
@@ -309,7 +319,9 @@ it('switches locale from inside the player without changing running timers', asy
 	expect(mockSetLocale).toHaveBeenCalledWith('vi')
 	mockLocale = 'vi'
 	view.rerender(<CookingPlayer />)
-	expect(screen.getByRole('button', { name: 'tbSwitchToEnglish' })).toBeInTheDocument()
+	expect(
+		screen.getByRole('button', { name: 'tbSwitchToEnglish' }),
+	).toBeInTheDocument()
 	expect(useCookingStore.getState().localTimers).toBe(timers)
 	expect(useCookingStore.getState().session?.currentStep).toBe(1)
 })
@@ -403,16 +415,16 @@ it('only starts a timer or advances after the corresponding explicit dock action
 	expect(startTimer).not.toHaveBeenCalled()
 })
 
-	it('does not advance after explicit completion fails on a slow network', async () => {
-		useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
-		setTimer(0)
-		completeStep.mockResolvedValueOnce(false)
-		render(<CookingPanel />)
+it('does not advance after explicit completion fails on a slow network', async () => {
+	useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
+	setTimer(0)
+	completeStep.mockResolvedValueOnce(false)
+	render(<CookingPanel />)
 
-		fireEvent.click(screen.getByRole('button', { name: 'cpNextStep' }))
-		await waitFor(() => expect(completeStep).toHaveBeenCalledWith(1))
-		expect(navigateToStep).not.toHaveBeenCalled()
-	})
+	fireEvent.click(screen.getByRole('button', { name: 'cpNextStep' }))
+	await waitFor(() => expect(completeStep).toHaveBeenCalledWith(1))
+	expect(navigateToStep).not.toHaveBeenCalled()
+})
 
 it('keeps the applied recovery localized across minimize and locale changes', () => {
 	useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
