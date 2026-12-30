@@ -13,6 +13,7 @@ import {
 	type RecoveryProposal,
 } from '@/lib/cooking/step-recovery'
 import { localizedRecoveryInstruction } from '@/lib/cooking/localized-step'
+import { recoveryDisplaySummary } from '@/lib/cooking/recovery-presentation'
 import { processNotice, qualifyPantry } from '@/lib/cooking/recovery-process'
 import { findRecipeAllergenConflicts } from '@/lib/allergen-safety'
 import { instructionPrecaution } from '@/lib/cooking/instruction-precaution'
@@ -555,7 +556,9 @@ export function CookStepRecoveryPanel({
 								)}
 								{displayedProposal.immediate}
 							</p>
-							<p>{displayedProposal.summary}</p>
+							{recoveryDisplaySummary(displayedProposal, !safetyOnly) && (
+								<p>{recoveryDisplaySummary(displayedProposal, !safetyOnly)}</p>
+							)}
 							{displayedProposal.steps.length > 0 && (
 								<details className='text-sm text-text-secondary'>
 									<summary className='cursor-pointer font-medium text-brand'>
