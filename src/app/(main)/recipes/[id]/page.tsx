@@ -82,6 +82,10 @@ import { handleRecipeDetailKeyDown } from '@/lib/recipeDetailKeyboardShortcuts'
 import { SimilarRecipes } from '@/components/recipe/SimilarRecipes'
 import { RecipeReviews } from '@/components/recipe/RecipeReviews'
 import { RecipeIngredientChecklistItem } from '@/components/recipe/RecipeIngredientChecklistItem'
+import {
+	isKnownAuthor,
+	RecipeAuthorByline,
+} from '@/components/recipe/RecipeAuthorByline'
 import { RecipeAllergenBanner } from '@/components/recipe/RecipeAllergenBanner'
 import { RecipeStepPreviewHeader } from '@/components/recipe/RecipeStepPreviewHeader'
 import {
@@ -274,7 +278,7 @@ function RecipeDetailContent() {
 	>({})
 
 	// Check if current user is the recipe owner
-	const isOwner = user?.userId === recipe?.author?.userId
+	const isOwner = isKnownAuthor(user?.userId, recipe?.author?.userId)
 
 	const fetchRecipe = useCallback(async () => {
 		const requestSequence = ++recipeRequestSequence.current
@@ -1071,32 +1075,10 @@ function RecipeDetailContent() {
 										initial={{ opacity: 0, x: -10 }}
 										animate={{ opacity: 1, x: 0 }}
 									>
-										<Link
-											href={`/${recipe.author.userId}`}
-											className='group/author inline-flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-bg-elevated'
-										>
-											<div className='relative size-12 overflow-hidden rounded-full ring-2 ring-border ring-offset-2 ring-offset-bg-card transition-all group-hover/author:ring-brand'>
-												<Image
-													src={
-														recipe.author.avatarUrl || '/placeholder-avatar.svg'
-													}
-													alt={recipe.author.username || t('recipeAuthor')}
-													fill
-													sizes='48px'
-													className='object-cover'
-												/>
-											</div>
-											<div>
-												<p className='font-semibold text-text-primary group-hover/author:text-brand'>
-													{recipe.author.displayName ||
-														recipe.author.username ||
-														t('unknownChef')}
-												</p>
-												<p className='text-sm text-text-muted'>
-													@{recipe.author.username}
-												</p>
-											</div>
-										</Link>
+										<RecipeAuthorByline
+											author={recipe.author}
+											fallbackName={t('unknownChef')}
+										/>
 									</motion.div>
 								)}
 							</div>

@@ -157,6 +157,57 @@ describe('reviewed recipe display localization', () => {
 		}
 	})
 
+	it('keeps both languages and source identities for the six reviewed dishes', () => {
+		const before = JSON.stringify(newContent)
+		for (const recipe of newContent.recipes) {
+			expect(
+				localizedRecipeDescription(recipe.title, recipe.description, 'vi'),
+			).toBe(recipe.descriptionVi)
+			expect(
+				localizedRecipeDescription(recipe.title, recipe.description, 'en'),
+			).toBe(recipe.description)
+			for (const item of recipe.ingredients) {
+				expect(
+					localizedRecipeIngredient(
+						recipe.title,
+						recipe.description,
+						item.name,
+						'vi',
+					),
+				).toBe(item.nameVi)
+				expect(
+					localizedRecipeIngredient(
+						recipe.title,
+						recipe.description,
+						item.name,
+						'en',
+					),
+				).toBe(item.name)
+			}
+			for (const step of recipe.steps) {
+				for (const [source, translated] of [
+					[step.title, step.titleVi],
+					[step.description, step.descriptionVi],
+				]) {
+					expect(
+						localizedRecipeStep(recipe.title, recipe.description, source, 'vi'),
+					).toBe(translated)
+					expect(
+						localizedRecipeStep(recipe.title, recipe.description, source, 'en'),
+					).toBe(source)
+				}
+			}
+			expect(
+				localizedRecipeTitle(
+					recipe.title,
+					'vi',
+					'Unrelated creator description',
+				),
+			).toBe(recipe.title)
+		}
+		expect(JSON.stringify(newContent)).toBe(before)
+	})
+
 	it('resolves an unambiguous Vietnamese recipe prefix to its original search title', () => {
 		expect(reviewedRecipeSearchQuery('phở bò')).toBe('Pho Bo')
 		expect(reviewedRecipeSearchQuery('Pho Bo Ha Noi')).toBe('Pho Bo Ha Noi')
