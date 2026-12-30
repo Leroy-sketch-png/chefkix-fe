@@ -18,3 +18,8 @@ it('localizes only known complete names for display', () => {
 		'rice flour blend',
 	)
 })
+it('localizes turkey for display only without changing qualified or English labels', () => {
+	expect(scanIngredientDisplay('vi', 'turkey')).toBe('Gà tây')
+	expect(scanIngredientDisplay('en', 'turkey')).toBe('turkey')
+	expect(scanIngredientDisplay('vi', 'smoked turkey')).toBe('smoked turkey')
+})

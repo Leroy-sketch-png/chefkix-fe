@@ -29,6 +29,8 @@ describe('reviewed recipe display localization', () => {
 			expect(localizedRecipeDifficulty(source, 'en')).toBe(source)
 		}
 		expect(localizedRecipeDifficulty('Custom level', 'vi')).toBe('Custom level')
+		expect(localizedRecipeDifficulty(undefined, 'vi')).toBe('')
+		expect(localizedRecipeDifficulty(null, 'en')).toBe('')
 	})
 
 	it('localizes measured units without changing English or guessing sheet context', () => {

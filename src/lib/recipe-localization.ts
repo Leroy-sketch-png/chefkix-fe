@@ -215,9 +215,10 @@ export function localizedRecipeUnit(
 }
 
 export function localizedRecipeDifficulty(
-	value: string,
+	value: string | null | undefined,
 	locale: string,
 ): string {
+	if (value == null) return ''
 	if (!isVietnamese(locale)) return value
 	switch (value.trim().toLowerCase()) {
 		case 'beginner':
