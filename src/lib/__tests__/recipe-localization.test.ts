@@ -20,6 +20,10 @@ describe('reviewed recipe display localization', () => {
 			['Intermediate', 'Trung bình'],
 			['Advanced', 'Nâng cao'],
 			['Expert', 'Chuyên gia'],
+			['Easy', 'Dễ'],
+			['Medium', 'Trung bình'],
+			['Hard', 'Khó'],
+			['INTERMEDIATE', 'Trung bình'],
 		]) {
 			expect(localizedRecipeDifficulty(source, 'vi')).toBe(vi)
 			expect(localizedRecipeDifficulty(source, 'en')).toBe(source)

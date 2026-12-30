@@ -218,11 +218,22 @@ export function localizedRecipeDifficulty(
 	value: string,
 	locale: string,
 ): string {
-	const labels: Record<string, string> = {
-		Beginner: 'Dành cho người mới',
-		Intermediate: 'Trung bình',
-		Advanced: 'Nâng cao',
-		Expert: 'Chuyên gia',
+	if (!isVietnamese(locale)) return value
+	switch (value.trim().toLowerCase()) {
+		case 'beginner':
+			return 'Dành cho người mới'
+		case 'easy':
+			return 'Dễ'
+		case 'intermediate':
+		case 'medium':
+			return 'Trung bình'
+		case 'advanced':
+			return 'Nâng cao'
+		case 'hard':
+			return 'Khó'
+		case 'expert':
+			return 'Chuyên gia'
+		default:
+			return value
 	}
-	return isVietnamese(locale) ? labels[value] || value : value
 }
