@@ -5,6 +5,7 @@ import {
 	parseSubstitutionIntent,
 } from '@/services/photo-intelligence'
 import { findPhotoDishSubstitutions } from '@/services/photo-substitution'
+import { ApiError } from '@/lib/error-utils'
 
 jest.mock('next-intl', () => ({
 	useLocale: () => 'en',
@@ -36,6 +37,50 @@ const intent = {
 }
 
 beforeEach(() => jest.clearAllMocks())
+
+it('localizes a failed substitution without exposing the upstream message', async () => {
+	jest.mocked(analyzeDishPhoto).mockResolvedValue(analysis)
+	jest.mocked(parseSubstitutionIntent).mockResolvedValue(intent)
+	jest
+		.mocked(findPhotoDishSubstitutions)
+		.mockRejectedValueOnce(new ApiError('internal graph detail', 503))
+		.mockResolvedValueOnce({
+			status: 'no_graph_edges',
+			dishName: 'Lemon dressing',
+			sourceIngredient: 'lemon',
+			allergenConstraints: [],
+			candidates: [],
+			withheldCount: 0,
+			blockedCount: 0,
+			graphScope: 'ingredient_level',
+		})
+	const { container } = render(<DishPhotoRetrievalPanel />)
+	fireEvent.change(container.querySelector('input[type="file"]')!, {
+		target: {
+			files: [new File(['image'], 'dish.jpg', { type: 'image/jpeg' })],
+		},
+	})
+	await screen.findByText('Lemon dressing')
+	fireEvent.change(screen.getByLabelText('scanSubstitutionPromptLabel'), {
+		target: { value: 'replace lemon' },
+	})
+	fireEvent.submit(
+		screen.getByLabelText('scanSubstitutionPromptLabel').closest('form')!,
+	)
+	expect(await screen.findByRole('alert')).toHaveTextContent(
+		'scanRequestError_unavailable',
+	)
+	expect(screen.queryByText('internal graph detail')).not.toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: 'scanRequestRetry' }))
+	await waitFor(() =>
+		expect(findPhotoDishSubstitutions).toHaveBeenCalledTimes(2),
+	)
+	expect(analyzeDishPhoto).toHaveBeenCalledTimes(1)
+	expect(parseSubstitutionIntent).toHaveBeenCalledTimes(1)
+	expect(
+		jest.mocked(findPhotoDishSubstitutions).mock.calls[1].slice(0, 2),
+	).toEqual([analysis, intent])
+})
 
 it('shows evidence and keeps uncertain ingredients visibly separate', async () => {
 	jest.mocked(analyzeDishPhoto).mockResolvedValue({

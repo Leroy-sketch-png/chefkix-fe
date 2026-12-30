@@ -17,6 +17,9 @@ import type {
 import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
 import { DishRecipeLookup } from './DishRecipeLookup'
 import { useAuthStore } from '@/store/authStore'
+import type { ApiError } from '@/lib/error-utils'
+import { scanRequestError } from '@/lib/scan/request-error'
+import { ScanRequestError } from './ScanRequestError'
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
@@ -37,7 +40,7 @@ function DishPhotoSession() {
 	const [error, setError] = useState<string | null>(null)
 	const [substitutionPrompt, setSubstitutionPrompt] = useState('')
 	const [substitutionLoading, setSubstitutionLoading] = useState(false)
-	const [substitutionError, setSubstitutionError] = useState<string | null>(
+	const [substitutionError, setSubstitutionError] = useState<ApiError | null>(
 		null,
 	)
 	const [substitutionIntent, setSubstitutionIntent] =
@@ -124,12 +127,42 @@ function DishPhotoSession() {
 			if (!controller.signal.aborted) setSubstitutionResult(result)
 		} catch (requestError) {
 			if (!controller.signal.aborted) {
-				setSubstitutionError(
-					requestError instanceof Error
-						? requestError.message
-						: t('scanSubstitutionUnavailable'),
-				)
+				setSubstitutionError(scanRequestError(requestError))
 			}
+		} finally {
+			if (substitutionAbortRef.current === controller) {
+				substitutionAbortRef.current = null
+				if (!controller.signal.aborted) setSubstitutionLoading(false)
+			}
+		}
+	}
+
+	// Retry only the read-only graph lookup with the already parsed intent.
+	// Do not upload the photo or ask the intent model again.
+	const retrySubstitutionLookup = async () => {
+		if (
+			!analysis ||
+			analysis.status !== 'identified' ||
+			!substitutionIntent?.ingredientToReplace ||
+			substitutionIntent.needsClarification ||
+			substitutionAbortRef.current
+		)
+			return
+		const controller = new AbortController()
+		substitutionAbortRef.current = controller
+		setSubstitutionLoading(true)
+		setSubstitutionError(null)
+		setSubstitutionResult(null)
+		try {
+			const result = await findPhotoDishSubstitutions(
+				analysis,
+				substitutionIntent,
+				controller.signal,
+			)
+			if (!controller.signal.aborted) setSubstitutionResult(result)
+		} catch (error) {
+			if (!controller.signal.aborted)
+				setSubstitutionError(scanRequestError(error))
 		} finally {
 			if (substitutionAbortRef.current === controller) {
 				substitutionAbortRef.current = null
@@ -270,7 +303,11 @@ function DishPhotoSession() {
 					</div>
 
 					{analysis.status !== 'not_food' && (
-						<DishRecipeLookup initialName={analysis.status === 'identified' ? analysis.dishName : null} />
+						<DishRecipeLookup
+							initialName={
+								analysis.status === 'identified' ? analysis.dishName : null
+							}
+						/>
 					)}
 
 					{analysis.ingredients.length > 0 ? (
@@ -372,7 +409,15 @@ function DishPhotoSession() {
 								<textarea
 									id='dish-substitution-prompt'
 									value={substitutionPrompt}
-									onChange={event => setSubstitutionPrompt(event.target.value)}
+									onChange={event => {
+										substitutionAbortRef.current?.abort()
+										substitutionAbortRef.current = null
+										setSubstitutionLoading(false)
+										setSubstitutionPrompt(event.target.value)
+										setSubstitutionError(null)
+										setSubstitutionIntent(null)
+										setSubstitutionResult(null)
+									}}
 									maxLength={500}
 									placeholder={t('scanSubstitutionPromptPlaceholder')}
 									rows={3}
@@ -396,12 +441,14 @@ function DishPhotoSession() {
 						)}
 
 						{substitutionError && (
-							<p
-								className='mt-3 min-w-0 rounded-xl border border-warning/20 bg-warning/8 p-3 text-sm text-warning-vivid [overflow-wrap:anywhere]'
-								role='alert'
-							>
-								{substitutionError}
-							</p>
+							<ScanRequestError
+								error={substitutionError}
+								onRetry={
+									substitutionIntent?.ingredientToReplace
+										? () => void retrySubstitutionLookup()
+										: undefined
+								}
+							/>
 						)}
 						{substitutionIntent?.needsClarification && (
 							<p
