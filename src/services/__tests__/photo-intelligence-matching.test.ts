@@ -2,7 +2,7 @@ import axios from 'axios'
 import { aiApi } from '@/lib/axios'
 import { getAllRecipes } from '@/services/recipe'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
-import { ApiError } from '@/lib/error-utils'
+import { ApiError, AuthRefreshError } from '@/lib/error-utils'
 import type { Recipe } from '@/lib/types/recipe'
 
 jest.mock('@/lib/axios', () => ({ aiApi: { post: jest.fn() } }))
@@ -42,6 +42,24 @@ const httpError = (status: number, code = 'REQUEST_REJECTED') =>
 
 describe('findRecipesFromIngredients stored-recipe fallback', () => {
 	beforeEach(() => jest.clearAllMocks())
+
+	it.each([
+		['EXPIRED', 401],
+		['CHANGED', 409],
+		['NETWORK', 503],
+	] as const)(
+		'keeps %s authentication failures distinct from missing HGAT',
+		async (reason, status) => {
+			jest
+				.mocked(aiApi.post)
+				.mockRejectedValueOnce(new AuthRefreshError(reason))
+			await expect(findRecipesFromIngredients(['rice'])).rejects.toMatchObject({
+				status,
+				code: 'AUTH_REFRESH_FAILED',
+			})
+			expect(getAllRecipes).not.toHaveBeenCalled()
+		},
+	)
 
 	it('starts at most three stored searches together and merges in input order', async () => {
 		jest.mocked(aiApi.post).mockRejectedValue(integrationPending())
