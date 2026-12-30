@@ -42,6 +42,7 @@ import {
 	recoveryRecipeRevision,
 } from '@/lib/cooking/session-recovery'
 import type { CookStepRecoveryRequest } from '@/services/ai'
+import { useRecoveryProfile } from './useRecoveryProfile'
 
 type Options = {
 	enabled: boolean
@@ -95,6 +96,14 @@ export function useCookStepRecovery(options: Options) {
 		protectedIndices,
 		locale,
 	} = options
+	const { profile, isVerified, verifyFresh } = useRecoveryProfile(enabled && active, ownerId)
+	const flagKey = (value: string) => value.trim().toLowerCase()
+	const knownFlags = new Set(allergenFlags.map(flagKey))
+	const profileAllowed = Boolean(
+		profile && !profile.dietary.length &&
+		profile.allergies.every(flag => knownFlags.has(flagKey(flag))),
+	)
+	const profileCurrent = () => profileAllowed && isVerified()
 	const valid =
 		enabled &&
 		!!ownerId &&
@@ -133,6 +142,8 @@ export function useCookStepRecovery(options: Options) {
 	useEffect(() => {
 		if (
 			!scope ||
+			!profileAllowed ||
+			!isVerified() ||
 			applied ||
 			!savedDecision ||
 			!recipe ||
@@ -160,6 +171,7 @@ export function useCookStepRecovery(options: Options) {
 				const auth = useAuthStore.getState()
 				if (
 					cancelled ||
+					!isVerified() ||
 					hash !== savedDecision.recipeRevision ||
 					state.recipe !== recipe ||
 					state.session?.recoveryDecision !== savedDecision ||
@@ -194,6 +206,8 @@ export function useCookStepRecovery(options: Options) {
 		}
 	}, [
 		scope,
+		profileAllowed,
+		isVerified,
 		applied,
 		savedDecision,
 		savedRevision,
@@ -213,7 +227,7 @@ export function useCookStepRecovery(options: Options) {
 			useCookingStore.getState().clearRecoveryOverlay()
 	}, [applied, scope])
 	const overlay: Overlay =
-		applied?.scope === scope
+		applied?.scope === scope && profileAllowed
 			? (recoveryContentForLocale(applied, locale) ?? applied.overlay)
 			: { instructions: {}, cues: {} }
 	const { instructions, cues } = overlay
@@ -271,9 +285,8 @@ export function useCookStepRecovery(options: Options) {
 	const eligible =
 		!!scope &&
 		!!recipe &&
-		!appliedSwaps.length &&
-		!protectedIndices.size &&
-		!allergenFlags.length
+		(undoPending ||
+			(!appliedSwaps.length && !protectedIndices.size && !allergenFlags.length))
 	const currentScope = useRef(scope)
 	currentScope.current = scope
 	const ownsPending = (raw: string) => {
@@ -282,11 +295,12 @@ export function useCookStepRecovery(options: Options) {
 		return (
 			pendingSnapshot() === raw &&
 			eligible &&
+			(undoPending || profileCurrent()) &&
 			currentScope.current === scope &&
 			auth.isAuthenticated &&
 			!auth.isLoggingOut &&
 			auth.user?.userId === ownerId &&
-			!auth.user?.allergenFlags?.length &&
+			(undoPending || !auth.user?.allergenFlags?.length) &&
 			!state.isPreviewMode &&
 			state.sessionOwnerId === ownerId &&
 			state.session?.sessionId === sessionId &&
@@ -530,8 +544,9 @@ export function useCookStepRecovery(options: Options) {
 		localizedProposals?: LocalizedProposals,
 		confirmedAvailable: string[] = [],
 	): Promise<boolean> => {
-		if (!scope || !isCurrent() || busy.current || pendingSnapshot())
+		if (!scope || !isCurrent() || !profileCurrent() || busy.current || pendingSnapshot())
 			return false
+		if (!(await verifyFresh()) || !isCurrent() || !profileCurrent()) return false
 		setRejected(false)
 		const parsed = parseRecoveryProposal(
 			{ status: 'proposed', proposal },
@@ -572,6 +587,7 @@ export function useCookStepRecovery(options: Options) {
 			if (
 				!recipeRevision ||
 				!isCurrent() ||
+				!profileCurrent() ||
 				useCookingStore.getState().recipe !== recipe
 			)
 				return false
@@ -589,7 +605,7 @@ export function useCookStepRecovery(options: Options) {
 					ownerId,
 					sessionId,
 					request,
-					() => isCurrent() && useCookingStore.getState().recipe === recipe,
+					() => isCurrent() && profileCurrent() && useCookingStore.getState().recipe === recipe,
 				)
 				if (!raw) {
 					setRejected(true)
@@ -600,7 +616,7 @@ export function useCookStepRecovery(options: Options) {
 				busy.current = false
 				if (reconnectDuringApply.current) void retryRef.current()
 			}
-			if (!isCurrent()) return true
+			if (!isCurrent() || !profileCurrent()) return false
 			localizedProposals = match.variants
 		}
 		const previous = useCookingStore.getState().recoveryOverlay
@@ -692,7 +708,7 @@ export function useCookStepRecovery(options: Options) {
 				ingredients,
 				confirmed_available: [],
 				allergen_flags: allergenFlags,
-				dietary_restrictions: [],
+				dietary_restrictions: profile?.dietary ?? [],
 				applied_swaps: appliedSwaps,
 			}
 		: null
@@ -702,6 +718,7 @@ export function useCookStepRecovery(options: Options) {
 		if (
 			!request ||
 			!isCurrent() ||
+			!profileCurrent() ||
 			request.steps.some(step => step.instruction.length > 1200)
 		)
 			return null
@@ -721,14 +738,19 @@ export function useCookStepRecovery(options: Options) {
 		instructions,
 		cues,
 		snapshotRequest,
-		isCurrent,
+		verifyProfile: verifyFresh,
+		isCurrent: () => isCurrent() && profileCurrent(),
 		onApply,
 		onRevert,
 		pending: !!pending && eligible && (undoPending || !savedDecision),
 		undoPending,
 		rejected,
 		retryPending,
-		canRequest: valid && active && !savedDecision && !pending,
-		hasRecovery: Object.keys(cues).length > 0,
+		canRequest: valid && active && profileAllowed && !savedDecision && !pending,
+		profileBlocked: valid && active && !profileAllowed && !savedDecision && !pending,
+		// A saved decision must remain undoable even when the profile cannot
+		// currently be verified and its instruction overlay is hidden.
+		hasRecovery: Boolean(savedDecision) ||
+			(applied?.scope === scope && Object.keys(applied.overlay.cues).length > 0),
 	}
 }

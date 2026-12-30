@@ -1,6 +1,7 @@
 import content from './recipe-content-vi.json'
 import newContent from './new-recipe-content-vi.json'
 import notes from './recipe-notes-vi.json'
+import kitchenContent from './m444-vietnamese-content.json'
 
 type RecipeTranslation = {
 	title: string
@@ -18,6 +19,7 @@ type RecipeTranslation = {
 const allRecipes: RecipeTranslation[] = [
 	...content.recipes,
 	...newContent.recipes,
+	...kitchenContent.recipes,
 ]
 const recipes = new Map<string, RecipeTranslation>(
 	allRecipes.map(recipe => [recipe.title, recipe]),
@@ -35,6 +37,9 @@ export function reviewedRecipeSearchQuery(query: string): string {
 			.replace(/[\u0300-\u036f]/g, '')
 			.replace(/đ/g, 'd')
 	const needle = normalize(query)
+	// Exact reviewed kitchen aliases can differ from the English display title.
+	const kitchenAlias = kitchenContent.recipes.find(recipe => normalize(recipe.titleVi) === needle)
+	if (kitchenAlias) return kitchenAlias.title
 	if (!needle || !/[\u0300-\u036fđ]/i.test(needle.normalize('NFD')))
 		return query
 	const matches = allRecipes.filter(recipe => {
@@ -133,6 +138,8 @@ export function localizedReviewedNote(
 }
 
 const creditedPhotoSlugs = new Set([
+	"thit-kho-trung",
+	"che-chuoi-bot-bang",
 	'ca-phe-sua-da',
 	'goi-cuon-tom-thit',
 	'banh-xeo',

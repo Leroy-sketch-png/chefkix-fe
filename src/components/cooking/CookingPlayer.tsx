@@ -3433,6 +3433,14 @@ export const CookingPlayer = () => {
 															}
 														/>
 													)}
+												{displayedActiveRecoveryInstruction && (
+													<details className='mx-auto mt-3 max-w-2xl text-sm text-text-secondary'>
+														<summary className='cursor-pointer font-medium text-brand'>
+															{t('originalRecipeInstruction')}
+														</summary>
+														<p>{localizedStepText(step.description, locale, recipe?.title, recipe?.description)}</p>
+													</details>
+												)}
 												<StepV2Renderer
 													recipeTitle={recipe?.title}
 													recipeDescription={recipe?.description}
@@ -3718,21 +3726,6 @@ export const CookingPlayer = () => {
 														kitchenMode ? 'size-11 sm:size-14' : 'size-11'
 													}
 												/>
-												{displayedActiveRecoveryInstruction && (
-													<details className='mx-auto mt-3 max-w-2xl text-sm text-text-secondary'>
-														<summary className='cursor-pointer font-medium text-brand'>
-															{t('originalRecipeInstruction')}
-														</summary>
-														<p>
-															{localizedStepText(
-																step.description,
-																locale,
-																recipe?.title,
-																recipe?.description,
-															)}
-														</p>
-													</details>
-												)}
 												<KitchenAudioControl
 													className={
 														kitchenMode ? 'size-11 sm:size-14' : 'size-11'
@@ -3822,7 +3815,7 @@ export const CookingPlayer = () => {
 										{recovery.request &&
 											!recovery.undoPending &&
 											session?.status === 'in_progress' &&
-											(recovery.canRequest || recovery.hasRecovery) && (
+								(recovery.canRequest || recovery.hasRecovery || recovery.profileBlocked) && (
 												<div className='px-2 pb-3 sm:px-4'>
 													<CookStepRecoveryPanel
 														key={`${recovery.scope}:${currentStepNumber}`}
@@ -3830,10 +3823,12 @@ export const CookingPlayer = () => {
 														snapshotRequest={recovery.snapshotRequest}
 														protectedIndices={recoveryContext.protectedIndices}
 														isCurrent={recovery.isCurrent}
+											verifyProfile={recovery.verifyProfile}
 														onApply={recovery.onApply}
 														onRevert={recovery.onRevert}
 														hasRecovery={recovery.hasRecovery}
 														canRequest={recovery.canRequest}
+											profileBlocked={recovery.profileBlocked}
 														locale={locale}
 													/>
 												</div>

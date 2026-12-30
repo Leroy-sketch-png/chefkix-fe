@@ -551,6 +551,40 @@ it.each([
 	},
 )
 
+it('does not carry filling changes into a wrapper-only step', () => {
+	const proposal = deterministicRecoveryProposal({
+		currentIndex: 0,
+		locale: 'en',
+		steps: [
+			{ step_index: 0, instruction: 'Salt the cabbage and mix the filling.' },
+			{ step_index: 1, instruction: 'Separate the wrappers and cover them.' },
+		],
+		ingredients: ['Cabbage', 'Salt'],
+		allergenFlags: [],
+		confirmedAvailable: ['unsalted cabbage'],
+	}, 'The filling is too salty before wrapping.')
+	if (proposal) expect(proposal.steps).toHaveLength(0)
+})
+
+it.each([
+	['Wrap the dumplings.', true],
+	['Place the filling on the wrapper and fold.', true],
+	['Do not place the filling on the wrapper.', false],
+	['Store the filling in the refrigerator.', false],
+	['Place the new filling on the wrapper.', false],
+	['Separate the wrappers.', false],
+])('limits carry-through to the same filling: %s', (instruction, expected) => {
+	const proposal = deterministicRecoveryProposal({
+		currentIndex: 0, locale: 'en',
+		steps: [
+			{ step_index: 0, instruction: 'Mix salt into the tofu filling before wrapping.' },
+			{ step_index: 1, instruction },
+		],
+		ingredients: ['tofu', 'salt'], allergenFlags: [], confirmedAvailable: ['unsalted tofu'],
+	}, 'The filling is too salty before wrapping.')
+	expect(Boolean(proposal?.steps.length)).toBe(expected)
+})
+
 it.each([
 	'I did not add too much salt to the tofu filling before wrapping.',
 	'The filling is not too salty before wrapping.',

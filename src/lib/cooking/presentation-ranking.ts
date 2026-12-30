@@ -14,9 +14,11 @@ export interface PresentedSubstitution {
 	confirmedPantry?: boolean
 }
 
-export type TechniqueKey = 'bake' | 'fry' | 'simmer' | 'whip' | 'mix'
+export type TechniqueKey = 'finish' | 'bake' | 'fry' | 'simmer' | 'whip' | 'mix'
 
 const JOB_WORDS: Record<TechniqueKey, string[]> = {
+	// Finishing off heat is distinct from heating or mixing in the pan.
+	finish: ['off heat', 'off the heat', 'remove from heat', 'ngoài bếp', 'tắt bếp'],
 	bake: ['bake', 'baking', 'oven', 'roast', 'roasting', 'nướng'],
 	fry: ['fry', 'frying', 'saute', 'sauté', 'chiên', 'xào', 'rán'],
 	simmer: ['simmer', 'simmering', 'boil', 'hầm', 'ninh', 'canh'],

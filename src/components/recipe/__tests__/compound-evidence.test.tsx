@@ -8,6 +8,7 @@ jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
 
 let mockLocale = 'en'
 jest.mock('next-intl', () => ({
+	useLocale: () => mockLocale,
 	useTranslations:
 		(namespace: string) => (key: string, values?: Record<string, unknown>) => {
 			const messages =

@@ -17,12 +17,15 @@ import { processNotice, qualifyPantry } from '@/lib/cooking/recovery-process'
 import { findRecipeAllergenConflicts } from '@/lib/allergen-safety'
 import { instructionPrecaution } from '@/lib/cooking/instruction-precaution'
 import { operationVariants } from '@/lib/cooking/recovery-operations'
+import { conflictingUnseasonedSupply } from '@/lib/cooking/recovery-supply-guard'
+import { canConfirmUnseasoned, RecoverySupplies } from './RecoverySupplies'
 
 type Props = {
 	request: Omit<CookStepRecoveryRequest, 'mistake'>
 	snapshotRequest: () => Omit<CookStepRecoveryRequest, 'mistake'> | null
 	protectedIndices: ReadonlySet<number>
 	isCurrent: () => boolean
+	verifyProfile?: () => Promise<boolean>
 	onApply: (
 		proposal: RecoveryProposal,
 		localizedProposals?: Partial<Record<string, RecoveryProposal>>,
@@ -31,6 +34,7 @@ type Props = {
 	onRevert: () => void
 	hasRecovery: boolean
 	canRequest: boolean
+	profileBlocked?: boolean
 	locale: string
 }
 
@@ -74,17 +78,22 @@ export function CookStepRecoveryPanel({
 	snapshotRequest,
 	protectedIndices,
 	isCurrent,
+	verifyProfile,
 	onApply,
 	onRevert,
 	hasRecovery,
 	canRequest,
+	profileBlocked,
 	locale,
 }: Props) {
 	const t = useTranslations('cooking')
 	const [open, setOpen] = useState(false)
 	const [mistake, setMistake] = useState('')
 	const [pantry, setPantry] = useState('')
+	const [selectedSupplies, setSelectedSupplies] = useState<string[]>([])
+	const [unseasoned, setUnseasoned] = useState<string[]>([])
 	const [pantryError, setPantryError] = useState(false)
+	const [supplyConflict, setSupplyConflict] = useState(false)
 	const [state, setState] = useState<
 		'idle' | 'loading' | 'abstain' | 'error' | 'unavailable'
 	>('idle')
@@ -106,6 +115,41 @@ export function CookStepRecoveryPanel({
 		}
 	}, [])
 
+	// The parent keys this panel by the owner/session/recipe scope and step.
+	// Only an explicit selection can qualify a recipe ingredient as unseasoned.
+	function confirmedPantry() {
+		const entries = parseRecoveryPantry(pantry)
+		if (!entries) return null
+		const key = (value: string) => value.normalize('NFC').trim().toLowerCase()
+		const selected = selectedSupplies.filter(name =>
+			request.ingredients.some(ingredient => key(ingredient) === key(name)),
+		)
+		const selectedKeys = new Set(selected.map(key))
+		const qualified = qualifyPantry(
+			entries.filter(entry => !selectedKeys.has(key(entry))),
+			mistake,
+		)
+		const confirmedKeys = new Set(unseasoned.map(key))
+		const result = [...qualified, ...selected.map(name =>
+			canConfirmUnseasoned(mistake) && confirmedKeys.has(key(name))
+				? 'unseasoned ' + name
+				: name,
+		)]
+		return result.length <= 60 && result.every(name => name.length <= 200)
+			? result
+			: null
+	}
+
+	function clearProposal() {
+		setNotice(null)
+		setSupplyConflict(false)
+		setProposal(null)
+		setSafetyOnly(false)
+		setState('idle')
+		localizedProposalsRef.current = undefined
+		proposalLocaleRef.current = null
+	}
+
 	async function propose(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault()
 		if (
@@ -115,18 +159,29 @@ export function CookStepRecoveryPanel({
 			!isCurrent()
 		)
 			return
-		const entries = parseRecoveryPantry(pantry)
-		setPantryError(entries === null)
-		if (!entries) return
+		if (verifyProfile) {
+			setState('loading')
+			const verified = await verifyProfile()
+			if (!mounted.current) return
+			if (!verified || !isCurrent()) {
+				setState('error')
+				return
+			}
+		}
+		if (conflictingUnseasonedSupply(mistake, selectedSupplies)) {
+			clearProposal()
+			setSupplyConflict(true)
+			return
+		}
+		const confirmed = confirmedPantry()
+		setPantryError(confirmed === null)
+		if (!confirmed) return
 		setNotice(null)
 		const snapshot = snapshotRequest()
 		if (!snapshot) {
 			setState('error')
 			return
 		}
-		const confirmed = snapshot.allergen_flags.length
-			? entries
-			: qualifyPantry(entries, mistake)
 		setProposal(null)
 		localizedProposalsRef.current = undefined
 		proposalLocaleRef.current = null
@@ -354,6 +409,13 @@ export function CookStepRecoveryPanel({
 
 	return (
 		<section className='mx-auto mb-4 max-w-2xl space-y-3 rounded-lg border border-border-subtle bg-bg-card p-3 text-left'>
+			{profileBlocked && (
+				<p role='status' className='text-sm text-text-secondary'>
+					{localeKey(locale) === 'vi'
+						? 'Chưa thể gợi ý điều chỉnh khi chưa xác minh được tùy chọn ăn uống đã lưu hoặc khi có chế độ ăn cần kiểm tra.'
+						: 'Recovery suggestions are unavailable until saved food preferences can be verified and dietary restrictions reviewed.'}
+				</p>
+			)}
 			<div className='flex flex-wrap items-center gap-3'>
 				{canRequest && (
 					<button
@@ -388,10 +450,9 @@ export function CookStepRecoveryPanel({
 							disabled={state === 'loading'}
 							onChange={event => {
 								setMistake(event.target.value)
-								setNotice(null)
-								setProposal(null)
-								setSafetyOnly(false)
-								setState('idle')
+								setSelectedSupplies([])
+								setUnseasoned([])
+								clearProposal()
 							}}
 							placeholder={t('recoveryPlaceholder')}
 							className='block w-full rounded-md border border-border bg-bg p-2 text-text-primary'
@@ -409,19 +470,44 @@ export function CookStepRecoveryPanel({
 							disabled={state === 'loading'}
 							onChange={event => {
 								setPantry(event.target.value)
-								setNotice(null)
 								setPantryError(false)
-								setProposal(null)
-								setSafetyOnly(false)
-								setState('idle')
+								clearProposal()
 							}}
 							placeholder={t('recoveryPantryPlaceholder')}
 							className='block w-full rounded-md border border-border bg-bg p-2 text-text-primary'
 						/>
 					</label>
+					{!request.allergen_flags.length && (
+						<RecoverySupplies
+							ingredients={request.ingredients}
+							stepInstruction={request.steps[request.current_step_index]?.instruction ?? ''}
+							confirmedPantry={parseRecoveryPantry(pantry) ?? []}
+							selected={selectedSupplies}
+							onChange={values => {
+								setSelectedSupplies(values)
+								setPantryError(false)
+								clearProposal()
+							}}
+							report={mistake}
+							unseasoned={unseasoned}
+							onUnseasonedChange={values => {
+								setUnseasoned(values)
+								clearProposal()
+							}}
+							locale={locale}
+							disabled={state === 'loading'}
+						/>
+					)}
 					{pantryError && (
 						<p role='alert' className='text-sm text-text-secondary'>
 							{t('recoveryPantryError')}
+						</p>
+					)}
+					{supplyConflict && (
+						<p role='alert' className='text-sm text-text-secondary'>
+							{localeKey(locale) === 'vi'
+								? 'Thông tin bạn nhập mâu thuẫn với nguyên liệu đã xác nhận. Hãy kiểm tra lại.'
+								: 'Your report conflicts with a confirmed supply. Check your selection.'}
 						</p>
 					)}
 					<button
@@ -497,16 +583,18 @@ export function CookStepRecoveryPanel({
 									<button
 										type='button'
 										onClick={async () => {
-											if (!isCurrent()) return
+								if (!isCurrent() || conflictingUnseasonedSupply(mistake, selectedSupplies)) return
+								const confirmed = confirmedPantry()
+								if (!confirmed) {
+									setPantryError(true)
+									return
+								}
 											setProposal(null)
 											setState('loading')
 											const applied = await onApply(
 												displayedProposal,
 												localizedProposalsRef.current,
-												qualifyPantry(
-													parseRecoveryPantry(pantry) ?? [],
-													mistake,
-												),
+									confirmed,
 											)
 											if (!mounted.current) return
 											localizedProposalsRef.current = undefined
@@ -514,6 +602,8 @@ export function CookStepRecoveryPanel({
 											if (applied) {
 												setMistake('')
 												setPantry('')
+								setSelectedSupplies([])
+									setUnseasoned([])
 												setOpen(false)
 											}
 										}}

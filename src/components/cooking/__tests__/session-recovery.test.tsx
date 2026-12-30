@@ -23,6 +23,14 @@ import type {
 	CookingRecoveryDecisionRequest,
 } from '@/services/cookingSession'
 
+jest.mock('../useRecoveryProfile', () => ({
+	useRecoveryProfile: () => ({
+		profile: { owner: 'u', dietary: [], allergies: [] },
+		isVerified: () => true,
+		verifyFresh: async () => true,
+	}),
+}))
+
 jest.mock('@/lib/axios', () => ({ api: { get: jest.fn(), post: jest.fn() } }))
 jest.mock('@/services/ai', () => ({ recoverCookStep: jest.fn() }))
 jest.mock('@/services/recipe', () => ({

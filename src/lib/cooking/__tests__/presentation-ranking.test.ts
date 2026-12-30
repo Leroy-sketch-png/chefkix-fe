@@ -8,6 +8,31 @@ const candidate = (name: string, notes: string) => ({
 })
 
 describe('presentation-only substitution ranking', () => {
+	it('distinguishes finishing off heat from frying using explicit notes', () => {
+		// Synthetic candidate notes exercise ranking only. These are not substitution advice.
+		const items = [
+			candidate('first', 'Useful for frying.'),
+			candidate('second', 'Use off heat.'),
+		]
+		const finish = rankSubstitutionsForPresentation(items, {
+			stepContext: 'Off heat: fold in butter, parmesan.',
+			pantry: ['first', 'second'],
+		})
+		const fry = rankSubstitutionsForPresentation(items, {
+			stepContext: 'Fry the onions in a pan.',
+			pantry: ['first', 'second'],
+		})
+		expect(finish.map(row => [row.item.name, row.score])).toEqual([['second', 11], ['first', 3]])
+		expect(fry.map(row => [row.item.name, row.score])).toEqual([['first', 11], ['second', 3]])
+	})
+
+	it('does not award finishing points for a negative note', () => {
+		const ranked = rankSubstitutionsForPresentation(
+			[candidate('first', 'Not suitable off heat.'), candidate('second', 'Use off heat.')],
+			{ stepContext: 'Off heat: fold in butter, parmesan.' },
+		)
+		expect(ranked.map(row => [row.item.name, row.score])).toEqual([['second', 8], ['first', 0]])
+	})
 	it('reverses the same pantry candidates when the cooking job reverses', () => {
 		const items = [
 			candidate('coconut oil', 'Useful for frying.'),

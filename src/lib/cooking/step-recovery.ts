@@ -585,6 +585,28 @@ function editableFillingProcess(
 function futureFillingWrapEdit(context: DeterministicRecoveryContext) {
 	const matches = context.steps
 		.filter(step => step.step_index > context.currentIndex)
+		.filter(step => context.steps
+			.filter(s => s.step_index > context.currentIndex && s.step_index < step.step_index)
+			.every(s => !context.protectedIndices?.has(s.step_index) &&
+				futureSaltEdit(s.instruction, 'en') !== null &&
+				!/\b(?:batch|separate|another|filling|mixture|dough|sauce)\b|mẻ|riêng|nhân|bột|sốt/iu.test(s.instruction)))
+		// Require a filling-to-wrapper relationship, not merely a wrapper mention.
+		.filter(step =>
+			!/\b(?:not|never|separate|another|new|store|freeze|refrigerate|without)\b|không|riêng|mẻ mới|bảo quản|đông lạnh/iu.test(step.instruction) &&
+			/(?:\b(?:place|spoon|put|add)\s+(?:the |a |some |\d+ (?:tsp|teaspoon)(?: of)? )?(?:adjusted )?filling\s+(?:on|onto|in|into)\s+(?:the |a )?wrapper\b|(?:cho|đặt|múc)\s+(?:phần |\d+ thìa )?nhân\s+(?:vào|lên)\s+(?:vỏ|bánh))/iu.test(step.instruction) ||
+			(step.step_index === context.currentIndex + 1 &&
+				/(?:\bfilling\b|nhân)/iu.test(context.steps[context.currentIndex]?.instruction ?? '') &&
+				/^wrap (?:the |this |adjusted )?filling (?:in (?:each |the |a )?wrapper|and seal the edges)[.!]?$/iu.test(step.instruction.trim())) ||
+			// A short wrapping command immediately after the confirmed filling
+			// preparation can refer to that batch. Do not infer through intervening
+			// steps, wrapper preparation, storage, or compound instructions.
+			(context.steps.filter(s => s.step_index > context.currentIndex && s.step_index < step.step_index).every(s =>
+				futureSaltEdit(s.instruction, 'en') !== null &&
+				!/\b(?:batch|separate|another|filling|mixture|dough|sauce)\b|mẻ|riêng|nhân|bột|sốt/iu.test(s.instruction) &&
+				!context.protectedIndices?.has(s.step_index)) &&
+				/(?:\b(?:filling|mixture)\b|nhân)/iu.test(context.steps[context.currentIndex]?.instruction ?? '') &&
+			/^(?:wrap the (?:gyoza|dumplings|spring rolls|wontons)|gói (?:bánh|há cảo|chả giò))[.!]?$/iu.test(step.instruction.trim())),
+		)
 		.filter(step =>
 			/(?:wrap|wrapper|fold|pleat|seal|gói|vỏ|gấp|nếp|mép)/iu.test(
 				step.instruction,

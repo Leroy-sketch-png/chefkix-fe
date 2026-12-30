@@ -296,6 +296,11 @@ export function deriveSwapGuidance({
 		exactIngredient(replacementName, 'coconut oil') &&
 		hasBakingJob &&
 		!hasAny(normalizedStep, [
+			'off heat',
+			'off the heat',
+			'remove from heat',
+			'tắt bếp',
+			'ngoài bếp',
 			'cream',
 			'creaming',
 			'cream together',

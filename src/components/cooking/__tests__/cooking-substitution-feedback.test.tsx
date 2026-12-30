@@ -2075,6 +2075,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			}),
 		)
 
+		fireEvent.click((await screen.findAllByText('compoundComparisonTitle'))[0])
 		const pairEvidence = await screen.findByTestId(
 			'product-graph-pair-evidence',
 		)
@@ -2871,6 +2872,8 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		).toBeInTheDocument()
 		expect(screen.getByText('ghee')).toBeInTheDocument()
 		expect(screen.getByText('coconut oil')).toBeInTheDocument()
+		for (const summary of await screen.findAllByText('compoundComparisonTitle'))
+			fireEvent.click(summary)
 		await waitFor(() => expect(mockedPairEvidence).toHaveBeenCalled())
 		expect((await screen.findAllByText(/Test compound/)).length).toBe(2)
 		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
@@ -3954,6 +3957,43 @@ describe('screened pantry empty-bowl shortcut', () => {
 })
 
 describe('compact screened pantry swap', () => {
+	it('shows reviewed impact and applies the suggested swap through the session callback', async () => {
+		mockCookingLocale = 'en'
+		mockCookingAllergenFlags = []
+		mockedResolvePairIdentities.mockResolvedValue([])
+		mockedSuggest.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			message: 'ok',
+			data: {
+				originalIngredient: 'Butter',
+				reason: 'unavailable',
+				currentStepGrounded: true,
+				suggestionProvenance: 'screened_pantry_v1',
+				substitutions: [{ name: 'coconut oil', ratio: null, notes: '', confidenceScore: null, screenedPantry: true }],
+			},
+		})
+		const onChoice = jest.fn().mockResolvedValue(true)
+		const step = 'Melt butter and mix into the cake batter.'
+		render(
+			<CookingSubstitutionButton ingredientName='Butter' recipeTitle='Cake'
+				stepNumber={1} activeStepNumber={1} stepContext={step} activeStepContext={step}
+				stepQuantity={2} stepUnit='tablespoons' sessionId='session-a' confirmCookInputs onChoice={onChoice} />,
+		)
+		fireEvent.click(screen.getByRole('button', { name: 'findSubstituteForIngredient:Butter' }))
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), { target: { value: 'coconut oil' } })
+		fireEvent.change(screen.getByLabelText('cookBowlLabel'), { target: { value: 'Nothing added.' } })
+		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		const use = await screen.findByRole('button', { name: 'useSubstitute' })
+		expect(screen.getByText('Suggested for this step')).toBeVisible()
+		expect(screen.getByText('2 tablespoons')).toBeVisible()
+		expect(screen.getByText(/slight flavor and texture differences/)).toBeVisible()
+		expect(screen.getByText(/eligible remaining steps/)).toBeVisible()
+		fireEvent.click(use)
+		await waitFor(() => expect(onChoice).toHaveBeenCalledWith('accept', 'coconut oil', undefined, undefined, undefined, true))
+	})
+
 	it.each(['en', 'vi'] as const)(
 		'shows one non-AI safety note and records the raw ingredient in %s',
 		async locale => {

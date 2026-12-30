@@ -282,7 +282,7 @@ it('previews then applies only future instructions, retains the swap and reverts
 	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
 		'Cook the tomatoes.',
 	)
-	fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' }))
+	await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' })) })
 	expect(useCookingStore.getState().session?.currentStep).toBe(1)
 	act(() => {
 		const session = useCookingStore.getState().session!
@@ -566,7 +566,7 @@ it('hands pre-wrap over-salt filling to the intent route before applying it', as
 			confirmed_available: ['unsalted tofu', 'unsalted cabbage'],
 		}),
 	)
-	fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' }))
+	await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' })) })
 	act(() => {
 		const session = useCookingStore.getState().session!
 		useCookingStore.setState({ session: { ...session, currentStep: 2 } })
@@ -693,9 +693,9 @@ it('uses the deterministic Vietnamese variant after an English provider proposal
 	)
 	expect(viImmediate).toBeInTheDocument()
 	expect(mockRecover).toHaveBeenCalledTimes(1)
-	fireEvent.click(
+	await act(async () => { fireEvent.click(
 		screen.getByRole('button', { name: 'Áp dụng cách khắc phục' }),
-	)
+	) })
 	act(() => {
 		const session = useCookingStore.getState().session!
 		useCookingStore.setState({ session: { ...session, currentStep: 2 } })
@@ -727,6 +727,7 @@ it.each(['account', 'session', 'step'] as const)(
 		fireEvent.click(
 			screen.getByRole('button', { name: 'Find a recovery plan' }),
 		)
+		await waitFor(() => expect(mockRecover).toHaveBeenCalled())
 		act(() => {
 			const session = useCookingStore.getState().session!
 			if (change === 'account')
@@ -865,6 +866,7 @@ it('snapshots the current timer and known progress without invalidating a pendin
 		target: { value: 'Too salty' },
 	})
 	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
+	await waitFor(() => expect(mockRecover).toHaveBeenCalled())
 	expect(mockRecover).toHaveBeenCalledWith(
 		expect.objectContaining({
 			current_step_index: 1,
@@ -885,7 +887,7 @@ it('snapshots the current timer and known progress without invalidating a pendin
 		resolve({ ...proposal, proposal: { ...proposal.proposal, steps: [] } }),
 	)
 	expect(await screen.findByText('Pause adding seasoning.')).toBeInTheDocument()
-	fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' }))
+	await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Apply recovery' })) })
 	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
 		'Pause adding seasoning.',
 	)
@@ -920,6 +922,7 @@ it('invalidates a pending recovery on locale change', async () => {
 		target: { value: 'Too salty' },
 	})
 	fireEvent.click(screen.getByRole('button', { name: 'Find a recovery plan' }))
+	await waitFor(() => expect(mockRecover).toHaveBeenCalled())
 	mockLocale = 'vi'
 	view.rerender(<CookingPlayer />)
 	act(() => resolve(proposal))
@@ -961,9 +964,9 @@ it('applies and undoes a cue-only response on the final step in Vietnamese', asy
 			timer_remaining_seconds: null,
 		}),
 	)
-	fireEvent.click(
+	await act(async () => { fireEvent.click(
 		screen.getByRole('button', { name: 'Áp dụng cách khắc phục' }),
-	)
+	) })
 	expect(screen.getByTestId('step-renderer-instruction')).toHaveTextContent(
 		'Tạm dừng nêm thêm.',
 	)
@@ -990,3 +993,10 @@ it('distinguishes an unavailable service from a policy abstention', async () => 
 		await screen.findByText(/No suitable adjustment was found/),
 	).toBeInTheDocument()
 })
+jest.mock('../useRecoveryProfile', () => ({
+	useRecoveryProfile: () => ({
+		profile: { owner: 'u', dietary: [], allergies: [] },
+		isVerified: () => true,
+		verifyFresh: async () => true,
+	}),
+}))

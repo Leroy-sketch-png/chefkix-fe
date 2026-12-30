@@ -7,6 +7,13 @@ import { useCookStepRecovery } from '../useCookStepRecovery'
 import { CookStepRecoveryPanel } from '../CookStepRecoveryPanel'
 
 jest.mock('@/services/ai', () => ({ recoverCookStep: jest.fn() }))
+jest.mock('../useRecoveryProfile', () => ({
+	useRecoveryProfile: () => ({
+		profile: { owner: 'u', dietary: [], allergies: [] },
+		isVerified: () => true,
+		verifyFresh: async () => true,
+	}),
+}))
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 const op = {
 	step: 0,

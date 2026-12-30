@@ -63,6 +63,7 @@ import type { IngredientSubstitution } from '@/lib/types/search'
 import type { IngredientIdentity } from '@/lib/types/recipe'
 import { rankSubstitutionsForPresentation } from '@/lib/cooking/presentation-ranking'
 import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
+import { swapDecision, swapDecisionCopy } from '@/lib/cooking/swap-decision'
 import { reviewedFillingRecovery } from '@/lib/cooking/reviewed-filling-recovery'
 import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 import {
@@ -365,6 +366,7 @@ export function CookingSubstitutionButton({
 }: CookingSubstitutionButtonProps) {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
+	const decisionCopy = swapDecisionCopy(locale)
 	const displayIngredient = (name: string) =>
 		cookingIngredientDisplay(locale, name)
 	const displayedAmount = confirmCookInputs
@@ -2381,6 +2383,14 @@ export function CookingSubstitutionButton({
 															locale,
 														})
 													: null)
+								const decision = index === 0 && confirmCookInputs
+									? swapDecision(guidance, {
+										active: Boolean(sessionId && isActiveStep && cookActionState === 'unfinished'),
+										blocked: blocked || panPastFatChoice || hasBatterLiquidConflict(ingredientName, substitution.name, cookStepContext),
+										referenceOnly: referenceOnly || substitution.namedOilOriginScope === 'codex_named_oil',
+										screened: substitution.screenedPantry === true,
+									})
+									: null
 											const pairKey = `${normalizeEvidencePairName(ingredientName)}\u0000${normalizeEvidencePairName(substitution.name)}`
 											const choiceMatchesCurrentPairAndStep =
 												scopedTechniqueChoice?.pairKey === pairKey &&
@@ -2511,7 +2521,12 @@ export function CookingSubstitutionButton({
 																</p>
 															</div>
 														)}
-													{guidance && (
+										{decision && (
+											<p className='mt-2 text-xs font-semibold text-brand'>
+												{decisionCopy.recommended}
+											</p>
+										)}
+										{guidance && (
 														<dl className='mt-3 space-y-2 text-sm text-text-primary'>
 															{guidance.amount && (
 																<div>
@@ -2521,6 +2536,11 @@ export function CookingSubstitutionButton({
 																	<dd>{guidance.amount}</dd>
 																</div>
 															)}
+										{decision && (
+											<p className='mt-2 text-sm text-text-secondary'>
+												{decisionCopy[decision.scope]}
+											</p>
+										)}
 															<div>
 																<dt className='font-semibold'>
 																	{t('cookSwapChange')}
