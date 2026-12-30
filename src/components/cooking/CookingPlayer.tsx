@@ -17,6 +17,7 @@ import type {
 	PendingCookChoice,
 } from '@/store/cookingStore'
 import { useAuthStore } from '@/store/authStore'
+import { useOwnedCookingView } from '@/hooks/useOwnedCookingView'
 import {
 	COOKING_TIMER_COMPLETED_EVENT,
 	type CookingTimerCompleted,
@@ -606,6 +607,7 @@ export const CookingPlayer = () => {
 		participants,
 		isInRoom,
 	} = useCookingStore()
+	const ownsView = useOwnedCookingView(sessionOwnerId, isPreviewMode)
 
 	// Co-cooking WebSocket: send real-time events to room participants
 	// Room page handles incoming events; CookingPlayer only SENDS
@@ -647,7 +649,7 @@ export const CookingPlayer = () => {
 
 	// Warn users before leaving page during active cooking session (skip in preview)
 	const hasActiveSession =
-		session?.status === 'in_progress' && isOpen && !isPreviewMode
+		ownsView && session?.status === 'in_progress' && isOpen && !isPreviewMode
 	useBeforeUnloadWarning(hasActiveSession, t('beforeUnloadWarning'))
 
 	// Local UI state
@@ -2820,7 +2822,7 @@ export const CookingPlayer = () => {
 		stepPhotos,
 	])
 
-	if (!isOpen) return null
+	if (!isOpen || !ownsView) return null
 	// A successful completion may be handing its receipt to the share dialog
 	// while the timer provider clears the old session or starts a restore.
 	if (isCompletingSession && (!session || !recipe)) return null
@@ -3438,7 +3440,14 @@ export const CookingPlayer = () => {
 														<summary className='cursor-pointer font-medium text-brand'>
 															{t('originalRecipeInstruction')}
 														</summary>
-														<p>{localizedStepText(step.description, locale, recipe?.title, recipe?.description)}</p>
+														<p>
+															{localizedStepText(
+																step.description,
+																locale,
+																recipe?.title,
+																recipe?.description,
+															)}
+														</p>
 													</details>
 												)}
 												<StepV2Renderer
@@ -3815,7 +3824,9 @@ export const CookingPlayer = () => {
 										{recovery.request &&
 											!recovery.undoPending &&
 											session?.status === 'in_progress' &&
-								(recovery.canRequest || recovery.hasRecovery || recovery.profileBlocked) && (
+											(recovery.canRequest ||
+												recovery.hasRecovery ||
+												recovery.profileBlocked) && (
 												<div className='px-2 pb-3 sm:px-4'>
 													<CookStepRecoveryPanel
 														key={`${recovery.scope}:${currentStepNumber}`}
@@ -3823,12 +3834,12 @@ export const CookingPlayer = () => {
 														snapshotRequest={recovery.snapshotRequest}
 														protectedIndices={recoveryContext.protectedIndices}
 														isCurrent={recovery.isCurrent}
-											verifyProfile={recovery.verifyProfile}
+														verifyProfile={recovery.verifyProfile}
 														onApply={recovery.onApply}
 														onRevert={recovery.onRevert}
 														hasRecovery={recovery.hasRecovery}
 														canRequest={recovery.canRequest}
-											profileBlocked={recovery.profileBlocked}
+														profileBlocked={recovery.profileBlocked}
 														locale={locale}
 													/>
 												</div>

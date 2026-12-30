@@ -19,6 +19,7 @@ import { useTranslations } from 'next-intl'
 import { PATHS } from '@/constants'
 import { useAuth } from '@/hooks/useAuth'
 import { useCookingStore } from '@/store/cookingStore'
+import { useAuthStore } from '@/store/authStore'
 import { useUiStore } from '@/store/uiStore'
 import { hasActiveCookSession } from './cook-launcher.logic'
 import { PageContainer } from '@/components/layout/PageContainer'
@@ -61,9 +62,10 @@ const withLaunchpadTimeout = async <T,>(
 export function CookLauncherClient() {
 	const t = useTranslations('common')
 	const router = useRouter()
-	const launchStartedRef = useRef(false)
-	const { isAuthenticated, isHydrated } = useAuth()
-	const { session, resumeExistingSession } = useCookingStore()
+	const launchStartedRef = useRef<string | null>(null)
+	const { isAuthenticated, isHydrated, isLoading, isLoggingOut, user } =
+		useAuth()
+	const { session, sessionOwnerId, resumeExistingSession } = useCookingStore()
 	const { openCookingPanel, expandCookingPanel } = useUiStore()
 	const [isCheckingSession, setIsCheckingSession] = useState(true)
 	const [recipesLoading, setRecipesLoading] = useState(false)
@@ -73,13 +75,14 @@ export function CookLauncherClient() {
 	const supportingRecipes = recommendedRecipes.slice(1, 4)
 
 	useEffect(() => {
-		if (!isHydrated || launchStartedRef.current) return
-		launchStartedRef.current = true
-
-		if (!isAuthenticated) {
+		if (!isHydrated || isLoading) return
+		if (!isAuthenticated || isLoggingOut) {
+			launchStartedRef.current = null
 			setIsCheckingSession(false)
 			return
 		}
+		if (!user?.userId || launchStartedRef.current === user.userId) return
+		launchStartedRef.current = user.userId
 
 		const openCookingUi = () => {
 			const isDesktop = window.innerWidth >= 1280
@@ -91,7 +94,8 @@ export function CookLauncherClient() {
 		}
 
 		const launch = async () => {
-			const hasStoreSession = hasActiveCookSession(session)
+			const hasStoreSession =
+				sessionOwnerId === user.userId && hasActiveCookSession(session)
 			if (hasStoreSession) {
 				setIsCheckingSession(false)
 				openCookingUi()
@@ -100,6 +104,13 @@ export function CookLauncherClient() {
 			}
 
 			const resumed = await resumeExistingSession()
+			const auth = useAuthStore.getState()
+			if (
+				!auth.isAuthenticated ||
+				auth.isLoggingOut ||
+				auth.user?.userId !== user.userId
+			)
+				return
 			setIsCheckingSession(false)
 			if (resumed) {
 				openCookingUi()
@@ -112,6 +123,10 @@ export function CookLauncherClient() {
 	}, [
 		isAuthenticated,
 		isHydrated,
+		isLoading,
+		isLoggingOut,
+		user,
+		sessionOwnerId,
 		router,
 		session,
 		resumeExistingSession,
@@ -430,7 +445,8 @@ export function CookLauncherClient() {
 											>
 												<span className='line-clamp-1'>{recipe.title}</span>
 												<span className='shrink-0 text-xs text-text-muted'>
-													{getRecipeTimeLabel(recipe) || t('cookLauncherCookNow')}
+													{getRecipeTimeLabel(recipe) ||
+														t('cookLauncherCookNow')}
 												</span>
 											</Link>
 										))}

@@ -96,12 +96,16 @@ export function useCookStepRecovery(options: Options) {
 		protectedIndices,
 		locale,
 	} = options
-	const { profile, isVerified, verifyFresh } = useRecoveryProfile(enabled && active, ownerId)
+	const { profile, isVerified, verifyFresh } = useRecoveryProfile(
+		enabled && active,
+		ownerId,
+	)
 	const flagKey = (value: string) => value.trim().toLowerCase()
 	const knownFlags = new Set(allergenFlags.map(flagKey))
 	const profileAllowed = Boolean(
-		profile && !profile.dietary.length &&
-		profile.allergies.every(flag => knownFlags.has(flagKey(flag))),
+		profile &&
+			!profile.dietary.length &&
+			profile.allergies.every(flag => knownFlags.has(flagKey(flag))),
 	)
 	const profileCurrent = () => profileAllowed && isVerified()
 	const valid =
@@ -544,9 +548,16 @@ export function useCookStepRecovery(options: Options) {
 		localizedProposals?: LocalizedProposals,
 		confirmedAvailable: string[] = [],
 	): Promise<boolean> => {
-		if (!scope || !isCurrent() || !profileCurrent() || busy.current || pendingSnapshot())
+		if (
+			!scope ||
+			!isCurrent() ||
+			!profileCurrent() ||
+			busy.current ||
+			pendingSnapshot()
+		)
 			return false
-		if (!(await verifyFresh()) || !isCurrent() || !profileCurrent()) return false
+		if (!(await verifyFresh()) || !isCurrent() || !profileCurrent())
+			return false
 		setRejected(false)
 		const parsed = parseRecoveryProposal(
 			{ status: 'proposed', proposal },
@@ -578,6 +589,10 @@ export function useCookStepRecovery(options: Options) {
 						parsed,
 					)
 				: null
+		// Applied guidance on a real session must be replayable from the saved
+		// decision. Even a current-only local overlay disappears on refresh.
+		if (!match && /^[a-f0-9]{24}$/i.test(sessionId)) return false
+		let appliedProposal: RecoveryProposal = parsed
 		if (match) {
 			const expected = savedRevision ?? 0
 			const operationId = crypto.randomUUID()
@@ -605,7 +620,10 @@ export function useCookStepRecovery(options: Options) {
 					ownerId,
 					sessionId,
 					request,
-					() => isCurrent() && profileCurrent() && useCookingStore.getState().recipe === recipe,
+					() =>
+						isCurrent() &&
+						profileCurrent() &&
+						useCookingStore.getState().recipe === recipe,
 				)
 				if (!raw) {
 					setRejected(true)
@@ -618,6 +636,7 @@ export function useCookStepRecovery(options: Options) {
 			}
 			if (!isCurrent() || !profileCurrent()) return false
 			localizedProposals = match.variants
+			appliedProposal = match.variants[recoveryLocaleKey(locale)] ?? parsed
 		}
 		const previous = useCookingStore.getState().recoveryOverlay
 		const prior =
@@ -626,7 +645,7 @@ export function useCookStepRecovery(options: Options) {
 				: { instructions: {}, cues: {} }
 		const priorLocales =
 			previous?.scope === scope ? (previous.locales ?? {}) : {}
-		const currentContent = proposalContent(parsed, currentIndex)
+		const currentContent = proposalContent(appliedProposal, currentIndex)
 		const nextLocales: Record<string, RecoveryOverlayContent> = {
 			...priorLocales,
 		}
@@ -747,10 +766,13 @@ export function useCookStepRecovery(options: Options) {
 		rejected,
 		retryPending,
 		canRequest: valid && active && profileAllowed && !savedDecision && !pending,
-		profileBlocked: valid && active && !profileAllowed && !savedDecision && !pending,
+		profileBlocked:
+			valid && active && !profileAllowed && !savedDecision && !pending,
 		// A saved decision must remain undoable even when the profile cannot
 		// currently be verified and its instruction overlay is hidden.
-		hasRecovery: Boolean(savedDecision) ||
-			(applied?.scope === scope && Object.keys(applied.overlay.cues).length > 0),
+		hasRecovery:
+			Boolean(savedDecision) ||
+			(applied?.scope === scope &&
+				Object.keys(applied.overlay.cues).length > 0),
 	}
 }

@@ -146,6 +146,22 @@ function setup() {
 	return { post, get, read: () => server }
 }
 
+it('does not present unrecorded current-only guidance as an applied correction', async () => {
+	const { post } = setup()
+	const view = renderHook(() => usePlayer('en'))
+	await act(async () => {
+		expect(
+			await view.result.current.onApply({
+				...proposal,
+				immediate: 'A different unverified instruction.',
+				steps: [],
+			}),
+		).toBe(false)
+	})
+	expect(post).not.toHaveBeenCalled()
+	expect(useCookingStore.getState().recoveryOverlay).toBeNull()
+})
+
 it('saves only the qualified choice; restores on the later step via current and online, then undo survives a fresh read', async () => {
 	const { post, get } = setup()
 	const initial = renderHook(() => usePlayer('en'))

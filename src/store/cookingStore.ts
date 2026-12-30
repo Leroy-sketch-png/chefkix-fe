@@ -302,7 +302,12 @@ export const useCookingStore = create<CookingState>()(
 	persist(
 		(set, get) => {
 			let resumeGeneration = 0
+			let pendingResume: { key: string; promise: Promise<boolean> } | null =
+				null
 			const timerRequests = new Map<number, symbol>()
+			const timerVersions = new Map<number, number>()
+			const markTimerChange = (step: number) =>
+				timerVersions.set(step, (timerVersions.get(step) ?? 0) + 1)
 			const ownsCookRequest = (sessionId: string, ownerId: string | null) => {
 				const state = get()
 				const auth = useAuthStore.getState()
@@ -320,6 +325,9 @@ export const useCookingStore = create<CookingState>()(
 			const restoreTimers = (
 				session: CookingSession,
 				ownerId: string | null,
+				requestStartedAt = Date.now(),
+				versionsAtStart = new Map(timerVersions),
+				pendingAtStart = new Set<number>(),
 			) => {
 				const state = get()
 				const timers: CookingState['localTimers'] = new Map()
@@ -329,18 +337,57 @@ export const useCookingStore = create<CookingState>()(
 						timer.remainingSeconds < 0
 					)
 						continue
+					const elapsed = Math.max(
+						0,
+						Math.floor((Date.now() - requestStartedAt) / 1000),
+					)
+					const remaining = Math.max(0, timer.remainingSeconds - elapsed)
+					// Prefer the server's original deadline when its clock agrees with
+					// the reported snapshot. Otherwise bound the estimate by the request
+					// duration rather than extending the timer on every reconnect.
+					const serverStart = Date.parse(timer.startedAt)
+					const serverRemaining = Math.max(
+						0,
+						Math.ceil(
+							(serverStart + timer.totalSeconds * 1000 - Date.now()) / 1000,
+						),
+					)
+					const usableStart =
+						Number.isFinite(serverStart) &&
+						Number.isFinite(timer.totalSeconds) &&
+						timer.totalSeconds > 0 &&
+						serverStart <= Date.now() &&
+						serverRemaining <= timer.remainingSeconds + 1 &&
+						serverRemaining >= remaining - 1
 					timers.set(timer.stepNumber, {
-						initialDuration: timer.remainingSeconds,
-						startedAt: Date.now(),
-						remaining: timer.remainingSeconds,
+						initialDuration: usableStart
+							? timer.totalSeconds
+							: timer.remainingSeconds,
+						startedAt: usableStart ? serverStart : requestStartedAt,
+						remaining: usableStart
+							? Math.min(timer.remainingSeconds, serverRemaining)
+							: remaining,
 					})
 				}
 				// A verified same-session restore must not erase locally finished timers.
 				if (
 					state.session?.sessionId === session.sessionId &&
 					state.session.recipeId === session.recipeId &&
-					(!state.sessionOwnerId || state.sessionOwnerId === ownerId)
+					state.sessionOwnerId === ownerId
 				) {
+					// A start/skip may have happened while the snapshot was in flight.
+					// A pending start at request time is also newer than that snapshot.
+					const changed = new Set([
+						...pendingAtStart,
+						...Array.from(timerVersions.keys()).filter(
+							step => timerVersions.get(step) !== versionsAtStart.get(step),
+						),
+					])
+					for (const step of changed) {
+						const local = state.localTimers.get(step)
+						if (local) timers.set(step, local)
+						else timers.delete(step)
+					}
 					for (const [step, timer] of state.localTimers) {
 						if (timer.remaining === 0) timers.set(step, timer)
 					}
@@ -349,9 +396,10 @@ export const useCookingStore = create<CookingState>()(
 			}
 			const startRequests = new Set<string>()
 			const completingSessions = new Set<string>()
-			const invalidatePendingResume = () => {
+			const invalidatePendingResume = (preserveTimerRequests = false) => {
 				resumeGeneration += 1
-				timerRequests.clear()
+				pendingResume = null
+				if (!preserveTimerRequests) timerRequests.clear()
 				return resumeGeneration
 			}
 
@@ -824,173 +872,223 @@ export const useCookingStore = create<CookingState>()(
 					}
 				},
 
-				resumeExistingSession: async () => {
-					// Preview sessions are local-only and must never hit the resume API.
-					const currentState = get()
-					const currentSession = currentState.session
-					if (
-						currentState.isPreviewMode ||
-						isPreviewSessionId(currentSession?.sessionId)
-					) {
-						currentState.exitPreview()
-						return false
-					}
-
-					const requestGeneration = invalidatePendingResume()
-					const authAtStart = useAuthStore.getState()
-					const isAuthenticatedAtStart = authAtStart.isAuthenticated
-					const userIdAtStart = authAtStart.user?.userId ?? null
-					const sessionIdAtStart = currentSession?.sessionId ?? null
-					const ownsResume = () => {
-						const authNow = useAuthStore.getState()
-						const stateNow = get()
-						return (
-							requestGeneration === resumeGeneration &&
-							!stateNow.isPreviewMode &&
-							(stateNow.session?.sessionId ?? null) === sessionIdAtStart &&
-							authNow.isAuthenticated === isAuthenticatedAtStart &&
-							(authNow.user?.userId ?? null) === userIdAtStart
-						)
-					}
-					const releaseLoadingIfOwnerChanged = () => {
-						const authNow = useAuthStore.getState()
-						const stateNow = get()
+				resumeExistingSession: () => {
+					const auth = useAuthStore.getState()
+					const key = JSON.stringify([
+						auth.isAuthenticated,
+						auth.user?.userId ?? null,
+						get().session?.sessionId ?? null,
+						get().isPreviewMode,
+					])
+					if (pendingResume?.key === key) return pendingResume.promise
+					const promise = (async () => {
+						// Preview sessions are local-only and must never hit the resume API.
+						const currentState = get()
+						const currentSession = currentState.session
 						if (
-							requestGeneration === resumeGeneration &&
-							!stateNow.isPreviewMode &&
-							(stateNow.session?.sessionId ?? null) === sessionIdAtStart &&
-							(authNow.isAuthenticated !== isAuthenticatedAtStart ||
-								(authNow.user?.userId ?? null) !== userIdAtStart)
+							currentState.isPreviewMode ||
+							isPreviewSessionId(currentSession?.sessionId)
 						) {
+							currentState.exitPreview()
+							return false
+						}
+
+						const requestGeneration = invalidatePendingResume(true)
+						const requestStartedAt = Date.now()
+						const versionsAtStart = new Map(timerVersions)
+						const pendingAtStart = new Set(timerRequests.keys())
+						const authAtStart = useAuthStore.getState()
+						const isAuthenticatedAtStart = authAtStart.isAuthenticated
+						const userIdAtStart = authAtStart.user?.userId ?? null
+						if (authAtStart.isLoggingOut) {
 							set({ isLoading: false })
-						}
-					}
-
-					diag.action('cooking', 'RESUME_SESSION called', {})
-					set({ isLoading: true, error: null })
-
-					try {
-						diag.request('cooking', 'GET /cooking-sessions/current', {})
-						const response = await apiGetCurrentSession()
-						diag.response(
-							'cooking',
-							'GET /cooking-sessions/current',
-							response,
-							response.success,
-						)
-						if (!ownsResume()) {
-							releaseLoadingIfOwnerChanged()
 							return false
 						}
-
-						if (!response.success) {
-							set({
-								error: response.message || ct('storeFailedResume'),
-								isLoading: false,
-							})
-							return false
+						const sessionIdAtStart = currentSession?.sessionId ?? null
+						const ownsResume = () => {
+							const authNow = useAuthStore.getState()
+							const stateNow = get()
+							return (
+								requestGeneration === resumeGeneration &&
+								!stateNow.isPreviewMode &&
+								!authNow.isLoggingOut &&
+								(stateNow.session?.sessionId ?? null) === sessionIdAtStart &&
+								authNow.isAuthenticated === isAuthenticatedAtStart &&
+								(authNow.user?.userId ?? null) === userIdAtStart
+							)
 						}
-
-						if (!response.data) {
-							diag.warn('cooking', 'No current session found', {})
+						const releaseLoadingIfOwnerChanged = () => {
+							const authNow = useAuthStore.getState()
+							const stateNow = get()
 							if (
-								get().session?.recoveryDecision &&
-								get().session?.recoveryRevision ===
-									currentSession?.recoveryRevision
+								requestGeneration === resumeGeneration &&
+								!stateNow.isPreviewMode &&
+								(stateNow.session?.sessionId ?? null) === sessionIdAtStart &&
+								(authNow.isAuthenticated !== isAuthenticatedAtStart ||
+									(authNow.user?.userId ?? null) !== userIdAtStart)
 							) {
-								get().clearSession()
+								set({ isLoading: false })
+							}
+						}
+
+						diag.action('cooking', 'RESUME_SESSION called', {})
+						set({ isLoading: true, error: null })
+
+						try {
+							diag.request('cooking', 'GET /cooking-sessions/current', {})
+							const response = await apiGetCurrentSession()
+							diag.response(
+								'cooking',
+								'GET /cooking-sessions/current',
+								response,
+								response.success,
+							)
+							if (!ownsResume()) {
+								releaseLoadingIfOwnerChanged()
 								return false
 							}
-							set({ isLoading: false })
-							return false
-						}
 
-						const session = response.data
-						diag.action('cooking', 'Session found', {
-							sessionId: session.sessionId,
-							recipeId: session.recipeId,
-							currentStep: session.currentStep,
-							status: session.status,
-						})
+							if (!response.success) {
+								set({
+									error: response.message || ct('storeFailedResume'),
+									isLoading: false,
+								})
+								return false
+							}
 
-						// Guard against missing recipeId before fetching recipe
-						if (!session.recipeId) {
-							diag.error('cooking', 'Session has no recipeId, cannot resume', {
-								session,
+							if (!response.data) {
+								diag.warn('cooking', 'No current session found', {})
+								if (
+									currentSession &&
+									get().session === currentSession &&
+									get().sessionOwnerId === userIdAtStart &&
+									!!userIdAtStart
+								) {
+									get().clearSession()
+									return false
+								}
+								set({ isLoading: false })
+								return false
+							}
+
+							const session = response.data
+							diag.action('cooking', 'Session found', {
+								sessionId: session.sessionId,
+								recipeId: session.recipeId,
+								currentStep: session.currentStep,
+								status: session.status,
 							})
+
+							// Guard against missing recipeId before fetching recipe
+							if (!session.recipeId) {
+								diag.error(
+									'cooking',
+									'Session has no recipeId, cannot resume',
+									{
+										session,
+									},
+								)
+								set({ error: ct('storeFailedResume'), isLoading: false })
+								return false
+							}
+
+							// Fetch recipe data
+							diag.request('cooking', `GET /recipes/${session.recipeId}`, {})
+							const recipeResponse = await getRecipeById(session.recipeId)
+							diag.response(
+								'cooking',
+								`GET /recipes/${session.recipeId}`,
+								recipeResponse,
+								recipeResponse.success,
+							)
+							if (!ownsResume()) {
+								releaseLoadingIfOwnerChanged()
+								return false
+							}
+
+							if (!recipeResponse.success || !recipeResponse.data) {
+								diag.error('cooking', 'Failed to load recipe for session', {
+									recipeId: session.recipeId,
+								})
+								set({
+									error: ct('storeFailedLoadRecipeSession'),
+									isLoading: false,
+								})
+								return false
+							}
+
+							// Log the recipe data we loaded
+							diag.snapshot('cooking', 'Recipe loaded for session', {
+								title: recipeResponse.data.title,
+								stepsCount: recipeResponse.data.steps?.length ?? 0,
+								hasSteps: !!recipeResponse.data.steps,
+								stepImages: recipeResponse.data.steps?.map((s, i) => ({
+									step: i + 1,
+									hasImage: !!s.imageUrl,
+								})),
+							})
+
+							// Restore local timers from active timers
+							// When restoring, remainingSeconds IS the initial duration from this point
+							if (
+								recipeResponse.data.id !== session.recipeId ||
+								(get().session?.sessionId === session.sessionId &&
+									(get().session?.recoveryRevision ?? 0) >
+										(session.recoveryRevision ?? 0)) ||
+								(currentSession?.status &&
+									get().session?.sessionId === currentSession.sessionId &&
+									(get().session?.currentStep !== currentSession.currentStep ||
+										get().session?.status !== currentSession.status ||
+										JSON.stringify(get().session?.completedSteps) !==
+											JSON.stringify(currentSession.completedSteps)))
+							) {
+								set({ isLoading: false })
+								return false
+							}
+							const localTimers = restoreTimers(
+								session,
+								userIdAtStart,
+								requestStartedAt,
+								versionsAtStart,
+								pendingAtStart,
+							)
+							const liveState = get()
+							const keepOverlay =
+								liveState.sessionOwnerId === userIdAtStart &&
+								liveState.session?.sessionId === session.sessionId &&
+								liveState.session.recipeId === session.recipeId &&
+								liveState.session.recoveryRevision ===
+									session.recoveryRevision &&
+								liveState.session.recoveryDecision?.operationId ===
+									session.recoveryDecision?.operationId &&
+								!!session.recoveryDecision
+
+							set({
+								session,
+								sessionOwnerId: userIdAtStart,
+								recoveryOverlay: keepOverlay ? liveState.recoveryOverlay : null,
+								recipe: recipeResponse.data,
+								localTimers,
+								isLoading: false,
+								error: null,
+								interactionMode: 'ACTIVE', // Resuming past-PREP session
+							})
+
+							return true
+						} catch (error) {
+							if (!ownsResume()) {
+								releaseLoadingIfOwnerChanged()
+								return false
+							}
 							set({ error: ct('storeFailedResume'), isLoading: false })
 							return false
 						}
-
-						// Fetch recipe data
-						diag.request('cooking', `GET /recipes/${session.recipeId}`, {})
-						const recipeResponse = await getRecipeById(session.recipeId)
-						diag.response(
-							'cooking',
-							`GET /recipes/${session.recipeId}`,
-							recipeResponse,
-							recipeResponse.success,
-						)
-						if (!ownsResume()) {
-							releaseLoadingIfOwnerChanged()
-							return false
-						}
-
-						if (!recipeResponse.success || !recipeResponse.data) {
-							diag.error('cooking', 'Failed to load recipe for session', {
-								recipeId: session.recipeId,
-							})
-							set({
-								error: ct('storeFailedLoadRecipeSession'),
-								isLoading: false,
-							})
-							return false
-						}
-
-						// Log the recipe data we loaded
-						diag.snapshot('cooking', 'Recipe loaded for session', {
-							title: recipeResponse.data.title,
-							stepsCount: recipeResponse.data.steps?.length ?? 0,
-							hasSteps: !!recipeResponse.data.steps,
-							stepImages: recipeResponse.data.steps?.map((s, i) => ({
-								step: i + 1,
-								hasImage: !!s.imageUrl,
-							})),
-						})
-
-						// Restore local timers from active timers
-						// When restoring, remainingSeconds IS the initial duration from this point
-						if (
-							recipeResponse.data.id !== session.recipeId ||
-							(get().session?.sessionId === session.sessionId &&
-								(get().session?.recoveryRevision ?? 0) >
-									(session.recoveryRevision ?? 0))
-						) {
-							set({ isLoading: false })
-							return false
-						}
-						const localTimers = restoreTimers(session, userIdAtStart)
-
-						set({
-							session,
-							sessionOwnerId: userIdAtStart,
-							recoveryOverlay: null,
-							recipe: recipeResponse.data,
-							localTimers,
-							isLoading: false,
-							error: null,
-							interactionMode: 'ACTIVE', // Resuming past-PREP session
-						})
-
-						return true
-					} catch (error) {
-						if (!ownsResume()) {
-							releaseLoadingIfOwnerChanged()
-							return false
-						}
-						set({ error: ct('storeFailedResume'), isLoading: false })
-						return false
-					}
+					})()
+					pendingResume = { key, promise }
+					void promise.finally(() => {
+						if (pendingResume?.promise === promise) pendingResume = null
+					})
+					return promise
 				},
 
 				loadSession: async (sessionId: string) => {
@@ -1189,6 +1287,7 @@ export const useCookingStore = create<CookingState>()(
 						recipe.steps?.find(s => s.stepNumber === stepNumber)
 							?.timerSeconds || 60
 					const request = Symbol()
+					markTimerChange(stepNumber)
 					timerRequests.set(stepNumber, request)
 					try {
 						if (!isPreviewMode)
@@ -1234,6 +1333,7 @@ export const useCookingStore = create<CookingState>()(
 					const hadRequest = timerRequests.delete(stepNumber)
 					const timer = localTimers.get(stepNumber)
 					if (!timer && !hadRequest) return
+					markTimerChange(stepNumber)
 					const nextTimers = new Map(localTimers)
 					nextTimers.delete(stepNumber)
 					set({ localTimers: nextTimers })

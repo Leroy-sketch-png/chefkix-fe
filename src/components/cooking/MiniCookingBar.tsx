@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Portal } from '@/components/ui/portal'
 import { DockedConnectionStatus } from './CookConnectionStatus'
 import { useCookingStore } from '@/store/cookingStore'
+import { useOwnedCookingView } from '@/hooks/useOwnedCookingView'
 import { useUiStore } from '@/store/uiStore'
 import { ChevronUp, Pause, Play, X, Timer, ChefHat } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -27,19 +28,25 @@ export const MiniCookingBar = () => {
 	const { cookingMode, setCookingMode, closeCookingPanel } = useUiStore()
 	const {
 		session,
+		sessionOwnerId,
+		isPreviewMode,
 		recipe,
 		localTimers,
 		pauseCooking,
 		resumeCooking,
 		abandonCooking,
 	} = useCookingStore()
+	const ownsView = useOwnedCookingView(sessionOwnerId, isPreviewMode)
 	const [showExitConfirm, setShowExitConfirm] = useState(false)
 	const [isAbandoning, setIsAbandoning] = useState(false)
 
 	// Mini mode stays reachable at every viewport. Docked mode uses this bar only
 	// below xl, where the desktop CookingPanel is unavailable.
 	const isActiveSession =
-		session && session.status !== 'completed' && session.status !== 'abandoned'
+		ownsView &&
+		session &&
+		session.status !== 'completed' &&
+		session.status !== 'abandoned'
 	const isVisible =
 		(cookingMode === 'mini' || cookingMode === 'docked') &&
 		isActiveSession &&

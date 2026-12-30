@@ -8,7 +8,13 @@ const mockOpenCookingPanel = jest.fn()
 const mockExpandCookingPanel = jest.fn()
 const mockGetTonightsPick = jest.fn()
 const mockGetTrendingRecipes = jest.fn()
-let mockAuth = { isAuthenticated: true, isHydrated: true }
+let mockAuth = {
+	isAuthenticated: true,
+	isHydrated: true,
+	isLoading: false,
+	isLoggingOut: false,
+	user: { userId: 'owner-a' },
+}
 
 jest.mock('next/navigation', () => ({
 	useRouter: () => ({ replace: mockReplace }),
@@ -41,6 +47,9 @@ jest.mock('next-intl', () => ({
 		values ? `${key}:${JSON.stringify(values)}` : key,
 }))
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => mockAuth }))
+jest.mock('@/store/authStore', () => ({
+	useAuthStore: { getState: () => mockAuth },
+}))
 jest.mock('@/store/cookingStore', () => ({
 	useCookingStore: () => ({
 		session: null,
@@ -100,7 +109,13 @@ const settleSessionCheck = async () => {
 
 beforeEach(() => {
 	jest.clearAllMocks()
-	mockAuth = { isAuthenticated: true, isHydrated: true }
+	mockAuth = {
+		isAuthenticated: true,
+		isHydrated: true,
+		isLoading: false,
+		isLoggingOut: false,
+		user: { userId: 'owner-a' },
+	}
 	mockResumeExistingSession.mockResolvedValue(false)
 	mockGetTonightsPick.mockResolvedValue(
 		success({ recipe: recipe('tonight-1', "Tonight's recipe") }),
@@ -223,7 +238,7 @@ describe('CookLauncherClient recommendation loading', () => {
 		const view = render(<CookLauncherClient />)
 		await settleSessionCheck()
 
-		mockAuth = { isAuthenticated: false, isHydrated: true }
+		mockAuth = { ...mockAuth, isAuthenticated: false }
 		view.rerender(<CookLauncherClient />)
 
 		await act(async () => {

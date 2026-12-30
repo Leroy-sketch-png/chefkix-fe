@@ -12,6 +12,7 @@ import {
 } from '@/lib/cooking/pending-recovery'
 import { useSyncExternalStore } from 'react'
 import { useAuthStore } from '@/store/authStore'
+import { useOwnedCookingView } from '@/hooks/useOwnedCookingView'
 import { useUiStore } from '@/store/uiStore'
 import { RoomParticipantsBar } from './RoomParticipantsBar'
 import { VoiceModeButton } from './VoiceModeButton'
@@ -157,6 +158,7 @@ export const CookingPanel = () => {
 	const { cookingMode, closeCookingPanel, expandCookingPanel } = useUiStore()
 	const {
 		session,
+		sessionOwnerId,
 		recipe,
 		navigateToStep,
 		completeStep,
@@ -205,7 +207,9 @@ export const CookingPanel = () => {
 
 	// Warn before browser exit during active cooking (not preview)
 	const { isPreviewMode } = useCookingStore()
+	const ownsView = useOwnedCookingView(sessionOwnerId, isPreviewMode)
 	const hasActiveSession =
+		ownsView &&
 		session?.status === 'in_progress' &&
 		cookingMode !== 'hidden' &&
 		!isPreviewMode
@@ -522,7 +526,7 @@ export const CookingPanel = () => {
 	const allStepsComplete = completedSteps.size >= totalSteps
 
 	// Early return AFTER all hooks
-	if (cookingMode !== 'docked' || !session || !recipe) {
+	if (!ownsView || cookingMode !== 'docked' || !session || !recipe) {
 		return null
 	}
 
