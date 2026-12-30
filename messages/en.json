@@ -975,6 +975,8 @@
 		"tpEmptyDesc": "Explore the catalog while the kitchen fills with new ideas."
 	},
 	"feed": {
+		"photoCredits": "Photo credits",
+		"featuredRecipeAction": "View recipe",
 		"title": "Feed",
 		"unavailable": "Feed unavailable",
 		"unavailableDesc": "We could not load the public feed right now. Try again in a moment.",

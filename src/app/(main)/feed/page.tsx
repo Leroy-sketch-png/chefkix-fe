@@ -16,6 +16,8 @@ import { PostCard } from '@/components/social/PostCard'
 import { PostCardSkeleton } from '@/components/social/PostCardSkeleton'
 import { Button } from '@/components/ui/button'
 import { getFeedPosts, getFollowingFeedPosts } from '@/services/post'
+import { getTrendingRecipes } from '@/services/recipe'
+import { safeRecipeImageSrc, RECIPE_IMAGE_PLACEHOLDER } from '@/lib/imageSafety'
 import { useAuth } from '@/hooks/useAuth'
 import { logDevError } from '@/lib/dev-log'
 import { createAsyncRequestAuthority } from '@/lib/async-request-authority'
@@ -40,9 +42,45 @@ export default function FeedPage() {
 		user ? 'forYou' : 'trending',
 	)
 	const [posts, setPosts] = useState<import('@/lib/types/post').Post[]>([])
+	const [isLoading, setIsLoading] = useState(true)
+	const [recipeFallback, setRecipeFallback] = useState<{
+		id: string
+		title: string
+		image: string
+	} | null>(null)
+	const featured = posts.find(
+		post =>
+			post.recipeId &&
+			post.recipeTitle &&
+			!post.isPrivateRecipe &&
+			(post.photoUrls?.[0] || post.photoUrl),
+	)
+	useEffect(() => {
+		if (isLoading || featured) return
+		let active = true
+		void getTrendingRecipes({ page: 0, size: 10 }).then(response => {
+			if (!active || !response.success) return
+			const recipe = response.data?.find(
+				item =>
+					item.id &&
+					item.title &&
+					item.coverImageUrl?.[0] &&
+					safeRecipeImageSrc(item.coverImageUrl[0]) !==
+						RECIPE_IMAGE_PLACEHOLDER,
+			)
+			if (recipe)
+				setRecipeFallback({
+					id: recipe.id,
+					title: recipe.title,
+					image: recipe.coverImageUrl[0],
+				})
+		})
+		return () => {
+			active = false
+		}
+	}, [isLoading, featured])
 	const [currentPage, setCurrentPage] = useState(0)
 	const [hasMore, setHasMore] = useState(false)
-	const [isLoading, setIsLoading] = useState(true)
 	const [isLoadingMore, setIsLoadingMore] = useState(false)
 	const [loadMoreError, setLoadMoreError] = useState(false)
 	const [error, setError] = useState(false)
@@ -447,6 +485,36 @@ export default function FeedPage() {
 										)
 									) : (
 										<>
+											{(featured ? featured !== posts[0] : recipeFallback) && (
+												<a
+													href={`/recipes/${featured?.recipeId || recipeFallback?.id}`}
+													className='mb-4 block overflow-hidden rounded-2xl border border-border-subtle bg-bg-card focus-visible:ring-2 focus-visible:ring-brand'
+												>
+													{/* Use the first post's actual media without changing feed order. */}
+													<img
+														src={
+															featured?.photoUrls?.[0] ||
+															featured?.photoUrl ||
+															recipeFallback?.image ||
+															''
+														}
+														alt=''
+														className='aspect-[16/7] w-full object-cover'
+													/>
+													<span className='block px-4 py-3 text-base font-semibold text-text-primary'>
+														{featured?.recipeTitle || recipeFallback?.title}
+														<span className='mt-1 block text-sm font-medium text-brand'>
+															{t('featuredRecipeAction')}
+														</span>
+													</span>
+												</a>
+											)}
+											<Link
+												href='/defense-food/index.html'
+												className='mb-4 inline-block text-xs text-text-secondary underline'
+											>
+												{t('photoCredits')}
+											</Link>
 											<SurfaceSectionHeader
 												className='mb-3'
 												eyebrow={t('latestPosts')}
