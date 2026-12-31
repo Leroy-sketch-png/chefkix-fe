@@ -2141,6 +2141,7 @@
 		"cookDiscoveryLocalLabel": "Local recipe-grounded options; AI ranking is unavailable and pantry availability is not verified.",
 		"cookDiscoveryClarify": "The current step is ambiguous, so no option was selected. Check the step before confirming stock.",
 		"cookDiscoveryAbstain": "No recipe-grounded option passed the current-step checks.",
+		"cookDiscoveryExcluded": "I’ve ruled out the ingredients you mentioned. What else do you have on hand?",
 		"cookDiscoveryEmpty": "No grounded option is available for this step yet. You can keep the original ingredient or try again.",
 		"cookDiscoveryRediscover": "Try the recipe check again",
 		"cookConfirmStock": "I have this",

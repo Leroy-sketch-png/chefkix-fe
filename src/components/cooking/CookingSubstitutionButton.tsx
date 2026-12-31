@@ -549,7 +549,7 @@ export function CookingSubstitutionButton({
 	const [proactiveHasRun, setProactiveHasRun] = useState(false)
 	const [confirmedProactive, setConfirmedProactive] = useState<string[]>([])
 	const [proactiveDisposition, setProactiveDisposition] = useState<
-		'clarify' | 'abstain' | null
+		'clarify' | 'abstain' | 'excluded' | null
 	>(null)
 	const requestGenerationRef = useRef(0)
 	const profileSaveRef = useRef(false)
@@ -850,7 +850,7 @@ export function CookingSubstitutionButton({
 			) {
 				setProactiveSubstitutions([])
 				setProactiveSource(null)
-				setProactiveDisposition('clarify')
+				setProactiveDisposition('excluded')
 				return
 			}
 			const boundedModelCandidates = modelCandidates.slice(0, 24)
@@ -2013,18 +2013,19 @@ export function CookingSubstitutionButton({
 										{t('cookDiscoveryLoading')}
 									</p>
 								)}
-								{proactiveDisposition && (
-									<p
-										role='status'
-										className='rounded-lg bg-bg-elevated p-3 text-sm text-text-secondary'
-									>
-										{t(
-											proactiveDisposition === 'clarify'
-												? 'cookDiscoveryClarify'
-												: 'cookDiscoveryAbstain',
-										)}
-									</p>
-								)}
+								{proactiveDisposition &&
+									proactiveDisposition !== 'excluded' && (
+										<p
+											role='status'
+											className='rounded-lg bg-bg-elevated p-3 text-sm text-text-secondary'
+										>
+											{t(
+												proactiveDisposition === 'clarify'
+													? 'cookDiscoveryClarify'
+													: 'cookDiscoveryAbstain',
+											)}
+										</p>
+									)}
 								{proactiveHasRun && !proactiveLoading && (
 									<section
 										aria-label={t('cookDiscoveryLabel')}
@@ -2087,7 +2088,11 @@ export function CookingSubstitutionButton({
 										) : !proactiveLoading ? (
 											<div className='space-y-2'>
 												<p className='text-sm text-text-secondary'>
-													{t('cookDiscoveryEmpty')}
+													{t(
+														proactiveDisposition === 'excluded'
+															? 'cookDiscoveryExcluded'
+															: 'cookDiscoveryEmpty',
+													)}
 												</p>
 												<button
 													type='button'

@@ -4391,6 +4391,19 @@ describe('M454 mounted Cook Now discovery guards', () => {
 				candidateSlate: [{ candidateId: 'graph:0', name: 'lemon juice' }],
 			}),
 		)
+		mockedGetSubstitutions.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: [],
+		})
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
+			target: { value: 'nhà hết chanh vàng rồi, chỉ còn giấm' },
+		})
+		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		expect(await screen.findByText('cookDiscoveryExcluded')).toBeVisible()
+		expect(screen.queryByText('cookDiscoveryClarify')).toBeNull()
+		expect(screen.queryByText('nước cốt chanh vàng')).toBeNull()
+		expect(mockedDiscoverCookSwap).toHaveBeenCalledTimes(1)
 	})
 
 	it('shows an explicit empty discovery state without pantry text', async () => {

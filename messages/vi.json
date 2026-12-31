@@ -1410,6 +1410,7 @@
 		"cookDiscoveryLocalLabel": "Lựa chọn theo công thức tại chỗ; AI chưa xếp hạng và chưa xác minh nguyên liệu có trong tủ bếp.",
 		"cookDiscoveryClarify": "Bước hiện tại chưa rõ nên chưa chọn phương án nào. Hãy kiểm tra bước trước khi xác nhận nguyên liệu.",
 		"cookDiscoveryAbstain": "Không có lựa chọn theo công thức nào vượt qua kiểm tra của bước hiện tại.",
+		"cookDiscoveryExcluded": "Đã loại những nguyên liệu bạn báo hết. Bạn còn nguyên liệu nào khác không?",
 		"cookDiscoveryEmpty": "Chưa có lựa chọn phù hợp với bước này. Bạn có thể giữ nguyên nguyên liệu hoặc thử kiểm tra lại.",
 		"cookDiscoveryRediscover": "Kiểm tra công thức lại",
 		"cookConfirmStock": "Tôi đang có",
