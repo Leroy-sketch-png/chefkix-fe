@@ -1,6 +1,7 @@
 import {
 	recipeGroundedDiscovery,
 	recipeModelCandidates,
+	validatedSwapCandidates,
 } from '../recipe-grounded-discovery'
 
 describe('recipe-grounded discovery', () => {
@@ -133,5 +134,33 @@ describe('recipe-grounded discovery', () => {
 				source: 'knowledge_graph',
 			},
 		])
+	})
+
+	it('uses only reviewed form-aware guidance when the graph has no rows', () => {
+		const result = validatedSwapCandidates('fresh lime juice', {
+			stepContext:
+				'Whisk fresh lime juice, sesame oil, honey and salt in a small cup until blended.',
+			recipeTitle: 'Cucumber Lime Ribbon Salad',
+			locale: 'en',
+			quantity: '1',
+			unit: 'tablespoon',
+		})
+
+		expect(result).toEqual([
+			expect.objectContaining({
+				name: 'lemon juice',
+				ratio: null,
+			}),
+		])
+	})
+
+	it('returns no fallback candidate for an unsupported or ambiguous step', () => {
+		expect(
+			validatedSwapCandidates('lime juice', {
+				stepContext: 'Use any citrus or skip it if desired.',
+				recipeTitle: 'Cucumber salad',
+				locale: 'en',
+			}),
+		).toEqual([])
 	})
 })

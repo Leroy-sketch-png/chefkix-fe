@@ -3095,9 +3095,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 
 		await screen.findByText('dầu ăn')
 		expect(
-			screen.getByText(
-				/Các lựa chọn AI này chưa được xác minh phù hợp/,
-			),
+			screen.getByText(/Các lựa chọn AI này chưa được xác minh phù hợp/),
 		).toBeInTheDocument()
 		expect(onChoice).not.toHaveBeenCalled()
 		fireEvent.click(screen.getByRole('button', { name: 'useSubstitute' }))
@@ -4258,6 +4256,16 @@ describe('M454 mounted Cook Now discovery guards', () => {
 				),
 			{ timeout: 10000 },
 		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'cookDiscoveryRediscover' }),
+		)
+		await waitFor(() =>
+			expect(mockedDiscoverCookSwap).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					pantryContext: 'nhà hết giấm rồi, hình như còn chanh vàng',
+				}),
+			),
+		)
 		expect(mockedSuggest).not.toHaveBeenCalled()
 		expect(
 			screen.queryByRole('button', { name: 'cookConfirmStock' }),
@@ -4323,6 +4331,102 @@ describe('M454 mounted Cook Now discovery guards', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'cookConfirmStock' }))
 		expect(
 			screen.getByRole('button', { name: 'cookConfirmedStock' }),
+		).toBeVisible()
+	})
+
+	it('keeps a grounded lime swap visible when the graph lookup is empty', async () => {
+		mockedGetSubstitutions.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: [],
+		})
+		mockedDiscoverCookSwap.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'fresh lime juice',
+				reason: 'unavailable',
+				substitutions: [
+					{
+						candidateId: 'graph:0',
+						name: 'lemon juice',
+						notes: 'Use lemon juice 1:1.',
+						ratio: null,
+						confidenceScore: null,
+					},
+				],
+				discoveryMode: 'recipe_grounded',
+				discoveryDisposition: 'ranked',
+				discoveryAvailability: 'not_verified',
+				discoveryStepProvided: true,
+			},
+		})
+
+		render(
+			<CookingSubstitutionButton
+				ingredientName='fresh lime juice'
+				recipeTitle='Cucumber Lime Ribbon Salad'
+				stepNumber={2}
+				activeStepNumber={2}
+				stepContext='Whisk the lime juice, sesame oil, honey and salt in a small cup until blended.'
+				activeStepContext='Whisk the lime juice, sesame oil, honey and salt in a small cup until blended.'
+				stepQuantity='1'
+				stepUnit='tablespoon'
+				confirmCookInputs
+				onChoice={jest.fn()}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: /findSubstituteForIngredient/u }),
+		)
+
+		expect(await screen.findByText('nước cốt chanh vàng')).toBeVisible()
+		expect(mockedDiscoverCookSwap).toHaveBeenCalledWith(
+			expect.objectContaining({
+				candidateSlate: [{ candidateId: 'graph:0', name: 'lemon juice' }],
+			}),
+		)
+	})
+
+	it('shows an explicit empty discovery state without pantry text', async () => {
+		mockedGetSubstitutions.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: [],
+		})
+		mockedDiscoverCookSwap.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'lime juice',
+				reason: 'unavailable',
+				substitutions: [],
+				discoveryMode: 'recipe_grounded',
+				discoveryDisposition: 'abstain',
+				discoveryAvailability: 'not_verified',
+				discoveryStepProvided: true,
+			},
+		})
+		render(
+			<CookingSubstitutionButton
+				ingredientName='lime juice'
+				recipeTitle='Cucumber salad'
+				stepNumber={2}
+				activeStepNumber={2}
+				stepContext='Taste the finished dish.'
+				activeStepContext='Taste the finished dish.'
+				confirmCookInputs
+				onChoice={jest.fn()}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: /findSubstituteForIngredient/u }),
+		)
+		expect(
+			await screen.findByTestId('recipe-grounded-preview'),
+		).toHaveTextContent('cookDiscoveryEmpty')
+		expect(
+			screen.getByRole('button', { name: 'cookDiscoveryRediscover' }),
 		).toBeVisible()
 	})
 })

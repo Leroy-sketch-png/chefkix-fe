@@ -1,13 +1,36 @@
 import type { Substitution } from '@/services/ai'
 import type { IngredientSubstitution } from '@/lib/types/search'
 import { rankSubstitutionsForPresentation } from './presentation-ranking'
+import { deriveSwapGuidance, swapGuidance } from './swap-guidance'
 
 export type RecipeGroundedDiscoveryContext = {
 	stepContext?: string
 	recipeTitle?: string
 	pantry?: string[]
 	locale?: string
+	quantity?: string | number | null
+	unit?: string | null
 }
+
+// These are candidate names only. Each one must pass the existing reviewed,
+// form-aware guidance rules below before it can enter the AI slate.
+const VALIDATED_SWAP_CANDIDATES = [
+	'tofu',
+	'firm tofu',
+	'extra firm tofu',
+	'coconut oil',
+	'lemon juice',
+	'lime juice',
+	'canola oil',
+	'plain yogurt',
+	'plain greek yogurt',
+	'sour cream',
+	'green onion tops',
+	'chopped green onion tops',
+	'vegetable broth',
+	'evaporated milk',
+	'undiluted evaporated milk',
+] as const
 
 type RecipeRole = 'soup' | 'dressing' | 'frying' | 'baking' | 'finishing'
 
@@ -109,6 +132,54 @@ export function recipeModelCandidates(
 	return dedupeAfterRanking(rows, 24).map(
 		({ screenedPantry: _screened, ...item }) => item,
 	)
+}
+
+/**
+ * Supplies only the already-reviewed swap jobs when graph retrieval is empty
+ * or incomplete. This never infers pantry availability and never broadens a
+ * form: deriveSwapGuidance is the admission gate for every candidate.
+ */
+export function validatedSwapCandidates(
+	original: string,
+	context: RecipeGroundedDiscoveryContext,
+): Substitution[] {
+	const seen = new Set<string>()
+	return VALIDATED_SWAP_CANDIDATES.flatMap(candidate => {
+		const guidance =
+			deriveSwapGuidance({
+				original,
+				replacement: candidate,
+				step: context.stepContext ?? '',
+				recipeTitle: context.recipeTitle,
+				quantity: context.quantity,
+				unit: context.unit,
+				locale: context.locale ?? '',
+			}) ??
+			swapGuidance({
+				original,
+				candidate,
+				step: context.stepContext ?? '',
+				recipeTitle: context.recipeTitle ?? '',
+				amount:
+					context.quantity === null || context.quantity === undefined
+						? ''
+						: String(context.quantity),
+				unit: context.unit ?? '',
+				locale: context.locale ?? '',
+			})
+		if (!guidance) return []
+		const key = candidate.normalize('NFC').toLocaleLowerCase('en-US')
+		if (seen.has(key)) return []
+		seen.add(key)
+		return [
+			{
+				name: candidate,
+				ratio: null,
+				notes: `${guidance.change} ${guidance.action}`.trim(),
+				confidenceScore: null,
+			},
+		]
+	})
 }
 
 /**

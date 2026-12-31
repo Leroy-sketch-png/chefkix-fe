@@ -72,6 +72,7 @@ import { localizedStepText } from '@/lib/cooking/localized-step'
 import {
 	recipeGroundedDiscovery,
 	recipeModelCandidates,
+	validatedSwapCandidates,
 } from '@/lib/cooking/recipe-grounded-discovery'
 import { parsePantryInput } from '@/lib/cooking/pantry-input'
 import { discoverCookSwap } from '@/services/cook-discovery'
@@ -542,6 +543,7 @@ export function CookingSubstitutionButton({
 	const [proactiveSource, setProactiveSource] = useState<'ai' | 'local' | null>(
 		null,
 	)
+	const [proactiveHasRun, setProactiveHasRun] = useState(false)
 	const [confirmedProactive, setConfirmedProactive] = useState<string[]>([])
 	const [proactiveDisposition, setProactiveDisposition] = useState<
 		'clarify' | 'abstain' | null
@@ -772,14 +774,17 @@ export function CookingSubstitutionButton({
 	) => {
 		const requestGeneration = ++requestGenerationRef.current
 		const requestIdentity = { ...requestContextRef.current }
+		setProactiveHasRun(true)
 		setProactiveLoading(true)
 		try {
 			const response = await getSubstitutions(ingredientName)
 			if (requestGeneration !== requestGenerationRef.current) return
-			if (!response.success || !Array.isArray(response.data)) {
+			const graphEntries =
+				response.success && Array.isArray(response.data) ? response.data : []
+			if (!response.success && response.statusCode !== 404) {
 				setProactiveSubstitutions([])
 				setProactiveSource(null)
-				setProactiveDisposition(null)
+				setProactiveDisposition('abstain')
 				return
 			}
 			const draft = useScanIngredientDraftStore.getState()
@@ -789,7 +794,7 @@ export function CookingSubstitutionButton({
 							.map(confirmedPantryName)
 							.filter((name): name is string => Boolean(name))
 					: []
-			const localCandidates = recipeGroundedDiscovery(response.data, {
+			const localCandidates = recipeGroundedDiscovery(graphEntries, {
 				stepContext: activeStepContext ?? stepContext,
 				recipeTitle,
 				pantry: available,
@@ -804,11 +809,28 @@ export function CookingSubstitutionButton({
 				recipeTitle,
 				pantry: available,
 				locale,
+				quantity: stepQuantity,
+				unit: stepUnit,
 			}
-			const modelCandidates = recipeModelCandidates(
-				response.data,
+			const graphCandidates = recipeModelCandidates(
+				graphEntries,
 				discoveryContext,
 			)
+			const validatedCandidates = validatedSwapCandidates(
+				ingredientName,
+				discoveryContext,
+			)
+			const modelCandidates = [
+				...graphCandidates,
+				...validatedCandidates.filter(
+					candidate =>
+						!graphCandidates.some(
+							graphCandidate =>
+								ingredientIdentityKey(graphCandidate.name) ===
+								ingredientIdentityKey(candidate.name),
+						),
+				),
+			]
 				.filter(
 					item =>
 						ingredientIdentityKey(item.name) !==
@@ -818,7 +840,7 @@ export function CookingSubstitutionButton({
 			if (!modelCandidates.length) {
 				setProactiveSubstitutions([])
 				setProactiveSource(null)
-				setProactiveDisposition(null)
+				setProactiveDisposition('abstain')
 				return
 			}
 			const candidateSlate = modelCandidates.map((item, index) => ({
@@ -887,7 +909,7 @@ export function CookingSubstitutionButton({
 				}
 				setProactiveSubstitutions([])
 				setProactiveSource(null)
-				setProactiveDisposition(null)
+				setProactiveDisposition('abstain')
 				return
 			}
 			if (discovery.success) {
@@ -920,14 +942,21 @@ export function CookingSubstitutionButton({
 			}
 			// A transient transport/quota failure may use the local, role-compatible
 			// graph lane, but it is explicitly labelled as local and pantry-unverified.
-			setProactiveSubstitutions(localCandidates)
+			// A conversational pantry note has not passed the exact-name parser.
+			// Never turn a transient AI failure into a local recommendation for it.
+			const fallbackCandidates = pantryContextOverride?.trim()
+				? []
+				: localCandidates.length
+					? localCandidates
+					: validatedCandidates
+			setProactiveSubstitutions(fallbackCandidates)
 			setProactiveSource('local')
 			setProactiveDisposition(null)
 		} catch {
 			if (requestGeneration === requestGenerationRef.current) {
 				setProactiveSubstitutions([])
 				setProactiveSource(null)
-				setProactiveDisposition(null)
+				setProactiveDisposition('abstain')
 			}
 		} finally {
 			if (requestGeneration === requestGenerationRef.current)
@@ -1023,6 +1052,7 @@ export function CookingSubstitutionButton({
 			const confirmedNames = confirmed.available.map(confirmedCookPantryEntry)
 			if (confirmedNames.some(name => !name)) {
 				if (rawPantryContext?.trim()) {
+					setCookInputSubmitted(true)
 					void loadRecipeGroundedDiscovery(rawPantryContext)
 					setError(null)
 				} else {
@@ -1030,7 +1060,9 @@ export function CookingSubstitutionButton({
 				}
 				return
 			}
-			const names = confirmedNames.filter((name): name is string => Boolean(name))
+			const names = confirmedNames.filter((name): name is string =>
+				Boolean(name),
+			)
 			confirmed = {
 				...confirmed,
 				available: [
@@ -1668,6 +1700,9 @@ export function CookingSubstitutionButton({
 		setProactiveLoading(false)
 		setProactiveSource(null)
 		setProactiveDisposition(null)
+		// Keep the empty discovery panel visible after an edit so the cook has an
+		// explicit retry path instead of losing the result behind the form.
+		setProactiveHasRun(true)
 		setCookInputsOpen(true)
 		setNoAvailableMatch(false)
 		setCookInputSubmitted(false)
@@ -1970,62 +2005,84 @@ export function CookingSubstitutionButton({
 										)}
 									</p>
 								)}
-								{proactiveSubstitutions.length > 0 && (
+								{proactiveHasRun && !proactiveLoading && (
 									<section
 										aria-label={t('cookDiscoveryLabel')}
 										data-testid='recipe-grounded-preview'
 										className='space-y-2 rounded-xl border border-border-subtle bg-bg-elevated p-3'
 									>
-										<p className='text-xs text-text-secondary'>
-											{t(
-												proactiveSource === 'ai'
-													? 'cookDiscoveryAiLabel'
-													: 'cookDiscoveryLocalLabel',
-											)}
-										</p>
-										<ul className='space-y-2'>
-											{proactiveSubstitutions.map(item => {
-												const confirmed = confirmedProactive.some(
-													name =>
-														ingredientIdentityKey(name) ===
-														ingredientIdentityKey(item.name),
-												)
-												return (
-													<li
-														key={item.name}
-														className='flex items-center justify-between gap-3'
-													>
-														<span className='font-medium text-text-primary'>
-															{displayIngredient(item.name)}
-														</span>
-														<button
-															type='button'
-															disabled={submitting || confirmed}
-															aria-pressed={confirmed}
-															onClick={() => {
-																if (confirmed) return
-																setCookActionState('unfinished')
-																setPicked(current =>
-																	current.includes(item.name)
-																		? current
-																		: [...current, item.name],
-																)
-																setConfirmedProactive(current =>
-																	current.includes(item.name)
-																		? current
-																		: [...current, item.name],
-																)
-															}}
-															className='min-h-10 rounded-lg border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-60'
+										{proactiveSubstitutions.length > 0 && (
+											<p className='text-xs text-text-secondary'>
+												{t(
+													proactiveSource === 'ai'
+														? 'cookDiscoveryAiLabel'
+														: 'cookDiscoveryLocalLabel',
+												)}
+											</p>
+										)}
+										{proactiveSubstitutions.length > 0 ? (
+											<ul className='space-y-2'>
+												{proactiveSubstitutions.map(item => {
+													const confirmed = confirmedProactive.some(
+														name =>
+															ingredientIdentityKey(name) ===
+															ingredientIdentityKey(item.name),
+													)
+													return (
+														<li
+															key={item.name}
+															className='flex items-center justify-between gap-3'
 														>
-															{confirmed
-																? t('cookConfirmedStock')
-																: t('cookConfirmStock')}
-														</button>
-													</li>
-												)
-											})}
-										</ul>
+															<span className='font-medium text-text-primary'>
+																{displayIngredient(item.name)}
+															</span>
+															<button
+																type='button'
+																disabled={submitting || confirmed}
+																aria-pressed={confirmed}
+																onClick={() => {
+																	if (confirmed) return
+																	setCookActionState('unfinished')
+																	setPicked(current =>
+																		current.includes(item.name)
+																			? current
+																			: [...current, item.name],
+																	)
+																	setConfirmedProactive(current =>
+																		current.includes(item.name)
+																			? current
+																			: [...current, item.name],
+																	)
+																}}
+																className='min-h-10 rounded-lg border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-60'
+															>
+																{confirmed
+																	? t('cookConfirmedStock')
+																	: t('cookConfirmStock')}
+															</button>
+														</li>
+													)
+												})}
+											</ul>
+										) : !proactiveLoading ? (
+											<div className='space-y-2'>
+												<p className='text-sm text-text-secondary'>
+													{t('cookDiscoveryEmpty')}
+												</p>
+												<button
+													type='button'
+													disabled={submitting}
+													onClick={() =>
+														void loadRecipeGroundedDiscovery(
+															availableDraft.trim() || undefined,
+														)
+													}
+													className='min-h-10 rounded-lg border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-60'
+												>
+													{t('cookDiscoveryRediscover')}
+												</button>
+											</div>
+										) : null}
 									</section>
 								)}
 								{cookStepContext && stepOption !== cookStepContext.trim() && (
