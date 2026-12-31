@@ -626,6 +626,16 @@ describe('cooking session restoration', () => {
 		expect(rehydrated?.cookChoiceNotes).toEqual([
 			{ ...note, ownerId: 'cook-1' },
 		])
+		// Rehydration restores only the session identity before the server snapshot
+		// arrives. A persist write during that window must not erase the choice.
+		const persistedDuringHydration = useCookingStore.persist
+			.getOptions()
+			.partialize?.(rehydrated as never) as {
+				cookChoiceNotes?: unknown[]
+			}
+		expect(persistedDuringHydration?.cookChoiceNotes).toEqual([
+			{ ...note, ownerId: 'cook-1' },
+		])
 		useCookingStore.setState(rehydrated as never)
 		mockCurrentSession.mockResolvedValue({
 			success: true,

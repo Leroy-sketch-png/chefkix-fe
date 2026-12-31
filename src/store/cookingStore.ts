@@ -2217,7 +2217,10 @@ export const useCookingStore = create<CookingState>()(
 							!ownerId ||
 							!activeSession ||
 							!activeRecipe ||
-							!['in_progress', 'paused'].includes(activeSession.status)
+							(activeSession.status != null &&
+								!['in_progress', 'paused'].includes(activeSession.status)) ||
+							activeSession.sessionId == null ||
+							activeSession.recipeId !== activeRecipe.id
 						) {
 							return []
 						}
