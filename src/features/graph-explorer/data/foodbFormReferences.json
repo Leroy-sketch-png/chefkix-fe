@@ -1,0 +1,2215 @@
+{
+  "schema": "chefkix.foodb-form-evidence.v1",
+  "sourceRelease": "FooDB 1.0 JSON 2020-04-07",
+  "archiveSha256": "3a37305b2a46d7fbd41969bdc5c3f9233bd837cde7c6f46e34316d08879a999c",
+  "contentSha256": "d0b9b151d54ec5491b53a1b2166d2a3e2d93c111953c82e828778a8c496968ed",
+  "selectionRulesSha256": "2ef5531a16c1438133bc5c047d167a82650c4f4b6c0ef1ac389f0a9f70a827df",
+  "selection": "Exact Food ID, original name, part and preparation. Export flags enabled. Positive finite standard_content only. Censored, zero, negative and missing values excluded.",
+  "catalogSha256": "22f93e21de6f3fbf4590f11ffc591af340b97406afc7fb1292b00b8500de60a0",
+  "forms": [
+    {
+      "formId": "FDF-01a340786f2ce9ce",
+      "parentFoodId": "334",
+      "originalName": "Chicken, breast, boiled, sliced",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "chicken"
+      ],
+      "quality": {
+        "compoundRows": 94,
+        "positiveRows": 39,
+        "positiveExportRows": 31,
+        "zeroAmountRows": 55,
+        "unknownCompoundIdRows": 8
+      },
+      "parentFoodName": "Chicken",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-0234b89a1b937277",
+      "parentFoodId": "226",
+      "originalName": "Onions, white, raw",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "onion"
+      ],
+      "quality": {
+        "compoundRows": 1,
+        "zeroAmountRows": 1
+      },
+      "parentFoodName": "Garden onion (var.)",
+      "parentFoodExport": true,
+      "status": "no_verified_positive_evidence"
+    },
+    {
+      "formId": "FDF-03b6ce5d34306c81",
+      "parentFoodId": "781",
+      "originalName": "Catsup",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "ketchup"
+      ],
+      "quality": {
+        "compoundRows": 87,
+        "positiveRows": 60,
+        "excludedByExportRows": 87,
+        "zeroAmountRows": 27
+      },
+      "parentFoodName": "Ketchup",
+      "parentFoodExport": false,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-099bf3c7ab0d1492",
+      "parentFoodId": "969",
+      "originalName": "Beverages, almond milk, unsweetened, shelf stable",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "almond milk"
+      ],
+      "quality": {
+        "compoundRows": 65,
+        "positiveRows": 29,
+        "positiveExportRows": 26,
+        "zeroAmountRows": 36,
+        "unknownCompoundIdRows": 3
+      },
+      "parentFoodName": "Almond milk",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-0c2cdf4210f7ea03",
+      "parentFoodId": "139",
+      "originalName": "Spices, pepper, white",
+      "part": null,
+      "preparation": "dried or powder",
+      "ingredients": [
+        "white pepper"
+      ],
+      "quality": {
+        "compoundRows": 33,
+        "positiveRows": 24,
+        "excludedByExportRows": 33,
+        "zeroAmountRows": 9
+      },
+      "parentFoodName": "Pepper (Spice)",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-0c2f305bc30e65da",
+      "parentFoodId": "8",
+      "originalName": "Garlic, raw",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "garlic"
+      ],
+      "quality": {
+        "compoundRows": 326,
+        "positiveRows": 196,
+        "excludedByExportRows": 169,
+        "zeroAmountRows": 130,
+        "positiveExportRows": 84,
+        "unknownCompoundIdRows": 9
+      },
+      "parentFoodName": "Garlic",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-101933fc96439a5b",
+      "parentFoodId": "667",
+      "originalName": "Butter, salted",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "butter"
+      ],
+      "quality": {
+        "compoundRows": 86,
+        "positiveRows": 67,
+        "excludedByExportRows": 86,
+        "zeroAmountRows": 19
+      },
+      "parentFoodName": "Butter",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-1246c361a075c2da",
+      "parentFoodId": "832",
+      "originalName": "Bread crumbs, dry, grated, plain",
+      "part": null,
+      "preparation": "dried or powder",
+      "ingredients": [
+        "breadcrumbs"
+      ],
+      "quality": {
+        "compoundRows": 89,
+        "positiveRows": 58,
+        "excludedByExportRows": 89,
+        "zeroAmountRows": 31
+      },
+      "parentFoodName": "Other bread product",
+      "parentFoodExport": false,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-1671258d1d1e7e41",
+      "parentFoodId": "714",
+      "originalName": "Milk, buttermilk, fluid, whole",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "buttermilk"
+      ],
+      "quality": {
+        "compoundRows": 78,
+        "positiveRows": 62,
+        "excludedByExportRows": 78,
+        "zeroAmountRows": 16
+      },
+      "parentFoodName": "Buttermilk",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-1838385787d27215",
+      "parentFoodId": "634",
+      "originalName": "Yogurt, plain, skim milk, 13 grams protein per 8 ounce",
+      "part": null,
+      "preparation": "Dairy product",
+      "ingredients": [
+        "plain yogurt"
+      ],
+      "quality": {
+        "compoundRows": 74,
+        "positiveRows": 59,
+        "excludedByExportRows": 74,
+        "zeroAmountRows": 15
+      },
+      "parentFoodName": "Yogurt",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-1adc860a5f9e4d19",
+      "parentFoodId": "121",
+      "originalName": "Oil, olive, salad or cooking",
+      "part": null,
+      "preparation": "oil/fat",
+      "ingredients": [
+        "olive oil"
+      ],
+      "quality": {
+        "compoundRows": 2,
+        "positiveRows": 2,
+        "positiveExportRows": 2
+      },
+      "parentFoodName": "Olive",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-1c795ad84885a62e",
+      "parentFoodId": "643",
+      "originalName": "Honey",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "honey"
+      ],
+      "quality": {
+        "compoundRows": 167,
+        "zeroAmountRows": 93,
+        "excludedByExportRows": 87,
+        "positiveRows": 74,
+        "unknownCompoundIdRows": 5,
+        "positiveExportRows": 42
+      },
+      "parentFoodName": "Honey",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-1e8c597536020e93",
+      "parentFoodId": "977",
+      "originalName": "Oil, avocado",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "avocado oil"
+      ],
+      "quality": {
+        "compoundRows": 25,
+        "zeroAmountRows": 25
+      },
+      "parentFoodName": "Avocado oil",
+      "parentFoodExport": true,
+      "status": "no_verified_positive_evidence"
+    },
+    {
+      "formId": "FDF-22e6045be264de2c",
+      "parentFoodId": "812",
+      "originalName": "Crackers, saltines (includes oyster, soda, soup)",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "crushed crackers"
+      ],
+      "quality": {
+        "compoundRows": 93,
+        "positiveRows": 70,
+        "excludedByExportRows": 93,
+        "zeroAmountRows": 23
+      },
+      "parentFoodName": "Cracker",
+      "parentFoodExport": false,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-22f998a91ddf54e1",
+      "parentFoodId": "781",
+      "originalName": "Catsup, low sodium",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "ketchup"
+      ],
+      "quality": {
+        "compoundRows": 85,
+        "positiveRows": 58,
+        "excludedByExportRows": 85,
+        "zeroAmountRows": 27
+      },
+      "parentFoodName": "Ketchup",
+      "parentFoodExport": false,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-2475f5889d2a9a4d",
+      "parentFoodId": "634",
+      "originalName": "Yogurt, plain, low fat, 12 grams protein per 8 ounce",
+      "part": null,
+      "preparation": "Dairy product",
+      "ingredients": [
+        "plain yogurt"
+      ],
+      "quality": {
+        "compoundRows": 76,
+        "positiveRows": 63,
+        "excludedByExportRows": 76,
+        "zeroAmountRows": 13
+      },
+      "parentFoodName": "Yogurt",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-25df74c50cab3200",
+      "parentFoodId": "139",
+      "originalName": "Spices, pepper, black",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "black pepper"
+      ],
+      "quality": {
+        "compoundRows": 82,
+        "zeroAmountRows": 27,
+        "positiveRows": 55,
+        "unknownCompoundIdRows": 3,
+        "positiveExportRows": 52
+      },
+      "parentFoodName": "Pepper (Spice)",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-28a69fb15f691176",
+      "parentFoodId": "171",
+      "originalName": "Tomato paste, concentrated",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "tomato paste"
+      ],
+      "quality": {
+        "compoundRows": 190,
+        "positiveRows": 114,
+        "excludedByExportRows": 96,
+        "zeroAmountRows": 76,
+        "positiveExportRows": 45,
+        "unknownCompoundIdRows": 9
+      },
+      "parentFoodName": "Garden tomato",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-2917e215014f5679",
+      "parentFoodId": "633",
+      "originalName": "Egg, whole, cooked, fried",
+      "part": null,
+      "preparation": "cooked",
+      "ingredients": [
+        "eggs"
+      ],
+      "quality": {
+        "compoundRows": 91,
+        "positiveRows": 73,
+        "excludedByExportRows": 91,
+        "zeroAmountRows": 18
+      },
+      "parentFoodName": "Eggs",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-291bce5700d288e8",
+      "parentFoodId": "171",
+      "originalName": "Tomatoes, sun-dried",
+      "part": null,
+      "preparation": "dried or powder",
+      "ingredients": [
+        "sun-dried tomatoes"
+      ],
+      "quality": {
+        "compoundRows": 73,
+        "positiveRows": 53,
+        "excludedByExportRows": 73,
+        "zeroAmountRows": 20
+      },
+      "parentFoodName": "Garden tomato",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-291ca38fce55e87e",
+      "parentFoodId": "634",
+      "originalName": "Yogurt, plain, whole milk, 8 grams protein per 8 ounce",
+      "part": null,
+      "preparation": "Dairy product",
+      "ingredients": [
+        "plain yogurt"
+      ],
+      "quality": {
+        "compoundRows": 75,
+        "positiveRows": 64,
+        "excludedByExportRows": 75,
+        "zeroAmountRows": 11
+      },
+      "parentFoodName": "Yogurt",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-298ef47aaccbcdc2",
+      "parentFoodId": "716",
+      "originalName": "Soy sauce made from soy (tamari)",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "tamari",
+        "soy sauce"
+      ],
+      "quality": {
+        "compoundRows": 73,
+        "positiveRows": 45,
+        "unknownCompoundIdRows": 10,
+        "zeroAmountRows": 28,
+        "positiveExportRows": 35
+      },
+      "parentFoodName": "Soy sauce",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-338a3885870242d4",
+      "parentFoodId": "669",
+      "originalName": "Cream, fluid, heavy whipping",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "heavy cream"
+      ],
+      "quality": {
+        "compoundRows": 80,
+        "zeroAmountRows": 25,
+        "positiveRows": 55,
+        "positiveExportRows": 53,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Cream",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-39da89fe643f81e1",
+      "parentFoodId": "341",
+      "originalName": "Nuts, coconut cream, raw (liquid expressed from grated meat)",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "coconut cream"
+      ],
+      "quality": {
+        "compoundRows": 60,
+        "positiveRows": 47,
+        "excludedByExportRows": 60,
+        "zeroAmountRows": 13
+      },
+      "parentFoodName": "Coconut",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-3e180d1380afe4b1",
+      "parentFoodId": "54",
+      "originalName": "Lemons, raw, without peel",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "lemon"
+      ],
+      "quality": {
+        "compoundRows": 56,
+        "positiveRows": 36,
+        "excludedByExportRows": 55,
+        "zeroAmountRows": 20,
+        "unknownCompoundIdRows": 1
+      },
+      "parentFoodName": "Lemon",
+      "parentFoodExport": true,
+      "status": "no_verified_positive_evidence"
+    },
+    {
+      "formId": "FDF-3fb5f2b7425a6607",
+      "parentFoodId": "8",
+      "originalName": "Spices, garlic powder",
+      "part": null,
+      "preparation": "dried or powder",
+      "ingredients": [
+        "garlic powder"
+      ],
+      "quality": {
+        "compoundRows": 92,
+        "positiveRows": 55,
+        "excludedByExportRows": 92,
+        "zeroAmountRows": 37
+      },
+      "parentFoodName": "Garlic",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-40b167a9be13a2de",
+      "parentFoodId": "632",
+      "originalName": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",
+      "part": null,
+      "preparation": "raw, liquid",
+      "ingredients": [
+        "milk"
+      ],
+      "quality": {
+        "compoundRows": 20,
+        "positiveRows": 20,
+        "positiveExportRows": 18,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Milk (Cow)",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-412b98e7e917ef82",
+      "parentFoodId": "695",
+      "originalName": "Syrups, maple",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "maple syrup"
+      ],
+      "quality": {
+        "compoundRows": 61,
+        "positiveRows": 27,
+        "unknownCompoundIdRows": 8,
+        "positiveExportRows": 19,
+        "zeroAmountRows": 34
+      },
+      "parentFoodName": "Syrup",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-450bf76e1f2b05f5",
+      "parentFoodId": "633",
+      "originalName": "Egg, whole, raw, fresh",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "eggs"
+      ],
+      "quality": {
+        "compoundRows": 93,
+        "positiveRows": 74,
+        "excludedByExportRows": 93,
+        "zeroAmountRows": 19
+      },
+      "parentFoodName": "Eggs",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-45805366accdfff2",
+      "parentFoodId": "226",
+      "originalName": "Onions, raw",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "onion"
+      ],
+      "quality": {
+        "compoundRows": 81,
+        "zeroAmountRows": 30,
+        "positiveRows": 51,
+        "positiveExportRows": 48,
+        "unknownCompoundIdRows": 3
+      },
+      "parentFoodName": "Garden onion (var.)",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-45f34c72977375f8",
+      "parentFoodId": "274",
+      "originalName": "Pasta, fresh-refrigerated, plain, as purchased",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "pasta"
+      ],
+      "quality": {
+        "compoundRows": 50,
+        "positiveRows": 49,
+        "unknownCompoundIdRows": 11,
+        "positiveExportRows": 38,
+        "zeroAmountRows": 1
+      },
+      "parentFoodName": "Pasta",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-46797ec9453a5d0b",
+      "parentFoodId": "714",
+      "originalName": "Milk, buttermilk, fluid, whole",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "buttermilk"
+      ],
+      "quality": {
+        "compoundRows": 63,
+        "positiveRows": 49,
+        "positiveExportRows": 47,
+        "zeroAmountRows": 14,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Buttermilk",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-46956b4ba79f8feb",
+      "parentFoodId": "341",
+      "originalName": "Nuts, coconut milk, raw (liquid expressed from grated meat and water)",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "coconut milk"
+      ],
+      "quality": {
+        "compoundRows": 74,
+        "positiveRows": 53,
+        "excludedByExportRows": 74,
+        "zeroAmountRows": 21
+      },
+      "parentFoodName": "Coconut",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-4c9bb7548e85d758",
+      "parentFoodId": "171",
+      "originalName": "Tomatoes, crushed, canned",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "canned tomatoes"
+      ],
+      "quality": {
+        "compoundRows": 77,
+        "positiveRows": 55,
+        "excludedByExportRows": 77,
+        "zeroAmountRows": 22
+      },
+      "parentFoodName": "Garden tomato",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-4e08e6713ef523b0",
+      "parentFoodId": "139",
+      "originalName": "Pepper spice [White]",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "white pepper"
+      ],
+      "quality": {
+        "compoundRows": 19,
+        "zeroAmountRows": 19
+      },
+      "parentFoodName": "Pepper (Spice)",
+      "parentFoodExport": true,
+      "status": "no_verified_positive_evidence"
+    },
+    {
+      "formId": "FDF-4f17401fb6ca163f",
+      "parentFoodId": "505",
+      "originalName": "Turkey, minced, raw",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "turkey"
+      ],
+      "quality": {
+        "compoundRows": 94,
+        "positiveRows": 24,
+        "positiveExportRows": 21,
+        "zeroAmountRows": 70,
+        "unknownCompoundIdRows": 3
+      },
+      "parentFoodName": "Turkey",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-52b2a4b28054a8db",
+      "parentFoodId": "632",
+      "originalName": "Milk",
+      "part": null,
+      "preparation": "Dairy product",
+      "ingredients": [
+        "milk"
+      ],
+      "quality": {
+        "compoundRows": 355,
+        "positiveRows": 40,
+        "excludedByExportRows": 355,
+        "missingAmountRows": 315
+      },
+      "parentFoodName": "Milk (Cow)",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-542f528402a93f2c",
+      "parentFoodId": "670",
+      "originalName": "Sugars, brown",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "sugar"
+      ],
+      "quality": {
+        "compoundRows": 62,
+        "positiveRows": 24,
+        "excludedByExportRows": 62,
+        "zeroAmountRows": 38
+      },
+      "parentFoodName": "Sugar",
+      "parentFoodExport": false,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-58cd830487c1960e",
+      "parentFoodId": "670",
+      "originalName": "Sugars, granulated",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "sugar"
+      ],
+      "quality": {
+        "compoundRows": 62,
+        "positiveRows": 13,
+        "excludedByExportRows": 62,
+        "zeroAmountRows": 49
+      },
+      "parentFoodName": "Sugar",
+      "parentFoodExport": false,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-5b791a48733ee9f0",
+      "parentFoodId": "667",
+      "originalName": "Butter, without salt",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "butter"
+      ],
+      "quality": {
+        "compoundRows": 76,
+        "zeroAmountRows": 28,
+        "positiveRows": 48,
+        "positiveExportRows": 46,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Butter",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-60c6c870ea2bcac2",
+      "parentFoodId": "171",
+      "originalName": "Tomatoes, sun-dried, packed in oil, drained",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "sun-dried tomatoes"
+      ],
+      "quality": {
+        "compoundRows": 53,
+        "positiveRows": 47,
+        "excludedByExportRows": 53,
+        "zeroAmountRows": 6
+      },
+      "parentFoodName": "Garden tomato",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-62a01d48339f7230",
+      "parentFoodId": "666",
+      "originalName": "Salt, table, iodized",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "salt"
+      ],
+      "quality": {
+        "compoundRows": 11,
+        "zeroAmountRows": 5,
+        "positiveRows": 6,
+        "positiveExportRows": 5,
+        "unknownCompoundIdRows": 1
+      },
+      "parentFoodName": "Salt",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-6362f3fe2d3c4599",
+      "parentFoodId": "53",
+      "originalName": "Limes, raw",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "lime"
+      ],
+      "quality": {
+        "compoundRows": 47,
+        "zeroAmountRows": 18,
+        "positiveRows": 29,
+        "positiveExportRows": 27,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Lime",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-63c7304baa0b5bb7",
+      "parentFoodId": "631",
+      "originalName": "Cheese, parmesan, grated",
+      "part": null,
+      "preparation": "dairy product",
+      "ingredients": [
+        "parmesan"
+      ],
+      "quality": {
+        "compoundRows": 84,
+        "positiveRows": 71,
+        "excludedByExportRows": 84,
+        "zeroAmountRows": 13
+      },
+      "parentFoodName": "Cheese",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-645f2e82d856ee7f",
+      "parentFoodId": "632",
+      "originalName": "Milk",
+      "part": null,
+      "preparation": "raw, liquid",
+      "ingredients": [
+        "milk"
+      ],
+      "quality": {
+        "compoundRows": 355,
+        "positiveRows": 40,
+        "positiveExportRows": 33,
+        "unknownCompoundIdRows": 7,
+        "missingAmountRows": 315
+      },
+      "parentFoodName": "Milk (Cow)",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-65aabec76b0b3ca3",
+      "parentFoodId": "667",
+      "originalName": "Butter, without salt",
+      "part": null,
+      "preparation": "Dairy product",
+      "ingredients": [
+        "butter"
+      ],
+      "quality": {
+        "compoundRows": 85,
+        "positiveRows": 68,
+        "excludedByExportRows": 85,
+        "zeroAmountRows": 17
+      },
+      "parentFoodName": "Butter",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-660cba358e561c01",
+      "parentFoodId": "665",
+      "originalName": "Sauce, worcestershire",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "worcestershire sauce"
+      ],
+      "quality": {
+        "compoundRows": 53,
+        "positiveRows": 28,
+        "excludedByExportRows": 53,
+        "zeroAmountRows": 25
+      },
+      "parentFoodName": "Sauce",
+      "parentFoodExport": false,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-66fbbd89be90a419",
+      "parentFoodId": "632",
+      "originalName": "Milk, whole, 3.25% milkfat, with added vitamin D",
+      "part": null,
+      "preparation": "raw, liquid",
+      "ingredients": [
+        "milk"
+      ],
+      "quality": {
+        "compoundRows": 20,
+        "positiveRows": 20,
+        "positiveExportRows": 18,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Milk (Cow)",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-678d4493a53b8e18",
+      "parentFoodId": "341",
+      "originalName": "Nuts, coconut cream, canned, sweetened",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "coconut cream"
+      ],
+      "quality": {
+        "compoundRows": 80,
+        "positiveRows": 53,
+        "excludedByExportRows": 80,
+        "zeroAmountRows": 27
+      },
+      "parentFoodName": "Coconut",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-6bd77a45b07d0254",
+      "parentFoodId": "832",
+      "originalName": "Bread crumbs, dry, grated, seasoned",
+      "part": null,
+      "preparation": "dried or powder",
+      "ingredients": [
+        "breadcrumbs"
+      ],
+      "quality": {
+        "compoundRows": 87,
+        "positiveRows": 61,
+        "excludedByExportRows": 87,
+        "zeroAmountRows": 26
+      },
+      "parentFoodName": "Other bread product",
+      "parentFoodExport": false,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-6f5b1408256d2bc4",
+      "parentFoodId": "171",
+      "originalName": "Tomato products, canned, paste, without salt added",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "tomato paste"
+      ],
+      "quality": {
+        "compoundRows": 85,
+        "positiveRows": 61,
+        "excludedByExportRows": 85,
+        "zeroAmountRows": 24
+      },
+      "parentFoodName": "Garden tomato",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-734fa8079c777ae2",
+      "parentFoodId": "632",
+      "originalName": "Raw milk",
+      "part": null,
+      "preparation": "raw, liquid",
+      "ingredients": [
+        "milk"
+      ],
+      "quality": {
+        "compoundRows": 208,
+        "positiveRows": 207,
+        "positiveExportRows": 175,
+        "unknownCompoundIdRows": 32,
+        "missingAmountRows": 1
+      },
+      "parentFoodName": "Milk (Cow)",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-7850281d4dee0a6e",
+      "parentFoodId": "645",
+      "originalName": "Vinegar, distilled",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "white vinegar"
+      ],
+      "quality": {
+        "compoundRows": 55,
+        "zeroAmountRows": 43,
+        "excludedByExportRows": 55,
+        "positiveRows": 12
+      },
+      "parentFoodName": "Vinegar",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-78d4e7152bebd1b6",
+      "parentFoodId": "8",
+      "originalName": "Garlic, dried, powder",
+      "part": null,
+      "preparation": "dried or powder",
+      "ingredients": [
+        "garlic powder"
+      ],
+      "quality": {
+        "compoundRows": 96,
+        "positiveRows": 44,
+        "excludedByExportRows": 96,
+        "zeroAmountRows": 52
+      },
+      "parentFoodName": "Garlic",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-7a661c5544a226df",
+      "parentFoodId": "973",
+      "originalName": "Oil, coconut",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "coconut oil"
+      ],
+      "quality": {
+        "compoundRows": 35,
+        "zeroAmountRows": 20,
+        "positiveRows": 15,
+        "positiveExportRows": 13,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Coconut oil",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-7e160fd54e1fd2a9",
+      "parentFoodId": "971",
+      "originalName": "Butter, salted",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "butter"
+      ],
+      "quality": {
+        "compoundRows": 77,
+        "zeroAmountRows": 30,
+        "positiveRows": 47,
+        "positiveExportRows": 45,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Salted butter",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-8057387154484b97",
+      "parentFoodId": "243",
+      "originalName": "Shallots, raw",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "shallots"
+      ],
+      "quality": {
+        "compoundRows": 131,
+        "positiveRows": 94,
+        "excludedByExportRows": 71,
+        "zeroAmountRows": 37,
+        "positiveExportRows": 41,
+        "unknownCompoundIdRows": 3
+      },
+      "parentFoodName": "Shallot",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-813390742682c396",
+      "parentFoodId": "61",
+      "originalName": "Coriander (cilantro) leaves, raw",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "cilantro"
+      ],
+      "quality": {
+        "compoundRows": 107,
+        "positiveRows": 67,
+        "excludedByExportRows": 59,
+        "zeroAmountRows": 40,
+        "positiveExportRows": 27,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Coriander",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-8253a91e1aaf740a",
+      "parentFoodId": "880",
+      "originalName": "Garlic, raw",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "garlic"
+      ],
+      "quality": {
+        "compoundRows": 62,
+        "zeroAmountRows": 18,
+        "positiveRows": 44,
+        "positiveExportRows": 42,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Soft-necked garlic",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-82fcae6dbd5b39d0",
+      "parentFoodId": "643",
+      "originalName": "Honey",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "honey"
+      ],
+      "quality": {
+        "compoundRows": 69,
+        "zeroAmountRows": 24,
+        "positiveRows": 45,
+        "positiveExportRows": 43,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Honey",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-8341a3c1afa67c45",
+      "parentFoodId": "274",
+      "originalName": "Rice noodles, dry",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "rice noodles"
+      ],
+      "quality": {
+        "compoundRows": 60,
+        "positiveRows": 44,
+        "unknownCompoundIdRows": 11,
+        "positiveExportRows": 33,
+        "zeroAmountRows": 16
+      },
+      "parentFoodName": "Pasta",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-8565990858de22ae",
+      "parentFoodId": "941",
+      "originalName": "Oil, olive, extra virgin",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "olive oil"
+      ],
+      "quality": {
+        "compoundRows": 12,
+        "positiveRows": 9,
+        "positiveExportRows": 9,
+        "zeroAmountRows": 3
+      },
+      "parentFoodName": "Olive oil",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-8c73604483d737b5",
+      "parentFoodId": "575",
+      "originalName": "Wheat flour, white, all-purpose, enriched, bleached",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "flour"
+      ],
+      "quality": {
+        "compoundRows": 77,
+        "positiveRows": 52,
+        "unknownCompoundIdRows": 11,
+        "zeroAmountRows": 25,
+        "positiveExportRows": 41
+      },
+      "parentFoodName": "Wheat",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-93b52ad5ad963230",
+      "parentFoodId": "171",
+      "originalName": "Tomatoes, red, ripe, raw, year round average",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "tomato"
+      ],
+      "quality": {
+        "compoundRows": 88,
+        "positiveRows": 59,
+        "excludedByExportRows": 87,
+        "zeroAmountRows": 29
+      },
+      "parentFoodName": "Garden tomato",
+      "parentFoodExport": true,
+      "status": "no_verified_positive_evidence"
+    },
+    {
+      "formId": "FDF-951018c9265c9211",
+      "parentFoodId": "334",
+      "originalName": "Chicken, flesh only, raw",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "chicken"
+      ],
+      "quality": {
+        "compoundRows": 94,
+        "positiveRows": 57,
+        "positiveExportRows": 48,
+        "zeroAmountRows": 37,
+        "unknownCompoundIdRows": 9
+      },
+      "parentFoodName": "Chicken",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-97c17ff3cfaa9e39",
+      "parentFoodId": "274",
+      "originalName": "Macaroni, whole-wheat, cooked",
+      "part": null,
+      "preparation": "cooked",
+      "ingredients": [
+        "pasta"
+      ],
+      "quality": {
+        "compoundRows": 75,
+        "positiveRows": 52,
+        "unknownCompoundIdRows": 11,
+        "positiveExportRows": 41,
+        "zeroAmountRows": 23
+      },
+      "parentFoodName": "Pasta",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-9bdf2dba3b3059a2",
+      "parentFoodId": "450",
+      "originalName": "Quinoa, uncooked",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "quinoa"
+      ],
+      "quality": {
+        "compoundRows": 143,
+        "positiveRows": 109,
+        "unknownCompoundIdRows": 16,
+        "positiveExportRows": 93,
+        "zeroAmountRows": 34
+      },
+      "parentFoodName": "Quinoa",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-a257bbe77783be70",
+      "parentFoodId": "171",
+      "originalName": "Tomatoes, red, ripe, canned, packed in tomato juice, no salt added",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "canned tomatoes"
+      ],
+      "quality": {
+        "compoundRows": 83,
+        "positiveRows": 58,
+        "excludedByExportRows": 83,
+        "zeroAmountRows": 25
+      },
+      "parentFoodName": "Garden tomato",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-a939b966303dd275",
+      "parentFoodId": "125",
+      "originalName": "Rice, white, long-grain, regular, raw, enriched",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "rice"
+      ],
+      "quality": {
+        "compoundRows": 79,
+        "positiveRows": 52,
+        "unknownCompoundIdRows": 11,
+        "positiveExportRows": 41,
+        "zeroAmountRows": 27
+      },
+      "parentFoodName": "Rice",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-aa2548846d78803d",
+      "parentFoodId": "968",
+      "originalName": "Cheese, parmesan, grated",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "parmesan"
+      ],
+      "quality": {
+        "compoundRows": 59,
+        "positiveRows": 41,
+        "positiveExportRows": 39,
+        "zeroAmountRows": 18,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Parmesan cheese",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-aba8d90353958e25",
+      "parentFoodId": "171",
+      "originalName": "Tomatoes, red, ripe, cooked",
+      "part": null,
+      "preparation": "cooked",
+      "ingredients": [
+        "tomato"
+      ],
+      "quality": {
+        "compoundRows": 85,
+        "positiveRows": 58,
+        "excludedByExportRows": 84,
+        "zeroAmountRows": 27
+      },
+      "parentFoodName": "Garden tomato",
+      "parentFoodExport": true,
+      "status": "no_verified_positive_evidence"
+    },
+    {
+      "formId": "FDF-aca88712cc70a9d2",
+      "parentFoodId": "718",
+      "originalName": "Tofu, raw, firm, prepared with calcium sulfate",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "tofu"
+      ],
+      "quality": {
+        "compoundRows": 44,
+        "zeroAmountRows": 5,
+        "positiveRows": 39,
+        "positiveExportRows": 37,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Tofu",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-b0ed02c33072e63f",
+      "parentFoodId": "105",
+      "originalName": "Applesauce, canned, sweetened, with salt",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "applesauce"
+      ],
+      "quality": {
+        "compoundRows": 54,
+        "positiveRows": 48,
+        "excludedByExportRows": 54,
+        "zeroAmountRows": 6
+      },
+      "parentFoodName": "Apple",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-b45f9cd8b7256ade",
+      "parentFoodId": "8",
+      "originalName": "Garlic, dried, powder",
+      "part": null,
+      "preparation": "raw, powder",
+      "ingredients": [
+        "garlic powder"
+      ],
+      "quality": {
+        "compoundRows": 94,
+        "positiveRows": 39,
+        "positiveExportRows": 33,
+        "zeroAmountRows": 55,
+        "unknownCompoundIdRows": 6
+      },
+      "parentFoodName": "Garlic",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-b4a231317f788724",
+      "parentFoodId": "274",
+      "originalName": "Spaghetti, dry, enriched",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "pasta"
+      ],
+      "quality": {
+        "compoundRows": 93,
+        "positiveRows": 58,
+        "unknownCompoundIdRows": 11,
+        "positiveExportRows": 47,
+        "zeroAmountRows": 35
+      },
+      "parentFoodName": "Pasta",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-b639758bc92ce32f",
+      "parentFoodId": "970",
+      "originalName": "Beverages, coconut milk, sweetened, fortified with calcium, vitamins A, B12, D2",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "coconut milk"
+      ],
+      "quality": {
+        "compoundRows": 43,
+        "positiveRows": 13,
+        "unknownCompoundIdRows": 1,
+        "zeroAmountRows": 30,
+        "positiveExportRows": 12
+      },
+      "parentFoodName": "Coconut milk",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-b73428dad5635c5a",
+      "parentFoodId": "716",
+      "originalName": "Soy sauce made from soy and wheat (shoyu)",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "soy sauce"
+      ],
+      "quality": {
+        "compoundRows": 74,
+        "positiveRows": 46,
+        "unknownCompoundIdRows": 10,
+        "zeroAmountRows": 28,
+        "positiveExportRows": 36
+      },
+      "parentFoodName": "Soy sauce",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-b76eaf56e42a7a0f",
+      "parentFoodId": "341",
+      "originalName": "Nuts, coconut milk, canned (liquid expressed from grated meat and water)",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "coconut milk"
+      ],
+      "quality": {
+        "compoundRows": 58,
+        "positiveRows": 48,
+        "excludedByExportRows": 58,
+        "zeroAmountRows": 10
+      },
+      "parentFoodName": "Coconut",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-bb019c330bf878ad",
+      "parentFoodId": "274",
+      "originalName": "Rice noodles, cooked",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "rice noodles"
+      ],
+      "quality": {
+        "compoundRows": 61,
+        "positiveRows": 43,
+        "unknownCompoundIdRows": 10,
+        "positiveExportRows": 33,
+        "zeroAmountRows": 18
+      },
+      "parentFoodName": "Pasta",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-bc07f0cb5720196d",
+      "parentFoodId": "812",
+      "originalName": "Crackers, saltines, unsalted tops (includes oyster, soda, soup)",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "crushed crackers"
+      ],
+      "quality": {
+        "compoundRows": 50,
+        "positiveRows": 44,
+        "excludedByExportRows": 50,
+        "zeroAmountRows": 6
+      },
+      "parentFoodName": "Cracker",
+      "parentFoodExport": false,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-bce3ff463a5fa8a7",
+      "parentFoodId": "665",
+      "originalName": "Sauce, fish, ready-to-serve",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "fish sauce"
+      ],
+      "quality": {
+        "compoundRows": 55,
+        "positiveRows": 35,
+        "excludedByExportRows": 55,
+        "zeroAmountRows": 20
+      },
+      "parentFoodName": "Sauce",
+      "parentFoodExport": false,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-bd4e5563c4998394",
+      "parentFoodId": "131",
+      "originalName": "Parsley, fresh",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "parsley"
+      ],
+      "quality": {
+        "compoundRows": 160,
+        "positiveRows": 110,
+        "excludedByExportRows": 77,
+        "zeroAmountRows": 50,
+        "positiveExportRows": 53,
+        "unknownCompoundIdRows": 3
+      },
+      "parentFoodName": "Parsley",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-bf044211263e02de",
+      "parentFoodId": "632",
+      "originalName": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",
+      "part": null,
+      "preparation": "Dairy product",
+      "ingredients": [
+        "milk"
+      ],
+      "quality": {
+        "compoundRows": 110,
+        "positiveRows": 85,
+        "excludedByExportRows": 110,
+        "zeroAmountRows": 25
+      },
+      "parentFoodName": "Milk (Cow)",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-c4c0ec076579825a",
+      "parentFoodId": "666",
+      "originalName": "Salt, table",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "salt"
+      ],
+      "quality": {
+        "compoundRows": 247,
+        "zeroAmountRows": 208,
+        "excludedByExportRows": 153,
+        "positiveRows": 39,
+        "unknownCompoundIdRows": 2,
+        "positiveExportRows": 11
+      },
+      "parentFoodName": "Salt",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-c72273b4fe958ac5",
+      "parentFoodId": "206",
+      "originalName": "Spices, ginger, ground",
+      "part": null,
+      "preparation": "dried or powder",
+      "ingredients": [
+        "ground ginger"
+      ],
+      "quality": {
+        "compoundRows": 92,
+        "positiveRows": 63,
+        "excludedByExportRows": 92,
+        "zeroAmountRows": 29
+      },
+      "parentFoodName": "Ginger",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-c778fcdeb1596f79",
+      "parentFoodId": "121",
+      "originalName": "Oil, olive, salad or cooking",
+      "part": null,
+      "preparation": "Oil",
+      "ingredients": [
+        "olive oil"
+      ],
+      "quality": {
+        "compoundRows": 82,
+        "zeroAmountRows": 64,
+        "excludedByExportRows": 82,
+        "positiveRows": 18
+      },
+      "parentFoodName": "Olive",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-c7de08b2927c90ec",
+      "parentFoodId": "274",
+      "originalName": "Macaroni, whole-wheat, dry",
+      "part": null,
+      "preparation": "raw, dried",
+      "ingredients": [
+        "pasta"
+      ],
+      "quality": {
+        "compoundRows": 52,
+        "positiveRows": 43,
+        "unknownCompoundIdRows": 11,
+        "positiveExportRows": 32,
+        "zeroAmountRows": 9
+      },
+      "parentFoodName": "Pasta",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-c8242311ddf9cc0f",
+      "parentFoodId": "670",
+      "originalName": "Sugars, powdered",
+      "part": null,
+      "preparation": "dried or powder",
+      "ingredients": [
+        "sugar"
+      ],
+      "quality": {
+        "compoundRows": 61,
+        "positiveRows": 13,
+        "excludedByExportRows": 61,
+        "zeroAmountRows": 48
+      },
+      "parentFoodName": "Sugar",
+      "parentFoodExport": false,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-c8c62fe65b712d6e",
+      "parentFoodId": "450",
+      "originalName": "Quinoa, cooked",
+      "part": null,
+      "preparation": "cooked",
+      "ingredients": [
+        "quinoa"
+      ],
+      "quality": {
+        "compoundRows": 49,
+        "positiveRows": 43,
+        "unknownCompoundIdRows": 6,
+        "positiveExportRows": 37,
+        "zeroAmountRows": 6
+      },
+      "parentFoodName": "Quinoa",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-c9be139b452eb76e",
+      "parentFoodId": "171",
+      "originalName": "Tomato, peeled, canned",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "canned tomatoes"
+      ],
+      "quality": {
+        "compoundRows": 190,
+        "positiveRows": 115,
+        "excludedByExportRows": 96,
+        "zeroAmountRows": 75,
+        "positiveExportRows": 46,
+        "unknownCompoundIdRows": 9
+      },
+      "parentFoodName": "Garden tomato",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-cbbcd7d89c55c41e",
+      "parentFoodId": "341",
+      "originalName": "Oil, coconut",
+      "part": null,
+      "preparation": "oil/fat",
+      "ingredients": [
+        "coconut oil"
+      ],
+      "quality": {
+        "compoundRows": 94,
+        "zeroAmountRows": 81,
+        "positiveRows": 13,
+        "positiveExportRows": 9,
+        "unknownCompoundIdRows": 4
+      },
+      "parentFoodName": "Coconut",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-cc326898371fac5e",
+      "parentFoodId": "718",
+      "originalName": "Tofu, raw, regular, prepared with calcium sulfate",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "tofu"
+      ],
+      "quality": {
+        "compoundRows": 55,
+        "zeroAmountRows": 13,
+        "positiveRows": 42,
+        "positiveExportRows": 40,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Tofu",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-cda499ff6c29150d",
+      "parentFoodId": "632",
+      "originalName": "Milk, whole, 3.25% milkfat, with added vitamin D",
+      "part": null,
+      "preparation": "Dairy product",
+      "ingredients": [
+        "milk"
+      ],
+      "quality": {
+        "compoundRows": 20,
+        "positiveRows": 20,
+        "excludedByExportRows": 20
+      },
+      "parentFoodName": "Milk (Cow)",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-d3dce90079659520",
+      "parentFoodId": "226",
+      "originalName": "Onions, red, raw",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "onion"
+      ],
+      "quality": {
+        "compoundRows": 1,
+        "positiveRows": 1,
+        "positiveExportRows": 1
+      },
+      "parentFoodName": "Garden onion (var.)",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-d6b6c1fcb903b550",
+      "parentFoodId": "505",
+      "originalName": "Turkey, whole, meat only, raw",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "turkey"
+      ],
+      "quality": {
+        "compoundRows": 81,
+        "positiveRows": 55,
+        "positiveExportRows": 53,
+        "zeroAmountRows": 26,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Turkey",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-d7e54c51092f1825",
+      "parentFoodId": "334",
+      "originalName": "Chicken, breast, flesh and skin, raw",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "chicken"
+      ],
+      "quality": {
+        "compoundRows": 94,
+        "positiveRows": 56,
+        "positiveExportRows": 47,
+        "zeroAmountRows": 38,
+        "unknownCompoundIdRows": 9
+      },
+      "parentFoodName": "Chicken",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-d847851682647a5b",
+      "parentFoodId": "716",
+      "originalName": "Soy sauce made from soy (tamari)",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "tamari",
+        "soy sauce"
+      ],
+      "quality": {
+        "compoundRows": 62,
+        "zeroAmountRows": 24,
+        "positiveRows": 38,
+        "positiveExportRows": 36,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Soy sauce",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-d8d70719065d7384",
+      "parentFoodId": "171",
+      "originalName": "Tomato products, canned, paste, with salt added",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "tomato paste"
+      ],
+      "quality": {
+        "compoundRows": 85,
+        "positiveRows": 61,
+        "excludedByExportRows": 85,
+        "zeroAmountRows": 24
+      },
+      "parentFoodName": "Garden tomato",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-d9fffe0cbf15afaa",
+      "parentFoodId": "274",
+      "originalName": "Pasta, fresh-refrigerated, plain, cooked",
+      "part": null,
+      "preparation": "cooked",
+      "ingredients": [
+        "pasta"
+      ],
+      "quality": {
+        "compoundRows": 50,
+        "positiveRows": 49,
+        "unknownCompoundIdRows": 11,
+        "positiveExportRows": 38,
+        "zeroAmountRows": 1
+      },
+      "parentFoodName": "Pasta",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-da1fad1be055a4fd",
+      "parentFoodId": "505",
+      "originalName": "Turkey, flesh only, raw",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "turkey"
+      ],
+      "quality": {
+        "compoundRows": 94,
+        "positiveRows": 52,
+        "positiveExportRows": 44,
+        "zeroAmountRows": 42,
+        "unknownCompoundIdRows": 8
+      },
+      "parentFoodName": "Turkey",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-da5a1bebd1604027",
+      "parentFoodId": "605",
+      "originalName": "Vegetable oil, palm kernel",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "vegetable oil"
+      ],
+      "quality": {
+        "compoundRows": 74,
+        "zeroAmountRows": 60,
+        "excludedByExportRows": 74,
+        "positiveRows": 14
+      },
+      "parentFoodName": "Oil palm",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-e6b0241fa90b26d4",
+      "parentFoodId": "139",
+      "originalName": "Spices, pepper, black",
+      "part": null,
+      "preparation": "dried or powder",
+      "ingredients": [
+        "black pepper"
+      ],
+      "quality": {
+        "compoundRows": 93,
+        "positiveRows": 67,
+        "excludedByExportRows": 93,
+        "zeroAmountRows": 26
+      },
+      "parentFoodName": "Pepper (Spice)",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-e6db2c5efdcec2c8",
+      "parentFoodId": "632",
+      "originalName": "Raw milk",
+      "part": null,
+      "preparation": "Dairy product",
+      "ingredients": [
+        "milk"
+      ],
+      "quality": {
+        "compoundRows": 205,
+        "positiveRows": 205,
+        "excludedByExportRows": 205
+      },
+      "parentFoodName": "Milk (Cow)",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-e75c73481e6f7e12",
+      "parentFoodId": "631",
+      "originalName": "Cheese, parmesan, hard",
+      "part": null,
+      "preparation": "dairy product",
+      "ingredients": [
+        "parmesan"
+      ],
+      "quality": {
+        "compoundRows": 74,
+        "positiveRows": 62,
+        "excludedByExportRows": 74,
+        "zeroAmountRows": 12
+      },
+      "parentFoodName": "Cheese",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-e963e1f6dec7583f",
+      "parentFoodId": "341",
+      "originalName": "Oil, coconut",
+      "part": null,
+      "preparation": "Oil",
+      "ingredients": [
+        "coconut oil"
+      ],
+      "quality": {
+        "compoundRows": 173,
+        "positiveRows": 35,
+        "excludedByExportRows": 173,
+        "zeroAmountRows": 138
+      },
+      "parentFoodName": "Coconut",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-ee8af79cf3711ac4",
+      "parentFoodId": "632",
+      "originalName": "Milk, whole, 3.25% milkfat, with added vitamin D",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "milk"
+      ],
+      "quality": {
+        "compoundRows": 90,
+        "positiveRows": 65,
+        "excludedByExportRows": 90,
+        "zeroAmountRows": 25
+      },
+      "parentFoodName": "Milk (Cow)",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-f17cff1dd2ffeea9",
+      "parentFoodId": "274",
+      "originalName": "Spaghetti, cooked, enriched, without added salt",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "pasta"
+      ],
+      "quality": {
+        "compoundRows": 93,
+        "positiveRows": 60,
+        "unknownCompoundIdRows": 12,
+        "positiveExportRows": 48,
+        "zeroAmountRows": 33
+      },
+      "parentFoodName": "Pasta",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-f352d6e5039b2113",
+      "parentFoodId": "7",
+      "originalName": "Leeks, (bulb and lower leaf-portion), raw",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "leeks"
+      ],
+      "quality": {
+        "compoundRows": 62,
+        "zeroAmountRows": 17,
+        "positiveRows": 45,
+        "positiveExportRows": 43,
+        "unknownCompoundIdRows": 2
+      },
+      "parentFoodName": "Leek",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-f40b84cccb4ee8dd",
+      "parentFoodId": "669",
+      "originalName": "Cream, fluid, heavy whipping",
+      "part": null,
+      "preparation": "other",
+      "ingredients": [
+        "heavy cream"
+      ],
+      "quality": {
+        "compoundRows": 75,
+        "positiveRows": 64,
+        "excludedByExportRows": 75,
+        "zeroAmountRows": 11
+      },
+      "parentFoodName": "Cream",
+      "parentFoodExport": true,
+      "status": "excluded_by_export_policy"
+    },
+    {
+      "formId": "FDF-f57afe1500fc314d",
+      "parentFoodId": "645",
+      "originalName": "Vinegar, distilled",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "white vinegar"
+      ],
+      "quality": {
+        "compoundRows": 44,
+        "zeroAmountRows": 35,
+        "positiveRows": 9,
+        "unknownCompoundIdRows": 1,
+        "positiveExportRows": 8
+      },
+      "parentFoodName": "Vinegar",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-f5b9bf3962a94eb7",
+      "parentFoodId": "206",
+      "originalName": "Ginger root, raw",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "ginger"
+      ],
+      "quality": {
+        "compoundRows": 327,
+        "positiveRows": 187,
+        "excludedByExportRows": 170,
+        "zeroAmountRows": 140,
+        "positiveExportRows": 68,
+        "unknownCompoundIdRows": 12
+      },
+      "parentFoodName": "Ginger",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-f92baf8858c6aee4",
+      "parentFoodId": "6",
+      "originalName": "Onions, raw",
+      "part": null,
+      "preparation": "raw",
+      "ingredients": [
+        "onion"
+      ],
+      "quality": {
+        "compoundRows": 81,
+        "zeroAmountRows": 30,
+        "positiveRows": 51,
+        "positiveExportRows": 48,
+        "unknownCompoundIdRows": 3
+      },
+      "parentFoodName": "Garden onion",
+      "parentFoodExport": true,
+      "status": "available"
+    },
+    {
+      "formId": "FDF-fefd1a29e4d2a0ea",
+      "parentFoodId": "716",
+      "originalName": "Soy sauce made from soy and wheat (shoyu), low sodium",
+      "part": null,
+      "preparation": null,
+      "ingredients": [
+        "soy sauce"
+      ],
+      "quality": {
+        "compoundRows": 73,
+        "positiveRows": 45,
+        "unknownCompoundIdRows": 10,
+        "zeroAmountRows": 28,
+        "positiveExportRows": 35
+      },
+      "parentFoodName": "Soy sauce",
+      "parentFoodExport": true,
+      "status": "available"
+    }
+  ]
+}

@@ -58,6 +58,8 @@ const NAMES = [
 // Display-only labels remain clarification hints in pantry parsing. They are
 // translated in UI copy without becoming confirmed ingredient identities.
 const DISPLAY_ONLY = [
+	['extra virgin olive oil', 'dầu ô liu nguyên chất (extra virgin)'],
+	['extra-virgin olive oil', 'dầu ô liu nguyên chất (extra virgin)'],
 	['cooking oil', 'dầu ăn'],
 	['vinegar', 'giấm'],
 	['sesame oil', 'dầu mè'],

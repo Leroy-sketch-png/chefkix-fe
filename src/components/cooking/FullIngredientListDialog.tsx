@@ -80,10 +80,13 @@ export function FullIngredientListDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className='max-h-[min(42rem,calc(100vh-2rem))] overflow-hidden bg-bg-card p-0 sm:max-w-lg'>
-				<DialogHeader className='border-b border-border-subtle px-6 py-5 pr-16 text-left'>
+			<DialogContent
+				overlayClassName='bg-black/55'
+				className='flex max-h-[min(42rem,calc(100dvh-2rem))] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden bg-bg-card p-0 sm:max-w-xl'
+			>
+				<DialogHeader className='shrink-0 border-b border-border-subtle px-5 py-4 pr-16 text-left'>
 					<div className='flex items-center gap-3'>
-						<div className='grid size-11 shrink-0 place-items-center rounded-lg border border-brand/20 bg-brand/10 text-brand'>
+						<div className='grid size-10 shrink-0 place-items-center rounded-lg bg-bg-elevated text-text-secondary'>
 							<ListChecks className='size-5' />
 						</div>
 						<div className='min-w-0'>
@@ -105,11 +108,16 @@ export function FullIngredientListDialog({
 					</div>
 				</DialogHeader>
 
-				<div className='overflow-y-auto px-6 pb-6'>
+				<div
+					role='region'
+					aria-label={t('allIngredients')}
+					tabIndex={0}
+					className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40'
+				>
 					{cookChoiceNotes.length > 0 && (
 						<section
 							aria-labelledby='cook-choice-session-list-title'
-							className='my-4 space-y-3 rounded-xl border border-brand/20 bg-brand/5 p-3'
+							className='my-4 space-y-3 rounded-lg border border-border-subtle bg-bg-elevated p-3'
 							data-testid='cook-choice-session-list'
 						>
 							<div>
@@ -240,22 +248,27 @@ export function FullIngredientListDialog({
 							return (
 								<li
 									key={`${ingredient.name}-${index}`}
-									className='flex min-h-14 items-center justify-between gap-4 py-3'
+									className='grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3'
 								>
-									<div className='flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3'>
-										<span className='min-w-0 font-medium text-text-primary'>
-											{recipeDescription != null
-												? localizedRecipeIngredient(
-														recipeTitle,
-														recipeDescription,
-														ingredient.name,
-														locale,
-													)
-												: cookingIngredientDisplay(locale, ingredient.name)}
-										</span>
+									<span className='min-w-0 font-medium text-text-primary'>
+										{recipeDescription != null
+											? localizedRecipeIngredient(
+													recipeTitle,
+													recipeDescription,
+													ingredient.name,
+													locale,
+												)
+											: cookingIngredientDisplay(locale, ingredient.name)}
+									</span>
+									<span className='text-right text-sm tabular-nums text-text-secondary'>
+										{amount || t('quantityAsNeeded')}
+									</span>
+									<div className='col-span-2 flex min-w-0 flex-wrap items-center gap-2 [&>button]:text-text-secondary [&>button]:hover:bg-bg-hover'>
 										{onSubstitutionChoice && requiresExplicitTarget && (
-											<label className='flex min-w-0 flex-col gap-1 text-xs text-text-secondary'>
-												<span>{t('chooseIngredientChoiceStep')}</span>
+											<label className='min-w-0 text-xs text-text-secondary'>
+												<span className='sr-only'>
+													{t('chooseIngredientChoiceStep')}
+												</span>
 												<select
 													aria-label={t('chooseIngredientChoiceStepFor', {
 														ingredient: cookingIngredientDisplay(
@@ -263,7 +276,7 @@ export function FullIngredientListDialog({
 															ingredient.name,
 														),
 													})}
-													className='min-h-10 rounded-lg border border-border bg-bg-card px-3 text-sm text-text-primary'
+													className='min-h-9 max-w-full rounded-md border border-border-subtle bg-bg-card px-2 text-sm text-text-secondary'
 													value={targetStepNumber ?? ''}
 													onChange={event =>
 														setExplicitStepTargets(current => ({
@@ -378,9 +391,6 @@ export function FullIngredientListDialog({
 											/>
 										)}
 									</div>
-									<span className='shrink-0 text-right text-sm font-semibold tabular-nums text-text-secondary'>
-										{amount || t('quantityAsNeeded')}
-									</span>
 								</li>
 							)
 						})}

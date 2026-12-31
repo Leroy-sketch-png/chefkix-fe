@@ -95,3 +95,134 @@ it('uses measured garlic preparation context without opening a reference picker'
 		screen.queryByText('Compare explicit USDA reference forms'),
 	).not.toBeInTheDocument()
 })
+
+it('loads SR Legacy records for a supported ingredient automatically', async () => {
+	renderWithMessages(
+		<USDAFoundationInlineDifference
+			originalIngredient='Ghee'
+			candidateIngredient='Coconut oil'
+		/>,
+	)
+	await waitFor(() =>
+		expect(
+			screen.getByTestId('usda-foundation-inline-difference'),
+		).toBeVisible(),
+	)
+	expect(screen.getByText('Butter, Clarified butter (ghee)')).toBeVisible()
+	expect(screen.getByText(/USDA SR Legacy April 2018/)).toBeInTheDocument()
+})
+
+it('offers matching dry and cooked forms and waits for an explicit selection', async () => {
+	renderWithMessages(
+		<USDAFoundationInlineDifference
+			originalIngredient='rice noodles'
+			candidateIngredient='ghee'
+		/>,
+	)
+	fireEvent.click(screen.getByText('Compare explicit USDA reference forms'))
+	await waitFor(() =>
+		expect(
+			screen.getByRole('button', { name: 'Rice noodles, cooked' }),
+		).toBeVisible(),
+	)
+	expect(
+		screen.queryByTestId('usda-foundation-inline-difference'),
+	).not.toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: 'Rice noodles, cooked' }))
+	await waitFor(() =>
+		expect(
+			screen.getByTestId('usda-foundation-inline-difference'),
+		).toBeVisible(),
+	)
+})
+
+it('confirms products by ID and withholds comparisons across volume and mass', async () => {
+	renderWithMessages(
+		<USDAFoundationInlineDifference
+			originalIngredient='coconut aminos'
+			candidateIngredient='ghee'
+		/>,
+	)
+	fireEvent.click(screen.getByText('Compare explicit USDA reference forms'))
+	const volumeProduct = await screen.findByRole('button', {
+		name: /FDC 2412517/,
+	})
+	expect(
+		screen.queryByTestId('usda-foundation-inline-difference'),
+	).not.toBeInTheDocument()
+	fireEvent.click(volumeProduct)
+	expect(
+		screen.queryByTestId('usda-foundation-inline-difference'),
+	).not.toBeInTheDocument()
+	expect(screen.getByText(/100 ml · FDC 2412517/)).toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: /FDC 2606604/ }))
+	await waitFor(() =>
+		expect(
+			screen.getByTestId('usda-foundation-inline-difference'),
+		).toBeVisible(),
+	)
+	expect(screen.getByRole('button', { name: /FDC 2606604/ })).toHaveAttribute(
+		'aria-pressed',
+		'true',
+	)
+	fireEvent.change(
+		screen.getAllByPlaceholderText('Type an exact USDA form')[0],
+		{ target: { value: 'panko' } },
+	)
+	expect(
+		screen.queryByTestId('usda-foundation-inline-difference'),
+	).not.toBeInTheDocument()
+})
+
+it('shows available recipe quantities without a made-up combined nutrient profile', async () => {
+	renderWithMessages(
+		<USDAFoundationInlineDifference
+			originalIngredient='flax eggs'
+			candidateIngredient='eggs'
+		/>,
+	)
+	fireEvent.click(screen.getByText('Compare explicit USDA reference forms'))
+	fireEvent.click(screen.getByText('completionTitle'))
+	fireEvent.click(screen.getByRole('button', { name: /Flax egg — 7 g/ }))
+	expect(await screen.findByText('ground flaxseed · 7 g')).toBeVisible()
+	expect(screen.getByText('water · 45 g')).toBeVisible()
+	expect(screen.getByRole('link', { name: /Seeds, flaxseed/ })).toHaveAttribute(
+		'href',
+		expect.stringContaining('/169414/'),
+	)
+	expect(
+		screen.queryByTestId('usda-foundation-inline-difference'),
+	).not.toBeInTheDocument()
+})
+
+it('follows the edited reference label for supplemental profiles and clears the old selection', async () => {
+	renderWithMessages(
+		<USDAFoundationInlineDifference
+			originalIngredient='garlic'
+			candidateIngredient='garlic powder'
+		/>,
+	)
+	fireEvent.click(screen.getByText('Compare explicit USDA reference forms'))
+	const input = (
+		await screen.findAllByPlaceholderText('Type an exact USDA form')
+	)[0]
+	fireEvent.change(input, { target: { value: 'cashew cream' } })
+	fireEvent.click(screen.getByText('completionTitle'))
+	fireEvent.click(screen.getByRole('button', { name: /Ecomil Cuisine Cashew/ }))
+	expect(screen.getByTestId('ingredient-completion-selected')).toHaveAttribute(
+		'data-completion-stage',
+		'source_reported_profile',
+	)
+	fireEvent.change(input, { target: { value: 'flax eggs' } })
+	expect(
+		screen.queryByTestId('ingredient-completion-selected'),
+	).not.toBeInTheDocument()
+	expect(
+		screen.queryByRole('button', { name: /Ecomil Cuisine Cashew/ }),
+	).not.toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: /Flax egg — 7 g/ }))
+	expect(screen.getByTestId('ingredient-completion-selected')).toHaveAttribute(
+		'data-completion-stage',
+		'ingredient_input_total',
+	)
+})

@@ -1,0 +1,1642 @@
+{
+  "schema": "chefkix.usda-source-details.v1",
+  "url": "/data/usda-source-details-v1.json",
+  "sha256": "0b2ae3a6b2db1c772cafd5e478c62210d162292cbdac0a8a64415a0a638b8027",
+  "foodCount": 136,
+  "nutrientRows": 9485,
+  "portionRows": 289,
+  "records": [
+    {
+      "fdcId": 167746,
+      "description": "Lemons, raw, without peel",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "e2fbe5769c0eb9eb6c631405cb94b1bd744778fb9d552249ec67ae23fc286442",
+        "url": "https://fdc.nal.usda.gov/food-details/167746/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 167747,
+      "description": "Lemon juice, raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "1ac5ff7f5367b9a610c623d6432b93458762e8cbd3ebd5b75d561fc6130454a3",
+        "url": "https://fdc.nal.usda.gov/food-details/167747/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 167748,
+      "description": "Lemon juice from concentrate, canned or bottled",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "490fbf9562b3a4d9a3cf4b9551a2f6f84ad05da024aeebd1c3422744da9655ea",
+        "url": "https://fdc.nal.usda.gov/food-details/167748/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168155,
+      "description": "Limes, raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "0fab13a138942633d81e418988e065d045f73eae8339cb2e7131b849b1c13073",
+        "url": "https://fdc.nal.usda.gov/food-details/168155/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168156,
+      "description": "Lime juice, raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "782b2796b4f8d0d1988c195d1c2c186a5e1691ca8445cbc1074ef16541a17449",
+        "url": "https://fdc.nal.usda.gov/food-details/168156/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168556,
+      "description": "Catsup",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "4b2a108bc443d934177964c5f5a506691349596e93084185ad36cff1f72ef5e4",
+        "url": "https://fdc.nal.usda.gov/food-details/168556/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168567,
+      "description": "Tomatoes, sun-dried",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "7e5f03283c95dc66c8ed6b00100daf8a2906a837fee16d83bbc82d53dc928150",
+        "url": "https://fdc.nal.usda.gov/food-details/168567/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168833,
+      "description": "Sugars, brown",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "8e4d707fbe1a78d7e2f2a91936ec5759dc18be961bbcdd3feb094b1adb1f82d2",
+        "url": "https://fdc.nal.usda.gov/food-details/168833/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168874,
+      "description": "Quinoa, uncooked",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "d936c55afecee60c54a9ee0c1b4950fcef1b3637b9ad387d000f3881a4c02857",
+        "url": "https://fdc.nal.usda.gov/food-details/168874/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168877,
+      "description": "Rice, white, long-grain, regular, raw, enriched",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "3b078d56310672673a89c23b46af55634481c25d4549175251b03716c6bf0d16",
+        "url": "https://fdc.nal.usda.gov/food-details/168877/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168878,
+      "description": "Rice, white, long-grain, regular, enriched, cooked",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "13ae0f529f0549795986190f21cbca68344925855e4f02021161480fdd9b0653",
+        "url": "https://fdc.nal.usda.gov/food-details/168878/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168893,
+      "description": "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "ee26f0374354c6750f1927c7795b08a652f2761619c85b20498851d1b1ab4798",
+        "url": "https://fdc.nal.usda.gov/food-details/168893/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168894,
+      "description": "Wheat flour, white, all-purpose, enriched, bleached",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "79006a31f7782326efc3866c256034d595aa1a73388466b22333d820bc5f03ca",
+        "url": "https://fdc.nal.usda.gov/food-details/168894/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168914,
+      "description": "Rice noodles, cooked",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "2d923ff673e1ed38d75596d60ddfae4af37f180cb6201c7e43f950978f7f93f7",
+        "url": "https://fdc.nal.usda.gov/food-details/168914/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168917,
+      "description": "Quinoa, cooked",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "ffb6adb2937e5a51e69967f3d1b6729816ffe3de7ae10d8622e27a5ccd2c6698",
+        "url": "https://fdc.nal.usda.gov/food-details/168917/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 168927,
+      "description": "Pasta, dry, unenriched",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "25ab533e4f380fe8610da63c7735cfcb67446cc3ada38e053075fd69e2aba3f4",
+        "url": "https://fdc.nal.usda.gov/food-details/168927/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169230,
+      "description": "Garlic, raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "bd01a9af2618f9d3e768ce7e4eb08aeb1af10ed20e9ba0292d924187b31c15cf",
+        "url": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169231,
+      "description": "Ginger root, raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "c3d75bebc5cf668a968bc85c28da2dd68fec554990da48cde6542ebd76ecdb1a",
+        "url": "https://fdc.nal.usda.gov/food-details/169231/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169246,
+      "description": "Leeks, (bulb and lower leaf-portion), raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "1a2c546846cb6156efce1e59acc6a0e79f8f8c9b2987cdd427fa3b988a6d0f3d",
+        "url": "https://fdc.nal.usda.gov/food-details/169246/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169381,
+      "description": "Catsup, low sodium",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "907ab3928ed2ba06d721dd325dd5e3202329099abbb050f1ae33867c2e543abd",
+        "url": "https://fdc.nal.usda.gov/food-details/169381/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169384,
+      "description": "Tomatoes, sun-dried, packed in oil, drained",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "f2185a67fd7e9b915f9988937e774c07c36963f60ba1e7d19d0d9b41e75fd38c",
+        "url": "https://fdc.nal.usda.gov/food-details/169384/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169414,
+      "description": "Seeds, flaxseed",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "e3a76998c34a0ff81f4ac61ee3abcf992097d15aa7b69e292d7a5e81bbef52c5",
+        "url": "https://fdc.nal.usda.gov/food-details/169414/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169640,
+      "description": "Honey",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "9aadc705b4d5306466542c1b73fce432481a6c42360d7adbe373847da298eae5",
+        "url": "https://fdc.nal.usda.gov/food-details/169640/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169656,
+      "description": "Sugars, powdered",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "7884d681674225293118b4f3d354dbb1a2035909c0ce8f69394d9b185aad50f1",
+        "url": "https://fdc.nal.usda.gov/food-details/169656/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169661,
+      "description": "Syrups, maple",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "a58b9dd3d96df256bdd0746bd5205613cb67f4a39776ecb2c65b8bddd7591571",
+        "url": "https://fdc.nal.usda.gov/food-details/169661/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169705,
+      "description": "Oats (Includes foods for USDA's Food Distribution Program)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "89927dbf2d6d4e7927847d5533e46beefea994e0195468c83dd7b911f339244b",
+        "url": "https://fdc.nal.usda.gov/food-details/169705/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169736,
+      "description": "Pasta, dry, enriched",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "fa0bdcd5789d06c1a5554b241c3bed5b7da4132417a785dac9cb194c218353dc",
+        "url": "https://fdc.nal.usda.gov/food-details/169736/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169742,
+      "description": "Rice noodles, dry",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "e15cedc60cc98cb5fcfdbe4667aa2efa9f152b049bf0690584d8729f15986320",
+        "url": "https://fdc.nal.usda.gov/food-details/169742/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 169997,
+      "description": "Coriander (cilantro) leaves, raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "b656a45e21a0bcd34f29e8fad7bf1be30acd660f7b81ec270761d926acb26e95",
+        "url": "https://fdc.nal.usda.gov/food-details/169997/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170000,
+      "description": "Onions, raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "d620dc4bbdb4ae0e2761d42283893b6ba30f30678e8a230b07a9839bddf1fddd",
+        "url": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170050,
+      "description": "Tomatoes, red, ripe, cooked",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "dbdfddd8d243aa281e2e17ba7cc7fc963de13e20fa0be1d5492c5577e05c1337",
+        "url": "https://fdc.nal.usda.gov/food-details/170050/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170054,
+      "description": "Tomato products, canned, sauce",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "3fd75f54723e79306e537aceef6ac4eb3848806ad399316b7fdc0a01b73d709c",
+        "url": "https://fdc.nal.usda.gov/food-details/170054/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170138,
+      "description": "Tomatoes, red, ripe, canned, packed in tomato juice, no salt added",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "21f47a5f1608065c5e1497a6f9336be3b5dd90cecde0f2f63056ce0e2af8465a",
+        "url": "https://fdc.nal.usda.gov/food-details/170138/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170162,
+      "description": "Nuts, cashew nuts, raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "c6cc325e89dc3807588a9c9d21241ba1c537f4444c271c76f4f4b46d041a9608",
+        "url": "https://fdc.nal.usda.gov/food-details/170162/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170171,
+      "description": "Nuts, coconut cream, canned, sweetened",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "42b23c313622dc2bbce65ff140b22464219ab5afe88c5406f603b50388f5dac7",
+        "url": "https://fdc.nal.usda.gov/food-details/170171/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170172,
+      "description": "Nuts, coconut milk, raw (liquid expressed from grated meat and water)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "528d2efc5d2d0b3b8227aae00a7cba611f06a67be436eb0a3a27d684dadf26e5",
+        "url": "https://fdc.nal.usda.gov/food-details/170172/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170173,
+      "description": "Nuts, coconut milk, canned (liquid expressed from grated meat and water)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "1872127a9c07f40244c9f3edc2d16761c46abd08c59439618322b378f5b1ec89",
+        "url": "https://fdc.nal.usda.gov/food-details/170173/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170416,
+      "description": "Parsley, fresh",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "dffe9846b5b517de0fb812fff1b6b416f83e769f0b13bba7472b3f303174f168",
+        "url": "https://fdc.nal.usda.gov/food-details/170416/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170457,
+      "description": "Tomatoes, red, ripe, raw, year round average",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "914733fbb712b7d3349e39d676a473ebf12b229fac7a8047c03bf56104676f3a",
+        "url": "https://fdc.nal.usda.gov/food-details/170457/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170459,
+      "description": "Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "5171e9b89350ae0863f5f093b3454c8a5197723028efc50f9b31cbfccf51e0ec",
+        "url": "https://fdc.nal.usda.gov/food-details/170459/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170486,
+      "description": "Parsley, freeze-dried",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "9ee666d7e0bc0ec5a8de170cb16bef7320fec3058b87a68bbe95cd3dc61e4bca",
+        "url": "https://fdc.nal.usda.gov/food-details/170486/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170499,
+      "description": "Shallots, raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "6cad452675efb5978d0e4d3debd51f2eaf9b212c67a641bf3ea962b6902fb351",
+        "url": "https://fdc.nal.usda.gov/food-details/170499/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170554,
+      "description": "Seeds, chia seeds, dried",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "10aec72e5cf1bea88cea96aabe83c6e7dfac9ed935f71cb508d7cbb089759a1a",
+        "url": "https://fdc.nal.usda.gov/food-details/170554/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170580,
+      "description": "Nuts, coconut cream, raw (liquid expressed from grated meat)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "b86333364a55fa311bb2f56b403e01e2e8079ca5952900dfe3d706147cb90b2e",
+        "url": "https://fdc.nal.usda.gov/food-details/170580/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170679,
+      "description": "Sweetener, herbal extract powder from Stevia leaf",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "23731598179ec0e4192a4f3a98081d3329a3fc6dc7e5feb90498ebcea54dc201",
+        "url": "https://fdc.nal.usda.gov/food-details/170679/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170848,
+      "description": "Cheese, parmesan, hard",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "9948555cdeb813b581f29fee24c0d28acd8f6bf010fa562c47b424c18e1741dc",
+        "url": "https://fdc.nal.usda.gov/food-details/170848/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170859,
+      "description": "Cream, fluid, heavy whipping",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "b22ddc0029b69b2b92f015236b34929fee7fc959408ec401297f41b1d868cea5",
+        "url": "https://fdc.nal.usda.gov/food-details/170859/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170886,
+      "description": "Yogurt, plain, low fat",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "dd4ce6b6d37d88e05932bc136c3dd46874313add5291a816a9a722ed6226c6cb",
+        "url": "https://fdc.nal.usda.gov/food-details/170886/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170903,
+      "description": "Yogurt, Greek, plain, lowfat",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "1d72f2fce6aa17629fbf1a7c9b95cf5ec5c452b57175c4c1271192f9b0d672a7",
+        "url": "https://fdc.nal.usda.gov/food-details/170903/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170926,
+      "description": "Spices, ginger, ground",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "6bd50575961f4adf52aa439aa28085f12327810fb4030752d14ad8c4944bc645",
+        "url": "https://fdc.nal.usda.gov/food-details/170926/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170931,
+      "description": "Spices, pepper, black",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "61aec85c4e5365e28f9b0a4e69e0eca126a3b4276ac3c839a0a015027f6b3c4e",
+        "url": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 170933,
+      "description": "Spices, pepper, white",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "c556682e75aaf898d38d02991ea3b3534bd112015aab7923b0695f17ed8d2a4e",
+        "url": "https://fdc.nal.usda.gov/food-details/170933/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 171052,
+      "description": "Chicken, broilers or fryers, meat only, raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "d6b311c072d461aed7cadc8439c70a408f22dea99c93d62b1a8c72ba087cf891",
+        "url": "https://fdc.nal.usda.gov/food-details/171052/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 171081,
+      "description": "Turkey, whole, meat and skin, raw",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "0854a6909bea651cb7032dd109a978bbf3d292a4934a2cad081b348b97ec0076",
+        "url": "https://fdc.nal.usda.gov/food-details/171081/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 171265,
+      "description": "Milk, whole, 3.25% milkfat, with added vitamin D",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "ee5b02421d832b88d41a5fcd4c4863e722cba2ac3ca5b27faa17979591112ae4",
+        "url": "https://fdc.nal.usda.gov/food-details/171265/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 171287,
+      "description": "Egg, whole, raw, fresh",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "1c2d3e4ec65edbae510d9d4db071209496a6ac29f093add082cd87492471ecd3",
+        "url": "https://fdc.nal.usda.gov/food-details/171287/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 171314,
+      "description": "Butter, Clarified butter (ghee)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "7fe47c0c6afd308fa4a5879d5c984e7a29b8448f264a32415a427ee3f4f9420e",
+        "url": "https://fdc.nal.usda.gov/food-details/171314/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 171325,
+      "description": "Spices, garlic powder",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "43ebeaee2b08ff96686a0bf303b1fd3de06618501094385bec69a155c3926df7",
+        "url": "https://fdc.nal.usda.gov/food-details/171325/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 171413,
+      "description": "Oil, olive, salad or cooking",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "a37f7319478055a7a88cc761b2ad0dd7be36c9ed0b218fd325e130713dd573af",
+        "url": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 171422,
+      "description": "Vegetable oil, palm kernel",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "724b0dffc1b63f69c87674d7d46dd04dc5555981e6c5d74ad6b6182f7f27c7b9",
+        "url": "https://fdc.nal.usda.gov/food-details/171422/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 171610,
+      "description": "Sauce, worcestershire",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "99b4f91e0cc2cc44ea95514cfc4dc5bb4f6244a0588a64d5471e78b8137520c0",
+        "url": "https://fdc.nal.usda.gov/food-details/171610/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 172217,
+      "description": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "8b316008f8bef4a21d2dbbeca01820d394768455887b3ac94f12219e3d84f90e",
+        "url": "https://fdc.nal.usda.gov/food-details/172217/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 172225,
+      "description": "Milk, buttermilk, fluid, whole",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "42b75390a23a1f067f2dea63f5bef9233cc0771b2dc12bb34587224ff198a0b4",
+        "url": "https://fdc.nal.usda.gov/food-details/172225/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 172232,
+      "description": "Basil, fresh",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "9854fcb30d22fcd1f66512785509c5942498b7d94adb2f56b8645973531e486c",
+        "url": "https://fdc.nal.usda.gov/food-details/172232/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 172237,
+      "description": "Vinegar, distilled",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "da68129095d9a08b744bc7e60ce10ef6d68acc9211cbb3f0a869efa9f3ef51aa",
+        "url": "https://fdc.nal.usda.gov/food-details/172237/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 172370,
+      "description": "Oil, vegetable, soybean, refined",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "b18352ca654688e3339f8dc1e4a94a9606d4e29fc6c56335e43c8d5e674c94e6",
+        "url": "https://fdc.nal.usda.gov/food-details/172370/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 172473,
+      "description": "Soy sauce made from soy and wheat (shoyu), low sodium",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "296a6900e176118f3e19814b09f9ac4ddd913b81e537c36e24adc715e86fa4c5",
+        "url": "https://fdc.nal.usda.gov/food-details/172473/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 172475,
+      "description": "Tofu, raw, firm, prepared with calcium sulfate",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "80cfbc4e03431ce7b877c7e7b09ca17bf411a31d06ed06a73c79e521f901902a",
+        "url": "https://fdc.nal.usda.gov/food-details/172475/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 172476,
+      "description": "Tofu, raw, regular, prepared with calcium sulfate",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "26d0d1cb92dfb856513998915544eac1081c176aecc8af01222ae905b6029803",
+        "url": "https://fdc.nal.usda.gov/food-details/172476/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 172746,
+      "description": "Crackers, saltines (includes oyster, soda, soup)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "295c2393a4d69b5ad53481f44340f808a4003b190ff9d99a7f3b657cd77c5f16",
+        "url": "https://fdc.nal.usda.gov/food-details/172746/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 172806,
+      "description": "Bread, crumbs, dry, grated, seasoned",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "674a941c4c32b63926ba9712717207d431ae365130dbecc6cb2b0bc760296b9e",
+        "url": "https://fdc.nal.usda.gov/food-details/172806/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 173410,
+      "description": "Butter, salted",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "0169f51dddf162a45c5cb802174670d154ce5361d0cc230f98d8dfc6688e3301",
+        "url": "https://fdc.nal.usda.gov/food-details/173410/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 173423,
+      "description": "Egg, whole, cooked, fried",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "75c2a88a263827e2ae3cc28bf6e9c71d59648b70fab79b79e1b7730e1eb82c2e",
+        "url": "https://fdc.nal.usda.gov/food-details/173423/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 173430,
+      "description": "Butter, without salt",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "d7576367757d24515e6bc447249fabf1cd85527d2bb212f55ad6735dad1050a9",
+        "url": "https://fdc.nal.usda.gov/food-details/173430/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 173468,
+      "description": "Salt, table",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "1a2deb7bfb0c0535697c1607d24bc1a0a1eeecfbfa345425c48c4403ae21abdd",
+        "url": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 173573,
+      "description": "Oil, avocado",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "6a07fe4fa51cc0f1c149e824e351c1a49e71fef8fc01aeecfcd474dc482b4725",
+        "url": "https://fdc.nal.usda.gov/food-details/173573/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 173647,
+      "description": "Beverages, water, tap, drinking",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "d715030ccbf6391fca916dada966e8c8da410349fb80507167bb089145b8b2e0",
+        "url": "https://fdc.nal.usda.gov/food-details/173647/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 174116,
+      "description": "Beverages, coconut milk, sweetened, fortified with calcium, vitamins A, B12, D2",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "350ea535f2e98f096b312047994afd0f2ef6816ebdda75e73b7b2742d7f59b13",
+        "url": "https://fdc.nal.usda.gov/food-details/174116/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 174277,
+      "description": "Soy sauce made from soy and wheat (shoyu)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "090994750fb869e4c90684ec106fe6c236d7375f1aeb884f2baaa96af39b8528",
+        "url": "https://fdc.nal.usda.gov/food-details/174277/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 174278,
+      "description": "Soy sauce made from soy (tamari)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "66055177c7ff5e28842c82f0e87bbcfc169da136eca237b63901c056b55d38e0",
+        "url": "https://fdc.nal.usda.gov/food-details/174278/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 174531,
+      "description": "Sauce, fish, ready-to-serve",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "6ab325f750d1e306d43d15a0968539b84fe0364c5d106ca3b1c4d1eecb6ace76",
+        "url": "https://fdc.nal.usda.gov/food-details/174531/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 174924,
+      "description": "Bread, white, commercially prepared (includes soft bread crumbs)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "282547a127b937ac6ed3cee0f65a178fd4af805c0f782a59d4621e06a0f8b455",
+        "url": "https://fdc.nal.usda.gov/food-details/174924/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 174928,
+      "description": "Bread, crumbs, dry, grated, plain",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "0ffcaae8c69ae86145220e6a7532027863fbaeee48e8d44a1c59fffca4ade108",
+        "url": "https://fdc.nal.usda.gov/food-details/174928/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 175057,
+      "description": "Crackers, saltines, unsalted tops (includes oyster, soda, soup)",
+      "source": {
+        "dataType": "SR Legacy",
+        "release": "USDA SR Legacy April 2018",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "recordSha256": "65896abbb8c843393cbe040b8e5edd878b86008f706ceca8aba91ea10670f92a",
+        "url": "https://fdc.nal.usda.gov/food-details/175057/nutrients",
+        "publicationDate": null
+      }
+    },
+    {
+      "fdcId": 325036,
+      "description": "Cheese, parmesan, grated",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "4a0364121a01e05ee545c37824dc22201062245efe1364ea6b10dc5b71e4546a",
+        "url": "https://fdc.nal.usda.gov/food-details/325036/nutrients",
+        "publicationDate": "4/1/2019"
+      }
+    },
+    {
+      "fdcId": 330137,
+      "description": "Yogurt, Greek, plain, nonfat",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "a272b39a006184ec53b0e2ec66618da0eb98b8ad13849d6789cb47f02747aacd",
+        "url": "https://fdc.nal.usda.gov/food-details/330137/nutrients",
+        "publicationDate": "4/1/2019"
+      }
+    },
+    {
+      "fdcId": 330458,
+      "description": "Oil, coconut",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "7c841c0defdd088ae5cba334b02dc994f0345827be45d612ba5ad0569bc4e3f4",
+        "url": "https://fdc.nal.usda.gov/food-details/330458/nutrients",
+        "publicationDate": "4/1/2019"
+      }
+    },
+    {
+      "fdcId": 362372,
+      "description": "PECORINO ROMANO",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "0dafce88c3a2c5955014e046e9b2bbc2df689fc7863d2d81aeb88211815980bf",
+        "url": "https://fdc.nal.usda.gov/food-details/362372/nutrients",
+        "publicationDate": "4/1/2019"
+      }
+    },
+    {
+      "fdcId": 384829,
+      "description": "NUTS, JUST ALMOND MEAL",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "b7d94796d4e0fcd59a6d1363ee6061fd6367a5f983c5b23d6f6a19559ebc4564",
+        "url": "https://fdc.nal.usda.gov/food-details/384829/nutrients",
+        "publicationDate": "4/1/2019"
+      }
+    },
+    {
+      "fdcId": 746775,
+      "description": "Salt, table, iodized",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "247291e97d3f569e15d3cef1e16de908da9b14258265685d6bc9f74b7498ef44",
+        "url": "https://fdc.nal.usda.gov/food-details/746775/nutrients",
+        "publicationDate": "12/16/2019"
+      }
+    },
+    {
+      "fdcId": 746784,
+      "description": "Sugars, granulated",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "6ac99e2dd59b8aa98eb50b0407879d5e5e313c9a1331dff1eb74edc02fa076e5",
+        "url": "https://fdc.nal.usda.gov/food-details/746784/nutrients",
+        "publicationDate": "12/16/2019"
+      }
+    },
+    {
+      "fdcId": 748608,
+      "description": "Oil, olive, extra virgin",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "6e5a06e27bf0dce34be2f5acac5f6c3fb23de983414004bf7a47981b2cc31022",
+        "url": "https://fdc.nal.usda.gov/food-details/748608/nutrients",
+        "publicationDate": "12/16/2019"
+      }
+    },
+    {
+      "fdcId": 789828,
+      "description": "Butter, stick, unsalted",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "33a19097f9377c01c0462d194758b758b73221ad0ce21a1af7305e282c2bcf46",
+        "url": "https://fdc.nal.usda.gov/food-details/789828/nutrients",
+        "publicationDate": "4/1/2020"
+      }
+    },
+    {
+      "fdcId": 790577,
+      "description": "Onions, red, raw",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "0b8fc2d591a88381aa11cf0e3041f3b3f30ef4a660d68f74e3f483214f6d8b51",
+        "url": "https://fdc.nal.usda.gov/food-details/790577/nutrients",
+        "publicationDate": "4/1/2020"
+      }
+    },
+    {
+      "fdcId": 1104647,
+      "description": "Garlic, raw",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "63dfc606587ba8fe3dde9d28d1051dc11e7452733a607678b6200c417b52b217",
+        "url": "https://fdc.nal.usda.gov/food-details/1104647/nutrients",
+        "publicationDate": "10/30/2020"
+      }
+    },
+    {
+      "fdcId": 1104962,
+      "description": "Onions, white, raw",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "26a0fa57bb75a139ce4a6d94881ef78306d0dee1265b282cfc0857bade1677ad",
+        "url": "https://fdc.nal.usda.gov/food-details/1104962/nutrients",
+        "publicationDate": "10/30/2020"
+      }
+    },
+    {
+      "fdcId": 1750351,
+      "description": "Oil, olive, extra light",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "94a72206fe137c42f38080fc9f1dd4fcf23283dd585759ec06025117d6587ae7",
+        "url": "https://fdc.nal.usda.gov/food-details/1750351/nutrients",
+        "publicationDate": "4/28/2021"
+      }
+    },
+    {
+      "fdcId": 1862715,
+      "description": "PANKO",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "b98cfd1f6502f60fcbe65baaed12fc070a0ebe4960ddafa500bc66adf6c66299",
+        "url": "https://fdc.nal.usda.gov/food-details/1862715/nutrients",
+        "publicationDate": "7/29/2021"
+      }
+    },
+    {
+      "fdcId": 1999631,
+      "description": "Almond milk, unsweetened, plain, shelf stable",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "1614fe2785f9ba45d440eea153e09b0f3ab0d8d766437e4b8e24a05e3fa20cba",
+        "url": "https://fdc.nal.usda.gov/food-details/1999631/nutrients",
+        "publicationDate": "10/28/2021"
+      }
+    },
+    {
+      "fdcId": 2257045,
+      "description": "Almond milk, unsweetened, plain, refrigerated",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "b27b7b2208173eee879f3f304556a16f3864dfb8a043e95cc9a111401c84e18a",
+        "url": "https://fdc.nal.usda.gov/food-details/2257045/nutrients",
+        "publicationDate": "4/28/2022"
+      }
+    },
+    {
+      "fdcId": 2257046,
+      "description": "Oat milk, unsweetened, plain, refrigerated",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "a0d89ac5030e98724e0703239d48c4a631cdb5f85e80973a9c523ba2e7ba4ffb",
+        "url": "https://fdc.nal.usda.gov/food-details/2257046/nutrients",
+        "publicationDate": "4/28/2022"
+      }
+    },
+    {
+      "fdcId": 2259792,
+      "description": "Buttermilk, low fat",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "d11557ec6c7d0ae9f5727d929e797434773fc0ce5efecfbdbc144c2cff2f49bb",
+        "url": "https://fdc.nal.usda.gov/food-details/2259792/nutrients",
+        "publicationDate": "4/28/2022"
+      }
+    },
+    {
+      "fdcId": 2259793,
+      "description": "Yogurt, plain, whole milk",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "a9da9aecdc61c4a4676050874efc45480f59b054222273c144290d86f1317d40",
+        "url": "https://fdc.nal.usda.gov/food-details/2259793/nutrients",
+        "publicationDate": "4/28/2022"
+      }
+    },
+    {
+      "fdcId": 2261420,
+      "description": "Flour, almond",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "06cdc5cf3c36779b6b2dd96f3c7dd0a3e8f0ed6a633aaf2cf506a91be5019bcb",
+        "url": "https://fdc.nal.usda.gov/food-details/2261420/nutrients",
+        "publicationDate": "4/28/2022"
+      }
+    },
+    {
+      "fdcId": 2346386,
+      "description": "Cream, heavy",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "f9521d5d9213566b97a071aecae2d04aa5a96217b567d26b6c6dcd59bebd97de",
+        "url": "https://fdc.nal.usda.gov/food-details/2346386/nutrients",
+        "publicationDate": "10/28/2022"
+      }
+    },
+    {
+      "fdcId": 2346414,
+      "description": "Applesauce, unsweetened, with added vitamin C",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "4bce7431de54a9400cba05a50eb583b79d778fa01c6d9a774940d45de193c111",
+        "url": "https://fdc.nal.usda.gov/food-details/2346414/nutrients",
+        "publicationDate": "10/28/2022"
+      }
+    },
+    {
+      "fdcId": 2390188,
+      "description": "GARLIC PASTE",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "ea05decc9f2ac2fa3b369f52c70da8e93629bfde32be940feb08994bc2213a42",
+        "url": "https://fdc.nal.usda.gov/food-details/2390188/nutrients",
+        "publicationDate": "12/22/2022"
+      }
+    },
+    {
+      "fdcId": 2412517,
+      "description": "COCONUT AMINOS, COCONUT",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "119e6bded752b4181447ba3f10f54642dd7a14eb096a615cb8154f6d6918d60b",
+        "url": "https://fdc.nal.usda.gov/food-details/2412517/nutrients",
+        "publicationDate": "12/22/2022"
+      }
+    },
+    {
+      "fdcId": 2422263,
+      "description": "LIQUID AMINOS SOY PROTEIN SEASONING",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "b8f9586ddc4f0dfb0160e560fd8a8589ecdd9a9914262b3cee0cd7c77e14bcdf",
+        "url": "https://fdc.nal.usda.gov/food-details/2422263/nutrients",
+        "publicationDate": "12/22/2022"
+      }
+    },
+    {
+      "fdcId": 2437190,
+      "description": "ZUCCHINI NOODLES",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "b84a66234ef06c3d5c1977a915113cdf071fd13cb3b225e51179d777bce1ab62",
+        "url": "https://fdc.nal.usda.gov/food-details/2437190/nutrients",
+        "publicationDate": "12/22/2022"
+      }
+    },
+    {
+      "fdcId": 2476717,
+      "description": "COCONUT SUGAR",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "8971037b222c1d03b10f4bd3bc00197f8d4c25a0adfaf064e9a2bc1e080ae4b2",
+        "url": "https://fdc.nal.usda.gov/food-details/2476717/nutrients",
+        "publicationDate": "2/16/2023"
+      }
+    },
+    {
+      "fdcId": 2486564,
+      "description": "NUTRITIONAL YEAST",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "da97006fc153d253377b77dbfeb6c2cd1012c5fb9d2017880140a857937f091b",
+        "url": "https://fdc.nal.usda.gov/food-details/2486564/nutrients",
+        "publicationDate": "2/16/2023"
+      }
+    },
+    {
+      "fdcId": 2515382,
+      "description": "Flour, coconut",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "20dcf113b41c93a447c67b410954c04450645fbe2a6ea281cef445b0546f66ba",
+        "url": "https://fdc.nal.usda.gov/food-details/2515382/nutrients",
+        "publicationDate": "4/20/2023"
+      }
+    },
+    {
+      "fdcId": 2553098,
+      "description": "NUTRITIONAL YEAST",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "39fd2a0ca3b5a7cedf6d85fb8a8e2879db425f3af1067fce287dc5dab944311e",
+        "url": "https://fdc.nal.usda.gov/food-details/2553098/nutrients",
+        "publicationDate": "5/25/2023"
+      }
+    },
+    {
+      "fdcId": 2603033,
+      "description": "GARLIC PASTE",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "157fca3da1e5ffbaaf83e3553f2b604027d6d08af20e3a733840fcbb6179ac70",
+        "url": "https://fdc.nal.usda.gov/food-details/2603033/nutrients",
+        "publicationDate": "7/13/2023"
+      }
+    },
+    {
+      "fdcId": 2605226,
+      "description": "ZUCCHINI SPIRALS",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "97cbee919de4ebcf186b6669ed2bfad3d1225aa5c9dc298f33c02ab9f4f8c209",
+        "url": "https://fdc.nal.usda.gov/food-details/2605226/nutrients",
+        "publicationDate": "7/13/2023"
+      }
+    },
+    {
+      "fdcId": 2606604,
+      "description": "COCONUT AMINOS SOY SAUCE ALTERNATIVE, COCONUT",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "b66bf6ce0071504a1d926fbdd93c47de5cde9f5538256ada2071fe9be69a63c9",
+        "url": "https://fdc.nal.usda.gov/food-details/2606604/nutrients",
+        "publicationDate": "7/13/2023"
+      }
+    },
+    {
+      "fdcId": 2608915,
+      "description": "NATURAL ALMOND MEAL",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "e9681d9fe8de44f915fa9bb0660dce8fecc52c40c178110134bdd67091f8e44b",
+        "url": "https://fdc.nal.usda.gov/food-details/2608915/nutrients",
+        "publicationDate": "7/13/2023"
+      }
+    },
+    {
+      "fdcId": 2622845,
+      "description": "ROASTED RED PEPPERS",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "1401a2fe9aa770602ba268309fa56f377745dbe33bf7d133cb212b22b9d785bd",
+        "url": "https://fdc.nal.usda.gov/food-details/2622845/nutrients",
+        "publicationDate": "8/31/2023"
+      }
+    },
+    {
+      "fdcId": 2636514,
+      "description": "GLUTEN FREE FLOUR BLEND",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "29207b09d58a1f508530be4a66c1ae35a6d7cd735b7712396ba311924a6129ed",
+        "url": "https://fdc.nal.usda.gov/food-details/2636514/nutrients",
+        "publicationDate": "9/14/2023"
+      }
+    },
+    {
+      "fdcId": 2638637,
+      "description": "RICED CAULIFLOWER",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "c2e9425fbfefd0ae9d6070ce50f39feb02666464e0f99e67ca77faa6a6e72035",
+        "url": "https://fdc.nal.usda.gov/food-details/2638637/nutrients",
+        "publicationDate": "9/14/2023"
+      }
+    },
+    {
+      "fdcId": 2642498,
+      "description": "ROASTED RED PEPPERS",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "134d1d305836632e7168ffa725af4ba1b8c1d92033330aa16e93f1176216da2b",
+        "url": "https://fdc.nal.usda.gov/food-details/2642498/nutrients",
+        "publicationDate": "9/14/2023"
+      }
+    },
+    {
+      "fdcId": 2646170,
+      "description": "Chicken, breast, boneless, skinless, raw",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "e9efe6374e5485d8375344e63dac5dd06aa457edbfa88fe5f80d30980f98bc1c",
+        "url": "https://fdc.nal.usda.gov/food-details/2646170/nutrients",
+        "publicationDate": "10/26/2023"
+      }
+    },
+    {
+      "fdcId": 2646171,
+      "description": "Chicken, thigh, boneless, skinless, raw",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "a4c97196d81bb9ad548e7c8e6ed76e82d4d2c5def9aaba985954ec88ded9e3d3",
+        "url": "https://fdc.nal.usda.gov/food-details/2646171/nutrients",
+        "publicationDate": "10/26/2023"
+      }
+    },
+    {
+      "fdcId": 2647437,
+      "description": "Yogurt, plain, nonfat",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "e54805c686d1e019aedaee777f570fa23bdd9444df398aaa4c2282dbd8911556",
+        "url": "https://fdc.nal.usda.gov/food-details/2647437/nutrients",
+        "publicationDate": "10/26/2023"
+      }
+    },
+    {
+      "fdcId": 2664193,
+      "description": "RICED CAULIFLOWER",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "62b6b8f8d85c2df9cbc541f92ed3a89c5915f044152230e7f0beba5ccde92c48",
+        "url": "https://fdc.nal.usda.gov/food-details/2664193/nutrients",
+        "publicationDate": "11/16/2023"
+      }
+    },
+    {
+      "fdcId": 2670128,
+      "description": "ORIGINAL REAL PANKO",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "a05300106dbd365ddc7021c90b177077472412f2d1302687905be276ce22c1f0",
+        "url": "https://fdc.nal.usda.gov/food-details/2670128/nutrients",
+        "publicationDate": "11/16/2023"
+      }
+    },
+    {
+      "fdcId": 2673188,
+      "description": "PECORINO ROMANO CHEESE",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "2ec601b5d6791580d1f69526809b278a68ee4c0a6d3c874e5fc894c326c3c5aa",
+        "url": "https://fdc.nal.usda.gov/food-details/2673188/nutrients",
+        "publicationDate": "11/16/2023"
+      }
+    },
+    {
+      "fdcId": 2673988,
+      "description": "COCONUT SUGAR",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "75103f50f85b1d65ef306816312a3811666dec5c3bd8358674ca9c5b5ff58a4f",
+        "url": "https://fdc.nal.usda.gov/food-details/2673988/nutrients",
+        "publicationDate": "11/16/2023"
+      }
+    },
+    {
+      "fdcId": 2680656,
+      "description": "GLUTEN FREE ALL-PURPOSE FLOUR",
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "bf3da92a79473764cd5b7cd302d955e790a0e5a415034171b9623bd97619aa85",
+        "url": "https://fdc.nal.usda.gov/food-details/2680656/nutrients",
+        "publicationDate": "11/16/2023"
+      }
+    },
+    {
+      "fdcId": 2685580,
+      "description": "Tomato, paste, canned, without salt added",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "020baa3671721a0d4fea358fd729afd3b06eb39f5d46166a81061805748a41ed",
+        "url": "https://fdc.nal.usda.gov/food-details/2685580/nutrients",
+        "publicationDate": "4/18/2024"
+      }
+    },
+    {
+      "fdcId": 2685581,
+      "description": "Tomatoes, crushed, canned",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "de8faf99cdeb9b24b9ac84bfee58e1ff1dcd1ab576919794946c400f8be39121",
+        "url": "https://fdc.nal.usda.gov/food-details/2685581/nutrients",
+        "publicationDate": "4/18/2024"
+      }
+    },
+    {
+      "fdcId": 2685582,
+      "description": "Tomato, puree, canned",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "739b42a98e3c7d9ffc5744a0b39170c7b639dc9b9316e6794b72e306f4edbe32",
+        "url": "https://fdc.nal.usda.gov/food-details/2685582/nutrients",
+        "publicationDate": "4/18/2024"
+      }
+    },
+    {
+      "fdcId": 2705412,
+      "description": "Oat milk",
+      "source": {
+        "dataType": "Survey (FNDDS)",
+        "release": "USDA FNDDS 2021-2023",
+        "archiveSha256": "dfb06ae7ddc397ccd570b91c14b75438ab2ba39f64f22d321f61d4a52a77f3eb",
+        "recordSha256": "5ff7d976df43ff6b7f643f477a006eba6ce49ed55cdc9aebd42e2abbc9e734e7",
+        "url": "https://fdc.nal.usda.gov/food-details/2705412/nutrients",
+        "publicationDate": "10/31/2024"
+      }
+    },
+    {
+      "fdcId": 2727584,
+      "description": "Leeks, bulb and greens, root removed, raw",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "7e48c904ca26a39eabc3c7ed4f7a32fed871c34c72d8b6c99d882aa08e2cb440",
+        "url": "https://fdc.nal.usda.gov/food-details/2727584/nutrients",
+        "publicationDate": "4/24/2025"
+      }
+    },
+    {
+      "fdcId": 2727586,
+      "description": "Shallots, bulb, peeled, root removed, raw",
+      "source": {
+        "dataType": "Foundation",
+        "release": "USDA Foundation October 2026",
+        "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+        "recordSha256": "ad73ac3ec3a549daa7926aa182eedac9ef61549e717a1185ef089122c820e105",
+        "url": "https://fdc.nal.usda.gov/food-details/2727586/nutrients",
+        "publicationDate": "4/24/2025"
+      }
+    }
+  ]
+}

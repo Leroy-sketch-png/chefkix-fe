@@ -2,7 +2,12 @@ import { API_ENDPOINTS } from '@/constants'
 import { api } from '@/lib/axios'
 import type { ApiResponse } from '@/lib/types/common'
 
-export type PantryDiet = 'vegetarian' | 'vegan' | 'no_pork' | 'pork_allowed'
+export type PantryDiet =
+	| 'none'
+	| 'vegetarian'
+	| 'vegan'
+	| 'no_pork'
+	| 'pork_allowed'
 export interface PantryRequest {
 	recipeId: string
 	stepNumber: number

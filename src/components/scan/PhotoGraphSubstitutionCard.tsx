@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import type { PhotoGraphSubstitution } from '@/lib/types/photo-intelligence'
 import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
+import { USDAFoundationInlineDifference } from '@/components/recipe/USDAFoundationInlineDifference'
 import { PhotoGraphPairEvidence } from './PhotoGraphPairEvidence'
 import { PhotoSubstitutionContextSources } from './PhotoSubstitutionContextSources'
 
@@ -79,6 +80,11 @@ export function PhotoGraphSubstitutionCard({
 					originalIngredient={sourceIngredient}
 					candidateIngredient={candidate.alternative}
 					identity={identity}
+				/>
+				<USDAFoundationInlineDifference
+					originalIngredient={sourceIngredient}
+					candidateIngredient={candidate.alternative}
+					context={candidate.context ?? undefined}
 				/>
 			</details>
 		</li>

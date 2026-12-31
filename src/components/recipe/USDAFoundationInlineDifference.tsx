@@ -1,20 +1,28 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
-	compareExactFoundationFoods,
+	compareResolvedUsdaFoods,
 	formatFoundationAmount,
-	formatFoundationDelta,
 	hasMeasuredRawGarlicContext,
 	nutrientDisplayState,
-	normalizeFoundationLabel,
-	resolveFoundationFood,
+	usdaNutrientDelta,
 	type UsdaFoundationFood,
 	type UsdaFoundationIndex,
 	type UsdaFoundationPair,
 } from '@/lib/usda-foundation'
 import foundationLabels from '@/features/graph-explorer/data/usdaFoundationLabels.json'
+import {
+	canResolveUsdaReference,
+	createUsdaReferenceSelection,
+	resolveUsdaReference,
+	type UsdaReferenceSelection,
+} from '@/lib/usda-reference'
+import { FoodbFormEvidence } from './FoodbFormEvidence'
+import { IngredientCompletionProfiles } from './IngredientCompletionProfiles'
+import { UsdaSourceDetailRows } from './UsdaSourceDetailRows'
+import { completionProfilesFor } from '@/lib/ingredient-completion'
 
 type Props = {
 	originalIngredient: string
@@ -36,17 +44,27 @@ function hasExactLabel(value: string, context?: string) {
 	const normalized = value.trim().toLocaleLowerCase('en-US')
 	const hasDirectLabel =
 		labels.some(
-			label => normalizeFoundationLabel(label.description) === normalized,
+			label => label.description.toLocaleLowerCase('en-US') === normalized,
 		) || reversibleInversionLabels.has(normalized)
-	if (hasDirectLabel) return true
+	if (hasDirectLabel || canResolveUsdaReference(value, context)) return true
 	return normalized === 'garlic' && hasMeasuredRawGarlicContext(context)
 }
 
 async function loadFoundationIndex(): Promise<UsdaFoundationIndex> {
-	const loadedModule = await import(
-		'@/features/graph-explorer/data/usdaFoundationIndex.json'
-	)
-	return loadedModule.default as UsdaFoundationIndex
+	const [foundation, legacy, reviewed] = await Promise.all([
+		import('@/features/graph-explorer/data/usdaFoundationIndex.json'),
+		import('@/features/graph-explorer/data/usdaSrLegacySeedIndex.json'),
+		import('@/features/graph-explorer/data/usdaReviewedReferenceIndex.json'),
+	])
+	const index = foundation.default as UsdaFoundationIndex
+	return {
+		...index,
+		foods: [
+			...index.foods,
+			...(legacy.default.foods as UsdaFoundationFood[]),
+			...(reviewed.default.foods as UsdaFoundationFood[]),
+		],
+	}
 }
 
 function Amount({
@@ -63,42 +81,41 @@ function Amount({
 	)
 }
 
-function PairRows({
-	pair,
-	source,
-}: {
-	pair: UsdaFoundationPair
-	source: UsdaFoundationIndex['source']
-}) {
+function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 	const t = useTranslations('usdaFoundation')
-	const headlineNutrients = new Set(['1008', '1003', '1004'])
+	const headlineNutrients = new Set(['1008', '2047', '2048', '1003', '1004'])
 	const headlineRows = pair.rows.filter(row =>
 		headlineNutrients.has(String(row.first.nutrientId)),
 	)
 	const additionalRows = pair.rows.filter(
 		row => !headlineNutrients.has(String(row.first.nutrientId)),
 	)
+	const formatDelta = (row: UsdaFoundationPair['rows'][number]) => {
+		const delta = usdaNutrientDelta(row.first, row.second)
+		if (delta === null) return null
+		return `${delta > 0 ? '+' : ''}${Number(delta.toFixed(4))}`
+	}
 	const renderRow = (row: UsdaFoundationPair['rows'][number]) => (
 		<div
 			key={row.first.nutrientId}
 			className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-2 rounded-lg border border-border-subtle bg-bg-elevated/40 px-2 py-1.5 text-xs text-text-secondary'
 		>
 			<Amount
-				amount={formatFoundationAmount(row.first, t('states.unknown'))}
+				amount={formatFoundationAmount(row.first)}
 				stateLabel={t(`states.${nutrientDisplayState(row.first)}`)}
 			/>
 			<span className='text-center text-2xs text-text-muted'>
 				{t(`nutrients.${row.first.nutrientId}`)}
-				{formatFoundationDelta(row.first, row.second) !== null && (
+				{formatDelta(row) !== null && (
 					<span className='block'>
 						{t('delta', {
-							value: formatFoundationDelta(row.first, row.second),
+							value: formatDelta(row),
 						})}
 					</span>
 				)}
 			</span>
 			<Amount
-				amount={formatFoundationAmount(row.second, t('states.unknown'))}
+				amount={formatFoundationAmount(row.second)}
 				stateLabel={t(`states.${nutrientDisplayState(row.second)}`)}
 			/>
 		</div>
@@ -109,17 +126,9 @@ function PairRows({
 			className='mt-3 space-y-2'
 			data-testid='usda-foundation-inline-difference'
 		>
-			<p className='font-semibold text-text-primary'>{t('basisLabel')}</p>
-			<p className='text-2xs text-text-muted'>{t('referenceOnly')}</p>
-			{pair.rows.some(row =>
-				[row.first, row.second].some(
-					value => nutrientDisplayState(value) === 'reportedNegative',
-				),
-			) && (
-				<p className='text-2xs text-text-secondary'>
-					{t('negativeSourceValue')}
-				</p>
-			)}
+			<p className='text-xs text-text-muted'>
+				{t('referenceBasis', { basis: pair.first.basis })}
+			</p>
 			<div className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 text-xs font-semibold text-text-primary'>
 				<span>{pair.first.description}</span>
 				<span aria-hidden='true'>↔</span>
@@ -139,10 +148,17 @@ function PairRows({
 					{t('sourceDetails')}
 				</summary>
 				<div className='mt-2 space-y-1 break-words'>
-					<p>{source.release}</p>
-					<p className='break-all'>
-						{t('sourceJsonHash', { hash: source.jsonSha256 })}
-					</p>
+					{[pair.first, pair.second].map(
+						food =>
+							food.source && (
+								<div key={food.fdcId}>
+									<a href={food.source.url} target='_blank' rel='noreferrer'>
+										{food.description} · {food.source.release}
+									</a>
+									<UsdaSourceDetailRows fdcId={food.fdcId} />
+								</div>
+							),
+					)}
 					<p>
 						{t('foodIdPair', {
 							first: pair.first.fdcId,
@@ -165,13 +181,7 @@ function PairRows({
 	)
 }
 
-export function USDAFoundationInlineDifference({ ...props }: Props) {
-	// Explicit choices belong to one ingredient pair and preparation context.
-	// Remounting prevents an old reference from appearing on a newly selected pair.
-	return <FoundationReference key={JSON.stringify(props)} {...props} />
-}
-
-function FoundationReference({
+export function USDAFoundationInlineDifference({
 	originalIngredient,
 	candidateIngredient,
 	context,
@@ -182,10 +192,13 @@ function FoundationReference({
 	const [open, setOpen] = useState(false)
 	const [loading, setLoading] = useState(false)
 	const [loadError, setLoadError] = useState(false)
-	const loadingRef = useRef(false)
 	const [originalReference, setOriginalReference] = useState(originalIngredient)
 	const [candidateReference, setCandidateReference] =
 		useState(candidateIngredient)
+	const [originalSelection, setOriginalSelection] =
+		useState<UsdaReferenceSelection>()
+	const [candidateSelection, setCandidateSelection] =
+		useState<UsdaReferenceSelection>()
 	const referenceListId = useId()
 
 	const sourceContext = [ingredientAmount, originalIngredient, context]
@@ -199,8 +212,7 @@ function FoundationReference({
 	)
 
 	const load = async () => {
-		if (index || loadingRef.current) return
-		loadingRef.current = true
+		if (index || loading) return
 		setLoading(true)
 		setLoadError(false)
 		try {
@@ -208,7 +220,6 @@ function FoundationReference({
 		} catch {
 			setLoadError(true)
 		} finally {
-			loadingRef.current = false
 			setLoading(false)
 		}
 	}
@@ -223,39 +234,33 @@ function FoundationReference({
 	useEffect(() => {
 		setOriginalReference(originalIngredient)
 		setCandidateReference(candidateIngredient)
-	}, [originalIngredient, candidateIngredient])
+		setOriginalSelection(undefined)
+		setCandidateSelection(undefined)
+	}, [originalIngredient, candidateIngredient, sourceContext])
 
-	const pair = index
-		? compareExactFoundationFoods(
+	const originalResolution = index
+		? resolveUsdaReference(
 				index.foods,
 				originalReference,
-				candidateReference,
 				sourceContext,
+				originalSelection,
 			)
 		: null
-	const unavailableMessage = () => {
-		if (!index) return 'noComparablePair'
-		if (
-			[originalReference, candidateReference].some(
-				label =>
-					index.foods.filter(
-						food =>
-							normalizeFoundationLabel(food.description) ===
-							normalizeFoundationLabel(label),
-					).length > 1,
+	const candidateResolution = index
+		? resolveUsdaReference(
+				index.foods,
+				candidateReference,
+				undefined,
+				candidateSelection,
 			)
-		)
-			return 'ambiguousReference'
-		const first = resolveFoundationFood(
-			index.foods,
-			originalReference,
-			sourceContext,
-		)
-		const second = resolveFoundationFood(index.foods, candidateReference)
-		if (!first || !second) return 'noComparablePair'
-		if (first.fdcId === second.fdcId) return 'sameReference'
-		return 'noSharedNutrients'
-	}
+		: null
+	const pair =
+		index && originalResolution?.food && candidateResolution?.food
+			? compareResolvedUsdaFoods(
+					originalResolution.food,
+					candidateResolution.food,
+				)
+			: null
 
 	const filteredFoods = (query: string) => {
 		const normalized = query.trim().toLocaleLowerCase('en-US')
@@ -275,7 +280,10 @@ function FoundationReference({
 					<input
 						list={referenceListId}
 						value={originalReference}
-						onChange={event => setOriginalReference(event.target.value)}
+						onChange={event => {
+							setOriginalReference(event.target.value)
+							setOriginalSelection(undefined)
+						}}
 						placeholder={t('referencePlaceholder')}
 						className='min-h-10 rounded-lg border border-border bg-bg-card px-2 text-xs font-normal text-text-primary'
 					/>
@@ -285,21 +293,163 @@ function FoundationReference({
 					<input
 						list={referenceListId}
 						value={candidateReference}
-						onChange={event => setCandidateReference(event.target.value)}
+						onChange={event => {
+							setCandidateReference(event.target.value)
+							setCandidateSelection(undefined)
+						}}
 						placeholder={t('referencePlaceholder')}
 						className='min-h-10 rounded-lg border border-border bg-bg-card px-2 text-xs font-normal text-text-primary'
 					/>
 				</label>
 			</div>
+			{(
+				[
+					[
+						originalResolution,
+						setOriginalSelection,
+						originalReference,
+						sourceContext,
+						t('sourceReferenceLabel'),
+					],
+					[
+						candidateResolution,
+						setCandidateSelection,
+						candidateReference,
+						undefined,
+						t('candidateReferenceLabel'),
+					],
+				] as const
+			).map(([resolution, select, input, inputContext, label]) => (
+				<div
+					key={label}
+					className='space-y-1'
+					data-testid='usda-reference-resolution'
+					data-reference-input={input}
+					data-reference-status={resolution?.status ?? 'loading'}
+					data-reference-fdc-id={resolution?.food?.fdcId ?? ''}
+				>
+					{resolution?.status === 'mixture' ? (
+						<p>
+							{completionProfilesFor(input).length
+								? t('completionAvailable')
+								: t('mixtureReference', {
+										components: resolution.components.join(' + '),
+									})}
+						</p>
+					) : resolution?.status === 'related_only' ||
+					  resolution?.status === 'requires_yield' ? (
+						<p>
+							{completionProfilesFor(input).length
+								? t('completionAvailable')
+								: t(
+										resolution.status === 'related_only'
+											? 'relatedOnly'
+											: 'requiresYield',
+									)}
+						</p>
+					) : resolution &&
+					  resolution.candidates.length > 0 &&
+					  (!resolution.food ||
+							resolution.matchKind === 'confirmed_reference') ? (
+						<>
+							<p className='font-medium'>
+								{t('matchingReferences', { ingredient: label })}
+							</p>
+							{resolution.status === 'needs_product' && (
+								<p>{t('productConfirmation')}</p>
+							)}
+							{resolution.candidates.map(food => (
+								<button
+									key={food.fdcId}
+									data-fdc-id={food.fdcId}
+									type='button'
+									aria-pressed={resolution.food?.fdcId === food.fdcId}
+									aria-label={
+										food.product
+											? `${food.description} ${food.product.brandName ?? food.product.brandOwner ?? ''} FDC ${food.fdcId}`
+											: food.description
+									}
+									onClick={() =>
+										select(
+											createUsdaReferenceSelection(food, input, inputContext),
+										)
+									}
+									className='block min-h-9 text-left text-brand hover:underline'
+								>
+									{food.description}
+									{food.product && (
+										<span className='block text-text-muted'>
+											{food.product.brandName ?? food.product.brandOwner} · GTIN{' '}
+											{food.product.gtinUpc}{' '}
+											{food.product.gtinValidation?.valid === false &&
+												`(${t('unverifiedGtin')})`}{' '}
+											· FDC {food.fdcId} · {food.basis}
+										</span>
+									)}
+									{food.product?.ingredients && (
+										<span className='block text-text-muted'>
+											{food.product.ingredients}
+										</span>
+									)}
+								</button>
+							))}
+						</>
+					) : null}
+					{resolution?.recipe && !completionProfilesFor(input).length && (
+						<div className='space-y-1 text-text-muted'>
+							<p>{t('recipeMassRequired')}</p>
+							{resolution.recipe.components.map(component => (
+								<div key={component.name}>
+									<p>
+										{component.name}
+										{component.quantity
+											? ` · ${component.quantity.amount} ${component.quantity.unit}`
+											: ''}
+									</p>
+									{component.candidates.map(food => (
+										<a
+											key={food.fdcId}
+											className='block text-brand'
+											href={food.source?.url}
+											target='_blank'
+											rel='noreferrer'
+										>
+											{food.description} · FDC {food.fdcId}
+										</a>
+									))}
+								</div>
+							))}
+						</div>
+					)}
+					{!pair && resolution?.food && (
+						<details className='text-text-muted'>
+							<summary>
+								{resolution.food.description} · {resolution.food.basis} · FDC{' '}
+								{resolution.food.fdcId}
+							</summary>
+							{Object.values(resolution.food.nutrients).map(value => (
+								<p key={value.nutrientId}>
+									{t(`nutrients.${value.nutrientId}`)} ·{' '}
+									{formatFoundationAmount(value)} (
+									{t(`states.${nutrientDisplayState(value)}`)})
+								</p>
+							))}
+							<UsdaSourceDetailRows fdcId={resolution.food.fdcId} />
+						</details>
+					)}
+				</div>
+			))}
 			<datalist id={referenceListId}>
-				{filteredFoods('').map(food => (
-					<option key={food.fdcId} value={food.description} />
-				))}
+				{filteredFoods('')
+					.filter(food => !food.product)
+					.map(food => (
+						<option key={food.fdcId} value={food.description} />
+					))}
 			</datalist>
 			{pair ? (
-				<PairRows pair={pair} source={index!.source} />
+				<PairRows pair={pair} />
 			) : (
-				<p className='text-xs text-text-muted'>{t(unavailableMessage())}</p>
+				<p className='text-xs text-text-muted'>{t('noComparablePair')}</p>
 			)}
 		</div>
 	)
@@ -309,7 +459,7 @@ function FoundationReference({
 			{exactPairPossible && pair ? (
 				<>
 					<p className='font-semibold text-text-primary'>{t('inlineTitle')}</p>
-					<PairRows pair={pair} source={index!.source} />
+					<PairRows pair={pair} />
 				</>
 			) : (
 				<details
@@ -324,21 +474,21 @@ function FoundationReference({
 						{t('chooseReferenceForms')}
 					</summary>
 					{loading && <p className='mt-2 text-text-muted'>{t('loading')}</p>}
+					{loadError && (
+						<p className='mt-2 text-text-muted'>{t('loadFailed')}</p>
+					)}
 					{index && renderReferencePicker()}
 				</details>
 			)}
-			{loadError && (
-				<div role='alert' className='mt-2 space-y-1 text-text-secondary'>
-					<p>{t('loadError')}</p>
-					<button
-						type='button'
-						onClick={() => void load()}
-						className='min-h-10 font-semibold text-brand'
-					>
-						{t('retry')}
-					</button>
-				</div>
-			)}
+			<FoodbFormEvidence
+				originalIngredient={originalIngredient}
+				candidateIngredient={candidateIngredient}
+			/>
+			<IngredientCompletionProfiles
+				originalIngredient={originalReference}
+				candidateIngredient={candidateReference}
+				context={sourceContext}
+			/>
 		</div>
 	)
 }

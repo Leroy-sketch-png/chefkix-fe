@@ -4,14 +4,7 @@ import { hasBatterLiquidConflict } from '@/lib/cooking/batter-liquid-conflict'
 import { useScanIngredientDraftStore } from '@/store/scanIngredientDraftStore'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
 
-import {
-	useCallback,
-	useId,
-	useLayoutEffect,
-	useRef,
-	useState,
-	type ReactNode,
-} from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, Check, ChevronDown, Loader2, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
@@ -23,6 +16,8 @@ import {
 } from '@/components/ui/dialog'
 import { useAuth } from '@/hooks/useAuth'
 import { PantryCheck } from './PantryCheck'
+import { CookSwapSummary } from './CookSwapSummary'
+import { cookingSuggestionErrorKey } from '@/lib/cooking/suggestion-error'
 import {
 	exactNamedOilKey,
 	NAMED_OIL_ORIGIN_SOURCE,
@@ -386,27 +381,6 @@ function hasGheeAndCoconutOil(candidates: readonly { name: string }[]) {
 	)
 	return names.has('ghee') && names.has('coconut oil')
 }
-function CookEvidenceDisclosure({
-	enabled,
-	label,
-	children,
-}: {
-	enabled: boolean
-	label: string
-	children: ReactNode
-}) {
-	return enabled ? (
-		<details className='mt-3 space-y-2 rounded-lg border border-border-subtle px-3 py-2'>
-			<summary className='cursor-pointer text-sm font-medium text-text-secondary'>
-				{label}
-			</summary>
-			{children}
-		</details>
-	) : (
-		<>{children}</>
-	)
-}
-
 /** Fetches real substitution suggestions and records the cook's explicit choice. */
 export function CookingSubstitutionButton({
 	recipeId,
@@ -459,6 +433,9 @@ export function CookingSubstitutionButton({
 	const recipeIngredientsKey = JSON.stringify(recipeIngredients)
 	const [open, setOpen] = useState(false)
 	const [restrictionView, setRestrictionView] = useState(0)
+	const [profileRefreshing, setProfileRefreshing] = useState(false)
+	const profileValidationRef = useRef(false)
+	const lastVerifiedProfileRef = useRef<string | null>(null)
 	const [authoredPreferences, setAuthoredPreferences] = useState<{
 		dietaryRestrictions: string[]
 		allergies: string[]
@@ -537,7 +514,7 @@ export function CookingSubstitutionButton({
 	const needsSavedSettings = confirmCookInputs
 	const authoredFlags = [
 		// The fresh consolidated read supersedes the login snapshot, including explicit removals.
-		...(needsSavedSettings && authoredPreferences
+		...(needsSavedSettings && authoredPreferences && !profileRefreshing
 			? []
 			: (user?.allergenFlags ?? [])),
 		...(authoredPreferences?.allergies ?? []).flatMap(allergy =>
@@ -546,7 +523,8 @@ export function CookingSubstitutionButton({
 				: [allergy, `custom:${allergy}`],
 		),
 	]
-	const authoredSettingsUnverified = needsSavedSettings && !authoredPreferences
+	const authoredSettingsUnverified =
+		needsSavedSettings && (!authoredPreferences || profileRefreshing)
 	const authoredOptionConflict =
 		authoredOptionActive &&
 		findRecipeAllergenConflicts(
@@ -575,6 +553,7 @@ export function CookingSubstitutionButton({
 			authoredFlags,
 		).length > 0
 	const cookActionFieldName = useId()
+	const pantryScopeId = useId()
 	const [cookInputSubmitted, setCookInputSubmitted] = useState(false)
 	const [cookInputsOpen, setCookInputsOpen] = useState(true)
 	const [profileSetupDismissed, setProfileSetupDismissed] = useState(false)
@@ -655,45 +634,66 @@ export function CookingSubstitutionButton({
 		setProactiveDisposition(null)
 	}, [])
 
-	// A result reflects the account settings at the time it was checked.
-	// Returning from another tab or window must not revive that result.
+	const editCookInputs = useCallback(() => {
+		requestGenerationRef.current += 1
+		setLoading(false)
+		setError(null)
+		setSuggestionMessage(null)
+		setTechniqueJobHypothesis(null)
+		setSubstitutions([])
+		setProactiveSubstitutions([])
+		setProactiveLoading(false)
+		setProactiveSource(null)
+		setProactiveDisposition(null)
+		// Keep the empty discovery panel visible after an edit so the cook has an
+		// explicit retry path instead of losing the result behind the form.
+		setProactiveHasRun(true)
+		setCookInputsOpen(true)
+		setNoAvailableMatch(false)
+		setCookInputSubmitted(false)
+		setPanStage('')
+		setConfirmedProactive([])
+	}, [])
+
+	// Recheck stored restrictions on return without discarding an unchanged result.
 	useLayoutEffect(() => {
 		if (!open || !confirmCookInputs) return
-		const invalidate = () => {
+		const refresh = () => {
 			requestGenerationRef.current += 1
 			setLoading(false)
-			setSubstitutions([])
-			setWithheldSavedEvidence([])
-			setCookInputSubmitted(false)
-			setCookInputsOpen(true)
-			setAuthoredPreferences(null)
+			profileValidationRef.current = true
+			setProfileRefreshing(true)
 			setRestrictionView(view => view + 1)
 		}
-		window.addEventListener('focus', invalidate)
-		document.addEventListener('visibilitychange', invalidate)
+		window.addEventListener('focus', refresh)
+		document.addEventListener('visibilitychange', refresh)
 		return () => {
-			window.removeEventListener('focus', invalidate)
-			document.removeEventListener('visibilitychange', invalidate)
+			window.removeEventListener('focus', refresh)
+			document.removeEventListener('visibilitychange', refresh)
 		}
 	}, [open, confirmCookInputs])
 
 	useLayoutEffect(() => {
-		setAuthoredPreferences(null)
-		if (
-			!open ||
-			mode !== 'ai' ||
-			!user?.userId ||
-			!needsSavedSettings ||
-			document.visibilityState === 'hidden'
-		)
+		if (!open || mode !== 'ai' || !user?.userId || !needsSavedSettings) {
+			profileValidationRef.current = false
+			setProfileRefreshing(false)
 			return
+		}
+		if (document.visibilityState === 'hidden') return
 		let current = true
+		profileValidationRef.current = true
+		setProfileRefreshing(true)
+		const failClosed = () => {
+			if (!current) return
+			setAuthoredPreferences(null)
+			editCookInputs()
+		}
 		void Promise.resolve()
 			.then(() => (current ? getCookingPreferences() : undefined))
 			.then(result => {
+				if (!current) return
 				const data = result?.data
 				if (
-					!current ||
 					!result?.success ||
 					!Array.isArray(data?.dietaryRestrictions) ||
 					!Array.isArray(data?.allergies) ||
@@ -703,11 +703,35 @@ export function CookingSubstitutionButton({
 					!data.allergies.every(
 						value => typeof value === 'string' && value.trim(),
 					)
-				)
+				) {
+					failClosed()
 					return
+				}
+				const signature = JSON.stringify([
+					user.userId,
+					[
+						...new Set(
+							data.dietaryRestrictions.map(value => value.trim().toLowerCase()),
+						),
+					].sort(),
+					[
+						...new Set(data.allergies.map(value => value.trim().toLowerCase())),
+					].sort(),
+				])
+				if (
+					lastVerifiedProfileRef.current !== null &&
+					lastVerifiedProfileRef.current !== signature
+				)
+					editCookInputs()
+				lastVerifiedProfileRef.current = signature
 				setAuthoredPreferences(data)
 			})
-			.catch(() => undefined)
+			.catch(failClosed)
+			.finally(() => {
+				if (!current) return
+				profileValidationRef.current = false
+				setProfileRefreshing(false)
+			})
 		return () => {
 			current = false
 		}
@@ -721,6 +745,7 @@ export function CookingSubstitutionButton({
 		authoredReference?.quote,
 		allergenFlagsKey,
 		restrictionView,
+		editCookInputs,
 	])
 
 	useLayoutEffect(() => {
@@ -1505,11 +1530,19 @@ export function CookingSubstitutionButton({
 					}
 				}
 			} else {
-				setError(response.message || t('substitutionSuggestionsUnavailable'))
+				const errorKey = cookingSuggestionErrorKey(
+					response.statusCode,
+					response.message,
+				)
+				setError(
+					errorKey
+						? t(errorKey)
+						: response.message || t('substitutionSuggestionsUnavailable'),
+				)
 			}
 		} catch {
 			if (requestGeneration !== requestGenerationRef.current) return
-			setError(t('substitutionSuggestionsUnavailable'))
+			setError(t('cookErrorUnavailable'))
 		} finally {
 			if (requestGeneration === requestGenerationRef.current) {
 				setLoading(false)
@@ -1583,6 +1616,12 @@ export function CookingSubstitutionButton({
 		modelNote?: string,
 		options?: { forceScreenedPantry?: boolean },
 	) => {
+		if (
+			choice === 'accept' &&
+			confirmCookInputs &&
+			profileValidationRef.current
+		)
+			return
 		const forceScreenedPantry = options?.forceScreenedPantry === true
 		if (
 			confirmCookInputs &&
@@ -1672,6 +1711,7 @@ export function CookingSubstitutionButton({
 	}
 
 	const applyRecipeGroundedChoice = async (candidateName: string) => {
+		if (profileValidationRef.current) return
 		if (
 			!confirmCookInputs ||
 			referenceOnly ||
@@ -1816,26 +1856,7 @@ export function CookingSubstitutionButton({
 		available.some(
 			name => pantryForm(name) === pantryForm(recipePantryAlternative),
 		)
-	const editCookInputs = useCallback(() => {
-		requestGenerationRef.current += 1
-		setLoading(false)
-		setError(null)
-		setSuggestionMessage(null)
-		setTechniqueJobHypothesis(null)
-		setSubstitutions([])
-		setProactiveSubstitutions([])
-		setProactiveLoading(false)
-		setProactiveSource(null)
-		setProactiveDisposition(null)
-		// Keep the empty discovery panel visible after an edit so the cook has an
-		// explicit retry path instead of losing the result behind the form.
-		setProactiveHasRun(true)
-		setCookInputsOpen(true)
-		setNoAvailableMatch(false)
-		setCookInputSubmitted(false)
-		setPanStage('')
-		setConfirmedProactive([])
-	}, [])
+
 	const previousPantrySources = useRef({ scan, manual })
 	useLayoutEffect(() => {
 		const previous = previousPantrySources.current
@@ -1892,6 +1913,280 @@ export function CookingSubstitutionButton({
 	const hasScreenedPantryFallback = substitutions.some(
 		item => item.screenedPantry === true,
 	)
+	const resultOptions = presentedSubstitutions.map(
+		({ item: substitution, positiveTechnique, confirmedPantry }, index) => {
+			const safety = resolveAllergenSafety(substitution, authoredFlags)
+			const blocked = safety.status === 'blocked'
+			const existingGuidance =
+				confirmCookInputs && stepContext && !blocked && !referenceOnly
+					? deriveSwapGuidance({
+							original: ingredientName,
+							replacement: substitution.name,
+							step: stepContext,
+							quantity: stepQuantity,
+							unit: stepUnit,
+							locale,
+							recipeTitle,
+						})
+					: null
+			const reviewedTofuGuidance =
+				confirmCookInputs &&
+				stepContext &&
+				stepTitle &&
+				!blocked &&
+				!referenceOnly &&
+				isFirmTofuFallback(ingredientName, substitution.name) &&
+				confirmedPantry
+					? swapGuidance({
+							original: ingredientName,
+							candidate: substitution.name,
+							step: `${stepTitle}. ${stepContext}`,
+							recipeTitle,
+							amount: '',
+							unit: '',
+							locale,
+						})
+					: null
+			const guidance =
+				reviewedTofuGuidance ??
+				(confirmCookInputs &&
+				stepContext &&
+				confirmedPantry === true &&
+				!blocked &&
+				!referenceOnly
+					? swapGuidance({
+							original: ingredientName,
+							candidate: substitution.name,
+							step: stepContext,
+							recipeTitle,
+							amount: String(stepQuantity ?? ''),
+							unit: stepUnit ?? '',
+							locale,
+						})
+					: null) ??
+				existingGuidance
+			const decision =
+				index === 0 && confirmCookInputs
+					? swapDecision(guidance, {
+							active: Boolean(
+								sessionId && isActiveStep && cookActionState === 'unfinished',
+							),
+							blocked:
+								blocked ||
+								panPastFatChoice ||
+								hasBatterLiquidConflict(
+									ingredientName,
+									substitution.name,
+									cookStepContext,
+								),
+							referenceOnly:
+								referenceOnly ||
+								substitution.namedOilOriginScope === 'codex_named_oil',
+							screened: substitution.screenedPantry === true,
+						})
+					: null
+			const pairKey = `${normalizeEvidencePairName(ingredientName)}\u0000${normalizeEvidencePairName(substitution.name)}`
+			const choiceMatchesCurrentPairAndStep =
+				scopedTechniqueChoice?.pairKey === pairKey &&
+				scopedTechniqueChoice.stepNumber === stepNumber &&
+				scopedTechniqueChoice.stepContext === (stepContext ?? '')
+			const savedEvidence = savedSubstitutions.find(entry =>
+				hasExactSavedTechniqueEvidence(
+					entry,
+					ingredientName,
+					substitution.name,
+					'AROMATICS_BEFORE_TOMATO',
+				),
+			)
+			const modelSuggestedJob =
+				activeTechniqueHypothesis?.job === 'AROMATICS_BEFORE_TOMATO' &&
+				activeTechniqueHypothesis.candidateName === substitution.name &&
+				savedEvidence &&
+				!choiceMatchesCurrentPairAndStep
+					? activeTechniqueHypothesis.job
+					: undefined
+			const selectedJob = choiceMatchesCurrentPairAndStep
+				? scopedTechniqueChoice.job
+				: ''
+			const explicitTechnique = isButterAromaticsBeforeTomato(cookStepContext)
+			const eligiblePantryFats = Boolean(
+				confirmCookInputs &&
+					cookActionState === 'unfinished' &&
+					stepNumber != null &&
+					(activeStepNumber == null || activeStepNumber === stepNumber) &&
+					!blocked &&
+					normalizeEvidencePairName(ingredientName) === 'butter' &&
+					normalizeEvidencePairName(substitution.name) === 'ghee' &&
+					hasGheeAndCoconutOil(
+						substitutions.filter(
+							item =>
+								resolveAllergenSafety(item, user?.allergenFlags).status !==
+								'blocked',
+						),
+					),
+			)
+			const asksPanStage =
+				eligiblePantryFats &&
+				!explicitTechnique &&
+				hasUnorderedButterAromatics(cookStepContext) &&
+				Boolean(savedEvidence)
+			const comparePantryFats =
+				eligiblePantryFats &&
+				(explicitTechnique || (asksPanStage && panStage === 'before'))
+			return {
+				substitution,
+				positiveTechnique,
+				confirmedPantry,
+				index,
+				safety,
+				blocked,
+				guidance,
+				decision,
+				pairKey,
+				savedEvidence,
+				modelSuggestedJob,
+				selectedJob,
+				asksPanStage,
+				comparePantryFats,
+			}
+		},
+	)
+	const renderResultEvidence = ({
+		substitution,
+		guidance,
+		savedEvidence,
+		asksPanStage,
+		selectedJob,
+		modelSuggestedJob,
+		comparePantryFats,
+		pairKey,
+	}: (typeof resultOptions)[number]) => (
+		<section key={substitution.name} className='space-y-3'>
+			{confirmCookInputs && resultOptions.length > 1 && (
+				<h4 className='font-semibold text-text-primary'>
+					{t('cookResultEvidenceFor', {
+						ingredient: displayIngredient(substitution.name),
+					})}
+				</h4>
+			)}
+			{guidance &&
+				'source' in guidance &&
+				typeof guidance.source === 'string' && (
+					<a
+						href={guidance.source}
+						target='_blank'
+						rel='noopener noreferrer'
+						className='inline-block text-sm text-brand underline focus-visible:ring-2 focus-visible:ring-brand/50'
+					>
+						{t('cookSwapSource')}
+					</a>
+				)}
+			{!guidance &&
+				substitution.screenedPantry &&
+				isFirmTofuFallback(ingredientName, substitution.name) && (
+					<a
+						href={SCREENED_PANTRY_TOFU_SOURCE}
+						target='_blank'
+						rel='noopener noreferrer'
+						className='inline-block text-sm text-brand underline focus-visible:ring-2 focus-visible:ring-brand/50'
+					>
+						{t('cookSwapSource')}
+					</a>
+				)}
+			{savedEvidence?.techniqueEvidence && (
+				<>
+					{asksPanStage && (
+						<label className='mt-3 block text-sm text-text-primary'>
+							{t('techniquePanQuestion')}
+							<select
+								className='mt-1 min-h-11 w-full rounded-lg border border-border-subtle bg-bg-elevated p-2'
+								value={panStage}
+								onChange={event => setPanStage(event.target.value)}
+							>
+								<option value=''>{t('techniquePanChoose')}</option>
+								<option value='before'>{t('techniquePanBefore')}</option>
+								<option value='fried'>{t('techniquePanFried')}</option>
+								<option value='tomato'>{t('techniquePanTomato')}</option>
+								<option value='unsure'>{t('techniquePanUnsure')}</option>
+							</select>
+						</label>
+					)}
+					{asksPanStage && panPastFatChoice && (
+						<div className='mt-3 space-y-2 rounded-lg border border-border-subtle p-3'>
+							<p role='status' className='text-sm text-text-primary'>
+								{t('techniquePanPastFatChoice')}
+							</p>
+							<button
+								type='button'
+								onClick={closeDialog}
+								className='min-h-11 rounded-lg px-2 text-sm font-semibold text-brand focus-visible:ring-2 focus-visible:ring-brand/50'
+							>
+								{t('techniquePanBackToStep')}
+							</button>
+						</div>
+					)}
+					{(!asksPanStage || panStage === 'before') && (
+						<SavedTechniqueEvidenceCard
+							sourceIngredientName={ingredientName}
+							alternativeName={substitution.name}
+							evidence={savedEvidence.techniqueEvidence}
+							stepScoped
+							currentStepNumber={stepNumber}
+							selectedJob={
+								asksPanStage ? 'AROMATICS_BEFORE_TOMATO' : selectedJob
+							}
+							suggestedJob={modelSuggestedJob}
+							comparePantryFats={comparePantryFats}
+							onJobChange={
+								comparePantryFats && !asksPanStage
+									? job => {
+											if (stepNumber == null) return
+											setScopedTechniqueChoice(
+												job
+													? {
+															pairKey,
+															stepNumber,
+															stepContext: stepContext ?? '',
+															job,
+														}
+													: null,
+											)
+										}
+									: undefined
+							}
+							onConfirmSuggestedJob={job => {
+								if (stepNumber == null) return
+								setScopedTechniqueChoice({
+									pairKey,
+									stepNumber,
+									stepContext: stepContext ?? '',
+									job,
+								})
+							}}
+						/>
+					)}
+				</>
+			)}
+			{!substitution.screenedPantry && (
+				<details className='mt-2 rounded-lg border border-border-subtle px-2 py-1'>
+					<summary className='cursor-pointer text-xs font-semibold text-text-secondary'>
+						{t('compoundComparisonTitle')}
+					</summary>
+					<CompoundExplanation
+						originalIngredient={ingredientName}
+						substitution={substitution}
+					/>
+				</details>
+			)}
+			<USDAFoundationInlineDifference
+				originalIngredient={ingredientName}
+				candidateIngredient={substitution.name}
+				context={activeStepContext ?? stepContext}
+				ingredientAmount={displayedAmount}
+			/>
+		</section>
+	)
+
 	const renderProactiveCandidate = (item: Substitution) => {
 		const confirmed = confirmedProactive.some(
 			name => ingredientIdentityKey(name) === ingredientIdentityKey(item.name),
@@ -1917,6 +2212,7 @@ export function CookingSubstitutionButton({
 				!referenceOnly &&
 				!confirmed &&
 				authoredPreferences &&
+				!profileRefreshing &&
 				guidance &&
 				isActiveStep &&
 				(cookActionState === null || cookActionState === 'unfinished') &&
@@ -1928,60 +2224,82 @@ export function CookingSubstitutionButton({
 		)
 		return (
 			<li key={item.name} className='flex flex-col gap-3'>
-				<div className='flex items-center justify-between gap-3'>
-					<span className='font-medium text-text-primary'>
-						{displayIngredient(item.name)}
-					</span>
-					<button
-						type='button'
-						disabled={
-							submitting ||
-							confirmed ||
-							cookActionState === 'finished' ||
-							cookActionState === 'fully_added'
-						}
-						aria-pressed={confirmed}
-						onClick={() => {
-							if (confirmed) return
-							if (directApplyEligible) {
-								void applyRecipeGroundedChoice(item.name)
-								return
-							}
-							setCookActionState('unfinished')
-							setPicked(current =>
-								current.includes(item.name) ? current : [...current, item.name],
-							)
-							setConfirmedProactive(current =>
-								current.includes(item.name) ? current : [...current, item.name],
-							)
-						}}
-						className='min-h-10 rounded-lg border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-60'
-					>
-						{confirmed
-							? t('cookConfirmedStock')
-							: directApplyEligible
-								? t('cookConfirmAndApply')
-								: t('cookConfirmStock')}
-					</button>
+				<div data-testid={guidance ? 'recipe-grounded-guidance' : undefined}>
+					<CookSwapSummary
+						original={displayIngredient(ingredientName)}
+						replacement={displayIngredient(item.name)}
+						amount={guidance?.amount}
+						action={guidance?.action}
+						change={guidance?.change}
+					/>
+					{guidance && (
+						<details className='mt-3 rounded-lg border border-border-subtle p-3'>
+							<summary className='cursor-pointer text-sm font-medium'>
+								{t('cookSwapDetails')}
+							</summary>
+							{'source' in guidance && typeof guidance.source === 'string' && (
+								<a
+									href={guidance.source}
+									target='_blank'
+									rel='noopener noreferrer'
+									className='mt-2 inline-block text-sm text-brand underline'
+								>
+									{t('cookSwapSource')}
+								</a>
+							)}
+						</details>
+					)}
 				</div>
-				{guidance && (
-					<div
-						className='space-y-1 rounded-lg border border-border-subtle bg-bg-card p-3 text-sm text-text-primary'
-						data-testid='recipe-grounded-guidance'
-					>
-						{guidance.amount && (
-							<p className='font-semibold'>
-								{t('cookSwapAmount')}: {guidance.amount}
-							</p>
-						)}
-						<p>
-							{t('cookSwapChange')}: {guidance.change}
-						</p>
-						<p>
-							{t('cookSwapAction')}: {guidance.action}
-						</p>
-					</div>
+				<AllergenSafetyIndicator
+					safety={resolveAllergenSafety(item, authoredFlags)}
+					labelPrefix={t('cookResultAllergens')}
+				/>
+				{directApplyEligible && (
+					<p className='text-sm text-text-secondary'>
+						{t(
+							stepNumber == null
+								? 'cookResultRecordScopeCurrent'
+								: 'cookResultRecordScope',
+							{
+								ingredient: displayIngredient(ingredientName),
+								substitute: displayIngredient(item.name),
+								stepNumber: stepNumber ?? 0,
+							},
+						)}{' '}
+						{decisionCopy.eligible}
+					</p>
 				)}
+				<button
+					type='button'
+					disabled={
+						submitting ||
+						confirmed ||
+						cookActionState === 'finished' ||
+						cookActionState === 'fully_added'
+					}
+					aria-pressed={confirmed}
+					onClick={() => {
+						if (confirmed) return
+						if (directApplyEligible) {
+							void applyRecipeGroundedChoice(item.name)
+							return
+						}
+						setCookActionState('unfinished')
+						setPicked(current =>
+							current.includes(item.name) ? current : [...current, item.name],
+						)
+						setConfirmedProactive(current =>
+							current.includes(item.name) ? current : [...current, item.name],
+						)
+					}}
+					className='min-h-10 rounded-lg border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-60'
+				>
+					{confirmed
+						? t('cookConfirmedStock')
+						: directApplyEligible
+							? t('cookConfirmAndApply')
+							: t('cookConfirmStock')}
+				</button>
 			</li>
 		)
 	}
@@ -2033,8 +2351,15 @@ export function CookingSubstitutionButton({
 					if (submitting) event.preventDefault()
 				}}
 				overlayClassName='bg-black/60'
-				className='max-h-[min(90dvh,48rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-modal'
+				className='max-h-[min(90dvh,48rem)] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-modal'
 			>
+				{profileRefreshing &&
+					confirmCookInputs &&
+					lastVerifiedProfileRef.current !== null && (
+						<p role='status' className='mb-3 text-sm text-text-secondary'>
+							{t('cookProfileRechecking')}
+						</p>
+					)}
 				<header className='mb-4 flex items-start justify-between gap-4'>
 					<div>
 						<p className='text-xs font-semibold uppercase tracking-wide text-brand'>
@@ -2202,99 +2527,127 @@ export function CookingSubstitutionButton({
 							>
 								{returnWithOption
 									? t('findOtherStepOptions')
-									: t('cookInputsTitle')}
+									: t(
+											substitutions.length
+												? 'cookInputsEdit'
+												: 'cookInputsTitle',
+										)}
 							</summary>
 							<div className='space-y-3 px-3 pb-3'>
-								{proactiveLoading && (
-									<p
-										role='status'
-										className='rounded-lg bg-bg-elevated p-3 text-sm text-text-secondary'
+								{(proactiveLoading ||
+									proactiveHasRun ||
+									proactiveDisposition) && (
+									<details
+										open={
+											proactiveLoading ||
+											proactiveSubstitutions.length > 0 ||
+											proactiveDisposition === 'excluded' ||
+											proactiveDisposition === 'clarify'
+										}
+										className='rounded-lg bg-bg-elevated px-3 py-2'
+										data-testid='cook-recipe-options'
 									>
-										{t('cookDiscoveryLoading')}
-									</p>
-								)}
-								{proactiveDisposition &&
-									proactiveDisposition !== 'excluded' && (
-										<p
-											role='status'
-											className='rounded-lg bg-bg-elevated p-3 text-sm text-text-secondary'
-										>
-											{t(
-												proactiveDisposition === 'clarify'
-													? 'cookDiscoveryClarify'
-													: 'cookDiscoveryAbstain',
-											)}
-										</p>
-									)}
-								{proactiveHasRun && !proactiveLoading && (
-									<section
-										aria-label={t('cookDiscoveryLabel')}
-										data-testid='recipe-grounded-preview'
-										className='space-y-2 rounded-xl border border-border-subtle bg-bg-elevated p-3'
-									>
-										{proactiveSubstitutions.length > 0 && (
-											<p className='text-xs text-text-secondary'>
-												{t(
-													proactiveSource === 'ai' &&
-														proactiveSubstitutions.length > 1
-														? 'cookDiscoveryAiLabel'
-														: proactiveSource === 'ai'
-															? 'cookDiscoveryAiSingleLabel'
-															: 'cookDiscoveryLocalLabel',
-												)}
+										<summary className='cursor-pointer py-1 text-sm font-medium text-text-secondary'>
+											{t('cookRecipeOptions')}
+										</summary>
+										{proactiveLoading && (
+											<p
+												role='status'
+												className='rounded-lg bg-bg-elevated p-3 text-sm text-text-secondary'
+											>
+												{t('cookDiscoveryLoading')}
 											</p>
 										)}
-										{proactiveSubstitutions.length > 0 ? (
-											<ul className='space-y-2'>
-												{proactiveSubstitutions
-													.slice(0, 1)
-													.map(renderProactiveCandidate)}
-												{proactiveSubstitutions.length > 1 && (
-													<li>
-														<details className='rounded-lg border border-border-subtle'>
-															<summary className='cursor-pointer px-3 py-2 text-sm font-semibold text-text-primary'>
-																{t('cookDiscoveryOtherOptions', {
-																	count: proactiveSubstitutions.length - 1,
-																})}
-															</summary>
-															<ul className='space-y-2 px-3 pb-3'>
-																{proactiveSubstitutions
-																	.slice(1)
-																	.map(renderProactiveCandidate)}
-															</ul>
-														</details>
-													</li>
-												)}
-											</ul>
-										) : !proactiveLoading ? (
-											<div className='space-y-2'>
-												<p className='text-sm text-text-secondary'>
+										{proactiveDisposition &&
+											proactiveDisposition !== 'excluded' && (
+												<p
+													role='status'
+													className='rounded-lg bg-bg-elevated p-3 text-sm text-text-secondary'
+												>
 													{t(
-														proactiveDisposition === 'excluded'
-															? 'cookDiscoveryExcluded'
-															: 'cookDiscoveryEmpty',
+														proactiveDisposition === 'clarify'
+															? 'cookDiscoveryClarify'
+															: 'cookDiscoveryAbstain',
 													)}
 												</p>
-												<button
-													type='button'
-													disabled={submitting}
-													onClick={() =>
-														void loadRecipeGroundedDiscovery(
-															availableDraft.trim() || undefined,
-														)
-													}
-													className='min-h-10 rounded-lg border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-60'
-												>
-													{t('cookDiscoveryRediscover')}
-												</button>
-											</div>
-										) : null}
-									</section>
+											)}
+										{proactiveHasRun && !proactiveLoading && (
+											<section
+												aria-label={t('cookDiscoveryLabel')}
+												data-testid='recipe-grounded-preview'
+												className='space-y-2 rounded-xl border border-border-subtle bg-bg-elevated p-3'
+											>
+												{proactiveSubstitutions.length > 0 && (
+													<p className='text-xs text-text-secondary'>
+														{t(
+															proactiveSource === 'ai' &&
+																proactiveSubstitutions.length > 1
+																? 'cookDiscoveryAiLabel'
+																: proactiveSource === 'ai'
+																	? 'cookDiscoveryAiSingleLabel'
+																	: 'cookDiscoveryLocalLabel',
+														)}
+													</p>
+												)}
+												{proactiveSubstitutions.length > 0 ? (
+													<ul className='space-y-2'>
+														{proactiveSubstitutions
+															.slice(0, 1)
+															.map(renderProactiveCandidate)}
+														{proactiveSubstitutions.length > 1 && (
+															<li>
+																<details className='rounded-lg border border-border-subtle'>
+																	<summary className='cursor-pointer px-3 py-2 text-sm font-semibold text-text-primary'>
+																		{t('cookDiscoveryOtherOptions', {
+																			count: proactiveSubstitutions.length - 1,
+																		})}
+																	</summary>
+																	<ul className='space-y-2 px-3 pb-3'>
+																		{proactiveSubstitutions
+																			.slice(1)
+																			.map(renderProactiveCandidate)}
+																	</ul>
+																</details>
+															</li>
+														)}
+													</ul>
+												) : !proactiveLoading ? (
+													<div className='space-y-2'>
+														<p className='text-sm text-text-secondary'>
+															{t(
+																proactiveDisposition === 'excluded'
+																	? 'cookDiscoveryExcluded'
+																	: 'cookDiscoveryEmpty',
+															)}
+														</p>
+														<button
+															type='button'
+															disabled={submitting}
+															onClick={() =>
+																void loadRecipeGroundedDiscovery(
+																	availableDraft.trim() || undefined,
+																)
+															}
+															className='min-h-10 rounded-lg border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-60'
+														>
+															{t('cookDiscoveryRediscover')}
+														</button>
+													</div>
+												) : null}
+											</section>
+										)}
+										<p className='mt-2 text-xs text-text-secondary'>
+											{t('cookRecipeOptionsScope')}
+										</p>
+									</details>
 								)}
 								{cookStepContext && stepOption !== cookStepContext.trim() && (
-									<p className='text-text-secondary'>
-										{localizedCookStepContext}
-									</p>
+									<details className='text-text-secondary'>
+										<summary className='cursor-pointer py-2 text-xs font-medium'>
+											{t('cookCurrentStep')}
+										</summary>
+										<p className='pb-2'>{localizedCookStepContext}</p>
+									</details>
 								)}
 								<fieldset disabled={submitting} className='space-y-1'>
 									<legend className='font-medium text-text-primary'>
@@ -2413,6 +2766,7 @@ export function CookingSubstitutionButton({
 											{t('cookAvailableLabel')}
 											<input
 												value={availableDraft}
+												aria-describedby={pantryScopeId}
 												maxLength={Math.max(
 													0,
 													120 -
@@ -2438,6 +2792,12 @@ export function CookingSubstitutionButton({
 												className='mt-1 min-h-12 w-full rounded-md border border-border-subtle bg-bg-card px-3'
 											/>
 										</label>
+										<p
+											id={pantryScopeId}
+											className='text-xs text-text-secondary'
+										>
+											{t('cookAvailableHint')}
+										</p>
 										{typedTargetIncluded && (
 											<p role='status' className='text-text-secondary'>
 												{t('cookTypedTargetNotAlternative', {
@@ -2459,13 +2819,71 @@ export function CookingSubstitutionButton({
 												)}
 											</p>
 										)}
+
+										<>
+											<label className='block text-text-primary'>
+												{t('cookBowlLabel')}
+												<textarea
+													value={bowlDraft}
+													maxLength={140}
+													rows={2}
+													placeholder={t('cookBowlPlaceholder')}
+													onChange={event => {
+														editCookInputs()
+														setBowlDraft(event.target.value)
+													}}
+													className='mt-1 w-full rounded-md border border-border-subtle bg-bg-card px-3 py-2'
+												/>
+											</label>
+											<button
+												type='button'
+												disabled={
+													loading || submitting || Boolean(bowlDraft.trim())
+												}
+												onClick={() => {
+													if (bowlDraft.trim()) return
+													setBowlDraft(t('cookBowlEmptyShortcut'))
+												}}
+												className='min-h-10 w-full rounded-lg border border-border-subtle px-3 text-sm font-medium text-text-secondary disabled:cursor-not-allowed disabled:opacity-60'
+											>
+												{t('cookBowlEmptyShortcut')}
+											</button>
+											<button
+												type='button'
+												disabled={
+													loading ||
+													submitting ||
+													!available.length ||
+													!bowlDraft.trim()
+												}
+												onClick={() => {
+													if (cookActionState !== 'unfinished') return
+													setCookInputSubmitted(true)
+													void fetchSuggestions(
+														undefined,
+														{
+															available,
+															bowl: bowlDraft.trim(),
+														},
+														availableDraft,
+													)
+												}}
+												className='min-h-12 w-full rounded-lg bg-brand px-3 font-semibold text-white focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-50'
+											>
+												{t('cookFindUsingInputs')}
+											</button>
+											{noAvailableMatch && (
+												<p role='status' className='text-text-secondary'>
+													{t('cookNoAvailableMatch')}
+												</p>
+											)}
+										</>
 										{open && pantryEligible && (
 											<>
 												<button
 													type='button'
 													aria-expanded={pantryOpen}
 													onClick={() => {
-														editCookInputs()
 														setPantryOpen(!pantryOpen)
 													}}
 													className='flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-border px-3 text-left font-semibold text-text-primary focus-visible:ring-2 focus-visible:ring-brand'
@@ -2478,16 +2896,23 @@ export function CookingSubstitutionButton({
 														}
 													/>
 												</button>
-												{pantryOpen && (
+												<div hidden={!pantryOpen}>
 													<PantryCheck
 														key={JSON.stringify([
 															pantryEligible,
-															restrictionView,
+															authoredPreferences
+																? lastVerifiedProfileRef.current
+																: 'profile-unverified',
 															sessionId,
 															allergenFlagsKey,
 															stepContext,
 															ingredientName,
 														])}
+														active={
+															pantryOpen &&
+															!profileRefreshing &&
+															!!authoredPreferences
+														}
 														recipeId={pantryEligible.recipeId}
 														stepNumber={pantryEligible.stepNumber}
 														ingredient={ingredientName}
@@ -2503,67 +2928,7 @@ export function CookingSubstitutionButton({
 																: undefined
 														}
 													/>
-												)}
-											</>
-										)}
-										{!pantryOpen && (
-											<>
-												<label className='block text-text-primary'>
-													{t('cookBowlLabel')}
-													<textarea
-														value={bowlDraft}
-														maxLength={140}
-														rows={2}
-														placeholder={t('cookBowlPlaceholder')}
-														onChange={event => {
-															editCookInputs()
-															setBowlDraft(event.target.value)
-														}}
-														className='mt-1 w-full rounded-md border border-border-subtle bg-bg-card px-3 py-2'
-													/>
-												</label>
-												<button
-													type='button'
-													disabled={
-														loading || submitting || Boolean(bowlDraft.trim())
-													}
-													onClick={() => {
-														if (bowlDraft.trim()) return
-														setBowlDraft(t('cookBowlEmptyShortcut'))
-													}}
-													className='min-h-10 w-full rounded-lg border border-border-subtle px-3 text-sm font-medium text-text-secondary disabled:cursor-not-allowed disabled:opacity-60'
-												>
-													{t('cookBowlEmptyShortcut')}
-												</button>
-												<button
-													type='button'
-													disabled={
-														loading ||
-														submitting ||
-														!available.length ||
-														!bowlDraft.trim()
-													}
-													onClick={() => {
-														if (cookActionState !== 'unfinished') return
-														setCookInputSubmitted(true)
-														void fetchSuggestions(
-															undefined,
-															{
-																available,
-																bowl: bowlDraft.trim(),
-															},
-															availableDraft,
-														)
-													}}
-													className='min-h-12 w-full rounded-lg border border-brand px-3 font-semibold text-brand disabled:opacity-50'
-												>
-													{t('cookFindUsingInputs')}
-												</button>
-												{noAvailableMatch && (
-													<p role='status' className='text-text-secondary'>
-														{t('cookNoAvailableMatch')}
-													</p>
-												)}
+												</div>
 											</>
 										)}
 									</fieldset>
@@ -2823,12 +3188,13 @@ export function CookingSubstitutionButton({
 							</div>
 						) : error ? (
 							<div className='space-y-3'>
-								<p
+								<div
 									role='alert'
-									className='rounded-xl bg-warning/10 p-4 text-sm text-warning'
+									className='space-y-1 rounded-xl border border-warning/25 bg-warning/5 p-4 text-sm text-text-primary'
 								>
-									{error}
-								</p>
+									<p className='font-semibold'>{t('cookErrorTitle')}</p>
+									<p className='leading-relaxed'>{error}</p>
+								</div>
 								{contextDraft !== null && (
 									<div className='space-y-3 rounded-xl border border-border-subtle bg-bg-elevated p-3'>
 										<label
@@ -2876,6 +3242,14 @@ export function CookingSubstitutionButton({
 							</div>
 						) : substitutions.length > 0 ? (
 							<div className='flex flex-col space-y-4'>
+								{confirmCookInputs && confirmedReferenceOptions.length > 0 && (
+									<p
+										className='order-first text-sm text-text-secondary'
+										data-testid='cook-pantry-scope'
+									>
+										{`${t('cookPantryScope')} ${confirmedReferenceOptions.map(displayIngredient).join(', ')}`}
+									</p>
+								)}
 								{substitutions.some(
 									item => item.namedOilOriginScope === 'codex_named_oil',
 								) && (
@@ -2891,21 +3265,23 @@ export function CookingSubstitutionButton({
 										</a>
 									</p>
 								)}
-								{!hasScreenedPantryFallback && (
+								{!confirmCookInputs && !hasScreenedPantryFallback && (
 									<p className='rounded-xl bg-warning/10 p-3 text-xs text-warning'>
 										{t('substitutionMethodFitUnverifiedInStep')}
 									</p>
 								)}
 								<ul className='order-first space-y-3'>
-									{presentedSubstitutions.map(
-										(
-											{
-												item: substitution,
-												positiveTechnique,
-												confirmedPantry,
-											},
+									{resultOptions.map(
+										({
+											substitution,
+											positiveTechnique,
+											confirmedPantry,
 											index,
-										) => {
+											safety,
+											blocked,
+											guidance,
+											decision,
+										}) => {
 											if (
 												substitution.namedOilOriginScope === 'codex_named_oil'
 											) {
@@ -2931,141 +3307,7 @@ export function CookingSubstitutionButton({
 													</li>
 												)
 											}
-											const safety = resolveAllergenSafety(
-												substitution,
-												authoredFlags,
-											)
-											const blocked = safety.status === 'blocked'
-											const existingGuidance =
-												confirmCookInputs &&
-												stepContext &&
-												!blocked &&
-												!referenceOnly
-													? deriveSwapGuidance({
-															original: ingredientName,
-															replacement: substitution.name,
-															step: stepContext,
-															quantity: stepQuantity,
-															unit: stepUnit,
-															locale,
-															recipeTitle,
-														})
-													: null
-											const reviewedTofuGuidance =
-												confirmCookInputs &&
-												stepContext &&
-												stepTitle &&
-												!blocked &&
-												!referenceOnly &&
-												isFirmTofuFallback(ingredientName, substitution.name) &&
-												confirmedPantry
-													? swapGuidance({
-															original: ingredientName,
-															candidate: substitution.name,
-															step: `${stepTitle}. ${stepContext}`,
-															recipeTitle,
-															amount: '',
-															unit: '',
-															locale,
-														})
-													: null
-											const guidance =
-												reviewedTofuGuidance ??
-												(confirmCookInputs &&
-												stepContext &&
-												confirmedPantry === true &&
-												!blocked &&
-												!referenceOnly
-													? swapGuidance({
-															original: ingredientName,
-															candidate: substitution.name,
-															step: stepContext,
-															recipeTitle,
-															amount: String(stepQuantity ?? ''),
-															unit: stepUnit ?? '',
-															locale,
-														})
-													: null) ??
-												existingGuidance
-											const decision =
-												index === 0 && confirmCookInputs
-													? swapDecision(guidance, {
-															active: Boolean(
-																sessionId &&
-																	isActiveStep &&
-																	cookActionState === 'unfinished',
-															),
-															blocked:
-																blocked ||
-																panPastFatChoice ||
-																hasBatterLiquidConflict(
-																	ingredientName,
-																	substitution.name,
-																	cookStepContext,
-																),
-															referenceOnly:
-																referenceOnly ||
-																substitution.namedOilOriginScope ===
-																	'codex_named_oil',
-															screened: substitution.screenedPantry === true,
-														})
-													: null
-											const pairKey = `${normalizeEvidencePairName(ingredientName)}\u0000${normalizeEvidencePairName(substitution.name)}`
-											const choiceMatchesCurrentPairAndStep =
-												scopedTechniqueChoice?.pairKey === pairKey &&
-												scopedTechniqueChoice.stepNumber === stepNumber &&
-												scopedTechniqueChoice.stepContext ===
-													(stepContext ?? '')
-											const savedEvidence = savedSubstitutions.find(entry =>
-												hasExactSavedTechniqueEvidence(
-													entry,
-													ingredientName,
-													substitution.name,
-													'AROMATICS_BEFORE_TOMATO',
-												),
-											)
-											const modelSuggestedJob =
-												activeTechniqueHypothesis?.job ===
-													'AROMATICS_BEFORE_TOMATO' &&
-												activeTechniqueHypothesis.candidateName ===
-													substitution.name &&
-												savedEvidence &&
-												!choiceMatchesCurrentPairAndStep
-													? activeTechniqueHypothesis.job
-													: undefined
-											const selectedJob = choiceMatchesCurrentPairAndStep
-												? scopedTechniqueChoice.job
-												: ''
-											const explicitTechnique =
-												isButterAromaticsBeforeTomato(cookStepContext)
-											const eligiblePantryFats = Boolean(
-												confirmCookInputs &&
-													cookActionState === 'unfinished' &&
-													stepNumber != null &&
-													(activeStepNumber == null ||
-														activeStepNumber === stepNumber) &&
-													!blocked &&
-													normalizeEvidencePairName(ingredientName) ===
-														'butter' &&
-													normalizeEvidencePairName(substitution.name) ===
-														'ghee' &&
-													hasGheeAndCoconutOil(
-														substitutions.filter(
-															item =>
-																resolveAllergenSafety(item, user?.allergenFlags)
-																	.status !== 'blocked',
-														),
-													),
-											)
-											const asksPanStage =
-												eligiblePantryFats &&
-												!explicitTechnique &&
-												hasUnorderedButterAromatics(cookStepContext) &&
-												Boolean(savedEvidence)
-											const comparePantryFats =
-												eligiblePantryFats &&
-												(explicitTechnique ||
-													(asksPanStage && panStage === 'before'))
+
 											return (
 												<li
 													key={substitution.name}
@@ -3082,45 +3324,77 @@ export function CookingSubstitutionButton({
 															'hidden',
 													)}
 												>
-													<div className='flex items-center justify-between gap-3'>
-														<div>
-															<p className='font-semibold text-text-primary'>
-																{confirmCookInputs && index === 0 && guidance
-																	? `${displayIngredient(ingredientName)} → ${displayIngredient(substitution.name)}`
-																	: displayIngredient(substitution.name)}
-															</p>
-															{!confirmCookInputs &&
-															!guidance &&
-															positiveTechnique ? (
-																<p className='mt-1 text-xs text-text-secondary'>
-																	{t('screenedOptionReasonWithTechnique', {
-																		technique: t(
-																			(
-																				{
-																					bake: 'screenedTechniqueBake',
-																					fry: 'screenedTechniqueFry',
-																					simmer: 'screenedTechniqueSimmer',
-																					whip: 'screenedTechniqueWhip',
-																					mix: 'screenedTechniqueMix',
-																				} as const
-																			)[positiveTechnique],
-																		),
-																	})}
+													{confirmCookInputs ? (
+														<CookSwapSummary
+															original={displayIngredient(ingredientName)}
+															replacement={displayIngredient(substitution.name)}
+															amount={guidance?.amount}
+															change={guidance?.change}
+															action={
+																guidance
+																	? (stepContext &&
+																			reviewedCurrentCitrusInstruction(
+																				localizedStepText(
+																					stepContext,
+																					locale,
+																					recipeTitle,
+																				),
+																				locale,
+																				ingredientName,
+																				substitution.name,
+																			)) ||
+																		guidance.action
+																	: null
+															}
+														/>
+													) : (
+														<div className='flex items-center justify-between gap-3'>
+															<div>
+																<p className='font-semibold text-text-primary'>
+																	{confirmCookInputs && index === 0 && guidance
+																		? `${displayIngredient(ingredientName)} → ${displayIngredient(substitution.name)}`
+																		: displayIngredient(substitution.name)}
 																</p>
-															) : !guidance && confirmedPantry ? (
-																<p className='mt-1 text-xs text-text-secondary'>
-																	{t('screenedOptionReasonPantry')}
-																</p>
-															) : null}
-															{!confirmCookInputs && substitution.ratio && (
-																<p className='text-xs text-text-muted'>
-																	{substitution.ratio}
-																</p>
-															)}
+																{!confirmCookInputs &&
+																!guidance &&
+																positiveTechnique ? (
+																	<p className='mt-1 text-xs text-text-secondary'>
+																		{t('screenedOptionReasonWithTechnique', {
+																			technique: t(
+																				(
+																					{
+																						bake: 'screenedTechniqueBake',
+																						fry: 'screenedTechniqueFry',
+																						simmer: 'screenedTechniqueSimmer',
+																						whip: 'screenedTechniqueWhip',
+																						mix: 'screenedTechniqueMix',
+																					} as const
+																				)[positiveTechnique],
+																			),
+																		})}
+																	</p>
+																) : !guidance && confirmedPantry ? (
+																	<p className='mt-1 text-xs text-text-secondary'>
+																		{t('screenedOptionReasonPantry')}
+																	</p>
+																) : null}
+																{!confirmCookInputs && substitution.ratio && (
+																	<p className='text-xs text-text-muted'>
+																		{substitution.ratio}
+																	</p>
+																)}
+															</div>
 														</div>
-													</div>
+													)}
 													{!substitution.screenedPantry || blocked ? (
-														<AllergenSafetyIndicator safety={safety} />
+														<AllergenSafetyIndicator
+															safety={safety}
+															labelPrefix={
+																confirmCookInputs
+																	? t('cookResultAllergens')
+																	: undefined
+															}
+														/>
 													) : (
 														<p
 															className='mt-2 text-sm text-text-secondary'
@@ -3147,75 +3421,84 @@ export function CookingSubstitutionButton({
 															{decisionCopy.recommended}
 														</p>
 													)}
-													{guidance && confirmCookInputs && index === 0 ? (
-														<div className='mt-2 space-y-1 text-sm text-text-primary'>
+													{!confirmCookInputs && guidance && (
+														<dl className='mt-3 space-y-2 text-sm text-text-primary'>
 															{guidance.amount && (
-																<p className='font-semibold'>
-																	{t('cookSwapAmount')}: {guidance.amount}
-																</p>
+																<div>
+																	<dt className='font-semibold'>
+																		{t('cookSwapAmount')}
+																	</dt>
+																	<dd>{guidance.amount}</dd>
+																</div>
 															)}
-															<p>{guidance.change}</p>
-															<p>
-																{(stepContext &&
-																	reviewedCurrentCitrusInstruction(
-																		localizedStepText(
-																			stepContext,
-																			locale,
-																			recipeTitle,
-																		),
-																		locale,
-																		ingredientName,
-																		substitution.name,
-																	)) ||
-																	guidance.action}
-															</p>
 															{decision && (
-																<p className='text-text-secondary'>
+																<p className='mt-2 text-sm text-text-secondary'>
 																	{decisionCopy[decision.scope]}
 																</p>
 															)}
-														</div>
-													) : (
-														guidance && (
-															<dl className='mt-3 space-y-2 text-sm text-text-primary'>
-																{guidance.amount && (
-																	<div>
-																		<dt className='font-semibold'>
-																			{t('cookSwapAmount')}
-																		</dt>
-																		<dd>{guidance.amount}</dd>
-																	</div>
-																)}
-																{decision && (
-																	<p className='mt-2 text-sm text-text-secondary'>
-																		{decisionCopy[decision.scope]}
-																	</p>
-																)}
-																<div>
-																	<dt className='font-semibold'>
-																		{t('cookSwapChange')}
-																	</dt>
-																	<dd>{guidance.change}</dd>
-																</div>
-																<div>
-																	<dt className='font-semibold'>
-																		{t('cookSwapAction')}
-																	</dt>
-																	<dd>{guidance.action}</dd>
-																</div>
-															</dl>
-														)
+															<div>
+																<dt className='font-semibold'>
+																	{t('cookSwapChange')}
+																</dt>
+																<dd>{guidance.change}</dd>
+															</div>
+															<div>
+																<dt className='font-semibold'>
+																	{t('cookSwapAction')}
+																</dt>
+																<dd>{guidance.action}</dd>
+															</div>
+														</dl>
 													)}
 													{!confirmCookInputs && substitution.notes && (
 														<p className='mt-2 text-xs text-text-secondary'>
 															{substitution.notes}
 														</p>
 													)}
+													{confirmCookInputs &&
+														!blocked &&
+														!panPastFatChoice && (
+															<div
+																className='mt-3 space-y-1 text-sm text-text-secondary'
+																data-testid='cook-result-record-scope'
+															>
+																<p>
+																	{t(
+																		stepNumber == null
+																			? 'cookResultRecordScopeCurrent'
+																			: 'cookResultRecordScope',
+																		{
+																			ingredient:
+																				displayIngredient(ingredientName),
+																			substitute: displayIngredient(
+																				substitution.name,
+																			),
+																			stepNumber: stepNumber ?? 0,
+																		},
+																	)}
+																</p>
+																{decision && (
+																	<p>{decisionCopy[decision.scope]}</p>
+																)}
+																{!guidance && (
+																	<p>{t('cookResultRecordOnly')}</p>
+																)}
+															</div>
+														)}
 													{!panPastFatChoice && (
 														<button
 															type='button'
-															aria-label={t('useSubstitute')}
-															disabled={blocked || submitting}
+															aria-label={t(
+																confirmCookInputs
+																	? 'cookRecordChoice'
+																	: 'useSubstitute',
+															)}
+															disabled={
+																blocked ||
+																submitting ||
+																(confirmCookInputs &&
+																	(profileRefreshing || !authoredPreferences))
+															}
 															onClick={() =>
 																void recordChoice(
 																	'accept',
@@ -3231,153 +3514,12 @@ export function CookingSubstitutionButton({
 														>
 															<Check className='size-4' aria-hidden='true' />
 															{confirmCookInputs
-																? t('useSubstituteNamed', {
-																		name: displayIngredient(substitution.name),
-																	})
+																? t('cookRecordChoice')
 																: t('useSubstitute')}
 														</button>
 													)}
-													<CookEvidenceDisclosure
-														enabled={confirmCookInputs}
-														label={t('cookSwapDetails')}
-													>
-														{guidance &&
-															'source' in guidance &&
-															typeof guidance.source === 'string' && (
-																<a
-																	href={guidance.source}
-																	target='_blank'
-																	rel='noopener noreferrer'
-																	className='inline-block text-sm text-brand underline focus-visible:ring-2 focus-visible:ring-brand/50'
-																>
-																	{t('cookSwapSource')}
-																</a>
-															)}
-														{!guidance &&
-															substitution.screenedPantry &&
-															isFirmTofuFallback(
-																ingredientName,
-																substitution.name,
-															) && (
-																<a
-																	href={SCREENED_PANTRY_TOFU_SOURCE}
-																	target='_blank'
-																	rel='noopener noreferrer'
-																	className='inline-block text-sm text-brand underline focus-visible:ring-2 focus-visible:ring-brand/50'
-																>
-																	{t('cookSwapSource')}
-																</a>
-															)}
-														{savedEvidence?.techniqueEvidence && (
-															<>
-																{asksPanStage && (
-																	<label className='mt-3 block text-sm text-text-primary'>
-																		{t('techniquePanQuestion')}
-																		<select
-																			className='mt-1 min-h-11 w-full rounded-lg border border-border-subtle bg-bg-elevated p-2'
-																			value={panStage}
-																			onChange={event =>
-																				setPanStage(event.target.value)
-																			}
-																		>
-																			<option value=''>
-																				{t('techniquePanChoose')}
-																			</option>
-																			<option value='before'>
-																				{t('techniquePanBefore')}
-																			</option>
-																			<option value='fried'>
-																				{t('techniquePanFried')}
-																			</option>
-																			<option value='tomato'>
-																				{t('techniquePanTomato')}
-																			</option>
-																			<option value='unsure'>
-																				{t('techniquePanUnsure')}
-																			</option>
-																		</select>
-																	</label>
-																)}
-																{asksPanStage && panPastFatChoice && (
-																	<div className='mt-3 space-y-2 rounded-lg border border-border-subtle p-3'>
-																		<p
-																			role='status'
-																			className='text-sm text-text-primary'
-																		>
-																			{t('techniquePanPastFatChoice')}
-																		</p>
-																		<button
-																			type='button'
-																			onClick={closeDialog}
-																			className='min-h-11 rounded-lg px-2 text-sm font-semibold text-brand focus-visible:ring-2 focus-visible:ring-brand/50'
-																		>
-																			{t('techniquePanBackToStep')}
-																		</button>
-																	</div>
-																)}
-																{(!asksPanStage || panStage === 'before') && (
-																	<SavedTechniqueEvidenceCard
-																		sourceIngredientName={ingredientName}
-																		alternativeName={substitution.name}
-																		evidence={savedEvidence.techniqueEvidence}
-																		stepScoped
-																		currentStepNumber={stepNumber}
-																		selectedJob={
-																			asksPanStage
-																				? 'AROMATICS_BEFORE_TOMATO'
-																				: selectedJob
-																		}
-																		suggestedJob={modelSuggestedJob}
-																		comparePantryFats={comparePantryFats}
-																		onJobChange={
-																			comparePantryFats && !asksPanStage
-																				? job => {
-																						if (stepNumber == null) return
-																						setScopedTechniqueChoice(
-																							job
-																								? {
-																										pairKey,
-																										stepNumber,
-																										stepContext:
-																											stepContext ?? '',
-																										job,
-																									}
-																								: null,
-																						)
-																					}
-																				: undefined
-																		}
-																		onConfirmSuggestedJob={job => {
-																			if (stepNumber == null) return
-																			setScopedTechniqueChoice({
-																				pairKey,
-																				stepNumber,
-																				stepContext: stepContext ?? '',
-																				job,
-																			})
-																		}}
-																	/>
-																)}
-															</>
-														)}
-														{!substitution.screenedPantry && (
-															<details className='mt-2 rounded-lg border border-border-subtle px-2 py-1'>
-																<summary className='cursor-pointer text-xs font-semibold text-text-secondary'>
-																	{t('compoundComparisonTitle')}
-																</summary>
-																<CompoundExplanation
-																	originalIngredient={ingredientName}
-																	substitution={substitution}
-																/>
-															</details>
-														)}
-														<USDAFoundationInlineDifference
-															originalIngredient={ingredientName}
-															candidateIngredient={substitution.name}
-															context={activeStepContext ?? stepContext}
-															ingredientAmount={displayedAmount}
-														/>
-													</CookEvidenceDisclosure>
+													{!confirmCookInputs &&
+														renderResultEvidence(resultOptions[index])}
 												</li>
 											)
 										},
@@ -3404,20 +3546,47 @@ export function CookingSubstitutionButton({
 										/>
 									</button>
 								)}
-								<details className='rounded-xl border border-border-subtle bg-bg-card p-3'>
-									<summary className='cursor-pointer text-sm font-semibold text-text-primary'>
-										{t('substitutionEvidenceDisclosure')}
-									</summary>
-									<div className='mt-3'>
-										<CompoundComparison
-											originalIngredient={ingredientName}
-											substitutions={presentedSubstitutions.map(
-												({ item }) => item,
-											)}
-											allergenFlags={user?.allergenFlags}
-										/>
-									</div>
-								</details>
+								{confirmCookInputs ? (
+									<details
+										className='rounded-xl border border-border-subtle bg-bg-card p-3'
+										data-testid='cook-result-evidence'
+									>
+										<summary className='min-h-10 cursor-pointer text-sm font-semibold text-text-primary'>
+											{t('cookSwapDetails')}
+										</summary>
+										<div className='mt-3 space-y-5'>
+											{resultOptions
+												.filter(
+													({ substitution }) =>
+														substitution.namedOilOriginScope !==
+														'codex_named_oil',
+												)
+												.map(renderResultEvidence)}
+											<CompoundComparison
+												originalIngredient={ingredientName}
+												substitutions={presentedSubstitutions.map(
+													({ item }) => item,
+												)}
+												allergenFlags={user?.allergenFlags}
+											/>
+										</div>
+									</details>
+								) : substitutions.length > 1 ? (
+									<details className='rounded-xl border border-border-subtle bg-bg-card p-3'>
+										<summary className='cursor-pointer text-sm font-semibold text-text-primary'>
+											{t('substitutionEvidenceDisclosure')}
+										</summary>
+										<div className='mt-3'>
+											<CompoundComparison
+												originalIngredient={ingredientName}
+												substitutions={presentedSubstitutions.map(
+													({ item }) => item,
+												)}
+												allergenFlags={user?.allergenFlags}
+											/>
+										</div>
+									</details>
+								) : null}
 							</div>
 						) : suggestionMessage ? (
 							<div className='space-y-4'>
