@@ -222,6 +222,39 @@ it('routes a session-backed active-step shortcut through the smart swap contract
 				'1 cupAdd the coconut oil as the recipe fat at this baking step.',
 			),
 		)
+		const persisted = JSON.parse(
+			localStorage.getItem('chefkix-cooking-session') || '{}',
+		) as { state?: { cookChoiceNotes?: unknown[] } }
+		expect(persisted.state?.cookChoiceNotes).toEqual([
+			expect.objectContaining({
+				sessionId: 'session-1',
+				recipeId: 'recipe-1',
+				stepNumber: 1,
+				originalIngredient: 'butter',
+				substituteIngredient: 'coconut oil',
+				ownerId: 'owner-1',
+			}),
+		])
+		const restored = useCookingStore.persist.getOptions().merge?.(
+			{
+				session: {
+					sessionId: 'session-1',
+					recipeId: 'recipe-1',
+				},
+				recipe: useCookingStore.getState().recipe,
+				cookChoiceNotes: persisted.state?.cookChoiceNotes,
+				localTimers: [],
+			},
+			useCookingStore.getState(),
+		)
+		expect(restored?.cookChoiceNotes).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					originalIngredient: 'butter',
+					substituteIngredient: 'coconut oil',
+				}),
+			]),
+		)
 		const voiceOptions = mockVoiceOptions.mock.lastCall?.[0] as {
 			getStepNote: (step: number) => string | undefined
 		}

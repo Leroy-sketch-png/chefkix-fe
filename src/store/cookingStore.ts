@@ -2203,6 +2203,7 @@ export const useCookingStore = create<CookingState>()(
 					cookChoiceNotes: (() => {
 						const auth = useAuthStore.getState()
 						const ownerId = auth.user?.userId ?? null
+						const authReady = auth.isHydrated
 						const activeSession = isPreview
 							? preservedState?.session
 							: state.session
@@ -2213,8 +2214,6 @@ export const useCookingStore = create<CookingState>()(
 							? (preservedState?.cookChoiceNotes ?? [])
 							: state.cookChoiceNotes
 						if (
-							!auth.isAuthenticated ||
-							!ownerId ||
 							!activeSession ||
 							!activeRecipe ||
 							(activeSession.status != null &&
@@ -2224,7 +2223,23 @@ export const useCookingStore = create<CookingState>()(
 						) {
 							return []
 						}
-						return notes.filter(
+						const scopedNotes = notes.filter(
+							note =>
+								typeof note.ownerId === 'string' &&
+								!!note.ownerId &&
+								note.sessionId === activeSession.sessionId &&
+								note.recipeId === activeRecipe.id,
+						)
+						if (!authReady) {
+							// Auth rehydrates in a separate persisted store. Keep only the
+							// exact session/recipe scope until that owner is known; the UI
+							// cannot expose these notes while auth is unresolved.
+							return scopedNotes
+						}
+						if (!auth.isAuthenticated || !ownerId) {
+							return []
+						}
+						return scopedNotes.filter(
 							note =>
 								note.ownerId === ownerId &&
 								note.sessionId === activeSession.sessionId &&
@@ -2264,6 +2279,7 @@ export const useCookingStore = create<CookingState>()(
 					p?.isPreviewMode === true || isPreviewSessionId(p?.session?.sessionId)
 				const auth = useAuthStore.getState()
 				const ownerId = auth.user?.userId ?? null
+				const authReady = auth.isHydrated
 				const persistedNotes = Array.isArray(p?.cookChoiceNotes)
 					? (p.cookChoiceNotes as CookChoiceNote[]).filter(
 							note =>
@@ -2278,9 +2294,12 @@ export const useCookingStore = create<CookingState>()(
 								!!note.substituteIngredient.trim() &&
 								(note.authoredVariation == null ||
 									isValidAuthoredStepVariation(note.authoredVariation)) &&
-								note.ownerId === ownerId &&
-								!!ownerId &&
-								auth.isAuthenticated &&
+								typeof note.ownerId === 'string' &&
+								!!note.ownerId &&
+								(!authReady ||
+									(auth.isAuthenticated &&
+										!!ownerId &&
+										note.ownerId === ownerId)) &&
 								note.sessionId === p?.session?.sessionId &&
 								note.recipeId === p?.session?.recipeId,
 						)

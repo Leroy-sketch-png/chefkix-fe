@@ -2369,6 +2369,7 @@ export const CookingPlayer = () => {
 			if (
 				currentSessionIdRef.current !== sessionId ||
 				currentRecipeIdRef.current !== recipeId ||
+				!liveAuth.isAuthenticated ||
 				(liveAuth.user?.userId ?? null) !== currentUserId ||
 				(feedback.choice === 'accept' &&
 					feedback.substituteIngredient &&
@@ -2383,6 +2384,25 @@ export const CookingPlayer = () => {
 					).status === 'blocked')
 			)
 				return false
+
+			// Accepted signed/provider choices must survive a remount and a cold
+			// tab. The feedback POST is the server audit trail, but the player also
+			// needs the same cook-owned local note used by screened pantry choices
+			// to restore the adapted instruction without replaying AI.
+			let persistedAcceptedChoice = false
+			if (feedback.choice === 'accept' && feedback.substituteIngredient) {
+				persistedAcceptedChoice = recordCookChoiceNote({
+					sessionId,
+					recipeId,
+					stepNumber,
+					originalIngredient: feedback.originalIngredient,
+					substituteIngredient: feedback.substituteIngredient,
+				})
+				if (!persistedAcceptedChoice) {
+					toast.error(t('substitutionFeedbackFailed'))
+					return false
+				}
+			}
 			setSubstitutionFeedbacks(previous => [
 				...previous.filter(
 					item =>
@@ -2395,17 +2415,9 @@ export const CookingPlayer = () => {
 					sessionId,
 					recipeId,
 					stepNumber,
-					supersededByCookChoice: false,
+					supersededByCookChoice: persistedAcceptedChoice,
 				},
 			])
-			if (feedback.choice === 'accept') {
-				removeCookChoiceNote({
-					sessionId,
-					recipeId,
-					stepNumber,
-					originalIngredient: feedback.originalIngredient,
-				})
-			}
 			if (feedbackAcknowledged) {
 				toast.success(t('substitutionRecorded'))
 			} else {
@@ -2424,7 +2436,6 @@ export const CookingPlayer = () => {
 			recipe?.id,
 			recipe?.steps,
 			recipe?.cuisineType,
-			removeCookChoiceNote,
 			recordCookChoiceNote,
 			currentUserId,
 			currentStepNumber,
