@@ -13,6 +13,7 @@ import { logDevWarn } from '@/lib/dev-log'
 import { useCookingStore } from '@/store/cookingStore'
 import type {
 	CookChoiceAdjustment,
+	CookChoiceNote,
 	KitchenInteractionMode,
 	PendingCookChoice,
 } from '@/store/cookingStore'
@@ -894,13 +895,28 @@ export const CookingPlayer = () => {
 		fillingContinuationForFeedback,
 	])
 	const activeStepCookChoiceNotes = useMemo(() => {
+		const hasLiveFeedback = (note: CookChoiceNote) =>
+			note.persistedProviderChoice === true &&
+			substitutionFeedbacks.some(
+				feedback =>
+					feedback.ownerId === currentUserId &&
+					feedback.sessionId === session?.sessionId &&
+					feedback.recipeId === recipe?.id &&
+					feedback.choice === 'accept' &&
+					!feedback.supersededByCookChoice &&
+					feedback.stepNumber === note.stepNumber &&
+					feedback.originalIngredient === note.originalIngredient &&
+					feedback.substituteIngredient === note.substituteIngredient,
+			)
 		const notes = currentCookChoiceNotes.filter(
-			note => note.stepNumber === currentStepNumber,
+			note =>
+				note.stepNumber === currentStepNumber && !hasLiveFeedback(note),
 		)
 		// Restore continuity from the accepted source even if an older session
 		// did not persist notes for the following wrap and pan steps.
 		for (const note of currentCookChoiceNotes) {
 			if (
+				hasLiveFeedback(note) ||
 				!note.screenedPantry ||
 				note.screenedFromStepNumber !== note.stepNumber ||
 				notes.some(
@@ -917,7 +933,15 @@ export const CookingPlayer = () => {
 			notes.push({ ...note, stepNumber: currentStepNumber })
 		}
 		return notes
-	}, [currentCookChoiceNotes, currentStepNumber, recipe?.steps])
+	}, [
+		currentCookChoiceNotes,
+		currentStepNumber,
+		recipe?.steps,
+		recipe?.id,
+		session?.sessionId,
+		substitutionFeedbacks,
+		currentUserId,
+	])
 	// Read-only guidance may be shown for a restored current step even if it
 	// was completed. Recording new choices and navigation retain their guards.
 	const guidanceForCurrentStep = useCallback(
@@ -1169,6 +1193,19 @@ export const CookingPlayer = () => {
 	const recoveryContext = useMemo(() => {
 		const protectedIndices = new Set<number>()
 		const swaps = new Set<string>()
+		const hasLiveFeedbackForNote = (note: CookChoiceNote) =>
+			note.persistedProviderChoice === true &&
+			substitutionFeedbacks.some(
+				feedback =>
+					feedback.ownerId === currentUserId &&
+					feedback.sessionId === session?.sessionId &&
+					feedback.recipeId === recipe?.id &&
+					feedback.choice === 'accept' &&
+					!feedback.supersededByCookChoice &&
+					feedback.stepNumber === note.stepNumber &&
+					feedback.originalIngredient === note.originalIngredient &&
+					feedback.substituteIngredient === note.substituteIngredient,
+			)
 		for (const note of currentCookChoiceNotes) {
 			swaps.add(`${note.originalIngredient} -> ${note.substituteIngredient}`)
 		}
@@ -1188,6 +1225,7 @@ export const CookingPlayer = () => {
 		const steps = (recipe?.steps ?? []).map((item, index) => {
 			const choices: { original: string; substitute: string }[] = []
 			for (const note of currentCookChoiceNotes) {
+				if (hasLiveFeedbackForNote(note)) continue
 				if (
 					note.stepNumber === item.stepNumber ||
 					choiceAppliesToLaterStep(
@@ -2397,6 +2435,7 @@ export const CookingPlayer = () => {
 					stepNumber,
 					originalIngredient: feedback.originalIngredient,
 					substituteIngredient: feedback.substituteIngredient,
+					persistedProviderChoice: true,
 				})
 				if (!persistedAcceptedChoice) {
 					toast.error(t('substitutionFeedbackFailed'))
@@ -2415,7 +2454,7 @@ export const CookingPlayer = () => {
 					sessionId,
 					recipeId,
 					stepNumber,
-					supersededByCookChoice: persistedAcceptedChoice,
+				supersededByCookChoice: false,
 				},
 			])
 			if (feedbackAcknowledged) {

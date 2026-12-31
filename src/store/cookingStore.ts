@@ -102,6 +102,8 @@ export type CookChoiceNote = {
 	/** Local screened choice; no model feedback or recipe mutation is required. */
 	screenedPantry?: true
 	screenedFromStepNumber?: number
+	/** Accepted provider choice persisted for cold-tab restoration. */
+	persistedProviderChoice?: true
 }
 
 export type AuthoredStepVariation = RecipeStepVariation & {

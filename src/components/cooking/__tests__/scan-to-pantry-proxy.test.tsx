@@ -552,7 +552,21 @@ it.each([
 				.getAllByTestId('step-renderer-instruction')
 				.some(node => node.textContent?.endsWith(step)),
 		).toBe(true)
-		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+		if (mode === 'accept' || mode === 'ack') {
+			expect(useCookingStore.getState().cookChoiceNotes).toEqual([
+				expect.objectContaining({
+					sessionId: 'fixture-cook',
+					recipeId: 'fixture-recipe',
+					stepNumber: 1,
+					originalIngredient: 'Lime',
+					substituteIngredient: 'Lemon',
+					ownerId: 'scan-proxy-cook',
+					persistedProviderChoice: true,
+				}),
+			])
+		} else {
+			expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+		}
 	} finally {
 		player.unmount()
 		useAuthStore.setState(auth)
