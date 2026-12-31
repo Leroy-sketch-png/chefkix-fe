@@ -258,6 +258,57 @@ describe('StepV2Renderer cook choice guidance', () => {
 		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
 	})
 
+	it('promotes an applied citrus adjustment into the active step instruction', () => {
+		const onUndoCookChoice = jest.fn()
+		const original =
+			'Whisk fresh lime juice, sesame oil, honey and salt in a small cup until blended.'
+		render(
+			<StepV2Renderer
+				recipeTitle='Cucumber Lime Ribbon Salad'
+				step={{
+					stepNumber: 2,
+					title: 'Make the dressing',
+					description: original,
+					ingredients: [
+						{ name: 'fresh lime juice', quantity: '1', unit: 'tbsp' },
+					],
+				}}
+				mode='full'
+				totalSteps={3}
+				onUndoCookChoice={onUndoCookChoice}
+				cookChoiceActions={[
+					{
+						originalIngredient: 'fresh lime juice',
+						substituteIngredient: 'vinegar',
+						cookOwned: true,
+						adjustment: {
+							amount: { status: 'adjusted', value: '1 tablespoon' },
+							method: {
+								status: 'adjusted',
+								value:
+									'Mild vinegar is sharper and less citrusy than the juice.',
+							},
+							timing: { status: 'unchanged' },
+						},
+					},
+				]}
+			/>,
+		)
+
+		const instruction = screen.getByTestId('cook-choice-step-instruction')
+		expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
+			'Whisk vinegar, sesame oil, honey',
+		)
+		expect(instruction).toHaveTextContent('1 tablespoon')
+		expect(instruction).toHaveTextContent(
+			'Mild vinegar is sharper and less citrusy than the juice.',
+		)
+		expect(instruction).not.toHaveTextContent('Your note')
+		expect(screen.getByText(original)).toBeInTheDocument()
+		screen.getByRole('button', { name: 'Undo my step choice' }).click()
+		expect(onUndoCookChoice).toHaveBeenCalledWith('fresh lime juice')
+	})
+
 	it('shows the accepted authored method beside, not in place of, the original step', () => {
 		mockLocale = 'vi'
 		render(

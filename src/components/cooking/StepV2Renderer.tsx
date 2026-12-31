@@ -105,13 +105,39 @@ function useReviewedCurrentInstruction(
 ) {
 	const locale = useLocale()
 	const localize = useRecipeStepText()
+	const { title } = useContext(RecipeTextContext)
 	const choice = choices?.length === 1 ? choices[0] : null
-	if (!choice?.inlineAction || hasBatterLiquidConflict(
-		choice.originalIngredient, choice.substituteIngredient, step.description,
-	)) return null
+	if (
+		!choice ||
+		hasBatterLiquidConflict(
+			choice.originalIngredient,
+			choice.substituteIngredient,
+			step.description,
+		)
+	)
+		return null
+	const normalizeIngredient = (value: string) =>
+		value
+			.normalize('NFC')
+			.trim()
+			.replace(/^fresh\s+/iu, '')
+			.toLowerCase()
+	const ingredient = step.ingredients?.find(
+		item =>
+			normalizeIngredient(item.name) ===
+			normalizeIngredient(choice.originalIngredient),
+	)
 	return reviewedCurrentCitrusInstruction(
-		localize(step.description, locale), locale,
-		choice.originalIngredient, choice.substituteIngredient,
+		localize(step.description, locale),
+		locale,
+		choice.originalIngredient,
+		choice.substituteIngredient,
+		{
+			recipeTitle: title ?? '',
+			step: step.description,
+			amount: String(ingredient?.quantity ?? ''),
+			unit: ingredient?.unit ?? '',
+		},
 	)
 }
 
@@ -129,23 +155,55 @@ const StepInstruction = ({
 	const locale = useLocale()
 	const localizedStepText = useRecipeStepText()
 	const t = useTranslations('cooking')
-	const reviewedInstruction = useReviewedCurrentInstruction(step, cookChoiceActions)
+	const reviewedInstruction = useReviewedCurrentInstruction(
+		step,
+		cookChoiceActions,
+	)
 	const continuation =
 		cookChoiceActions.length === 1 ? cookChoiceActions[0] : null
-	if (reviewedInstruction && continuation?.inlineAction) {
+	if (reviewedInstruction && continuation) {
 		return (
 			<div className='space-y-2' data-testid='cook-choice-step-instruction'>
 				<p className={className} data-testid='accepted-swap-action-text'>
 					{reviewedInstruction}
 				</p>
-				{continuation.inlineAction.amount && (
-					<p className='text-sm font-semibold text-text-primary' data-testid='accepted-swap-amount'>
+				{continuation.inlineAction?.amount && (
+					<p
+						className='text-sm font-semibold text-text-primary'
+						data-testid='accepted-swap-amount'
+					>
 						{continuation.inlineAction.amount}
 					</p>
 				)}
+				{continuation.inlineAction?.change && (
+					<p
+						className='text-sm text-text-primary'
+						data-testid='accepted-swap-change'
+					>
+						{continuation.inlineAction.change}
+					</p>
+				)}
+				{continuation.adjustment && !continuation.inlineAction && (
+					<CookChoiceAdjustmentSummary
+						adjustment={continuation.adjustment}
+						showTimerDisclosure={continuation.cookOwned}
+					/>
+				)}
+				{continuation.inlineAction?.action &&
+					continuation.inlineAction.action !== reviewedInstruction && (
+						<p
+							className='text-sm text-text-secondary'
+							data-testid='accepted-swap-action-detail'
+						>
+							{continuation.inlineAction.action}
+						</p>
+					)}
 				{continuation.cookOwned && onUndoCookChoice && (
-					<button type='button' className='min-h-9 text-sm font-medium text-brand underline underline-offset-2'
-						onClick={() => onUndoCookChoice(continuation.originalIngredient)}>
+					<button
+						type='button'
+						className='min-h-9 text-sm font-medium text-brand underline underline-offset-2'
+						onClick={() => onUndoCookChoice(continuation.originalIngredient)}
+					>
 						{t('undoCookChoice')}
 					</button>
 				)}
@@ -153,7 +211,9 @@ const StepInstruction = ({
 					<summary className='min-h-11 cursor-pointer py-2 font-medium text-brand'>
 						{t('originalRecipeInstruction')}
 					</summary>
-					<p data-testid='step-renderer-instruction'>{localizedStepText(step.description, locale)}</p>
+					<p data-testid='step-renderer-instruction'>
+						{localizedStepText(step.description, locale)}
+					</p>
 				</details>
 			</div>
 		)
@@ -594,30 +654,30 @@ const FullModeRenderer = ({
 
 			{/* Micro-Steps (V2) */}
 			{!reviewedInstruction && step.microSteps && step.microSteps.length > 0 && (
-				<div className='rounded-xl border border-border-subtle bg-bg-card p-3'>
-					<div className='mb-3 flex items-center gap-2'>
-						<ListChecks className='size-4 text-text-muted' />
-						<span className='text-sm font-semibold text-text-primary'>
-							{t('stepByStepLabel')}
-						</span>
+					<div className='rounded-xl border border-border-subtle bg-bg-card p-3'>
+						<div className='mb-3 flex items-center gap-2'>
+							<ListChecks className='size-4 text-text-muted' />
+							<span className='text-sm font-semibold text-text-primary'>
+								{t('stepByStepLabel')}
+							</span>
+						</div>
+						<ol className='space-y-2'>
+							{step.microSteps.map((microStep, idx) => (
+								<li
+									key={idx}
+									className='flex items-start gap-3 text-sm text-text-secondary'
+								>
+									<span className='flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand'>
+										{idx + 1}
+									</span>
+									<span className='break-words leading-relaxed'>
+										{localizedStepText(microStep, locale)}
+									</span>
+								</li>
+							))}
+						</ol>
 					</div>
-					<ol className='space-y-2'>
-						{step.microSteps.map((microStep, idx) => (
-							<li
-								key={idx}
-								className='flex items-start gap-3 text-sm text-text-secondary'
-							>
-								<span className='flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand'>
-									{idx + 1}
-								</span>
-								<span className='break-words leading-relaxed'>
-									{localizedStepText(microStep, locale)}
-								</span>
-							</li>
-						))}
-					</ol>
-				</div>
-			)}
+				)}
 
 			{/* Keep timing and doneness cues together, wrapping in narrow panels. */}
 			{(timerComponent ||
@@ -746,7 +806,7 @@ const QuickModeRenderer = ({
 					{t('step', { stepNum: step.stepNumber })}
 				</span>
 				{!reviewedInstruction && <h3 className='text-lg font-bold text-text-primary'>
-					{localizedStepText(step.title || step.description, locale)}
+						{localizedStepText(step.title || step.description, locale)}
 				</h3>}
 			</div>
 
@@ -798,7 +858,7 @@ const KitchenModeRenderer = ({
 					{t('cpStep', { current: step.stepNumber, total: totalSteps })}
 				</p>
 				{!reviewedInstruction && <h2 className='mt-1 font-display text-2xl font-bold text-brand sm:text-3xl md:text-4xl'>
-					{localizedStepText(step.title || step.description, locale)}
+						{localizedStepText(step.title || step.description, locale)}
 				</h2>}
 			</div>
 
@@ -958,10 +1018,10 @@ const CompactModeRenderer = ({
 		<div className='space-y-3 text-left' data-testid='compact-cooking-step'>
 			{timerComponent}
 			{title && !reviewedInstruction && !titleMentionsOriginal && title !== original && (
-				<h2 className='text-lg font-bold leading-snug text-text-primary'>
-					{title}
-				</h2>
-			)}
+					<h2 className='text-lg font-bold leading-snug text-text-primary'>
+						{title}
+					</h2>
+				)}
 			{guided?.inlineAction ? (
 				<div className='space-y-2' data-testid='cook-choice-step-instruction'>
 					<p
