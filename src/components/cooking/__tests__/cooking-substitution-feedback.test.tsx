@@ -1440,7 +1440,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			},
 		})
 		fireEvent.click(search)
-		await screen.findByText('soy milk')
+		await screen.findByText('soy milk', { selector: 'h3' })
 		expect(resolveProductGraphPairIdentities).toHaveBeenCalledWith('milk', [
 			'soy milk',
 		])
@@ -1851,7 +1851,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		})
 		const search = screen.getByRole('button', { name: 'cookFindUsingInputs' })
 		fireEvent.click(search)
-		expect(await screen.findByText('coconut oil')).toBeInTheDocument()
+		expect(await screen.findByText('coconut oil', { selector: 'h3' })).toBeInTheDocument()
 		expect(screen.getByTestId('cook-pantry-scope')).toHaveTextContent(
 			'cookPantryScope coconut oil, olive oil',
 		)
@@ -2078,7 +2078,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			data: { success: true, data: { status: 'no_match' } },
 		})
 		fireEvent.click(screen.getByText('pantryCheck'))
-		const diet = screen.getByRole('combobox')
+		const diet = screen.getByRole('combobox', { name: 'pantryWho' })
 		expect(
 			within(diet).getByRole('option', { name: 'pantryNoAdditional' }),
 		).toHaveValue('none')
@@ -2102,11 +2102,11 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
 			).toBeVisible()
 		}
-		expect(screen.getByRole('combobox')).toHaveValue('none')
+		expect(screen.getByRole('combobox', { name: 'pantryWho' })).toHaveValue('none')
 		expect(screen.getByText('pantryNone')).toBeVisible()
 		fireEvent(window, new Event('focus'))
-		await waitFor(() => expect(screen.getByRole('combobox')).toBeEnabled())
-		expect(screen.getByRole('combobox')).toHaveValue('none')
+		await waitFor(() => expect(screen.getByRole('combobox', { name: 'pantryWho' })).toBeEnabled())
+		expect(screen.getByRole('combobox', { name: 'pantryWho' })).toHaveValue('none')
 		expect(screen.getByText('pantryNone')).toBeVisible()
 		expect(mockedSuggest).toHaveBeenCalledTimes(1)
 		expect(post).toHaveBeenCalledTimes(1)
@@ -2463,7 +2463,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				name: 'findSubstituteForIngredient:butter',
 			}),
 		)
-		await screen.findByText('coconut oil')
+		await screen.findByText('coconut oil', { selector: 'p' })
 
 		expect(context).toHaveLength(500)
 		expect(mockedSuggest.mock.calls[0][2]).toBe(
@@ -2935,7 +2935,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			})
 			await currentRequest.promise
 		})
-		expect(await screen.findByText('current suggestion')).toBeTruthy()
+		expect(await screen.findByText('current suggestion', { selector: 'p' })).toBeTruthy()
 	})
 
 	it('drops pending suggestions when the recipe ingredient context changes', async () => {
@@ -3219,8 +3219,8 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		expect(
 			await screen.findByText('withheldSavedEvidenceTitle'),
 		).toBeInTheDocument()
-		expect(screen.getByText('ghee')).toBeInTheDocument()
-		expect(screen.getByText('coconut oil')).toBeInTheDocument()
+		expect(screen.getByText('ghee', { selector: 'p' })).toBeInTheDocument()
+		expect(screen.getByText('coconut oil', { selector: 'p' })).toBeInTheDocument()
 		for (const summary of await screen.findAllByText('compoundComparisonTitle'))
 			fireEvent.click(summary)
 		await waitFor(() => expect(mockedPairEvidence).toHaveBeenCalled())
@@ -3615,7 +3615,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			}),
 		)
 
-		await screen.findByText('ghee')
+		await screen.findByText('ghee', { selector: 'p' })
 		await waitFor(() => expect(mockedGetSubstitutions).toHaveBeenCalled())
 		expect(
 			screen.queryByText(
@@ -3664,7 +3664,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			}),
 		)
 
-		await screen.findByText('ghee')
+		await screen.findByText('ghee', { selector: 'p' })
 		expect(
 			screen.queryByText(
 				'AI thinks this step may be: Heating aromatics before tomato.',
@@ -4047,7 +4047,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		expect(
 			await screen.findByText('cookConfirmedReferenceTitle'),
 		).toBeInTheDocument()
-		expect(screen.getByText('coconut oil')).toBeInTheDocument()
+		expect(screen.getByText('coconut oil', { selector: 'p' })).toBeInTheDocument()
 		expect(
 			screen.queryByRole('button', { name: substitutionActionName }),
 		).toBeNull()
@@ -4454,7 +4454,7 @@ describe('compact screened pantry swap', () => {
 				name: substitutionActionName,
 			})
 			expect(
-				screen.getByText(locale === 'vi' ? 'đậu phụ' : 'tofu'),
+				screen.getByRole('heading', { name: locale === 'vi' ? 'đậu phụ' : 'tofu' }),
 			).toBeVisible()
 			expect(screen.getAllByText('screenedPantrySafetyCheck')).toHaveLength(1)
 			expect(

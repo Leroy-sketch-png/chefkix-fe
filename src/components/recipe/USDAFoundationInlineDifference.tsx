@@ -7,7 +7,7 @@ import {
 	formatFoundationAmount,
 	hasMeasuredRawGarlicContext,
 	nutrientDisplayState,
-	usdaNutrientDelta,
+	formatFoundationDelta,
 	type UsdaFoundationFood,
 	type UsdaFoundationIndex,
 	type UsdaFoundationPair,
@@ -90,11 +90,8 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 	const additionalRows = pair.rows.filter(
 		row => !headlineNutrients.has(String(row.first.nutrientId)),
 	)
-	const formatDelta = (row: UsdaFoundationPair['rows'][number]) => {
-		const delta = usdaNutrientDelta(row.first, row.second)
-		if (delta === null) return null
-		return `${delta > 0 ? '+' : ''}${Number(delta.toFixed(4))}`
-	}
+	const formatDelta = (row: UsdaFoundationPair['rows'][number]) =>
+		formatFoundationDelta(row.first, row.second)
 	const renderRow = (row: UsdaFoundationPair['rows'][number]) => (
 		<div
 			key={row.first.nutrientId}

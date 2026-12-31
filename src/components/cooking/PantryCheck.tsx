@@ -35,6 +35,7 @@ export function PantryCheck({
 			<label className='block font-semibold'>
 				{t('pantryWho')}
 				<select
+					aria-label={t('pantryWho')}
 					className='mt-1 min-h-12 w-full rounded-md border border-border bg-bg-card px-2 font-normal'
 					value={diet}
 					disabled={!active}
