@@ -38,6 +38,12 @@ import {
 	getRoom as apiGetRoom,
 } from '@/services/cookingRoom'
 import type { StepRenderMode } from '@/components/cooking/StepV2Renderer'
+import {
+	clearAcceptedCookChoices,
+	readAcceptedCookChoices,
+	removeAcceptedCookChoice,
+	writeAcceptedCookChoice,
+} from '@/lib/cooking/accepted-choice-storage'
 
 /** Non-hook i18n lookup for Zustand stores (single-locale) */
 const ct = (key: keyof typeof messages.cooking) => messages.cooking[key]
@@ -723,10 +729,14 @@ export const useCookingStore = create<CookingState>()(
 							savedNote,
 						],
 					})
+					if (savedNote.persistedProviderChoice && ownerId) {
+						writeAcceptedCookChoice({ ...savedNote, ownerId })
+					}
 					return true
 				},
 
 				removeCookChoiceNote: note => {
+					const state = get()
 					set(state => ({
 						cookChoiceNotes: state.cookChoiceNotes.filter(
 							item =>
@@ -736,9 +746,28 @@ export const useCookingStore = create<CookingState>()(
 								item.originalIngredient !== note.originalIngredient,
 						),
 					}))
+					const ownerId = useAuthStore.getState().user?.userId
+					const stored = state.cookChoiceNotes.find(
+						item =>
+							item.sessionId === note.sessionId &&
+							item.recipeId === note.recipeId &&
+							item.stepNumber === note.stepNumber &&
+							item.originalIngredient === note.originalIngredient &&
+							item.persistedProviderChoice,
+					)
+					if (ownerId && stored)
+						removeAcceptedCookChoice({ ...stored, ownerId })
 				},
 
 				clearCookChoiceNotes: () => {
+					const state = get()
+					const ownerId = useAuthStore.getState().user?.userId
+					if (ownerId && state.session && state.recipe)
+						clearAcceptedCookChoices(
+							ownerId,
+							state.session.sessionId,
+							state.recipe.id,
+						)
 					set(state => ({
 						cookChoiceNotes: [],
 						pendingCookChoice: null,
@@ -749,6 +778,15 @@ export const useCookingStore = create<CookingState>()(
 				},
 
 				retainCookChoiceNotesForOwner: ownerId => {
+					const state = get()
+					for (const note of state.cookChoiceNotes) {
+						if (note.ownerId && note.ownerId !== ownerId)
+							clearAcceptedCookChoices(
+								note.ownerId,
+								note.sessionId,
+								note.recipeId,
+							)
+					}
 					set(state => ({
 						cookChoiceNotes: state.cookChoiceNotes.filter(
 							note => note.ownerId === ownerId,
@@ -1153,6 +1191,13 @@ export const useCookingStore = create<CookingState>()(
 								error: null,
 								interactionMode: 'ACTIVE', // Resuming past-PREP session
 							})
+							for (const note of readAcceptedCookChoices(
+								userIdAtStart,
+								session.sessionId,
+								session.recipeId,
+							)) {
+								get().recordCookChoiceNote(note)
+							}
 
 							return true
 						} catch (error) {
@@ -1643,6 +1688,12 @@ export const useCookingStore = create<CookingState>()(
 							// DON'T clear session/recipe yet — CookingPlayer still needs them for rendering
 							// The UI will call clearSession() after closeCookingPanel()
 							const { session } = get()
+							if (session)
+								clearAcceptedCookChoices(
+									ownerId,
+									session.sessionId,
+									session.recipeId,
+								)
 							set({
 								session: session
 									? {
@@ -1690,6 +1741,12 @@ export const useCookingStore = create<CookingState>()(
 					try {
 						const response = await apiAbandonSession(session.sessionId)
 						if (response.success) {
+							const ownerId = useAuthStore.getState().user?.userId
+							clearAcceptedCookChoices(
+								ownerId,
+								session.sessionId,
+								session.recipeId,
+							)
 							discardPending()
 							set({
 								session: null,
@@ -1725,6 +1782,12 @@ export const useCookingStore = create<CookingState>()(
 					}
 
 					discardPending()
+					const ownerId = useAuthStore.getState().user?.userId
+					clearAcceptedCookChoices(
+						ownerId,
+						currentState.session?.sessionId,
+						currentState.recipe?.id,
+					)
 					set({
 						session: null,
 						sessionOwnerId: null,

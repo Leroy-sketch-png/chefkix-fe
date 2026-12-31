@@ -7,6 +7,7 @@ import {
 } from '@/services/cookingSession'
 import { getRecipeById } from '@/services/recipe'
 import type { Recipe } from '@/lib/types/recipe'
+import { writeAcceptedCookChoice } from '@/lib/cooking/accepted-choice-storage'
 
 jest.mock('@/services/cookingSession', () => ({
 	startSession: jest.fn(),
@@ -697,6 +698,41 @@ describe('cooking session restoration', () => {
 			useCookingStore.getState(),
 		)
 		expect(otherRecipe?.cookChoiceNotes).toEqual([])
+	})
+
+	it('restores an accepted provider choice from its scoped record without replaying a suggestion', async () => {
+		useAuthStore.setState({
+			user: { userId: 'cook-1' } as never,
+			accessToken: 'offline-a',
+			isAuthenticated: true,
+			isHydrated: true,
+		})
+		useCookingStore.setState({
+			session: restoredSession as never,
+			recipe,
+			cookChoiceNotes: [],
+		})
+		writeAcceptedCookChoice({
+			ownerId: 'cook-1',
+			sessionId: 'session-1',
+			recipeId: 'recipe-1',
+			stepNumber: 3,
+			originalIngredient: 'butter',
+			substituteIngredient: 'olive oil',
+			persistedProviderChoice: true,
+		})
+		mockCurrentSession.mockResolvedValue({ success: true, data: restoredSession })
+		mockRecipe.mockResolvedValue({ success: true, data: recipe })
+
+		await expect(useCookingStore.getState().resumeExistingSession()).resolves.toBe(true)
+		expect(useCookingStore.getState().cookChoiceNotes).toEqual([
+			expect.objectContaining({
+				stepNumber: 3,
+				originalIngredient: 'butter',
+				substituteIngredient: 'olive oil',
+				persistedProviderChoice: true,
+			}),
+		])
 	})
 
 	it('keeps preview choices ephemeral and restores only the same cook notes', () => {
