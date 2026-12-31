@@ -1383,6 +1383,19 @@ export const CookingPlayer = () => {
 		: null
 	const displayedActiveRecoveryInstruction =
 		displayedRecoveryInstruction ?? displayedRecoveryCue
+	// The recipe can own the amount even if the step only names the ingredient.
+	// Use the same allocation rules for the player, speech and swap preview.
+	const activeSwapMeasure = useMemo(() => {
+		if (!step || activeStepCookChoiceActions.length !== 1) return null
+		const name = activeStepCookChoiceActions[0].originalIngredient.trim().toLowerCase()
+		const local = (step.ingredients ?? []).filter(item => item.name.trim().toLowerCase() === name)
+		const matches = local.length ? local : (recipe?.fullIngredientList ?? []).filter(
+			item => item.name.trim().toLowerCase() === name,
+		)
+		return matches.length === 1
+			? stepIngredientMeasure(matches[0], recipe?.steps ?? [], step.stepNumber)
+			: null
+	}, [step, activeStepCookChoiceActions, recipe?.fullIngredientList, recipe?.steps])
 	const activeGuidedInstruction = useMemo(() => {
 		if (displayedActiveRecoveryInstruction)
 			return displayedActiveRecoveryInstruction
@@ -1431,29 +1444,13 @@ export const CookingPlayer = () => {
 				locale,
 				choice.originalIngredient,
 				choice.substituteIngredient,
-				choice.substituteIngredient.trim().toLowerCase() === 'vinegar'
-					? (() => {
-							const ingredient = step.ingredients?.find(
-								item =>
-									item.name.trim().toLowerCase() ===
-									choice.originalIngredient.trim().toLowerCase(),
-							)
-							const measure = ingredient
-								? stepIngredientMeasure(
-										ingredient,
-										recipe?.steps ?? [],
-										step.stepNumber,
-									)
-								: null
-							return measure
-								? {
-										recipeTitle: recipe?.title ?? '',
-										step: step.description,
-										amount: String(measure.quantity),
-										unit: measure.unit,
-									}
-								: undefined
-						})()
+				activeSwapMeasure
+					? {
+							recipeTitle: recipe?.title ?? '',
+							step: step.description,
+							amount: String(activeSwapMeasure.quantity),
+							unit: activeSwapMeasure.unit,
+						}
 					: undefined,
 			) ??
 			choice.inlineAction.action
@@ -1461,6 +1458,7 @@ export const CookingPlayer = () => {
 	}, [
 		step,
 		activeStepCookChoiceActions,
+		activeSwapMeasure,
 		locale,
 		displayedActiveRecoveryInstruction,
 		recipe?.steps,
@@ -3657,6 +3655,7 @@ export const CookingPlayer = () => {
 													}
 													totalSteps={totalSteps}
 													cookChoiceActions={activeStepCookChoiceActions}
+													swapMeasure={activeSwapMeasure}
 													onUndoCookChoice={handleUndoCookChoice}
 													timerComponent={undefined}
 													ingredientChecklistComponent={
