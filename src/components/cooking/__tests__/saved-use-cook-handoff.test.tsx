@@ -348,6 +348,10 @@ function HandoffHarness() {
 							recipeId: activeRecipe.id,
 							stepNumber: session.currentStep,
 							originalIngredient,
+							substituteIngredient:
+								activeStepChoices.find(
+									choice => choice.originalIngredient === originalIngredient,
+								)?.substituteIngredient ?? '',
 						})
 					}
 				/>

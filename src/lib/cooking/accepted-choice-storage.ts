@@ -89,7 +89,15 @@ export const writeAcceptedCookChoice = (
 }
 
 export const removeAcceptedCookChoice = (
-	record: Pick<AcceptedCookChoiceRecord, 'ownerId' | 'sessionId' | 'recipeId' | 'stepNumber' | 'originalIngredient'>,
+	record: Pick<
+		AcceptedCookChoiceRecord,
+		| 'ownerId'
+		| 'sessionId'
+		| 'recipeId'
+		| 'stepNumber'
+		| 'originalIngredient'
+		| 'substituteIngredient'
+	>,
 ) => {
 	try {
 		const next = readAcceptedCookChoices(
@@ -100,7 +108,8 @@ export const removeAcceptedCookChoice = (
 			.filter(
 				note =>
 					note.stepNumber !== record.stepNumber ||
-					note.originalIngredient !== record.originalIngredient,
+					note.originalIngredient !== record.originalIngredient ||
+					note.substituteIngredient !== record.substituteIngredient,
 			)
 			.map(note => ({ ...note, ownerId: record.ownerId }))
 		const target = storage()

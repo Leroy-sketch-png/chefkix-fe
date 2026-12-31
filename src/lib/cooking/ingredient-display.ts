@@ -55,6 +55,25 @@ const NAMES = [
 	['(undiluted) evaporated milk', 'sữa cô đặc không đường (chưa pha loãng)'],
 ] as const
 
+// Display-only labels remain clarification hints in pantry parsing. They are
+// translated in UI copy without becoming confirmed ingredient identities.
+const DISPLAY_ONLY = [
+	['cooking oil', 'dầu ăn'],
+	['vinegar', 'giấm'],
+	['sesame oil', 'dầu mè'],
+	['canola oil', 'dầu cải canola'],
+	['peanut oil', 'dầu đậu phộng'],
+	['sunflower oil', 'dầu hướng dương'],
+	['avocado oil', 'dầu bơ'],
+	['balsamic vinegar', 'giấm balsamic'],
+	['rice vinegar', 'giấm gạo'],
+	['apple cider vinegar', 'giấm táo'],
+	['white wine vinegar', 'giấm rượu vang trắng'],
+	['red wine vinegar', 'giấm rượu vang đỏ'],
+] as const
+
+const DISPLAY_NAMES = [...NAMES, ...DISPLAY_ONLY]
+
 const normalize = (value: string) =>
 	value.normalize('NFC').trim().toLowerCase().replace(/\s+/gu, ' ')
 
@@ -66,7 +85,7 @@ export function cookingIngredientDisplay(
 	const language = locale.toLowerCase().split('-')[0]
 	if (language !== 'en' && language !== 'vi') return value
 	const name = normalize(value)
-	const pair = NAMES.find(
+	const pair = DISPLAY_NAMES.find(
 		([en, vi]) => normalize(en) === name || normalize(vi) === name,
 	)
 	if (!pair) return value

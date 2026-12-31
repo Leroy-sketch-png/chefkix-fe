@@ -15,6 +15,18 @@ describe('cooking ingredient display', () => {
 
 	it.each([
 		['fresh lime juice', 'nước cốt chanh xanh tươi'],
+		['sesame oil', 'dầu mè'],
+		['cooking oil', 'dầu ăn'],
+		['vinegar', 'giấm'],
+		['balsamic vinegar', 'giấm balsamic'],
+		['rice vinegar', 'giấm gạo'],
+		['apple cider vinegar', 'giấm táo'],
+		['white wine vinegar', 'giấm rượu vang trắng'],
+		['red wine vinegar', 'giấm rượu vang đỏ'],
+		['canola oil', 'dầu cải canola'],
+		['peanut oil', 'dầu đậu phộng'],
+		['sunflower oil', 'dầu hướng dương'],
+		['avocado oil', 'dầu bơ'],
 		['mayonnaise', 'sốt mayonnaise'],
 		['sour cream', 'kem chua'],
 		['plain (Greek) yogurt', 'sữa chua nguyên vị (kiểu Hy Lạp)'],

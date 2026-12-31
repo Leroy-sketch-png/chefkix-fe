@@ -5,9 +5,9 @@ import { cookingIngredientDisplay } from './ingredient-display'
 export interface PresentationRankingContext {
 	stepContext?: string
 	recipeTitle?: string
+	locale?: string
 	pantry?: string[]
 	allergenFlags?: string[]
-	locale?: string
 }
 
 export interface PresentedSubstitution {
@@ -22,7 +22,13 @@ export type TechniqueKey = 'finish' | 'bake' | 'fry' | 'simmer' | 'whip' | 'mix'
 
 const JOB_WORDS: Record<TechniqueKey, string[]> = {
 	// Finishing off heat is distinct from heating or mixing in the pan.
-	finish: ['off heat', 'off the heat', 'remove from heat', 'ngoài bếp', 'tắt bếp'],
+	finish: [
+		'off heat',
+		'off the heat',
+		'remove from heat',
+		'ngoài bếp',
+		'tắt bếp',
+	],
 	bake: ['bake', 'baking', 'oven', 'roast', 'roasting', 'nướng'],
 	fry: ['fry', 'frying', 'saute', 'sauté', 'chiên', 'xào', 'rán'],
 	simmer: ['simmer', 'simmering', 'boil', 'hầm', 'ninh', 'canh'],
@@ -37,8 +43,8 @@ const FAMILIAR_BY_JOB: Record<TechniqueKey, readonly string[]> = {
 	bake: ['bơ', 'dầu dừa', 'sữa chua nguyên vị'],
 	fry: ['dầu thực vật', 'dầu dừa', 'mỡ', 'bơ'],
 	simmer: ['nước mắm', 'nước tương', 'nước dùng gà', 'nước dùng rau củ'],
-	whip: ['sữa chua nguyên vị', 'bơ', 'nước cốt chanh xanh', 'nước cốt chanh vàng'],
-	mix: ['nước mắm', 'nước tương', 'dầu dừa', 'gừng', 'tỏi', 'đậu phụ cứng'],
+	whip: ['sữa chua nguyên vị', 'bơ'],
+	mix: ['nước mắm', 'nước tương', 'dầu dừa', 'gừng', 'tỏi'],
 }
 
 function familiarForJob(
@@ -49,14 +55,15 @@ function familiarForJob(
 ) {
 	if (
 		!technique ||
-		!context.locale?.toLowerCase().startsWith('vi') ||
 		!pantryMatch ||
 		!Array.isArray(context.allergenFlags) ||
 		item.namedOilOriginScope === 'codex_named_oil' ||
 		resolveAllergenSafety(item, context.allergenFlags).status === 'blocked'
 	)
 		return false
-	const label = cookingIngredientDisplay('vi', item.name).trim().toLowerCase()
+	const label = cookingIngredientDisplay(context.locale ?? 'vi', item.name)
+		.trim()
+		.toLowerCase()
 	return FAMILIAR_BY_JOB[technique].includes(label)
 }
 
@@ -71,11 +78,11 @@ function isNegativeFor(candidateText: string, word: string) {
 		/(?:not|no|avoid|without|unsuitable|contraindicated)\s+(?:\w+\s+){0,3}$/u.test(
 			prefix,
 		) ||
-		/(?:không|tránh|chưa|đừng)(?:\s+[^\s]+){0,4}\s*$/u.test(prefix) ||
-		/^(?:\s+(?:is|are|be|was|were))?\s+(?:not|unsuitable|contraindicated|avoid)/u.test(
-			suffix,
-		) ||
-		/^\s*(?:không|không phù hợp|tránh|đừng)/u.test(suffix)
+			/(?:không|tránh|chưa|đừng)(?:\s+[^\s]+){0,4}\s*$/u.test(prefix) ||
+			/^(?:\s+(?:is|are|be|was|were))?\s+(?:not|unsuitable|contraindicated|avoid)/u.test(
+				suffix,
+			) ||
+			/^\s*(?:không|không phù hợp|tránh|đừng)/u.test(suffix),
 	)
 }
 
@@ -87,8 +94,14 @@ function hasPositiveCue(value: string | undefined, words: string[]) {
 	})
 }
 
-function positiveTechnique(item: Substitution, context: PresentationRankingContext) {
-	for (const [technique, words] of Object.entries(JOB_WORDS) as [TechniqueKey, string[]][]) {
+function positiveTechnique(
+	item: Substitution,
+	context: PresentationRankingContext,
+) {
+	for (const [technique, words] of Object.entries(JOB_WORDS) as [
+		TechniqueKey,
+		string[],
+	][]) {
 		const stepCue = hasPositiveCue(context.stepContext, words)
 		const candidateCue = hasPositiveCue(item.notes, words)
 		if (stepCue && candidateCue) return technique
@@ -129,9 +142,19 @@ export function rankSubstitutionsForPresentation(
 				familiar: ranked.familiar,
 			}
 		})
-		.sort((left, right) => right.score - left.score ||
-			Number(right.familiar) - Number(left.familiar) || left.originalIndex - right.originalIndex)
-		.map(({ item, originalIndex, score, positiveTechnique, confirmedPantry }) => ({
-			item, originalIndex, score, positiveTechnique, confirmedPantry,
-		}))
+		.sort(
+			(left, right) =>
+				right.score - left.score ||
+				Number(right.familiar) - Number(left.familiar) ||
+				left.originalIndex - right.originalIndex,
+		)
+		.map(
+			({ item, originalIndex, score, positiveTechnique, confirmedPantry }) => ({
+				item,
+				originalIndex,
+				score,
+				positiveTechnique,
+				confirmedPantry,
+			}),
+		)
 }

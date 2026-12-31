@@ -62,4 +62,25 @@ describe('accepted cook choice storage', () => {
 		expect(readAcceptedCookChoices('owner-1', 'session-1', 'recipe-1')).toEqual([])
 		expect(readAcceptedCookChoices('owner-1', 'session-1', 'recipe-2')).toHaveLength(1)
 	})
+
+	it('does not let an older tab undo a newer substitute at the same step', () => {
+		const older = {
+			ownerId: 'owner-1',
+			sessionId: 'session-1',
+			recipeId: 'recipe-1',
+			stepNumber: 2,
+			originalIngredient: 'butter',
+			substituteIngredient: 'olive oil',
+			persistedProviderChoice: true as const,
+		}
+		const newer = { ...older, substituteIngredient: 'coconut oil' }
+
+		expect(writeAcceptedCookChoice(older)).toBe(true)
+		expect(writeAcceptedCookChoice(newer)).toBe(true)
+		removeAcceptedCookChoice(older)
+
+		expect(readAcceptedCookChoices('owner-1', 'session-1', 'recipe-1')).toEqual([
+			expect.objectContaining({ substituteIngredient: 'coconut oil' }),
+		])
+	})
 })

@@ -225,7 +225,11 @@ interface CookingState {
 	removeCookChoiceNote: (
 		note: Pick<
 			CookChoiceNote,
-			'sessionId' | 'recipeId' | 'stepNumber' | 'originalIngredient'
+			| 'sessionId'
+			| 'recipeId'
+			| 'stepNumber'
+			| 'originalIngredient'
+			| 'substituteIngredient'
 		>,
 	) => void
 	clearCookChoiceNotes: () => void
@@ -724,7 +728,8 @@ export const useCookingStore = create<CookingState>()(
 									item.sessionId !== note.sessionId ||
 									item.recipeId !== note.recipeId ||
 									item.stepNumber !== note.stepNumber ||
-									item.originalIngredient !== note.originalIngredient,
+							item.originalIngredient !== note.originalIngredient ||
+							item.substituteIngredient !== note.substituteIngredient,
 							),
 							savedNote,
 						],
@@ -753,6 +758,7 @@ export const useCookingStore = create<CookingState>()(
 							item.recipeId === note.recipeId &&
 							item.stepNumber === note.stepNumber &&
 							item.originalIngredient === note.originalIngredient &&
+							item.substituteIngredient === note.substituteIngredient &&
 							item.persistedProviderChoice,
 					)
 					if (ownerId && stored)

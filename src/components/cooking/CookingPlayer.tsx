@@ -773,6 +773,19 @@ export const CookingPlayer = () => {
 	const currentAllergenFlags = useAuthStore(
 		state => state.user?.allergenFlags ?? EMPTY_ALLERGEN_FLAGS,
 	)
+	const isChoiceBlockedByCurrentProfile = useCallback(
+		(substituteIngredient: string) =>
+			resolveAllergenSafety(
+				{
+					name: substituteIngredient,
+					ratio: null,
+					notes: '',
+					confidenceScore: null,
+				},
+				currentAllergenFlags,
+			).status === 'blocked',
+		[currentAllergenFlags],
+	)
 	const currentCookChoiceNotes = useMemo(
 		() =>
 			cookChoiceNotes.filter(
@@ -884,7 +897,8 @@ export const CookingPlayer = () => {
 				fb.ownerId === currentUserId &&
 				fb.choice === 'accept' &&
 				appliesToCurrentStep &&
-				!!fb.substituteIngredient
+				!!fb.substituteIngredient &&
+				!isChoiceBlockedByCurrentProfile(fb.substituteIngredient)
 			)
 		})
 	}, [
@@ -893,6 +907,7 @@ export const CookingPlayer = () => {
 		step,
 		currentUserId,
 		fillingContinuationForFeedback,
+		isChoiceBlockedByCurrentProfile,
 	])
 	const activeStepCookChoiceNotes = useMemo(() => {
 		const hasLiveFeedback = (note: CookChoiceNote) =>
@@ -1207,6 +1222,7 @@ export const CookingPlayer = () => {
 					feedback.substituteIngredient === note.substituteIngredient,
 			)
 		for (const note of currentCookChoiceNotes) {
+			if (isChoiceBlockedByCurrentProfile(note.substituteIngredient)) continue
 			swaps.add(`${note.originalIngredient} -> ${note.substituteIngredient}`)
 		}
 		for (const feedback of substitutionFeedbacks) {
@@ -1216,7 +1232,8 @@ export const CookingPlayer = () => {
 				feedback.recipeId === recipe?.id &&
 				!feedback.supersededByCookChoice &&
 				feedback.choice === 'accept' &&
-				feedback.substituteIngredient
+				feedback.substituteIngredient &&
+				!isChoiceBlockedByCurrentProfile(feedback.substituteIngredient)
 			)
 				swaps.add(
 					`${feedback.originalIngredient} -> ${feedback.substituteIngredient}`,
@@ -1226,6 +1243,7 @@ export const CookingPlayer = () => {
 			const choices: { original: string; substitute: string }[] = []
 			for (const note of currentCookChoiceNotes) {
 				if (hasLiveFeedbackForNote(note)) continue
+				if (isChoiceBlockedByCurrentProfile(note.substituteIngredient)) continue
 				if (
 					note.stepNumber === item.stepNumber ||
 					choiceAppliesToLaterStep(
@@ -1256,7 +1274,8 @@ export const CookingPlayer = () => {
 					feedback.recipeId !== recipe?.id ||
 					feedback.supersededByCookChoice ||
 					feedback.choice !== 'accept' ||
-					!feedback.substituteIngredient
+					!feedback.substituteIngredient ||
+					isChoiceBlockedByCurrentProfile(feedback.substituteIngredient)
 				)
 					continue
 				if (
@@ -1304,6 +1323,7 @@ export const CookingPlayer = () => {
 		session?.sessionId,
 		recipe?.id,
 		fillingContinuationForFeedback,
+		isChoiceBlockedByCurrentProfile,
 	])
 	const recovery = useCookStepRecovery({
 		enabled:
@@ -2606,13 +2626,21 @@ export const CookingPlayer = () => {
 									note.stepNumber === selected.screenedFromStepNumber)),
 					)
 				: [{ stepNumber: currentStepNumber }]
-			for (const target of targets)
+			for (const target of targets) {
+				const targetNote = currentCookChoiceNotes.find(
+					note =>
+						note.stepNumber === target.stepNumber &&
+						note.originalIngredient === originalIngredient,
+				)
+				if (!targetNote) continue
 				removeCookChoiceNote({
 					sessionId: session.sessionId,
 					recipeId: recipe.id,
 					stepNumber: target.stepNumber,
 					originalIngredient,
+					substituteIngredient: targetNote.substituteIngredient,
 				})
+			}
 			setSubstitutionFeedbacks(previous =>
 				previous.map(feedback =>
 					feedback.stepNumber === currentStepNumber &&
