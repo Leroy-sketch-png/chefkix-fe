@@ -4245,6 +4245,7 @@ describe('M454 mounted Cook Now discovery guards', () => {
 		})
 		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
 
+		expect(screen.queryByText('substitutionEmptyResponse')).toBeNull()
 		expect(mockedGetSubstitutions).toHaveBeenCalled()
 		expect(mockedSuggest).not.toHaveBeenCalled()
 		await waitFor(
@@ -4381,6 +4382,10 @@ describe('M454 mounted Cook Now discovery guards', () => {
 		)
 
 		expect(await screen.findByText('nước cốt chanh vàng')).toBeVisible()
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		fireEvent.click(screen.getByRole('button', { name: 'Chưa trộn gì' }))
+		expect(screen.getByText('nước cốt chanh vàng')).toBeVisible()
+		expect(mockedDiscoverCookSwap).toHaveBeenCalledTimes(1)
 		expect(mockedDiscoverCookSwap).toHaveBeenCalledWith(
 			expect.objectContaining({
 				candidateSlate: [{ candidateId: 'graph:0', name: 'lemon juice' }],

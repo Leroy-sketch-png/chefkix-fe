@@ -308,13 +308,26 @@ export function FullIngredientListDialog({
 												recipeQuantity={ingredient.quantity}
 												recipeUnit={ingredient.unit}
 												recipeTitle={recipeTitle}
+												recipeDescription={recipeDescription}
 												recipeIngredients={recipeIngredientNames}
 												confirmCookInputs
 												stepNumber={targetStep.stepNumber}
 												stepContext={targetStep.description}
 												stepTitle={targetStep.title}
-													stepQuantity={stepIngredientMeasure(ingredient, steps, targetStep.stepNumber)?.quantity}
-													stepUnit={stepIngredientMeasure(ingredient, steps, targetStep.stepNumber)?.unit}
+												stepQuantity={
+													stepIngredientMeasure(
+														ingredient,
+														steps,
+														targetStep.stepNumber,
+													)?.quantity
+												}
+												stepUnit={
+													stepIngredientMeasure(
+														ingredient,
+														steps,
+														targetStep.stepNumber,
+													)?.unit
+												}
 												authoredReference={authoredReference}
 												onReturnToStep={() => onOpenChange(false)}
 												activeStepNumber={stepNumber}

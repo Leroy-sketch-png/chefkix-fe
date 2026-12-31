@@ -1486,7 +1486,7 @@
 		"cookScanAvailable": "Trong số nguyên liệu đã quét, bạn còn gì?",
 		"cookManualAvailable": "Trong danh sách bạn tự thêm (chỉ chọn nguyên liệu bạn hiện còn)",
 		"cookManualSource": "Bạn tự thêm",
-		"cookAvailableLabel": "Nguyên liệu thay thế bạn đang có (ngăn bằng dấu phẩy)",
+		"cookAvailableLabel": "Trong bếp còn gì? Bạn có thể kể bằng lời.",
 		"cookTypedTargetNotAlternative": "{ingredient} là nguyên liệu đang thiếu nên không được tính là phương án thay thế. Bạn vẫn có thể sửa danh sách.",
 		"cookOptionsNotRanked": "Chưa đủ thông tin để biết lựa chọn nào hợp hơn với bước này. Các lựa chọn hiện theo thứ tự bạn nhập.",
 		"substitutionAlternativesDisclosure": "Hiện thêm {count} lựa chọn đã qua kiểm tra",

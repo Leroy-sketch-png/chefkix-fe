@@ -75,6 +75,7 @@ import {
 	validatedSwapCandidates,
 } from '@/lib/cooking/recipe-grounded-discovery'
 import { parsePantryInput } from '@/lib/cooking/pantry-input'
+import { isExplicitlyExcluded } from '@/lib/cooking/pantry-exclusions'
 import { discoverCookSwap } from '@/services/cook-discovery'
 import {
 	partitionSavedSubstitutions,
@@ -89,6 +90,7 @@ interface CookingSubstitutionButtonProps {
 	recipeQuantity?: string | number | null
 	recipeUnit?: string | null
 	recipeTitle: string
+	recipeDescription?: string
 	recipeIngredients?: string[]
 	confirmCookInputs?: boolean
 	stepNumber?: number
@@ -372,6 +374,7 @@ export function CookingSubstitutionButton({
 	ingredientIdentity,
 	recipeAmount,
 	recipeTitle,
+	recipeDescription,
 	recipeIngredients = [],
 	confirmCookInputs = false,
 	stepNumber,
@@ -820,7 +823,7 @@ export function CookingSubstitutionButton({
 				ingredientName,
 				discoveryContext,
 			)
-			const modelCandidates = [
+			const unfilteredModelCandidates = [
 				...graphCandidates,
 				...validatedCandidates.filter(
 					candidate =>
@@ -830,25 +833,39 @@ export function CookingSubstitutionButton({
 								ingredientIdentityKey(candidate.name),
 						),
 				),
-			]
-				.filter(
-					item =>
-						ingredientIdentityKey(item.name) !==
-						ingredientIdentityKey(ingredientName),
-				)
-				.slice(0, 24)
-			if (!modelCandidates.length) {
+			].filter(
+				item =>
+					ingredientIdentityKey(item.name) !==
+					ingredientIdentityKey(ingredientName),
+			)
+			const modelCandidates = pantryContextOverride?.trim()
+				? unfilteredModelCandidates.filter(
+						item => !isExplicitlyExcluded(item.name, pantryContextOverride),
+					)
+				: unfilteredModelCandidates
+			if (
+				pantryContextOverride?.trim() &&
+				unfilteredModelCandidates.length > 0 &&
+				modelCandidates.length === 0
+			) {
+				setProactiveSubstitutions([])
+				setProactiveSource(null)
+				setProactiveDisposition('clarify')
+				return
+			}
+			const boundedModelCandidates = modelCandidates.slice(0, 24)
+			if (!boundedModelCandidates.length) {
 				setProactiveSubstitutions([])
 				setProactiveSource(null)
 				setProactiveDisposition('abstain')
 				return
 			}
-			const candidateSlate = modelCandidates.map((item, index) => ({
+			const candidateSlate = boundedModelCandidates.map((item, index) => ({
 				candidateId: `graph:${index}`,
 				name: item.name,
 			}))
 			const candidateById = new Map(
-				modelCandidates.map((item, index) => [
+				boundedModelCandidates.map((item, index) => [
 					candidateSlate[index].candidateId,
 					item,
 				]),
@@ -974,6 +991,9 @@ export function CookingSubstitutionButton({
 	// The displayed step, inference context, and recorded choice must describe
 	// the same step, even when the cook explicitly selects a different one.
 	const cookStepContext = stepContext || activeStepContext
+	const localizedCookStepContext = cookStepContext
+		? localizedStepText(cookStepContext, locale, recipeTitle, recipeDescription)
+		: ''
 
 	const loadWithheldSavedEvidence = async (
 		requestGeneration: number,
@@ -1052,8 +1072,8 @@ export function CookingSubstitutionButton({
 			const confirmedNames = confirmed.available.map(confirmedCookPantryEntry)
 			if (confirmedNames.some(name => !name)) {
 				if (rawPantryContext?.trim()) {
-					setCookInputSubmitted(true)
-					void loadRecipeGroundedDiscovery(rawPantryContext)
+					setCookInputSubmitted(false)
+					void loadRecipeGroundedDiscovery(rawPantryContext.trim())
 					setError(null)
 				} else {
 					setError(t('cookPantryNameUnrecognized'))
@@ -2086,7 +2106,9 @@ export function CookingSubstitutionButton({
 									</section>
 								)}
 								{cookStepContext && stepOption !== cookStepContext.trim() && (
-									<p className='text-text-secondary'>{cookStepContext}</p>
+									<p className='text-text-secondary'>
+										{localizedCookStepContext}
+									</p>
 								)}
 								<fieldset disabled={submitting} className='space-y-1'>
 									<legend className='font-medium text-text-primary'>
@@ -2104,7 +2126,11 @@ export function CookingSubstitutionButton({
 													checked={cookActionState === state}
 													onChange={() => {
 														setPicked([])
-														editCookInputs()
+														if (
+															state !== 'unfinished' ||
+															cookActionState !== null
+														)
+															editCookInputs()
 														setPantryOpen(false)
 														setCookActionState(state)
 													}}
@@ -2317,7 +2343,6 @@ export function CookingSubstitutionButton({
 													}
 													onClick={() => {
 														if (bowlDraft.trim()) return
-														editCookInputs()
 														setBowlDraft(t('cookBowlEmptyShortcut'))
 													}}
 													className='min-h-10 w-full rounded-lg border border-border-subtle px-3 text-sm font-medium text-text-secondary disabled:cursor-not-allowed disabled:opacity-60'

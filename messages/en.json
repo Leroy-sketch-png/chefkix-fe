@@ -2217,7 +2217,7 @@
 		"cookScanAvailable": "From your scan: what do you still have?",
 		"cookManualAvailable": "From your manually added list (select only what you still have)",
 		"cookManualSource": "Added by you",
-		"cookAvailableLabel": "Alternatives you actually have (comma-separated)",
+		"cookAvailableLabel": "What’s in your kitchen? Describe it in your own words.",
 		"cookTypedTargetNotAlternative": "{ingredient} is the missing ingredient, so it isn’t counted as an alternative. You can keep editing the list.",
 		"cookOptionsNotRanked": "We can’t tell which option works better for this step. They’re shown in the order you entered them.",
 		"substitutionAlternativesDisclosure": "Show {count} more screened option(s)",
