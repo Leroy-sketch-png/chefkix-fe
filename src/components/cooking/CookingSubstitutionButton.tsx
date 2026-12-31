@@ -248,6 +248,46 @@ function sameCookingRequestIdentity(
 	)
 }
 
+function reviewedCandidateGuidance({
+	original,
+	candidate,
+	step,
+	recipeTitle,
+	quantity,
+	unit,
+	locale,
+}: {
+	original: string
+	candidate: string
+	step?: string
+	recipeTitle: string
+	quantity?: string | number | null
+	unit?: string | null
+	locale: string
+}) {
+	if (!step?.trim()) return null
+	return (
+		deriveSwapGuidance({
+			original,
+			replacement: candidate,
+			step,
+			recipeTitle,
+			quantity,
+			unit,
+			locale,
+		}) ??
+		swapGuidance({
+			original,
+			candidate,
+			step,
+			recipeTitle,
+			amount: quantity == null ? '' : String(quantity),
+			unit: unit ?? '',
+			locale,
+		})
+	)
+}
+
 function parseTechniqueJobHypothesis(
 	value: unknown,
 	currentStep: string,
@@ -1541,8 +1581,21 @@ export function CookingSubstitutionButton({
 		candidateReceipt?: string,
 		suggestionId?: string,
 		modelNote?: string,
+		options?: { forceScreenedPantry?: boolean },
 	) => {
-		if (confirmCookInputs && cookActionState !== 'unfinished') return
+		const forceScreenedPantry = options?.forceScreenedPantry === true
+		if (
+			confirmCookInputs &&
+			cookActionState !== 'unfinished' &&
+			!forceScreenedPantry
+		)
+			return
+		if (
+			forceScreenedPantry &&
+			cookActionState !== null &&
+			cookActionState !== 'unfinished'
+		)
+			return
 		if (
 			confirmCookInputs &&
 			choice === 'accept' &&
@@ -1574,9 +1627,10 @@ export function CookingSubstitutionButton({
 		const requestGeneration = requestGenerationRef.current
 		const screened =
 			choice === 'accept' &&
-			(substitutions.some(
-				item => item.screenedPantry && item.name === substituteIngredient,
-			) ||
+			(forceScreenedPantry ||
+				substitutions.some(
+					item => item.screenedPantry && item.name === substituteIngredient,
+				) ||
 				proactiveSubstitutions.some(
 					item => item.screenedPantry && item.name === substituteIngredient,
 				))
@@ -1598,7 +1652,7 @@ export function CookingSubstitutionButton({
 						suggestionId,
 						modelNote,
 					)
-			if (requestGeneration !== requestGenerationRef.current) return
+			if (requestGeneration !== requestGenerationRef.current) return false
 			if (recorded) {
 				setOpen(false)
 				if (
@@ -1609,10 +1663,63 @@ export function CookingSubstitutionButton({
 					onReturnToStep?.()
 				}
 			}
+			return recorded
 		} finally {
 			if (requestGeneration === requestGenerationRef.current) {
 				setSubmitting(false)
 			}
+		}
+	}
+
+	const applyRecipeGroundedChoice = async (candidateName: string) => {
+		if (
+			!confirmCookInputs ||
+			referenceOnly ||
+			submitting ||
+			(cookActionState !== null && cookActionState !== 'unfinished') ||
+			!authoredPreferences ||
+			!isActiveStep ||
+			!cookStepContext
+		)
+			return
+		const candidate = proactiveSubstitutions.find(
+			item =>
+				ingredientIdentityKey(item.name) ===
+				ingredientIdentityKey(candidateName),
+		)
+		if (!candidate) return
+		const guidance = reviewedCandidateGuidance({
+			original: ingredientName,
+			candidate: candidate.name,
+			step: cookStepContext,
+			recipeTitle,
+			quantity: stepQuantity,
+			unit: stepUnit,
+			locale,
+		})
+		if (
+			!guidance ||
+			resolveAllergenSafety(candidate, authoredFlags).status === 'blocked' ||
+			panPastFatChoice ||
+			hasBatterLiquidConflict(ingredientName, candidate.name, cookStepContext)
+		)
+			return
+		setCookActionState('unfinished')
+		const recorded = await recordChoice(
+			'accept',
+			candidate.name,
+			undefined,
+			undefined,
+			undefined,
+			{ forceScreenedPantry: true },
+		)
+		if (recorded) {
+			setPicked([candidate.name])
+			setConfirmedProactive([candidate.name])
+		} else {
+			setCookActionState(null)
+			setPicked([])
+			setConfirmedProactive([])
 		}
 	}
 
@@ -1785,6 +1892,99 @@ export function CookingSubstitutionButton({
 	const hasScreenedPantryFallback = substitutions.some(
 		item => item.screenedPantry === true,
 	)
+	const renderProactiveCandidate = (item: Substitution) => {
+		const confirmed = confirmedProactive.some(
+			name => ingredientIdentityKey(name) === ingredientIdentityKey(item.name),
+		)
+		const guidance = reviewedCandidateGuidance({
+			original: ingredientName,
+			candidate: item.name,
+			step: cookStepContext,
+			recipeTitle,
+			quantity: stepQuantity,
+			unit: stepUnit,
+			locale,
+		})
+		const blockedBySafety =
+			resolveAllergenSafety(item, authoredFlags).status === 'blocked'
+		const blockedByStepConflict = hasBatterLiquidConflict(
+			ingredientName,
+			item.name,
+			cookStepContext,
+		)
+		const directApplyEligible = Boolean(
+			confirmCookInputs &&
+				!referenceOnly &&
+				!confirmed &&
+				authoredPreferences &&
+				guidance &&
+				isActiveStep &&
+				(cookActionState === null || cookActionState === 'unfinished') &&
+				cookActionState !== 'finished' &&
+				cookActionState !== 'fully_added' &&
+				!panPastFatChoice &&
+				!blockedBySafety &&
+				!blockedByStepConflict,
+		)
+		return (
+			<li key={item.name} className='flex flex-col gap-3'>
+				<div className='flex items-center justify-between gap-3'>
+					<span className='font-medium text-text-primary'>
+						{displayIngredient(item.name)}
+					</span>
+					<button
+						type='button'
+						disabled={
+							submitting ||
+							confirmed ||
+							cookActionState === 'finished' ||
+							cookActionState === 'fully_added'
+						}
+						aria-pressed={confirmed}
+						onClick={() => {
+							if (confirmed) return
+							if (directApplyEligible) {
+								void applyRecipeGroundedChoice(item.name)
+								return
+							}
+							setCookActionState('unfinished')
+							setPicked(current =>
+								current.includes(item.name) ? current : [...current, item.name],
+							)
+							setConfirmedProactive(current =>
+								current.includes(item.name) ? current : [...current, item.name],
+							)
+						}}
+						className='min-h-10 rounded-lg border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-60'
+					>
+						{confirmed
+							? t('cookConfirmedStock')
+							: directApplyEligible
+								? t('cookConfirmAndApply')
+								: t('cookConfirmStock')}
+					</button>
+				</div>
+				{guidance && (
+					<div
+						className='space-y-1 rounded-lg border border-border-subtle bg-bg-card p-3 text-sm text-text-primary'
+						data-testid='recipe-grounded-guidance'
+					>
+						{guidance.amount && (
+							<p className='font-semibold'>
+								{t('cookSwapAmount')}: {guidance.amount}
+							</p>
+						)}
+						<p>
+							{t('cookSwapChange')}: {guidance.change}
+						</p>
+						<p>
+							{t('cookSwapAction')}: {guidance.action}
+						</p>
+					</div>
+				)}
+			</li>
+		)
+	}
 
 	return (
 		<Dialog
@@ -2035,55 +2235,36 @@ export function CookingSubstitutionButton({
 										{proactiveSubstitutions.length > 0 && (
 											<p className='text-xs text-text-secondary'>
 												{t(
-													proactiveSource === 'ai'
+													proactiveSource === 'ai' &&
+														proactiveSubstitutions.length > 1
 														? 'cookDiscoveryAiLabel'
-														: 'cookDiscoveryLocalLabel',
+														: proactiveSource === 'ai'
+															? 'cookDiscoveryAiSingleLabel'
+															: 'cookDiscoveryLocalLabel',
 												)}
 											</p>
 										)}
 										{proactiveSubstitutions.length > 0 ? (
 											<ul className='space-y-2'>
-												{proactiveSubstitutions.map(item => {
-													const confirmed = confirmedProactive.some(
-														name =>
-															ingredientIdentityKey(name) ===
-															ingredientIdentityKey(item.name),
-													)
-													return (
-														<li
-															key={item.name}
-															className='flex items-center justify-between gap-3'
-														>
-															<span className='font-medium text-text-primary'>
-																{displayIngredient(item.name)}
-															</span>
-															<button
-																type='button'
-																disabled={submitting || confirmed}
-																aria-pressed={confirmed}
-																onClick={() => {
-																	if (confirmed) return
-																	setCookActionState('unfinished')
-																	setPicked(current =>
-																		current.includes(item.name)
-																			? current
-																			: [...current, item.name],
-																	)
-																	setConfirmedProactive(current =>
-																		current.includes(item.name)
-																			? current
-																			: [...current, item.name],
-																	)
-																}}
-																className='min-h-10 rounded-lg border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-60'
-															>
-																{confirmed
-																	? t('cookConfirmedStock')
-																	: t('cookConfirmStock')}
-															</button>
-														</li>
-													)
-												})}
+												{proactiveSubstitutions
+													.slice(0, 1)
+													.map(renderProactiveCandidate)}
+												{proactiveSubstitutions.length > 1 && (
+													<li>
+														<details className='rounded-lg border border-border-subtle'>
+															<summary className='cursor-pointer px-3 py-2 text-sm font-semibold text-text-primary'>
+																{t('cookDiscoveryOtherOptions', {
+																	count: proactiveSubstitutions.length - 1,
+																})}
+															</summary>
+															<ul className='space-y-2 px-3 pb-3'>
+																{proactiveSubstitutions
+																	.slice(1)
+																	.map(renderProactiveCandidate)}
+															</ul>
+														</details>
+													</li>
+												)}
 											</ul>
 										) : !proactiveLoading ? (
 											<div className='space-y-2'>

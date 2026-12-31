@@ -72,7 +72,10 @@ import {
 } from '@/lib/cooking/cook-choice-adaptation'
 import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
 import { stepIngredientMeasure } from '@/lib/cooking/step-ingredient-measure'
-import { appliedRemainingInstructions, reviewedCurrentCitrusInstruction } from '@/lib/cooking/applied-remaining-instructions'
+import {
+	appliedRemainingInstructions,
+	reviewedCurrentCitrusInstruction,
+} from '@/lib/cooking/applied-remaining-instructions'
 import {
 	localizedRecoveryInstruction,
 	localizedStepText,
@@ -924,8 +927,7 @@ export const CookingPlayer = () => {
 					feedback.substituteIngredient === note.substituteIngredient,
 			)
 		const notes = currentCookChoiceNotes.filter(
-			note =>
-				note.stepNumber === currentStepNumber && !hasLiveFeedback(note),
+			note => note.stepNumber === currentStepNumber && !hasLiveFeedback(note),
 		)
 		// Restore continuity from the accepted source even if an older session
 		// did not persist notes for the following wrap and pan steps.
@@ -1033,10 +1035,19 @@ export const CookingPlayer = () => {
 						item.name.trim().toLowerCase() ===
 						originalIngredient.trim().toLowerCase(),
 				)
-			const measureSource = matchingIngredients.length === 1 ? matchingIngredients[0] : recipeMatches.length === 1 ? recipeMatches[0] : null
-			const measure = measureSource
-				? stepIngredientMeasure(measureSource, recipe?.steps ?? [], stepNumber)
-				: null
+				const measureSource =
+					matchingIngredients.length === 1
+						? matchingIngredients[0]
+						: recipeMatches.length === 1
+							? recipeMatches[0]
+							: null
+				const measure = measureSource
+					? stepIngredientMeasure(
+							measureSource,
+							recipe?.steps ?? [],
+							stepNumber,
+						)
+					: null
 				const input = {
 					original: originalIngredient,
 					candidate: substituteIngredient,
@@ -1068,17 +1079,28 @@ export const CookingPlayer = () => {
 			)
 			if (fillingGuidance) return fillingGuidance
 			const recipeMatches = (recipe?.fullIngredientList ?? []).filter(
-				item => item.name.trim().toLowerCase() === originalIngredient.trim().toLowerCase(),
+				item =>
+					item.name.trim().toLowerCase() ===
+					originalIngredient.trim().toLowerCase(),
 			)
-			const measureSource = matchingIngredients.length === 1 ? matchingIngredients[0] : recipeMatches.length === 1 ? recipeMatches[0] : null
+			const measureSource =
+				matchingIngredients.length === 1
+					? matchingIngredients[0]
+					: recipeMatches.length === 1
+						? recipeMatches[0]
+						: null
 			const measure = measureSource
 				? stepIngredientMeasure(measureSource, recipe?.steps ?? [], stepNumber)
 				: null
 			if (measure) {
 				const reviewed = swapGuidance({
-					original: originalIngredient, candidate: substituteIngredient,
-					step: step.description, recipeTitle: recipe?.title ?? '',
-					amount: String(measure.quantity), unit: measure.unit, locale,
+					original: originalIngredient,
+					candidate: substituteIngredient,
+					step: step.description,
+					recipeTitle: recipe?.title ?? '',
+					amount: String(measure.quantity),
+					unit: measure.unit,
+					locale,
 				})
 				if (reviewed) return reviewed
 			}
@@ -1398,10 +1420,43 @@ export const CookingPlayer = () => {
 				locale,
 				choice.originalIngredient,
 				choice.substituteIngredient,
-			) ?? reviewedCurrentCitrusInstruction(
-				localizedStepText(step.description, locale, recipe?.title, recipe?.description),
-				locale, choice.originalIngredient, choice.substituteIngredient,
-			) ?? choice.inlineAction.action
+			) ??
+			reviewedCurrentCitrusInstruction(
+				localizedStepText(
+					step.description,
+					locale,
+					recipe?.title,
+					recipe?.description,
+				),
+				locale,
+				choice.originalIngredient,
+				choice.substituteIngredient,
+				choice.substituteIngredient.trim().toLowerCase() === 'vinegar'
+					? (() => {
+							const ingredient = step.ingredients?.find(
+								item =>
+									item.name.trim().toLowerCase() ===
+									choice.originalIngredient.trim().toLowerCase(),
+							)
+							const measure = ingredient
+								? stepIngredientMeasure(
+										ingredient,
+										recipe?.steps ?? [],
+										step.stepNumber,
+									)
+								: null
+							return measure
+								? {
+										recipeTitle: recipe?.title ?? '',
+										step: step.description,
+										amount: String(measure.quantity),
+										unit: measure.unit,
+									}
+								: undefined
+						})()
+					: undefined,
+			) ??
+			choice.inlineAction.action
 		)
 	}, [
 		step,
@@ -2474,7 +2529,7 @@ export const CookingPlayer = () => {
 					sessionId,
 					recipeId,
 					stepNumber,
-				supersededByCookChoice: false,
+					supersededByCookChoice: false,
 				},
 			])
 			if (feedbackAcknowledged) {
@@ -3684,8 +3739,20 @@ export const CookingPlayer = () => {
 																						stepNumber={currentStepNumber}
 																						stepContext={step.description}
 																						stepTitle={step.title}
-											stepQuantity={stepIngredientMeasure(ing, recipe.steps ?? [], currentStepNumber)?.quantity}
-											stepUnit={stepIngredientMeasure(ing, recipe.steps ?? [], currentStepNumber)?.unit}
+																						stepQuantity={
+																							stepIngredientMeasure(
+																								ing,
+																								recipe.steps ?? [],
+																								currentStepNumber,
+																							)?.quantity
+																						}
+																						stepUnit={
+																							stepIngredientMeasure(
+																								ing,
+																								recipe.steps ?? [],
+																								currentStepNumber,
+																							)?.unit
+																						}
 																						activeStepNumber={currentStepNumber}
 																						activeStepContext={step.description}
 																						sessionId={session.sessionId}

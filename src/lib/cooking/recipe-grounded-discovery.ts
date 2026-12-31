@@ -20,6 +20,7 @@ const VALIDATED_SWAP_CANDIDATES = [
 	'extra firm tofu',
 	'coconut oil',
 	'lemon juice',
+	'vinegar',
 	'lime juice',
 	'canola oil',
 	'plain yogurt',

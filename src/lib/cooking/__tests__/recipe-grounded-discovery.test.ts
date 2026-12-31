@@ -146,12 +146,19 @@ describe('recipe-grounded discovery', () => {
 			unit: 'tablespoon',
 		})
 
-		expect(result).toEqual([
-			expect.objectContaining({
-				name: 'lemon juice',
-				ratio: null,
-			}),
-		])
+		expect(result.map(item => item.name)).toEqual(['lemon juice', 'vinegar'])
+		expect(result.every(item => item.ratio === null)).toBe(true)
+		expect(result.every(item => item.notes.includes('1'))).toBe(true)
+
+		const lemonResult = validatedSwapCandidates('lemon juice', {
+			stepContext:
+				'Whisk lemon juice, olive oil, honey and salt for the dressing.',
+			recipeTitle: 'Citrus Salad',
+			locale: 'en',
+			quantity: '1',
+			unit: 'tablespoon',
+		})
+		expect(lemonResult.map(item => item.name)).toContain('vinegar')
 	})
 
 	it('returns no fallback candidate for an unsupported or ambiguous step', () => {

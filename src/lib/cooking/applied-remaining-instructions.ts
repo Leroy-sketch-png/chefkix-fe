@@ -1,6 +1,7 @@
 import { screenedChoiceStepNumbers } from './cook-choice-adaptation'
 import { cookingIngredientDisplay } from './ingredient-display'
 import { localizedStepText } from './localized-step'
+import { swapGuidance } from './swap-guidance'
 
 type Step = {
 	stepNumber: number
@@ -22,21 +23,66 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 const word = (s: string) =>
 	new RegExp(`(?<![\\p{L}\\p{N}_])${escape(s)}(?![\\p{L}\\p{N}_])`, 'giu')
 
+type ReviewedCurrentInstructionContext = {
+	recipeTitle: string
+	step: string
+	amount: string
+	unit: string
+}
+
 /** Preserve the rest of a reviewed current-step instruction, including when
  * the recipe lists fresh lime juice but the instruction says lime juice. */
-export function reviewedCurrentCitrusInstruction(text: string, locale: string, original: string, replacement: string) {
-	if (original.trim().toLowerCase() !== 'fresh lime juice' && original.trim().toLowerCase() !== 'lime juice') return null
-	if (replacement.trim().toLowerCase() !== 'lemon juice') return null
+export function reviewedCurrentCitrusInstruction(
+	text: string,
+	locale: string,
+	original: string,
+	replacement: string,
+	context?: ReviewedCurrentInstructionContext,
+) {
+	const originalKey = original.trim().toLowerCase()
+	if (originalKey !== 'fresh lime juice' && originalKey !== 'lime juice')
+		return null
+	const replacementKey = replacement.trim().toLowerCase()
+	const isLemon = replacementKey === 'lemon juice'
+	const isVinegar =
+		replacementKey === 'vinegar' || replacementKey === 'culinary vinegar'
+	if (!isLemon && !isVinegar) return null
 	const vi = locale.toLowerCase().startsWith('vi')
+	if (isVinegar) {
+		if (!context) return null
+		const validated = swapGuidance({
+			original: originalKey,
+			candidate: 'vinegar',
+			step: context.step,
+			recipeTitle: context.recipeTitle,
+			amount: context.amount,
+			unit: context.unit,
+			locale,
+		})
+		if (!validated) return null
+	}
 	const pattern = vi
 		? /(?<![\p{L}\p{N}])nước cốt chanh(?: xanh)?(?![\p{L}\p{N}]|\s+vàng)/giu
 		: /(?<![\p{L}\p{N}])(?:fresh )?lime juice(?![\p{L}\p{N}])/giu
 	const matches = [...text.matchAll(pattern)]
-	if (matches.length !== 1 || /\b(?:not|except|instead|another|separate)\b|(?:không|riêng|thay vì)/iu.test(text)) return null
-	const adapted = text.replace(pattern, vi ? 'nước cốt chanh vàng' : 'lemon juice')
+	if (
+		matches.length !== 1 ||
+		/\b(?:not|except|instead|another|separate)\b|(?:không|riêng|thay vì)/iu.test(
+			text,
+		)
+	)
+		return null
+	const adaptedReplacement = isLemon
+		? vi
+			? 'nước cốt chanh vàng'
+			: 'lemon juice'
+		: vi
+			? 'giấm ăn'
+			: replacement.trim()
+	const adapted = text.replace(pattern, adaptedReplacement)
 	// In a dressing, "whisk" means stirring the liquid until combined, not
 	// beating it. Keep the rest of the reviewed instruction intact.
-	return vi && /^Đánh nước cốt chanh vàng/u.test(adapted)
+	return vi && /^Đánh /u.test(adapted)
 		? adapted.replace(/^Đánh /u, 'Khuấy đều ')
 		: adapted
 }

@@ -107,7 +107,8 @@ describe('swapGuidance for screened Cook Now jobs', () => {
 			change:
 				'Dùng nước cốt chanh xanh theo tỷ lệ 1:1 theo thể tích; hương vị sẽ khác.',
 			action: 'Trộn nước cốt chanh xanh vào nước xốt hoặc nước chấm nguội.',
-			source: 'https://therecipecritic.com/wp-content/uploads/2025/05/Substitutions-List-1.pdf',
+			source:
+				'https://therecipecritic.com/wp-content/uploads/2025/05/Substitutions-List-1.pdf',
 		})
 		for (const step of [
 			'Simmer lemon juice for the dressing.',
@@ -129,9 +130,7 @@ describe('swapGuidance for screened Cook Now jobs', () => {
 			unit: 'tbsp',
 		}
 		expect(swapGuidance({ ...base, locale: 'en' })?.amount).toBe('4 tbsp')
-		expect(swapGuidance({ ...base, locale: 'vi' })?.amount).toBe(
-			'4 muỗng canh',
-		)
+		expect(swapGuidance({ ...base, locale: 'vi' })?.amount).toBe('4 muỗng canh')
 		expect(swapGuidance({ ...base, locale: 'vi' })?.action).toContain(
 			'tráng nhẹ chảo',
 		)
@@ -158,9 +157,7 @@ describe('swapGuidance for screened Cook Now jobs', () => {
 			unit: 'tbsp',
 		}
 		expect(swapGuidance({ ...base, locale: 'en' })?.amount).toBe('1 tbsp')
-		expect(swapGuidance({ ...base, locale: 'vi' })?.amount).toBe(
-			'1 muỗng canh',
-		)
+		expect(swapGuidance({ ...base, locale: 'vi' })?.amount).toBe('1 muỗng canh')
 		expect(swapGuidance({ ...base, locale: 'vi' })?.change).toContain('1:1')
 		expect(
 			swapGuidance({
@@ -185,14 +182,16 @@ describe('swapGuidance for screened Cook Now jobs', () => {
 			amount: '1 tablespoon',
 			change: 'Use lemon juice 1:1; the dressing will taste more lemony.',
 			action: 'Whisk lemon juice with the dressing ingredients.',
-			source: 'https://www.thekitchn.com/short-on-limes-try-these-substitutes-202782',
+			source:
+				'https://www.thekitchn.com/short-on-limes-try-these-substitutes-202782',
 		})
 		expect(swapGuidance({ ...base, locale: 'vi' })).toEqual({
 			amount: '1 muỗng canh',
 			change:
 				'Dùng nước cốt chanh vàng theo tỷ lệ 1:1; nước xốt sẽ có vị chanh vàng.',
 			action: 'Đánh nước cốt chanh vàng cùng các nguyên liệu nước xốt.',
-			source: 'https://www.thekitchn.com/short-on-limes-try-these-substitutes-202782',
+			source:
+				'https://www.thekitchn.com/short-on-limes-try-these-substitutes-202782',
 		})
 		for (const locale of ['en', 'vi']) {
 			for (const step of [
@@ -205,8 +204,51 @@ describe('swapGuidance for screened Cook Now jobs', () => {
 			}
 			expect(swapGuidance({ ...base, unit: 'g', locale })).toBeNull()
 			expect(swapGuidance({ ...base, amount: '1/0', locale })).toBeNull()
-			expect(swapGuidance({ ...base, candidate: 'lemon zest', locale })).toBeNull()
+			expect(
+				swapGuidance({ ...base, candidate: 'lemon zest', locale }),
+			).toBeNull()
 		}
+	})
+
+	it('offers mild table vinegar for a cold lime dressing with the measured amount', () => {
+		const base = {
+			original: 'fresh lime juice',
+			candidate: 'vinegar',
+			recipeTitle: 'Cucumber Lime Ribbon Salad',
+			step: 'Whisk the lime juice, sesame oil, honey and salt in a small cup until blended.',
+			amount: '1',
+			unit: 'tablespoon',
+		}
+		expect(swapGuidance({ ...base, locale: 'en' })).toEqual({
+			amount: '1 tablespoon',
+			change:
+				'Use mild table vinegar 1:1 by volume; it will taste sharper and less citrusy than the juice.',
+			action: 'Whisk the vinegar into the cold dressing.',
+			source:
+				'https://www.ottawapublichealth.ca/en/Public-Health-Topics/resources/Documents/salad_dressing_en.pdf',
+		})
+		expect(swapGuidance({ ...base, locale: 'vi' })).toEqual({
+			amount: '1 muỗng canh',
+			change: 'Giấm ăn vị dịu tạo độ chua nhưng không có mùi thơm của chanh.',
+			action: 'Khuấy từng ít một vào nước trộn, nếm rồi thêm nếu cần.',
+			source:
+				'https://www.ottawapublichealth.ca/en/Public-Health-Topics/resources/Documents/salad_dressing_en.pdf',
+		})
+		for (const step of [
+			'Simmer the lime juice and sesame oil.',
+			'Whisk the lime juice into pickling brine.',
+			'Whisk the lime juice with eggs.',
+			'Whisk the lime juice and oil, then preserve in jars.',
+		]) {
+			expect(swapGuidance({ ...base, step, locale: 'en' })).toBeNull()
+		}
+		expect(
+			swapGuidance({
+				...base,
+				recipeTitle: 'Pickled Lime Salad',
+				locale: 'en',
+			}),
+		).toBeNull()
 	})
 
 	it.each(cases)(

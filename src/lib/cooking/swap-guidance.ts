@@ -24,6 +24,8 @@ const SOURCES = {
 		'https://www.thekitchn.com/short-on-limes-try-these-substitutes-202782',
 	lemonToLime:
 		'https://www.thekitchn.com/the-8-best-lemon-substitutes-23023167',
+	vinegarColdDressing:
+		'https://www.ottawapublichealth.ca/en/Public-Health-Topics/resources/Documents/salad_dressing_en.pdf',
 } as const
 
 const UNIT_LABELS: Record<
@@ -440,7 +442,12 @@ export type ScreenedSwapGuidanceInput = {
 	locale: string
 }
 
-type ScreenedSwapGuidance = { amount: string; change: string; action: string; source: string }
+type ScreenedSwapGuidance = {
+	amount: string
+	change: string
+	action: string
+	source: string
+}
 
 // The source substitutions below are starting points, not allergen clearance.
 // Ratios from the cited guides are volume ratios; never convert a weight to volume.
@@ -702,6 +709,66 @@ export function swapGuidance({
 			'https://therecipecritic.com/wp-content/uploads/2025/05/Substitutions-List-1.pdf',
 		)
 
+	// Ottawa Public Health's cold dressing recipe allows lemon juice or vinegar
+	// in the same measured role. Keep this to a cold mixed dressing: table
+	// vinegar is sharper and less citrusy, and is not a preservation substitute.
+	if (
+		[
+			'lime juice',
+			'fresh lime juice',
+			'lemon juice',
+			'fresh lemon juice',
+		].includes(from) &&
+		to === 'vinegar' &&
+		has(title, 'salad', 'dressing', 'vinaigrette') &&
+		!has(
+			title,
+			'heat',
+			'hot',
+			'cooked',
+			'pickle',
+			'pickled',
+			'pickling',
+			'canning',
+			'preserve',
+			'preservation',
+			'ferment',
+			'fermentation',
+		) &&
+		has(instruction, from.includes('lime') ? 'lime juice' : 'lemon juice') &&
+		has(instruction, 'whisk', 'mix', 'stir', 'combine', 'add') &&
+		(has(instruction, 'dressing', 'vinaigrette') ||
+			has(instruction, 'oil', 'sesame oil')) &&
+		!has(
+			instruction,
+			'boil',
+			'simmer',
+			'heat',
+			'cook',
+			'fry',
+			'reduce',
+			'marinate',
+			'marinade',
+			'pickle',
+			'pickles',
+			'pickled',
+			'pickling',
+			'canning',
+			'brine',
+			'preserve',
+			'preservation',
+			'ferment',
+			'fermentation',
+		)
+	)
+		return result(
+			'Use mild table vinegar 1:1 by volume; it will taste sharper and less citrusy than the juice.',
+			'Whisk the vinegar into the cold dressing.',
+			'Giấm ăn vị dịu tạo độ chua nhưng không có mùi thơm của chanh.',
+			'Khuấy từng ít một vào nước trộn, nếm rồi thêm nếu cần.',
+			SOURCES.vinegarColdDressing,
+		)
+
 	// Canola and neutral vegetable oil can be used 1:1. The recipe's
 	// generic cooking oil is a pan-oiling ingredient in this screened job.
 	// https://catalog.webstaurantstore.com/guide/522/types-of-cooking-oil.html
@@ -713,7 +780,14 @@ export function swapGuidance({
 			(has(instruction, 'heat', 'add') &&
 				has(instruction, 'oil') &&
 				has(instruction, 'skillet', 'wok', 'pan'))) &&
-		!has(instruction, 'deep fry', 'deep frying', 'deep-fry', 'sesame', 'dressing')
+		!has(
+			instruction,
+			'deep fry',
+			'deep frying',
+			'deep-fry',
+			'sesame',
+			'dressing',
+		)
 	)
 		return result(
 			'Use canola oil 1:1 by volume for the pan; flavor may differ.',
