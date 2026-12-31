@@ -472,6 +472,7 @@ it('restores an accepted current-step swap in the cold docked drawer and clears 
 			'Whisk vinegar, sesame oil, honey and salt in a small cup until blended.',
 		),
 	).toBeInTheDocument()
+	expect(screen.getByText('1 tbsp')).toBeInTheDocument()
 	expect(screen.queryByText(original)).toBeNull()
 
 	act(() =>

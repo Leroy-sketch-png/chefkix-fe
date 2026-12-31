@@ -30,6 +30,7 @@ import {
 } from '@/lib/cooking/localized-step'
 import { stepIngredientMeasure } from '@/lib/cooking/step-ingredient-measure'
 import { reviewedCurrentCitrusInstruction } from '@/lib/cooking/applied-remaining-instructions'
+import { swapGuidance } from '@/lib/cooking/swap-guidance'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { useClapDetection } from '@/hooks/useClapDetection'
 import { useVoiceMode } from '@/lib/voice'
@@ -302,7 +303,7 @@ export const CookingPanel = () => {
 	)
 	const activeCookChoice =
 		applicableCookChoices.length === 1 ? applicableCookChoices[0] : null
-	const appliedCookChoiceInstruction = (() => {
+	const appliedCookChoiceDetails = (() => {
 		if (!step || !activeCookChoice || activeRecoveryInstruction) return null
 		const originalName = activeCookChoice.originalIngredient.trim().toLowerCase()
 		const localMatches = (step.ingredients ?? []).filter(
@@ -326,7 +327,18 @@ export const CookingPanel = () => {
 					currentStepNumber,
 				)
 			: null
-		return reviewedCurrentCitrusInstruction(
+		const amount = String(measure?.quantity ?? '')
+		const unit = measure?.unit ?? ''
+		const guidance = swapGuidance({
+			original: activeCookChoice.originalIngredient,
+			candidate: activeCookChoice.substituteIngredient,
+			step: step.description,
+			recipeTitle: recipe?.title ?? '',
+			amount,
+			unit,
+			locale,
+		})
+		const instruction = reviewedCurrentCitrusInstruction(
 			localizedStepText(
 				step.description,
 				locale,
@@ -339,11 +351,15 @@ export const CookingPanel = () => {
 			{
 				recipeTitle: recipe?.title ?? '',
 				step: step.description,
-				amount: String(measure?.quantity ?? ''),
-				unit: measure?.unit ?? '',
+				amount,
+				unit,
 			},
 		)
+		return instruction && guidance ? { instruction, guidance } : null
 	})()
+	const appliedCookChoiceInstruction =
+		appliedCookChoiceDetails?.instruction ?? null
+	const appliedCookChoiceGuidance = appliedCookChoiceDetails?.guidance ?? null
 	const displayedStepInstruction =
 		activeRecoveryInstruction ??
 		appliedCookChoiceInstruction ??
@@ -788,6 +804,14 @@ export const CookingPanel = () => {
 				>
 					{displayedStepInstruction}
 				</p>
+				{appliedCookChoiceGuidance && !activeRecoveryInstruction && (
+					<p className='mb-4 text-sm text-text-secondary'>
+						<strong className='font-semibold text-text-primary'>
+							{appliedCookChoiceGuidance.amount}
+						</strong>{' '}
+						{appliedCookChoiceGuidance.change}
+					</p>
+				)}
 				{activeRecoveryInstruction && step?.description && (
 					<details className='mb-4 text-sm text-text-secondary'>
 						<summary className='cursor-pointer font-medium text-brand'>
