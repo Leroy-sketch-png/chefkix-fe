@@ -28,6 +28,10 @@ import {
 	localizedRecoveryInstruction,
 	localizedStepText,
 } from '@/lib/cooking/localized-step'
+import { stepIngredientMeasure } from '@/lib/cooking/step-ingredient-measure'
+import { reviewedCurrentCitrusInstruction } from '@/lib/cooking/applied-remaining-instructions'
+import { swapGuidance } from '@/lib/cooking/swap-guidance'
+import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { useClapDetection } from '@/hooks/useClapDetection'
 import { useVoiceMode } from '@/lib/voice'
 import {
@@ -114,6 +118,8 @@ const MiniTimer = ({
 	)
 }
 
+const EMPTY_ALLERGEN_FLAGS: string[] = []
+
 const CompactStepDots = ({
 	totalSteps,
 	currentStep,
@@ -159,6 +165,10 @@ const CompactStepDots = ({
 export const CookingPanel = () => {
 	const t = useTranslations('cooking')
 	const { cookingMode, closeCookingPanel, expandCookingPanel } = useUiStore()
+	const currentUserId = useAuthStore(state => state.user?.userId ?? null)
+	const currentAllergenFlags = useAuthStore(
+		state => state.user?.allergenFlags ?? EMPTY_ALLERGEN_FLAGS,
+	)
 	const {
 		session,
 		sessionOwnerId,
@@ -172,6 +182,7 @@ export const CookingPanel = () => {
 		recoveryOverlay,
 		clearRecoveryOverlay,
 		undoSavedRecovery,
+		cookChoiceNotes,
 		checkedIngredients,
 		toggleIngredient,
 		// Co-cooking room state
@@ -271,6 +282,97 @@ export const CookingPanel = () => {
 				locale,
 			) || null
 		: null
+	const applicableCookChoices = cookChoiceNotes.filter(
+		note =>
+			note.sessionId === session?.sessionId &&
+			note.recipeId === recipe?.id &&
+			note.stepNumber === currentStepNumber &&
+			note.ownerId === (isPreviewMode ? null : currentUserId) &&
+			(note.screenedFromStepNumber == null ||
+				note.screenedFromStepNumber === currentStepNumber) &&
+			(!note.screenedPantry ||
+				resolveAllergenSafety(
+					{
+						name: note.substituteIngredient,
+						ratio: null,
+						notes: '',
+						confidenceScore: null,
+					},
+					currentAllergenFlags,
+				).status !== 'blocked'),
+	)
+	const activeCookChoice =
+		applicableCookChoices.length === 1 ? applicableCookChoices[0] : null
+	const appliedCookChoiceDetails = (() => {
+		if (!step || !activeCookChoice || activeRecoveryInstruction) return null
+		const originalName = activeCookChoice.originalIngredient
+			.trim()
+			.toLowerCase()
+		const localMatches = (step.ingredients ?? []).filter(
+			item => item.name.trim().toLowerCase() === originalName,
+		)
+		const recipeMatches = (recipe?.fullIngredientList ?? []).filter(
+			item => item.name.trim().toLowerCase() === originalName,
+		)
+		const sourceIngredient =
+			localMatches.length > 0
+				? localMatches.length === 1
+					? localMatches[0]
+					: null
+				: recipeMatches.length === 1
+					? recipeMatches[0]
+					: null
+		const measure = sourceIngredient
+			? stepIngredientMeasure(
+					sourceIngredient,
+					recipe?.steps ?? [],
+					currentStepNumber,
+				)
+			: null
+		const amount = String(measure?.quantity ?? '')
+		const unit = measure?.unit ?? ''
+		const guidance = swapGuidance({
+			original: activeCookChoice.originalIngredient,
+			candidate: activeCookChoice.substituteIngredient,
+			step: step.description,
+			recipeTitle: recipe?.title ?? '',
+			amount,
+			unit,
+			locale,
+		})
+		const instruction = reviewedCurrentCitrusInstruction(
+			localizedStepText(
+				step.description,
+				locale,
+				recipe?.title,
+				recipe?.description,
+			),
+			locale,
+			activeCookChoice.originalIngredient,
+			activeCookChoice.substituteIngredient,
+			{
+				recipeTitle: recipe?.title ?? '',
+				step: step.description,
+				amount,
+				unit,
+			},
+		)
+		return instruction && guidance ? { instruction, guidance } : null
+	})()
+	const appliedCookChoiceInstruction =
+		appliedCookChoiceDetails?.instruction ?? null
+	const appliedCookChoiceGuidance = appliedCookChoiceDetails?.guidance ?? null
+	const displayedStepInstruction =
+		activeRecoveryInstruction ??
+		appliedCookChoiceInstruction ??
+		(step?.description
+			? localizedStepText(
+					step.description,
+					locale,
+					recipe?.title,
+					recipe?.description,
+				)
+			: '')
 	const totalSteps = recipe?.steps?.length ?? 0
 	const completedSteps = new Set(session?.completedSteps ?? [])
 	const progress = totalSteps > 0 ? (completedSteps.size / totalSteps) * 100 : 0
@@ -295,25 +397,11 @@ export const CookingPanel = () => {
 			instructionDetail === 'condensed'
 				? t('ttsStepCondensed', {
 						stepNumber: step.stepNumber,
-						instruction:
-							activeRecoveryInstruction ??
-							localizedStepText(
-								step.title ?? step.description,
-								locale,
-								recipe?.title,
-								recipe?.description,
-							),
+						instruction: displayedStepInstruction,
 					})
 				: t('ttsStepDetailed', {
 						stepNumber: step.stepNumber,
-						instruction:
-							activeRecoveryInstruction ??
-							localizedStepText(
-								step.description,
-								locale,
-								recipe?.title,
-								recipe?.description,
-							),
+						instruction: displayedStepInstruction,
 						tips: tipsText,
 					})
 		void voice.speak(speech, {
@@ -331,6 +419,7 @@ export const CookingPanel = () => {
 		locale,
 		recipe?.title,
 		recipe?.description,
+		displayedStepInstruction,
 	])
 
 	useClapDetection({
@@ -370,14 +459,7 @@ export const CookingPanel = () => {
 						recipe?.title,
 						recipe?.description,
 					),
-			instruction:
-				activeRecoveryInstruction ??
-				localizedStepText(
-					step.description,
-					locale,
-					recipe?.title,
-					recipe?.description,
-				),
+			instruction: displayedStepInstruction,
 			tips: tipsText,
 		})
 		setLiveAnnouncement(announcement)
@@ -387,23 +469,11 @@ export const CookingPanel = () => {
 				instructionDetail === 'condensed'
 					? t('ttsStepCondensed', {
 							stepNumber: step.stepNumber,
-							instruction: localizedStepText(
-								step.title ?? step.description,
-								locale,
-								recipe?.title,
-								recipe?.description,
-							),
+							instruction: displayedStepInstruction,
 						})
 					: t('ttsStepDetailed', {
 							stepNumber: step.stepNumber,
-							instruction:
-								activeRecoveryInstruction ??
-								localizedStepText(
-									step.description,
-									locale,
-									recipe?.title,
-									recipe?.description,
-								),
+							instruction: displayedStepInstruction,
 							tips: tipsText,
 						})
 			void voice.speak(speech, {
@@ -423,6 +493,7 @@ export const CookingPanel = () => {
 		locale,
 		recipe?.title,
 		recipe?.description,
+		displayedStepInstruction,
 		session?.sessionId,
 		totalSteps,
 		t,
@@ -608,11 +679,15 @@ export const CookingPanel = () => {
 							{localizedRecipeTitle(recipe.title, locale, recipe.description)}
 						</h3>
 						<div className='flex items-center gap-2 text-xs opacity-80'>
-							<Clock className='size-3' />
-							<span>
-								{recipe.totalTimeMinutes} {t('cpMin')}
-							</span>
-							<span>•</span>
+							{(recipe.totalTimeMinutes ?? 0) > 0 && (
+								<>
+									<Clock className='size-3' />
+									<span>
+										{recipe.totalTimeMinutes} {t('cpMin')}
+									</span>
+									<span>•</span>
+								</>
+							)}
 							<Zap className='size-3' />
 							<span>{t('cpXp', { xp: recipe.xpReward })}</span>
 						</div>
@@ -730,16 +805,16 @@ export const CookingPanel = () => {
 						kitchenMode ? 'text-base' : 'text-sm',
 					)}
 				>
-					{activeRecoveryInstruction ??
-						(step?.description
-							? localizedStepText(
-									step.description,
-									locale,
-									recipe?.title,
-									recipe?.description,
-								)
-							: '')}
+					{displayedStepInstruction}
 				</p>
+				{appliedCookChoiceGuidance && !activeRecoveryInstruction && (
+					<p className='mb-4 text-sm text-text-secondary'>
+						<strong className='block font-semibold text-text-primary'>
+							{appliedCookChoiceGuidance.amount}
+						</strong>
+						{appliedCookChoiceGuidance.change}
+					</p>
+				)}
 				{activeRecoveryInstruction && step?.description && (
 					<details className='mb-4 text-sm text-text-secondary'>
 						<summary className='cursor-pointer font-medium text-brand'>

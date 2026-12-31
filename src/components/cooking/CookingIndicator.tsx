@@ -7,10 +7,12 @@ import { useUiStore } from '@/store/uiStore'
 import { ChefHat, Timer, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { TRANSITION_SPRING } from '@/lib/motion'
-import { useTranslations } from 'next-intl'
+import { localizedRecipeTitle } from '@/lib/recipe-localization'
+import { useLocale, useTranslations } from 'next-intl'
 import { getDisplayCookingTimer } from '@/lib/cooking/timer-display'
 
 export const CookingIndicator = () => {
+	const locale = useLocale()
 	const t = useTranslations('cooking')
 	const { cookingMode, setCookingMode, openCookingPanel } = useUiStore()
 	const { session, sessionOwnerId, recipe, localTimers, isPreviewMode } =
@@ -80,7 +82,7 @@ export const CookingIndicator = () => {
 
 				{/* Recipe name - hidden on small screens */}
 				<span className='hidden max-w-24 truncate md:inline'>
-					{recipe.title}
+					{localizedRecipeTitle(recipe.title, locale, recipe.description)}
 				</span>
 
 				{/* Step indicator */}

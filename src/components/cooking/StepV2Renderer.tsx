@@ -56,6 +56,7 @@ interface StepV2RendererProps {
 	step: Step
 	recipeTitle?: string
 	recipeDescription?: string
+	swapMeasure?: { quantity: number | string; unit: string } | null
 	mode: StepRenderMode
 	totalSteps: number
 	cookChoiceActions?: Array<{
@@ -88,6 +89,7 @@ interface StepV2RendererProps {
 }
 
 const RecipeTextContext = createContext<{
+	swapMeasure?: StepV2RendererProps['swapMeasure']
 	title?: string
 	description?: string
 }>({})
@@ -105,7 +107,7 @@ function useReviewedCurrentInstruction(
 ) {
 	const locale = useLocale()
 	const localize = useRecipeStepText()
-	const { title } = useContext(RecipeTextContext)
+	const { title, swapMeasure } = useContext(RecipeTextContext)
 	const choice = choices?.length === 1 ? choices[0] : null
 	if (
 		!choice ||
@@ -122,7 +124,7 @@ function useReviewedCurrentInstruction(
 			.trim()
 			.replace(/^fresh\s+/iu, '')
 			.toLowerCase()
-	const ingredient = step.ingredients?.find(
+	const ingredient = swapMeasure !== undefined ? swapMeasure : step.ingredients?.find(
 		item =>
 			normalizeIngredient(item.name) ===
 			normalizeIngredient(choice.originalIngredient),
@@ -1028,7 +1030,7 @@ const CompactModeRenderer = ({
 						className='text-lg font-semibold leading-snug text-text-primary'
 						data-testid='accepted-swap-action-text'
 					>
-						{adapted ?? reviewedCurrentCitrusInstruction(original, locale, guided.originalIngredient, guided.substituteIngredient) ?? guided.inlineAction.action}
+						{reviewedInstruction ?? adapted ?? guided.inlineAction.action}
 					</p>
 					{guided.inlineAction.amount && (
 						<p
@@ -1201,7 +1203,7 @@ export const StepV2Renderer = memo(function StepV2Renderer(
 ) {
 	return (
 		<RecipeTextContext.Provider
-			value={{ title: props.recipeTitle, description: props.recipeDescription }}
+			value={{ title: props.recipeTitle, description: props.recipeDescription, swapMeasure: props.swapMeasure }}
 		>
 			<StepV2RendererComponent {...props} />
 		</RecipeTextContext.Provider>

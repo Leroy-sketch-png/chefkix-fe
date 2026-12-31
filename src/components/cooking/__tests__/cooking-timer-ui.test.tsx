@@ -426,6 +426,85 @@ it('does not advance after explicit completion fails on a slow network', async (
 	expect(navigateToStep).not.toHaveBeenCalled()
 })
 
+it('restores an accepted current-step swap in the cold docked drawer and clears it after undo', () => {
+	const original =
+		'Whisk fresh lime juice, sesame oil, honey and salt in a small cup until blended.'
+	useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
+	useCookingStore.setState({
+		session: {
+			sessionId: 'salad-session',
+			recipeId: 'salad',
+			status: 'in_progress',
+			currentStep: 2,
+			completedSteps: [],
+			activeTimers: [],
+		} as never,
+		sessionOwnerId: 'owner-a',
+		recipe: {
+			id: 'salad',
+			title: 'Cucumber Lime Ribbon Salad',
+			fullIngredientList: [
+				{ name: 'fresh lime juice', quantity: '1', unit: 'tbsp' },
+			],
+			steps: [
+				{ stepNumber: 1, title: 'Prep', description: 'Wash the cucumber.' },
+				{ stepNumber: 2, title: 'Make the dressing', description: original },
+			],
+		} as never,
+		cookChoiceNotes: [
+			{
+				sessionId: 'salad-session',
+				recipeId: 'salad',
+				ownerId: 'owner-a',
+				stepNumber: 2,
+				originalIngredient: 'fresh lime juice',
+				substituteIngredient: 'vinegar',
+				screenedPantry: true,
+				screenedFromStepNumber: 2,
+			},
+		],
+		isInRoom: false,
+	})
+	const view = render(<CookingPanel />)
+
+	expect(
+		screen.getByText(
+			'Whisk vinegar, sesame oil, honey and salt in a small cup until blended.',
+		),
+	).toBeInTheDocument()
+	expect(screen.getByText('1 tbsp')).toBeInTheDocument()
+	expect(screen.queryByText(original)).toBeNull()
+
+	act(() =>
+		useCookingStore.setState({
+			session: {
+				...useCookingStore.getState().session!,
+				currentStep: 1,
+			} as never,
+		}),
+	)
+	view.rerender(<CookingPanel />)
+	expect(screen.getByText('Wash the cucumber.')).toBeInTheDocument()
+	expect(
+		screen.queryByText(
+			'Whisk vinegar, sesame oil, honey and salt in a small cup until blended.',
+		),
+	).toBeNull()
+
+	act(() => useCookingStore.setState({ cookChoiceNotes: [] }))
+	view.rerender(<CookingPanel />)
+	act(() =>
+		useCookingStore.setState({
+			session: {
+				...useCookingStore.getState().session!,
+				currentStep: 2,
+			} as never,
+		}),
+	)
+	view.rerender(<CookingPanel />)
+	expect(screen.getByText(original)).toBeInTheDocument()
+})
+
 it('keeps the applied recovery localized across minimize and locale changes', () => {
 	useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
 	useCookingStore.setState({

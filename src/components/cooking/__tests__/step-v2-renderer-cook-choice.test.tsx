@@ -1,3 +1,4 @@
+import { stepIngredientMeasure } from '@/lib/cooking/step-ingredient-measure'
 import { render, screen, within } from '@testing-library/react'
 import { StepV2Renderer, type StepRenderMode } from '../StepV2Renderer'
 import { IngredientCheck } from '../IngredientCheck'
@@ -257,6 +258,51 @@ describe('StepV2Renderer cook choice guidance', () => {
 		).toBeTruthy()
 		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
 	})
+
+	it.each(['full', 'quick', 'kitchen'] as const)(
+		'uses a recipe-only measure for the Vietnamese applied instruction in %s',
+		mode => {
+			mockLocale = 'vi'
+			const dressing = {
+				stepNumber: 2,
+				title: '',
+				description:
+					'Whisk the lime juice, sesame oil, honey and salt in a small cup until blended.',
+			}
+			const lime = { name: 'fresh lime juice', quantity: 1, unit: 'tablespoon' }
+			render(
+				<StepV2Renderer
+					recipeTitle='Cucumber Lime Ribbon Salad'
+					recipeDescription='A crisp cucumber salad with a light lime and sesame dressing. Staging QA recipe with an AI-generated illustration.'
+					step={dressing}
+					swapMeasure={stepIngredientMeasure(lime, [dressing], 2)}
+					mode={mode}
+					totalSteps={3}
+					cookChoiceActions={[
+						{
+							originalIngredient: lime.name,
+							substituteIngredient: 'vinegar',
+							cookOwned: true,
+							inlineAction: {
+								amount: '1 muỗng canh',
+								change: 'Không có mùi thơm của chanh.',
+								action: 'Khuấy từng ít một.',
+							},
+						},
+					]}
+				/>,
+			)
+			expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
+				'Khuấy giấm ăn, dầu mè, mật ong và muối',
+			)
+			expect(screen.getByTestId('accepted-swap-amount')).toHaveTextContent(
+				'1 muỗng canh',
+			)
+			expect(
+				screen.queryByRole('heading', { name: /Khuấy nước cốt chanh/ }),
+			).toBeNull()
+		},
+	)
 
 	it('promotes an applied citrus adjustment into the active step instruction', () => {
 		const onUndoCookChoice = jest.fn()
