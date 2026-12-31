@@ -11,7 +11,8 @@ import { ChevronUp, Pause, Play, X, Timer, ChefHat } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { deriveCookingProgress } from '@/lib/cooking-progress'
 import { getDisplayCookingTimer } from '@/lib/cooking/timer-display'
-import { useTranslations } from 'next-intl'
+import { localizedRecipeTitle } from '@/lib/recipe-localization'
+import { useLocale, useTranslations } from 'next-intl'
 import {
 	Dialog,
 	DialogContent,
@@ -24,6 +25,7 @@ import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
 export const MiniCookingBar = () => {
+	const locale = useLocale()
 	const t = useTranslations('cooking')
 	const { cookingMode, setCookingMode, closeCookingPanel } = useUiStore()
 	const {
@@ -119,7 +121,11 @@ export const MiniCookingBar = () => {
 									</div>
 									<div className='min-w-0 flex-1 text-left'>
 										<h4 className='truncate text-sm font-bold text-text-primary'>
-											{recipe.title}
+											{localizedRecipeTitle(
+												recipe.title,
+												locale,
+												recipe.description,
+											)}
 										</h4>
 										<p className='text-xs text-text-secondary'>
 											{t('stepOf', { current: currentStep, total: totalSteps })}

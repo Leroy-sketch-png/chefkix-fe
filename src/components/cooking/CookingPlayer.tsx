@@ -1387,15 +1387,26 @@ export const CookingPlayer = () => {
 	// Use the same allocation rules for the player, speech and swap preview.
 	const activeSwapMeasure = useMemo(() => {
 		if (!step || activeStepCookChoiceActions.length !== 1) return null
-		const name = activeStepCookChoiceActions[0].originalIngredient.trim().toLowerCase()
-		const local = (step.ingredients ?? []).filter(item => item.name.trim().toLowerCase() === name)
-		const matches = local.length ? local : (recipe?.fullIngredientList ?? []).filter(
+		const name = activeStepCookChoiceActions[0].originalIngredient
+			.trim()
+			.toLowerCase()
+		const local = (step.ingredients ?? []).filter(
 			item => item.name.trim().toLowerCase() === name,
 		)
+		const matches = local.length
+			? local
+			: (recipe?.fullIngredientList ?? []).filter(
+					item => item.name.trim().toLowerCase() === name,
+				)
 		return matches.length === 1
 			? stepIngredientMeasure(matches[0], recipe?.steps ?? [], step.stepNumber)
 			: null
-	}, [step, activeStepCookChoiceActions, recipe?.fullIngredientList, recipe?.steps])
+	}, [
+		step,
+		activeStepCookChoiceActions,
+		recipe?.fullIngredientList,
+		recipe?.steps,
+	])
 	const activeGuidedInstruction = useMemo(() => {
 		if (displayedActiveRecoveryInstruction)
 			return displayedActiveRecoveryInstruction
@@ -3181,7 +3192,7 @@ export const CookingPlayer = () => {
 											onClick={() => setShowAiAssist(true)}
 											whileHover={BUTTON_HOVER}
 											whileTap={BUTTON_TAP}
-											className='grid size-11 place-items-center rounded-full bg-white/25 p-0 text-sm font-semibold backdrop-blur-sm transition-colors hover:bg-white/40 focus-visible:ring-2 focus-visible:ring-brand/50 sm:flex sm:size-10 sm:gap-2 sm:px-4 sm:py-2'
+											className='grid size-11 place-items-center rounded-full bg-white/25 p-0 text-sm font-semibold backdrop-blur-sm transition-colors hover:bg-white/40 focus-visible:ring-2 focus-visible:ring-brand/50 sm:flex shrink-0 whitespace-nowrap sm:h-10 sm:w-auto sm:gap-2 sm:px-4 sm:py-2'
 											aria-label={t('aiAssist')}
 											title={t('aiAssist')}
 										>
@@ -3320,10 +3331,14 @@ export const CookingPlayer = () => {
 												<User className='size-4' />{' '}
 												{recipe.author?.displayName ?? t('authorFallback')}
 											</span>
-											<span className='flex items-center gap-1.5'>
-												<Clock className='size-4' />{' '}
-												{recipe.totalTimeMinutes ?? 0} {t('unitMin')}
-											</span>
+											{(recipe.totalTimeMinutes ?? 0) > 0 && (
+												<>
+													<span className='flex items-center gap-1.5'>
+														<Clock className='size-4' />{' '}
+														{recipe.totalTimeMinutes} {t('unitMin')}
+													</span>
+												</>
+											)}
 											<span className='flex items-center gap-1.5'>
 												<BarChart2 className='size-4' />{' '}
 												{localizedRecipeDifficulty(recipe.difficulty, locale)}
@@ -3908,12 +3923,10 @@ export const CookingPlayer = () => {
 														? 'cursor-not-allowed bg-border/50 text-text-muted'
 														: 'bg-border text-text-primary hover:bg-border-medium',
 												)}
+												aria-keyshortcuts='ArrowLeft'
 												title={t('previousStepShortcut')}
 											>
 												<ChevronLeft className='size-5' /> {t('back')}
-												<kbd className='ml-1 hidden rounded bg-black/10 px-1.5 py-0.5 text-xs font-normal md:inline'>
-													←
-												</kbd>
 											</motion.button>
 
 											<div className='flex min-w-0 items-center justify-center gap-0.5 sm:gap-2'>
@@ -3994,9 +4007,6 @@ export const CookingPlayer = () => {
 												) : (
 													<>
 														{t('nextStep')}
-														<kbd className='ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-xs font-normal md:inline'>
-															→
-														</kbd>
 														<ChevronRight className='size-5' />
 													</>
 												)}

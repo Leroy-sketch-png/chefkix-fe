@@ -305,7 +305,9 @@ export const CookingPanel = () => {
 		applicableCookChoices.length === 1 ? applicableCookChoices[0] : null
 	const appliedCookChoiceDetails = (() => {
 		if (!step || !activeCookChoice || activeRecoveryInstruction) return null
-		const originalName = activeCookChoice.originalIngredient.trim().toLowerCase()
+		const originalName = activeCookChoice.originalIngredient
+			.trim()
+			.toLowerCase()
 		const localMatches = (step.ingredients ?? []).filter(
 			item => item.name.trim().toLowerCase() === originalName,
 		)
@@ -399,8 +401,7 @@ export const CookingPanel = () => {
 					})
 				: t('ttsStepDetailed', {
 						stepNumber: step.stepNumber,
-						instruction:
-							displayedStepInstruction,
+						instruction: displayedStepInstruction,
 						tips: tipsText,
 					})
 		void voice.speak(speech, {
@@ -458,8 +459,7 @@ export const CookingPanel = () => {
 						recipe?.title,
 						recipe?.description,
 					),
-			instruction:
-				displayedStepInstruction,
+			instruction: displayedStepInstruction,
 			tips: tipsText,
 		})
 		setLiveAnnouncement(announcement)
@@ -473,8 +473,7 @@ export const CookingPanel = () => {
 						})
 					: t('ttsStepDetailed', {
 							stepNumber: step.stepNumber,
-							instruction:
-								displayedStepInstruction,
+							instruction: displayedStepInstruction,
 							tips: tipsText,
 						})
 			void voice.speak(speech, {
@@ -680,11 +679,15 @@ export const CookingPanel = () => {
 							{localizedRecipeTitle(recipe.title, locale, recipe.description)}
 						</h3>
 						<div className='flex items-center gap-2 text-xs opacity-80'>
-							<Clock className='size-3' />
-							<span>
-								{recipe.totalTimeMinutes} {t('cpMin')}
-							</span>
-							<span>•</span>
+							{(recipe.totalTimeMinutes ?? 0) > 0 && (
+								<>
+									<Clock className='size-3' />
+									<span>
+										{recipe.totalTimeMinutes} {t('cpMin')}
+									</span>
+									<span>•</span>
+								</>
+							)}
 							<Zap className='size-3' />
 							<span>{t('cpXp', { xp: recipe.xpReward })}</span>
 						</div>
@@ -806,9 +809,9 @@ export const CookingPanel = () => {
 				</p>
 				{appliedCookChoiceGuidance && !activeRecoveryInstruction && (
 					<p className='mb-4 text-sm text-text-secondary'>
-						<strong className='font-semibold text-text-primary'>
+						<strong className='block font-semibold text-text-primary'>
 							{appliedCookChoiceGuidance.amount}
-						</strong>{' '}
+						</strong>
 						{appliedCookChoiceGuidance.change}
 					</p>
 				)}
