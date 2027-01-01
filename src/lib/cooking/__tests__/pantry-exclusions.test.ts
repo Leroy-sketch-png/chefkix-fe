@@ -1,6 +1,18 @@
 import { isExplicitlyExcluded } from '../pantry-exclusions'
 
 describe('isExplicitlyExcluded', () => {
+	it('respects generic Vietnamese unavailability without merging specific varieties', () => {
+		const note = 'hết chanh rồi, nhà mình còn giấm ăn với dầu mè thôi'
+		for (const name of ['lemon juice', 'lime juice', 'fresh lemon juice'])
+			expect(isExplicitlyExcluded(name, note)).toBe(true)
+		expect(isExplicitlyExcluded('vinegar', note)).toBe(false)
+		expect(
+			isExplicitlyExcluded(
+				'lemon juice',
+				'hết chanh xanh nhưng còn chanh vàng',
+			),
+		).toBe(false)
+	})
 	it('blocks lemon juice when yellow lemon is gone from a salad', () => {
 		expect(
 			isExplicitlyExcluded(
