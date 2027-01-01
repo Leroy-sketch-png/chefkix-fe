@@ -1479,7 +1479,7 @@ export const CookingPlayer = () => {
 		completedSteps,
 	])
 	const cookChoiceNoteForStep = useCallback(
-		(stepNumber: number) => {
+		(stepNumber: number, readsAdaptedInstruction = false) => {
 			const targetStep = recipe?.steps?.find(
 				candidate => candidate.stepNumber === stepNumber,
 			)
@@ -1518,13 +1518,14 @@ export const CookingPlayer = () => {
 						guidance.action,
 					].join(' ')
 				const adapted =
-					stepDescription &&
-					adaptedDisplayInstruction(
-						stepDescription,
-						locale,
-						originalIngredient,
-						substituteIngredient,
-					)
+					readsAdaptedInstruction ||
+					(stepDescription &&
+						adaptedDisplayInstruction(
+							stepDescription,
+							locale,
+							originalIngredient,
+							substituteIngredient,
+						))
 				return [
 					t('cookChoiceGuidedInstruction', {
 						substitute: getSavedUseIngredientDisplay(
@@ -1757,7 +1758,10 @@ export const CookingPlayer = () => {
 							),
 						tips: tipsText,
 					})
-		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
+		const choiceNote = cookChoiceNoteForStep(
+			step.stepNumber,
+			Boolean(activeGuidedInstruction),
+		)
 		void voice.speak(choiceNote ? `${choiceNote} ${speech}` : speech, {
 			channel: 'user-request',
 			dedupeKey: `repeat-step:${session?.sessionId}:${step.stepNumber}`,
@@ -1846,7 +1850,10 @@ export const CookingPlayer = () => {
 				),
 			tips: tipsText,
 		})
-		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
+		const choiceNote = cookChoiceNoteForStep(
+			step.stepNumber,
+			Boolean(activeGuidedInstruction),
+		)
 		const announcementWithChoice = choiceNote
 			? activeGuidedInstruction
 				? `${choiceNote} ${activeGuidedInstruction}`
