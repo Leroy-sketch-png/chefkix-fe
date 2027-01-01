@@ -5048,12 +5048,12 @@ describe('M454 mounted Cook Now discovery guards', () => {
 		expect(await screen.findByText('nước cốt chanh vàng')).toBeVisible()
 		fireEvent.click(await screen.findByTestId('swap-node'))
         const card = within(screen.getByTestId('recipe-grounded-guidance'))
-		expect(card.getByTestId('cook-result-amount')).toHaveTextContent(
-			'Chưa có lượng dùng được xác minh.',
-		)
+		// The authored quantity and reviewed citrus rule supply the preview, not model notes.
+		expect(card.getByTestId('cook-result-amount')).toHaveTextContent(/^1 muỗng canh$/)
 		expect(card.getByTestId('cook-result-method')).toHaveTextContent(
-			'Chưa có cách dùng được xác minh',
+			/^(Đánh|Khuấy đều) nước cốt chanh vàng/,
 		)
+		expect(card.queryByText('Use lemon juice 1:1.')).not.toBeInTheDocument()
 		expect(card.getByTestId('backend-allergen-assessment')).toHaveAttribute(
 			'data-decision',
 			'allow_bounded',
