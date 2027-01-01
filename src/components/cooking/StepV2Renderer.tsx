@@ -63,6 +63,7 @@ interface StepV2RendererProps {
 		originalIngredient: string
 		substituteIngredient: string
 		inlineAction?: {
+			screenedSource?: boolean
 			amount: string | null
 			change?: string
 			action: string
@@ -145,7 +146,7 @@ function useReviewedCurrentInstruction(
 	if (reviewed) return reviewed
 	const action = choice.inlineAction
 	return choice.cookOwned && !choice.adjustment && !action?.continuation &&
-		action?.amount && action.change && !action.verifiedFilling
+		action?.screenedSource && action.amount && action.change && !action.verifiedFilling
 		? action.action
 		: null
 }

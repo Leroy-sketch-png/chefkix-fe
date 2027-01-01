@@ -1198,6 +1198,7 @@ export const CookingPlayer = () => {
 						? {
 								amount: guidance.amount,
 								change: guidance.change,
+								screenedSource: !!note.screenedPantry && note.stepNumber === currentStepNumber,
 								action: guidance.action,
 								continuation:
 									note.screenedFromStepNumber != null &&
