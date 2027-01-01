@@ -1,0 +1,21 @@
+﻿Ca,Món,Bước,Nguyên liệu,HTTP trước,HTTP sau,Có thẻ trước,Tự mở sau,Chặn,Cần xác minh,Qua đối chiếu,Tên hiển thị gồm cả lựa chọn khác,Trạng thái xếp hạng,Tên bị khóa,Sai khác dị ứng
+01,Korean Fried Chicken,5,Honey,429,200,0,1,0,0,2,Maple syrup | Agave nectar,cooldown,,0
+02,Korean Fried Chicken,5,Soy sauce,429,200,0,1,1,2,0,,ingredient_policy_before_ranking_v1,Coconut aminos | Tamari | liquid aminos,0
+03,Overnight Oats,1,Milk,429,200,0,1,0,3,0,,ingredient_policy_before_ranking_v1,almond milk | coconut milk | oat milk,0
+04,Overnight Oats,1,Greek yogurt,429,200,0,1,1,1,0,,ingredient_policy_before_ranking_v1,Coconut yogurt | Sour cream,0
+05,Banana Bread,2,Butter,429,200,1,1,1,0,2,Coconut oil | olive oil,cooldown,Ghee,0
+06,Banana Bread,2,Eggs,429,200,0,1,0,2,3,Flax egg (1 tbsp ground flax + 3 tbsp water) | flax eggs | applesauce,cooldown,Aquafaba (3 tbsp) | chia eggs,0
+07,Banana Bread,3,Flour,429,200,1,1,0,1,2,coconut flour | Almond flour,cooldown,Gluten-free flour blend,0
+08,Bibimbap,4,Gochujang,200,200,0,1,1,0,0,,ingredient_policy_before_ranking_v1,Sriracha + miso (2:1),0
+09,Bibimbap,1,Spinach,429,200,0,1,0,0,2,Kale | Swiss chard,rate_limited,,0
+10,Pad Thai,2,Fish sauce,429,200,0,1,2,1,0,,ingredient_policy_before_ranking_v1,Soy sauce + pinch salt | Worcestershire sauce | soy sauce + lime,0
+11,Pad Thai,3,Shrimp,429,200,0,1,0,0,1,Scallops,cooldown,,0
+12,Peri-Peri Chicken,2,Chicken,429,200,0,1,1,0,1,turkey,cooldown,tofu,0
+13,Peri-Peri Chicken,1,Garlic,429,200,0,1,0,1,2,Garlic powder | Shallot,cooldown,garlic paste,0
+14,Peri-Peri Chicken,1,Olive oil,429,200,0,1,0,1,1,Avocado oil,cooldown,vegetable oil,0
+15,Greek Moussaka,3,Milk,429,200,0,1,0,3,0,,ingredient_policy_before_ranking_v1,almond milk | coconut milk | oat milk,0
+16,Garlic Fried Rice,1,Garlic,429,200,0,1,0,1,2,Garlic powder | Shallot,cooldown,garlic paste,0
+17,Garlic Fried Rice,2,Soy sauce,429,200,0,1,1,2,0,,ingredient_policy_before_ranking_v1,Coconut aminos | Tamari | liquid aminos,0
+18,Dumplings (Jiaozi),2,Ginger,429,200,0,1,0,0,2,Ground ginger | Galangal,cooldown,,0
+19,Butter Chicken,3,Butter,200,200,0,1,1,0,2,Coconut oil | olive oil,cooldown,Ghee,0
+20,Butter Chicken,3,Heavy cream,429,200,0,1,1,2,0,,ingredient_policy_before_ranking_v1,Coconut cream | cashew cream | greek yogurt,0

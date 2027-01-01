@@ -107,6 +107,13 @@ async function runOne(page, t) {
 				http: r.status(),
 				disposition: body?.data?.discoveryDisposition,
 				provider: body?.data?.discoveryProvider,
+				cause: body?.data?.discoveryFallbackReason,
+				revision: body?.data?.graphRevision,
+				picks: body?.data?.substitutions?.map(item => item.name),
+				slate: r
+					.request()
+					.postDataJSON()
+					.candidate_slate?.map(item => item.name),
 				provenance: body?.data?.discoveryProvenance,
 			})
 		} else if (p === policyPath) {
@@ -165,25 +172,14 @@ async function runOne(page, t) {
 		const top = dialog.getByTestId('cook-result-summary')
 		const excluded = dialog.getByTestId('excluded-ingredient')
 		await expect
-			.poll(async () => policies.length, { timeout: 12500 })
+			.poll(() => policies.length, { timeout: 20000 })
 			.toBeGreaterThan(0)
+		const preview = dialog.getByTestId('recipe-grounded-preview')
+		await preview.waitFor({ state: 'attached', timeout: 20000 })
 		await expect
-			.poll(
-				async () =>
-					!!(await top.count()) ||
-					!!(await excluded.count()) ||
-					!!(await dialog.getByTestId('recipe-grounded-preview').count()),
-				{ timeout: 15500 },
-			)
-			.toBe(true)
-		const start = Date.now()
-		while (
-			!(await top.count()) &&
-			Date.now() - start < 5500 &&
-			!(row.ranking.length && Date.now() - start > 850)
-		)
-			await sleep(230)
-		await sleep(470)
+			.poll(() => row.ranking.length, { timeout: 16000 })
+			.toBeGreaterThan(0)
+		await sleep(260)
 		await Promise.all(pending)
 		row.observationMs = Date.now() - tick
 		const uniq = new Map()
@@ -211,9 +207,85 @@ async function runOne(page, t) {
 		row.autoShown =
 			(await dialog.getByTestId('recipe-grounded-preview').count()) > 0
 		const opts = dialog.getByTestId('cook-recipe-options').first()
+		row.wasOpen = (await opts.getAttribute('open')) !== null
+		row.source = await preview.getAttribute('data-source')
+		const cards = preview.getByTestId('cook-discovery-candidate')
+		const rank = row.ranking.at(-1)
+		row.cards = []
+		for (let i = 0; i < (await cards.count()); i++) {
+			const card = cards.nth(i)
+			const name = await card.getAttribute('data-candidate')
+			const item = row.autoRows.find(a => norm(a.name) === norm(name))
+			const source = await card.getAttribute('data-source')
+			assert.ok(item, 'Candidate missing from the policy results')
+			assert.equal(item.decision, 'allow_bounded')
+			assert.equal(
+				await card
+					.getByTestId('backend-allergen-assessment')
+					.getAttribute('data-decision'),
+				'allow_bounded',
+			)
+			const visible = await card.isVisible()
+			assert.equal(visible, i === 0)
+			const canPick = await card.locator('button[aria-pressed]').isEnabled()
+			assert.ok(canPick)
+			row.cards.push({ name, source, visible, canPick })
+		}
+		if (rank.disposition === 'graph_reference') {
+			assert.equal(rank.provenance, 'screened_ingredient_graph_v1')
+			assert.equal(rank.revision, revision)
+			assert.ok(row.cards.length && row.wasOpen)
+			assert.ok(
+				row.cards.every(
+					c => c.source === 'knowledge_graph' && rank.picks.includes(c.name),
+				),
+			)
+			assert.deepEqual(
+				row.cards.map(c => c.name).sort(),
+				[...rank.picks].sort(),
+			)
+		}
+		if (rank.provenance === 'ingredient_policy_before_ranking_v1') {
+			assert.ok(row.wasOpen)
+			assert.equal(row.cards.length, 0)
+			assert.equal(rank.provider, 'not_called')
+		}
+		if (!row.autoRows.some(a => a.decision === 'allow_bounded'))
+			assert.equal(row.cards.length, 0)
+		if (row.cards.length > 1) {
+			const toggle = preview
+				.locator('li > details > summary')
+				.filter({ hasText: /Lựa chọn khác/ })
+				.first()
+			await toggle.click()
+			for (const card of await cards.all()) await expect(card).toBeVisible()
+			await toggle.click()
+			row.expandedAndChecked = true
+		}
+		if (row.cards.length > 0) {
+			await preview.screenshot({
+				path: path.join(out, t.no + '-options.png'),
+				animations: 'disabled',
+			})
+		}
 		if ((await opts.count()) && (await opts.getAttribute('open')) === null)
 			await opts.locator('summary').first().click()
 		row.cardText = (await dialog.innerText()).slice(0, 1900)
+		if (process.argv.includes('--full-panel')) {
+			const title = opts.locator('summary').first()
+			await expect(title).toHaveText('Gợi ý tham khảo từ công thức')
+			await title.evaluate(element =>
+				element.scrollIntoView({ block: 'start', behavior: 'instant' }),
+			)
+			await sleep(250)
+			const bounds = await opts.boundingBox()
+			assert.ok(bounds && bounds.y >= 0)
+			await page.screenshot({
+				path: path.join(out, t.no + '-panel.png'),
+				animations: 'disabled',
+				clip: { ...bounds, height: Math.min(575, bounds.height) },
+			})
+		}
 		row.uiDifferences = []
 		for (const item of row.autoRows.filter(
 			x => x.decision !== 'allow_bounded',
@@ -303,6 +375,14 @@ async function runOne(page, t) {
 		}
 		await input.fill(t.check)
 		await send(() => input.press('Enter'), 'lookup', t.expected, t.groups)
+		if (t.no === '16' && process.argv.includes('--label-check')) {
+			const label = own.locator('[data-field=allergyExtras]')
+			await label.fill('olive')
+			await send(() => submit.click(), 'olive', 'unknown', [])
+			assert.equal(row.typed.at(-1).reason, 'unverified_product_label')
+			await expect(label).toHaveValue('olive')
+			await expect(submit).toBeDisabled()
+		}
 		if (t.extra === 'whey') {
 			await own.locator('[data-field=allergyExtras]').fill('nước, bột whey')
 			await send(() => submit.click(), 'whey', 'blocked', ['milk'])
@@ -348,6 +428,8 @@ async function runOne(page, t) {
 			row.visible?.length,
 			'denied',
 			row.excluded?.length,
+			'rank',
+			row.ranking.at(-1)?.cause ?? row.ranking.at(-1)?.disposition,
 			'provider',
 			row.ranking.map(x => x.http).join(','),
 			'own',
@@ -370,6 +452,8 @@ async function main() {
 	try {
 		// Never reuse an active cooking session or touch a personal profile.
 		const { page, context, request } = await signedIn(browser, 'chef_minh')
+		if (process.argv.includes('--full-panel'))
+			await page.setViewportSize({ width: 1440, height: 2180 })
 		const start = await request(current),
 			before = await request(prefs)
 		assert.ok(!start, 'An active session exists on the demo account')

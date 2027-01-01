@@ -4739,6 +4739,128 @@ describe('M454 mounted Cook Now discovery guards', () => {
 		cleanup()
 	})
 
+	const sample = () => {
+		mockCookingAllergenFlags = ['milk']
+		mockedGetSubstitutions.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: [
+				{ alternative: 'Ghee', context: 'general', ratio: 1 },
+				{ alternative: 'oat milk', context: 'general', ratio: 1 },
+				{ alternative: 'coconut oil', context: 'general', ratio: 1 },
+				{ alternative: 'olive oil', context: 'for frying', ratio: 1 },
+			],
+		})
+		render(
+			<CookingSubstitutionButton
+				ingredientName='butter'
+				recipeTitle='Cake'
+				recipeIngredients={['butter']}
+				stepNumber={1}
+				activeStepNumber={1}
+				stepContext='Bake the cake.'
+				activeStepContext='Bake the cake.'
+				confirmCookInputs
+				onChoice={jest.fn()}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: /findSubstituteForIngredient/u }),
+		)
+	}
+	it.each([408, 429, 503, 504])(
+		'uses only policy-allowed graph rows after an automatic ranking outage (%i)',
+		async statusCode => {
+			mockedDiscoverCookSwap.mockResolvedValueOnce({
+				success: false,
+				statusCode,
+				message: 'service unavailable',
+			})
+			sample()
+			const offered = await screen.findAllByTestId('cook-discovery-candidate')
+			expect(offered).toHaveLength(1)
+			expect(offered[0]).toHaveAttribute('data-candidate', 'coconut oil')
+			expect(offered[0]).toHaveAttribute('data-source', 'knowledge_graph')
+			expect(
+				within(offered[0]).getByRole('button', { name: 'cookConfirmStock' }),
+			).toBeEnabled()
+			expect(
+				screen.queryByRole('button', { name: 'cookConfirmAndApply' }),
+			).toBeNull()
+			expect(screen.getByTestId('excluded-ingredient')).toHaveAttribute(
+				'data-candidate',
+				'Ghee',
+			)
+			expect(screen.getByTestId('cook-recipe-options')).toHaveAttribute('open')
+			expect(screen.queryByText('cookDiscoveryOtherOptions')).toBeNull()
+		},
+	)
+	it.each([400, 401, 403, 422, 502, 503])(
+		'never offers a raw graph row after a bad request, auth or policy failure (%i)',
+		async statusCode => {
+			mockedDiscoverCookSwap.mockResolvedValueOnce({
+				success: false,
+				statusCode,
+				message:
+					statusCode === 503
+						? 'Saved cooking restrictions could not be read'
+						: 'bad response',
+			})
+			sample()
+			await screen.findByTestId('recipe-grounded-preview')
+			expect(screen.queryByTestId('cook-discovery-candidate')).toBeNull()
+		},
+	)
+	it('binds the graph response to its candidate ID, exact edge, profile and step', async () => {
+		mockedDiscoverCookSwap.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				discoveryMode: 'recipe_grounded',
+				discoveryDisposition: 'graph_reference',
+				discoveryProvenance: 'screened_ingredient_graph_v1',
+				discoveryStepProvided: true,
+				discoveryAvailability: 'not_verified',
+				substitutions: [
+					'Ghee',
+					'oat milk',
+					'coconut oil',
+					'olive oil',
+					'salt',
+				].map((name, i) => ({
+					name,
+					candidateId: 'graph:' + i,
+					ratio: null,
+					notes: '',
+					confidenceScore: null,
+					source: 'knowledge_graph' as const,
+				})),
+			},
+		})
+		sample()
+		const offered = await screen.findAllByTestId('cook-discovery-candidate')
+		expect(offered.map(row => row.dataset.candidate)).toEqual(['coconut oil'])
+	})
+	it('keeps an empty graph response visible with the policy reason and no AI label', async () => {
+		mockedDiscoverCookSwap.mockResolvedValueOnce({
+			success: true,
+			statusCode: 200,
+			data: {
+				originalIngredient: 'butter',
+				reason: 'unavailable',
+				discoveryMode: 'recipe_grounded',
+				discoveryDisposition: 'abstain',
+				discoveryWithheldReason: 'bounded_ingredient_policy',
+				substitutions: [],
+			},
+		})
+		sample()
+		expect(await screen.findByText('cookDiscoveryPolicy')).toBeVisible()
+		expect(screen.queryByTestId('cook-discovery-candidate')).toBeNull()
+	})
+
 	it('does not confirm negated or uncertain Vietnamese pantry prose', async () => {
 		render(
 			<CookingSubstitutionButton

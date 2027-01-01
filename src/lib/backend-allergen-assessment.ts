@@ -33,6 +33,7 @@ export interface AllergenGroupEvidence {
 	sources: PolicySource[]
 }
 export interface BackendAllergenAssessment {
+	graphRevision?: string
 	clarification?: {
 		mode: string
 		base: string[]
