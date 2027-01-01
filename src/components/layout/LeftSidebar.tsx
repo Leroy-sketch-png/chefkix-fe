@@ -75,7 +75,7 @@ const guestPrimaryNavItems: NavItem[] = [
 	{ href: '/feed', icon: Flame, labelKey: 'feed' },
 	{ href: '/explore', icon: Compass, labelKey: 'explore' },
 	{ href: '/community', icon: Users, labelKey: 'community' },
-	{ href: PATHS.LEADERBOARD, icon: Trophy, labelKey: 'leaderboard' },
+	{ href: PATHS.LEADERBOARD, icon: Trophy, labelKey: 'leaderboard', wrapLabel: true },
 ]
 
 // The scanner is public and belongs with the other secondary kitchen tools.
@@ -108,7 +108,7 @@ const secondaryNavItems: NavItem[] = [
 		requiresAuth: true,
 	},
 	{ href: '/community', icon: Users, labelKey: 'community' },
-	{ href: PATHS.LEADERBOARD, icon: Trophy, labelKey: 'leaderboard' },
+	{ href: PATHS.LEADERBOARD, icon: Trophy, labelKey: 'leaderboard', wrapLabel: true },
 	{
 		href: '/cook-together',
 		icon: ChefHat,

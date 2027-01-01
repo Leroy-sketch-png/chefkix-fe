@@ -13,9 +13,9 @@ import { useTranslations } from 'next-intl'
  *
  * Tiers (from BE):
  * - "Foolproof" (85-100): Gold badge — recipe is highly detailed and beginner-friendly
- * - "Good" (70-84): Green badge — solid recipe with good detail
- * - "Needs Work" (50-69): Yellow badge — recipe could use more detail
- * - "Draft Quality" (0-49): Gray badge — minimal detail, needs significant improvement
+ * - "Good" (65-84): Green badge — solid recipe with good detail
+ * - "Needs Work" (40-64): Yellow badge — recipe could use more detail
+ * - "Draft Quality" (0-39): Gray badge — minimal detail, needs significant improvement
  *
  * Usage:
  * - RecipeCard: size="sm", compact badge overlay
@@ -113,6 +113,8 @@ const normalizeTier = (tier: string): QualityTier => {
 	}
 }
 
+export { getTierFromScore, hasConsistentQuality } from '@/lib/recipe-quality'
+
 export const qualityTierKey = (tier: string) =>
 	TIER_LABEL_KEYS[normalizeTier(tier)]
 
@@ -163,18 +165,9 @@ const QualityBadgeComponent = ({
 	)
 }
 
-/**
- * Utility: Get tier from score
- */
-export function getTierFromScore(score: number): QualityTier {
-	if (score >= 85) return 'Foolproof'
-	if (score >= 70) return 'Good'
-	if (score >= 50) return 'Needs Work'
-	return 'Draft Quality'
-}
 
 /**
- * Utility: Check if tier is publishable (score >= 50)
+ * Utility: Check if tier is publishable (score >= 40)
  */
 export function isPublishableQuality(tier: QualityTier): boolean {
 	return tier !== 'Draft Quality'
