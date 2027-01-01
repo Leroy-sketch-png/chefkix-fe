@@ -1535,6 +1535,8 @@
 		"cpKitchenOn": "Kitchen display: ON",
 		"cpKitchenOff": "Kitchen display: OFF",
 		"cpInstructions": "Instructions: {detail}",
+		"muteGuidance": "Mute spoken guidance",
+		"resumeGuidance": "Resume spoken guidance",
 		"cpExpand": "Expand to fullscreen",
 		"cpClose": "Close cooking panel",
 		"cpPrevStep": "Previous step",

@@ -88,10 +88,7 @@ import {
 } from '@/components/recipe/RecipeAuthorByline'
 import { RecipeAllergenBanner } from '@/components/recipe/RecipeAllergenBanner'
 import { RecipeStepPreviewHeader } from '@/components/recipe/RecipeStepPreviewHeader'
-import {
-	QualityBadge,
-	getTierDescription,
-} from '@/components/recipe/QualityBadge'
+import { QualityBadge, qualityTierKey } from '@/components/recipe/QualityBadge'
 import { Portal } from '@/components/ui/portal'
 import {
 	remixRecipe,
@@ -862,7 +859,13 @@ function RecipeDetailContent() {
 					<Breadcrumbs
 						items={[
 							{ label: t('explore'), href: '/explore' },
-							{ label: recipe.title },
+							{
+								label: localizedRecipeTitle(
+									recipe.title,
+									locale,
+									recipe.description,
+								),
+							},
 						]}
 					/>
 				</PremiumSurface>
@@ -887,12 +890,20 @@ function RecipeDetailContent() {
 							>
 								<ImageLightbox
 									src={getRecipeImage(recipe)}
-									alt={recipe.title}
+									alt={localizedRecipeTitle(
+										recipe.title,
+										locale,
+										recipe.description,
+									)}
 									className='absolute inset-0 w-full h-full'
 								>
 									<Image
 										src={getRecipeImage(recipe)}
-										alt={recipe.title}
+										alt={localizedRecipeTitle(
+											recipe.title,
+											locale,
+											recipe.description,
+										)}
 										fill
 										sizes='100vw'
 										className='object-cover transition-transform duration-[15s] ease-linear group-hover:scale-110 group-hover:rotate-1'
@@ -1091,37 +1102,43 @@ function RecipeDetailContent() {
 								className='mb-6 flex flex-wrap items-center gap-6 border-y border-border-subtle py-5'
 							>
 								{/* Time with prep + cook breakdown */}
-								<motion.span
-									variants={staggerItem}
-									className='flex items-center gap-2 text-text-secondary'
-								>
-									<Clock className='size-5 text-brand' />
-									<TooltipProvider delayDuration={100}>
-										<Tooltip>
-											<TooltipTrigger asChild>
-												<span className='cursor-help font-medium underline decoration-dotted underline-offset-4'>
-													{tRecipe('totalTime')}: {totalTime} {t('unitMin')}
-												</span>
-											</TooltipTrigger>
-											<TooltipContent className='p-3'>
-												<div className='space-y-1 text-sm'>
-													<div className='flex items-center gap-2'>
-														<Timer className='size-4 text-text-muted' />
-														<span>
-															{t('prepMin', { n: recipe.prepTimeMinutes || 0 })}
-														</span>
+								{totalTime > 0 && (
+									<motion.span
+										variants={staggerItem}
+										className='flex items-center gap-2 text-text-secondary'
+									>
+										<Clock className='size-5 text-brand' />
+										<TooltipProvider delayDuration={100}>
+											<Tooltip>
+												<TooltipTrigger asChild>
+													<span className='cursor-help font-medium underline decoration-dotted underline-offset-4'>
+														{tRecipe('totalTime')}: {totalTime} {t('unitMin')}
+													</span>
+												</TooltipTrigger>
+												<TooltipContent className='p-3'>
+													<div className='space-y-1 text-sm'>
+														<div className='flex items-center gap-2'>
+															<Timer className='size-4 text-text-muted' />
+															<span>
+																{t('prepMin', {
+																	n: recipe.prepTimeMinutes || 0,
+																})}
+															</span>
+														</div>
+														<div className='flex items-center gap-2'>
+															<UtensilsCrossed className='size-4 text-brand' />
+															<span>
+																{t('cookMin', {
+																	n: recipe.cookTimeMinutes || 0,
+																})}
+															</span>
+														</div>
 													</div>
-													<div className='flex items-center gap-2'>
-														<UtensilsCrossed className='size-4 text-brand' />
-														<span>
-															{t('cookMin', { n: recipe.cookTimeMinutes || 0 })}
-														</span>
-													</div>
-												</div>
-											</TooltipContent>
-										</Tooltip>
-									</TooltipProvider>
-								</motion.span>
+												</TooltipContent>
+											</Tooltip>
+										</TooltipProvider>
+									</motion.span>
+								)}
 
 								{/* Servings */}
 								<motion.span
@@ -1246,10 +1263,16 @@ function RecipeDetailContent() {
 												<TooltipContent className='max-w-xs p-3'>
 													<div className='space-y-1 text-sm'>
 														<p className='font-semibold text-text-primary'>
-															{t('recipeQuality', { tier: recipe.qualityTier })}
+															{t('recipeQuality', {
+																tier: tRecipe(
+																	qualityTierKey(recipe.qualityTier),
+																),
+															})}
 														</p>
 														<p className='text-text-secondary'>
-															{getTierDescription(recipe.qualityTier)}
+															{tRecipe(
+																`${qualityTierKey(recipe.qualityTier)}Desc`,
+															)}
 														</p>
 														{recipe.qualityScore != null && (
 															<div className='flex items-center gap-2'>
@@ -1352,9 +1375,6 @@ function RecipeDetailContent() {
 										<>
 											<Play className='size-6 fill-white' />
 											{t('startCooking')}
-											<kbd className='ml-2 rounded bg-white/20 px-1.5 py-0.5 text-xs font-normal'>
-												Enter
-											</kbd>
 										</>
 									)}
 								</motion.button>
@@ -1381,9 +1401,6 @@ function RecipeDetailContent() {
 											value={likeCount}
 											className='tabular-nums'
 										/>
-										<kbd className='hidden text-xs font-normal text-text-muted sm:inline'>
-											L
-										</kbd>
 									</motion.button>
 									<motion.button
 										type='button'
@@ -1408,9 +1425,6 @@ function RecipeDetailContent() {
 											/>
 										</motion.span>
 										{isSaved ? t('saved') : t('save')}
-										<kbd className='hidden text-xs font-normal text-text-muted sm:inline'>
-											S
-										</kbd>
 									</motion.button>
 									<motion.button
 										type='button'
@@ -1630,14 +1644,18 @@ function RecipeDetailContent() {
 										{t('xpSteps', { n: recipe.steps.length })}
 									</div>
 								</div>
-								<div className='rounded-xl bg-bg-card p-4 text-center'>
-									<div className='text-2xl font-bold tabular-nums text-success'>
-										+<AnimatedNumber value={recipe.xpBreakdown.time} />
+								{(totalTime > 0 || recipe.xpBreakdown.time > 0) && (
+									<div className='rounded-xl bg-bg-card p-4 text-center'>
+										<div className='text-2xl font-bold tabular-nums text-success'>
+											+<AnimatedNumber value={recipe.xpBreakdown.time} />
+										</div>
+										<div className='text-xs text-text-muted'>
+											{totalTime > 0
+												? t('xpTime', { n: totalTime })
+												: tRecipe('totalTime')}
+										</div>
 									</div>
-									<div className='text-xs text-text-muted'>
-										{t('xpTime', { n: totalTime })}
-									</div>
-								</div>
+								)}
 								{recipe.xpBreakdown.techniques ? (
 									<div className='rounded-xl bg-bg-card p-4 text-center'>
 										<div className='text-2xl font-bold tabular-nums text-success'>

@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { getTotalTime } from '@/lib/types/recipe'
 import { motion, AnimatePresence } from 'framer-motion'
 import Image from 'next/image'
 import { recoveryContentForLocale, useCookingStore } from '@/store/cookingStore'
@@ -679,11 +680,11 @@ export const CookingPanel = () => {
 							{localizedRecipeTitle(recipe.title, locale, recipe.description)}
 						</h3>
 						<div className='flex items-center gap-2 text-xs opacity-80'>
-							{(recipe.totalTimeMinutes ?? 0) > 0 && (
+							{getTotalTime(recipe) > 0 && (
 								<>
 									<Clock className='size-3' />
 									<span>
-										{recipe.totalTimeMinutes} {t('cpMin')}
+										{getTotalTime(recipe)} {t('cpMin')}
 									</span>
 									<span>•</span>
 								</>

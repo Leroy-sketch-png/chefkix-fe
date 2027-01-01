@@ -25,6 +25,7 @@ import {
 } from '@/lib/cooking/timer-events'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { useLocale, useTranslations } from 'next-intl'
+import { getTotalTime } from '@/lib/types/recipe'
 import { RoomParticipantsBar } from './RoomParticipantsBar'
 import { RoomReactionControl } from './RoomReactionControl'
 import { useCelebration } from '@/components/providers/CelebrationProvider'
@@ -3331,11 +3332,11 @@ export const CookingPlayer = () => {
 												<User className='size-4' />{' '}
 												{recipe.author?.displayName ?? t('authorFallback')}
 											</span>
-											{(recipe.totalTimeMinutes ?? 0) > 0 && (
+											{getTotalTime(recipe) > 0 && (
 												<>
 													<span className='flex items-center gap-1.5'>
 														<Clock className='size-4' />{' '}
-														{recipe.totalTimeMinutes} {t('unitMin')}
+														{getTotalTime(recipe)} {t('unitMin')}
 													</span>
 												</>
 											)}
