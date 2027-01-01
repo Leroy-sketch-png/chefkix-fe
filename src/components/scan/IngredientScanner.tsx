@@ -10,7 +10,6 @@ import {
 	Camera,
 	Check,
 	Compass,
-	Cpu,
 	Gauge,
 	ImagePlus,
 	Loader2,
@@ -137,7 +136,6 @@ export function IngredientScanner({
 	const [imageUrl, setImageUrl] = useState<string | null>(null)
 	const [detections, setDetections] = useState<IngredientDetection[]>([])
 	const [telemetry, setTelemetry] = useState<DetectionSpeed | null>(null)
-	const [device, setDevice] = useState<string>('unknown')
 	const [confidenceThreshold, setConfidenceThreshold] = useState<number>(0.2)
 	const [singleIngredientMode, setSingleIngredientMode] = useState(false)
 	const [lastImageBlob, setLastImageBlob] = useState<Blob | null>(null)
@@ -488,7 +486,6 @@ export function IngredientScanner({
 			setTelemetry(null)
 			setRetryAvailable(false)
 			setManualRecoveryAvailable(true)
-			setDevice('unknown')
 			setLastImageBlob(image)
 			// Large originals compete with upload preparation for image decoding.
 			const deferPreview = image.size >= 1024 * 1024
@@ -518,9 +515,6 @@ export function IngredientScanner({
 				setConfirmedDetectionIds([])
 				if (result.speed) {
 					setTelemetry(result.speed)
-				}
-				if (result.device) {
-					setDevice(result.device)
 				}
 				setRetryAvailable(false)
 				setManualRecoveryAvailable(true)
@@ -717,7 +711,10 @@ export function IngredientScanner({
 					/>
 				)}
 				{imageUrl && displayedDetections.length > 0 && (
-					<IngredientDetectionOverlay detections={displayedDetections} />
+					<IngredientDetectionOverlay
+						locale={locale}
+						detections={displayedDetections}
+					/>
 				)}
 				{showEmptyState && (
 					<div className='absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-bg-elevated/95 via-bg-card/95 to-bg-elevated/95 p-6 text-center'>
@@ -967,19 +964,18 @@ export function IngredientScanner({
 										</button>
 									</div>
 								))}
-							{telemetry && (
-								<div
+							{telemetry && Number.isFinite(telemetry.total_ms) && (
+								<details
 									data-testid='telemetry-strip'
-									className='flex flex-wrap items-center gap-2 rounded-xl border border-brand/20 bg-bg-card px-3 py-1 font-mono text-xs text-text-primary shadow-sm'
+									className='text-xs text-text-secondary [&>span]:block'
 								>
-									<span className='flex items-center gap-1 font-bold text-brand'>
-										<Cpu className='size-3.5' />
+									<summary className='cursor-pointer'>
 										{t('scanModelRuntime', {
-											device: device.toUpperCase(),
-											ms: telemetry.total_ms,
+											ms: new Intl.NumberFormat(locale, {
+												maximumFractionDigits: 1,
+											}).format(telemetry.total_ms),
 										})}
-									</span>
-									<span className='text-text-muted'>|</span>
+									</summary>
 									<span>
 										{t('scanInferenceTime', { ms: telemetry.inference_ms })}
 									</span>
@@ -989,7 +985,7 @@ export function IngredientScanner({
 									<span>
 										{t('scanPostprocessTime', { ms: telemetry.postprocess_ms })}
 									</span>
-								</div>
+								</details>
 							)}
 						</div>
 
@@ -1028,6 +1024,10 @@ export function IngredientScanner({
 										)
 									})
 								const selectedName = correctedName ?? detection.name
+								const originalLabel = scanIngredientDisplay(
+									locale,
+									detection.name,
+								)
 								const yoloEvidence = correctedName
 									? undefined
 									: matchingYoloEvidence(detection)
@@ -1094,7 +1094,10 @@ export function IngredientScanner({
 												<input
 													type='checkbox'
 													aria-label={t('scanUseDetection', {
-														ingredient: selectedName,
+														ingredient: scanIngredientDisplay(
+															locale,
+															selectedName,
+														),
 													})}
 													checked={selected}
 													disabled={!selected && disableAdditionalConfirmations}
@@ -1125,10 +1128,10 @@ export function IngredientScanner({
 															? t('scanDryGrain')
 															: detection.method === 'yolo'
 																? t('scanYoloDetection', {
-																		ingredient: detection.name,
+																		ingredient: originalLabel,
 																	})
 																: t('scanModelDetection', {
-																		ingredient: detection.name,
+																		ingredient: originalLabel,
 																	})}
 											</span>
 											{yoloEvidence && (
@@ -1161,7 +1164,10 @@ export function IngredientScanner({
 												href={`/explore/graph?q=${encodeURIComponent(cleanIngredientQuery(selectedName))}`}
 												className='inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline'
 												title={t('scanExploreIngredientGraph', {
-													ingredient: selectedName,
+													ingredient: scanIngredientDisplay(
+														locale,
+														selectedName,
+													),
 												})}
 											>
 												<Compass className='size-3' />
@@ -1196,7 +1202,7 @@ export function IngredientScanner({
 											<form
 												id={`scan-correction-${detection.id}`}
 												aria-label={t('scanCorrectionForm', {
-													ingredient: detection.name,
+													ingredient: originalLabel,
 												})}
 												onSubmit={event => applyCorrection(event, detection)}
 												className='mt-2 flex flex-wrap items-end gap-2'

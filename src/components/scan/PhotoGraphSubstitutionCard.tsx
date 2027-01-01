@@ -2,7 +2,10 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import type { PhotoGraphSubstitution } from '@/lib/types/photo-intelligence'
-import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
+import {
+	scanIngredientDisplay,
+	scanContextDisplay,
+} from '@/lib/scan/ingredient-display'
 import { USDAFoundationInlineDifference } from '@/components/recipe/USDAFoundationInlineDifference'
 import { PhotoGraphPairEvidence } from './PhotoGraphPairEvidence'
 import { PhotoSubstitutionContextSources } from './PhotoSubstitutionContextSources'
@@ -17,14 +20,16 @@ export function PhotoGraphSubstitutionCard({
 	const t = useTranslations('cooking')
 	const locale = useLocale()
 	const identity = candidate.productGraphIdentity
+	const context =
+		candidate.context && scanContextDisplay(locale, candidate.context)
 	const endpointLabel = (
 		name: string,
 		foodName: string | null | undefined,
 		foodId: string | null | undefined,
 	) =>
 		foodId
-			? `${foodName ?? name} · foodb:1.0:food-id:${foodId}`
-			: `${name} · ${t('scanSubstitutionFooDbUnmapped')}`
+			? `${scanIngredientDisplay(locale, foodName ?? name)} · foodb:1.0:food-id:${foodId}`
+			: `${scanIngredientDisplay(locale, name)} · ${t('scanSubstitutionFooDbUnmapped')}`
 
 	return (
 		<li className='rounded-xl border border-border-subtle bg-bg-card p-3'>
@@ -40,7 +45,13 @@ export function PhotoGraphSubstitutionCard({
 				<summary className='cursor-pointer font-medium text-text-primary'>
 					{t('scanSubstitutionSourceDetails')}
 				</summary>
-				{candidate.context && <p className='mt-1'>{candidate.context}</p>}
+				{context && <p className='mt-1'>{context}</p>}
+				{candidate.context && !context && (
+					<details>
+						<summary>{t('scanOriginalContext')}</summary>
+						{candidate.context}
+					</details>
+				)}
 				<PhotoSubstitutionContextSources
 					sources={candidate.contextSources ?? []}
 				/>
