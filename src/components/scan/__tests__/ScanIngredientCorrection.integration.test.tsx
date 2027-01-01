@@ -80,9 +80,13 @@ const requestGraph = async (name: string) => {
 	)
 }
 
+import { stubPolicyEndpoint } from '@/components/recipe/test-fixtures/policy-endpoint'
 describe('scan correction through the ingredient workspace', () => {
+	let restore: () => void
 	beforeEach(() => {
+		restore = stubPolicyEndpoint(['parsnip', 'lime', 'supported fixture'])
 		useAuthStore.setState({
+			user: { userId: 'scan-owner', allergenFlags: [] } as NonNullable<ReturnType<typeof useAuthStore.getState>['user']>,
 			isAuthenticated: true,
 			isHydrated: true,
 			isLoading: false,
@@ -108,6 +112,7 @@ describe('scan correction through the ingredient workspace', () => {
 	})
 
 	afterEach(() => {
+		restore()
 		Reflect.set(globalThis, '__scanTestLocale', 'en')
 	})
 
@@ -667,6 +672,8 @@ describe('scan correction through the ingredient workspace', () => {
 			expect(graph).not.toHaveBeenCalled()
 			await requestGraph('butter')
 			expect(await screen.findByText('Supported fixture')).toBeInTheDocument()
+			fireEvent.click(screen.getByTestId('swap-node'))
+			fireEvent.click(screen.getByText('Context and nutrition'))
 			expect(screen.queryByText('Ghee')).not.toBeInTheDocument()
 			expect(screen.queryByText('Coconut oil')).not.toBeInTheDocument()
 			expect(

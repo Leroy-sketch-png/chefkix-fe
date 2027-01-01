@@ -41,6 +41,7 @@ it.each(['Scan', 'Cook'])('binds %s answers to one candidate and discards them a
 	const entry=(stepNumber:number)=>flow==='Scan'? <ScanExcludedOptions result={result} recipeStep={{recipeId:'r1',stepNumber}}/>:
 		<CookFixture stepNumber={stepNumber}/>
 	const screenState=render(entry(1))
+	if (flow === 'Scan') fireEvent.click(await screen.findByTestId('swap-node'))
 	expect(await screen.findByTestId('allergen-recipe-source')).toHaveTextContent('lemon juice')
 	expect(screen.getByTestId('allergen-recheck')).toBeDisabled()
 	fireEvent.change(screen.getByLabelText('Thêm gì?'),{target:{value:'sữa'}})
@@ -51,6 +52,7 @@ it.each(['Scan', 'Cook'])('binds %s answers to one candidate and discards them a
 	expect(post.mock.calls.at(-1)?.[1]).toMatchObject({recipeId:'r1',stepNumber:1,
 		clarifications:{hummus:{allergyExtras:'sữa',allergyList:'complete'}}})
 	screenState.rerender(entry(2))
+	if (flow === 'Scan') fireEvent.click(await screen.findByTestId('swap-node'))
 	await screen.findByTestId('allergen-recheck')
 	expect(post.mock.calls.at(-1)?.[1]).toMatchObject({recipeId:'r1',stepNumber:2,clarifications:{}})
 	expect(screen.getByLabelText('Thêm gì?')).toHaveValue('')

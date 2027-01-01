@@ -2419,7 +2419,7 @@ export function CookingSubstitutionButton({
 						replacement={displayIngredient(item.name)}
 						amount={guidance?.amount}
 						action={guidance?.action}
-						change={undefined}
+						change={blockedBySafety ? undefined : guidance?.change}
 					/>
 
 				</div>
@@ -3526,7 +3526,7 @@ export function CookingSubstitutionButton({
 															original={displayIngredient(ingredientName)}
 															replacement={displayIngredient(substitution.name)}
 															amount={guidance?.amount}
-															change={undefined}
+															change={blocked ? undefined : guidance?.change}
 															action={
 																guidance
 																	? (stepContext &&

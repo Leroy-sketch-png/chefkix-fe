@@ -36,6 +36,8 @@ export function CookSwapSummary({
 	const backendPolicy = policyState ?? ownPolicy
 	const backendGuidance = backendPolicy.result?.guidance
 	const backendRequired = Boolean(policyState || policyInput)
+	const reviewedFallback = backendPolicy.result?.allergenAssessment.decision === 'allow_bounded' &&
+		!backendPolicy.loading && !backendPolicy.unavailable && !backendGuidance
 	return (
 		<div className='space-y-3' data-testid='cook-result-summary'>
 			<div>
@@ -65,7 +67,7 @@ export function CookSwapSummary({
 						className='mt-1 text-base leading-relaxed text-text-primary'
 						data-testid='cook-result-amount'
 					>
-						{backendRequired
+						{backendRequired && !reviewedFallback
 							? backendGuidance?.amount ||
 								backendGuidance?.evidenceGaps?.[0] ||
 								t('cookResultAmountUnknown')
@@ -89,7 +91,7 @@ export function CookSwapSummary({
 						className='mt-1 text-base leading-relaxed text-text-primary'
 						data-testid='cook-result-method'
 					>
-						{backendRequired
+						{backendRequired && !reviewedFallback
 							? backendGuidance?.method || t('cookResultMethodUnknown')
 							: action?.trim() || t('cookResultMethodUnknown')}
 					</dd>

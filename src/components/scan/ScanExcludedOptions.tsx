@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useLocale } from 'next-intl'
 import { CheckIngredientAllergens } from '../recipe/CheckIngredientAllergens'
 import { useIngredientPolicies } from '../recipe/BackendIngredientPolicy'
+import { ExcludedIngredientOptions } from '../recipe/IngredientEvidence'
 import { CookSwapSummary } from '../cooking/CookSwapSummary'
 import {
 	CompoundMap,
@@ -55,9 +56,12 @@ export function ScanExcludedOptions({
 			...before.flatMap(a => a.profileAllergenFlags),
 		]),
 	)
+	const blocked = excluded.filter(e =>
+		isBackendAllergenAssessment(e.allergenAssessment) && e.allergenAssessment.decision === 'blocked',
+	)
 	const names = Array.from(
 		new Set([...candidates, ...excluded].map(e => e.alternative)),
-	)
+	).filter(name => !blocked.some(e => e.alternative.trim().toLowerCase() === name.trim().toLowerCase()))
 	const batch = useIngredientPolicies({
 		...recipeStep,
 		original,
@@ -154,6 +158,7 @@ export function ScanExcludedOptions({
 		)
 	return (
 		<div className='space-y-4'>
+			<ExcludedIngredientOptions entries={blocked} />
 			{batch.loading && (
 				<p role='status'>{vi ? 'Đang đối chiếu…' : 'Checking…'}</p>
 			)}

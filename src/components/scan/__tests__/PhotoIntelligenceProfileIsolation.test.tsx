@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { PhotoIntelligencePanel } from '../PhotoIntelligencePanel'
 import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
 import { useAuthStore } from '@/store/authStore'
+import { stubPolicyEndpoint } from '@/components/recipe/test-fixtures/policy-endpoint'
 import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 
 jest.mock('next-intl', () => {
@@ -42,11 +43,14 @@ const setProfile = (userId: string, allergenFlags: string[]) => {
 	})
 }
 
+let restore: () => void
 beforeEach(() => {
+	restore = stubPolicyEndpoint(['lime'])
 	jest.clearAllMocks()
 	setProfile('owner-one', [])
 })
 afterEach(() => {
+	restore()
 	useAuthStore.setState({
 		user: null,
 		isAuthenticated: false,
@@ -103,7 +107,14 @@ it('retires results while authentication changes before the user profile arrives
 			name: 'scanFindGraphSubstitutionsForIngredient:lemon',
 		}),
 	)
-	expect(await screen.findByText('Lime')).toBeInTheDocument()
+	// The graph may respond for guests, but the policy endpoint requires an owner.
+	const graph = jest.mocked(findIngredientGraphSubstitutions)
+	expect(graph).toHaveBeenCalledTimes(1)
+	await act(async () => { await graph.mock.results[0].value })
+	expect(screen.queryByText('Lime')).not.toBeInTheDocument()
 	act(() => useAuthStore.setState({ isAuthenticated: true }))
+	expect(screen.queryByText('Lime')).not.toBeInTheDocument()
+	await act(async () => { setProfile('owner-two', []) })
+	expect(graph).toHaveBeenCalledTimes(1)
 	expect(screen.queryByText('Lime')).not.toBeInTheDocument()
 })

@@ -61,10 +61,11 @@ describe('discoverCookSwap', () => {
 					{ candidateId: 'cand-flax', name: 'ground flaxseed' },
 				],
 			}),
+			{ headers: { 'X-ChefKix-Cook-Graph-Fallback': 'v1' }, timeout: 12000 },
 		)
 		const payload = post.mock.calls[0][1] as Record<string, unknown>
 		expect(payload).not.toHaveProperty('allergen_flags')
-		expect(post.mock.calls[0][2]).toBeUndefined()
+		expect(payload).not.toHaveProperty('allergenFlags')
 		expect(result.data?.substitutions[0].candidateId).toBe('cand-applesauce')
 	})
 
