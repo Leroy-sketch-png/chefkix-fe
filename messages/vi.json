@@ -489,8 +489,8 @@
 	},
 	"recipe": {
 		"communityActivity": "Hoạt động cộng đồng",
-		"personCookedThis": "người đã nấu món này",
-		"postShared": "bài chia sẻ",
+		"personCookedThis": "{count, plural, other {người đã nấu món này}}",
+		"postShared": "{count, plural, other {bài chia sẻ}}",
 		"avgRating": "đánh giá trung bình",
 		"cookerFallback": "Người nấu",
 		"chefFallback": "Đầu bếp",
