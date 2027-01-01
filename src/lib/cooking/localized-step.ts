@@ -83,6 +83,7 @@ const VI_STEPS: Readonly<Record<string, string>> = {
 	Plate: 'Bày ra đĩa',
 	'Marinate chicken': 'Ướp gà',
 	'Grill chicken': 'Nướng gà',
+	'Juicy, well-seasoned chicken': 'Thịt gà mềm mọng, thấm đều gia vị',
 	'Make makhani sauce': 'Nấu sốt makhani',
 	Combine: 'Trộn chung',
 	Finish: 'Hoàn tất',

@@ -21,6 +21,7 @@ import { stepIngredientMeasure } from '@/lib/cooking/step-ingredient-measure'
 import { getExplicitStepOption } from '@/lib/explicit-recipe-option'
 import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
 import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
+import { localizedStepText } from '@/lib/cooking/localized-step'
 import {
 	localizedRecipeIngredient,
 	localizedRecipeTitle,
@@ -153,7 +154,7 @@ export function FullIngredientListDialog({
 									>
 										<p className='text-sm font-medium text-text-primary'>
 											{t('stepLabel', { stepNumber: note.stepNumber })}
-											{targetStep?.title ? ` · ${targetStep.title}` : ''}
+											{targetStep?.title ? ` · ${localizedStepText(targetStep.title, locale)}` : ''}
 										</p>
 										<p className='text-sm text-text-secondary'>
 											{t(
@@ -303,7 +304,7 @@ export function FullIngredientListDialog({
 																stepNumber: candidate.stepNumber,
 															})}
 															{candidate.title?.trim()
-																? `: ${candidate.title}`
+																? `: ${localizedStepText(candidate.title, locale)}`
 																: ''}
 														</option>
 													))}
@@ -316,7 +317,7 @@ export function FullIngredientListDialog({
 												<p className='text-xs text-text-secondary'>
 													{t('ingredientChoiceMappedStep', {
 														stepNumber: targetStep.stepNumber,
-														title: targetStep.title,
+														title: localizedStepText(targetStep.title ?? '', locale),
 													})}
 												</p>
 											)}

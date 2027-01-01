@@ -1049,31 +1049,7 @@ export const CookingPlayer = () => {
 							stepNumber,
 						)
 					: null
-				// A screened pantry choice carries an explicit source step. Some
-				// published recipes keep the ingredient and amount in the structured
-				// full list while the step prose names only the cooking operation
-				// (for example, "Nướng 6 phút mỗi mặt..."). Use that source only
-				// when the accepted choice points at this exact step and no other
-				// step contains an explicit occurrence; never infer an allocation
-				// from an ungrounded recipe total.
-				const screenedSourceMeasure =
-					!measure &&
-					screenedFromStepNumber === stepNumber &&
-					matchingIngredients.length === 0 &&
-					recipeMatches.length === 1 &&
-					recipeMatches[0].quantity != null &&
-					recipeMatches[0].unit?.trim() &&
-					!(recipe?.steps ?? []).some(item =>
-						item.stepNumber !== stepNumber &&
-						(item.ingredients ?? []).some(
-							ingredient =>
-								ingredient.name.trim().toLowerCase() ===
-								originalIngredient.trim().toLowerCase(),
-						),
-					)
-					? { quantity: recipeMatches[0].quantity, unit: recipeMatches[0].unit }
-					: null
-				const groundedMeasure = measure ?? screenedSourceMeasure
+				const groundedMeasure = measure
 				const input = {
 					original: originalIngredient,
 					candidate: substituteIngredient,
