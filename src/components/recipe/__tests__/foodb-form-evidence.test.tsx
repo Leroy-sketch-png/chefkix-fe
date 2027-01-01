@@ -5,7 +5,7 @@ import {
 	type FoodbFormEvidence as Evidence,
 } from '@/lib/foodb-form-reference'
 import { getFoodbFormEvidence } from '@/features/graph-explorer/services/foodbFormService'
-import source from '../../../../../chefkix-monolith/culinary/src/main/resources/knowledge/foodb-form-evidence-v1.json'
+import source from '@/lib/__tests__/fixtures/foodb-form-evidence-v1.json'
 
 jest.mock('@/features/graph-explorer/services/foodbFormService', () => ({
 	getFoodbFormEvidence: jest.fn(),

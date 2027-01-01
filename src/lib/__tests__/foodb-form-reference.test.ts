@@ -1,5 +1,5 @@
 import catalog from '@/features/graph-explorer/data/foodbFormReferences.json'
-import evidence from '../../../../chefkix-monolith/culinary/src/main/resources/knowledge/foodb-form-evidence-v1.json'
+import evidence from './fixtures/foodb-form-evidence-v1.json'
 import {
 	foodbFormChoices,
 	sharedFoodbFormCompounds,
