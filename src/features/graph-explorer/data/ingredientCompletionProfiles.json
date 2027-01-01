@@ -1,0 +1,2724 @@
+{
+  "schema": "chefkix.ingredient-completion-profiles.v1",
+  "rulesSha256": "f0b1bed1922d1bc914561f871d833dbc5a65639add57d7f02dd1151d45580b23",
+  "profilesSha256": "51117f77ea248a2ac3e061fd47bf334b2e64ce75fe0c4e061d8c010a70c6293e",
+  "primaryManifestSha256": "fe20b90e023cf51a6cc92fc9f9b3bc89eec14c77ee56df67c57f854ad7fffb88",
+  "usdaDetailsSha256": "0b2ae3a6b2db1c772cafd5e478c62210d162292cbdac0a8a64415a0a638b8027",
+  "profiles": [
+    {
+      "id": "manufacturer:ecomil:cashew-cuisine-bio-200ml",
+      "ingredient": "cashew cream",
+      "kind": "manufacturer_label",
+      "title": "Ecomil Cuisine Cashew Bio 200 ml — cooking cream, 7% cashew",
+      "sourceKey": "ecomil-cashew-cuisine",
+      "basis": "100 g",
+      "brand": "Ecomil",
+      "ingredients": "Water, cashew (7%), sunflower oil, arabic gum, xanthan gum, sea salt",
+      "note": "Hồ sơ đúng sản phẩm kem nấu ăn Ecomil. Có dầu và chất ổn định; không đại diện cho kem hạt điều tự xay chỉ với nước.",
+      "sourceLabels": {
+        "energy_kcal": "Energy",
+        "fat_total": "Fat",
+        "carbohydrate_available": "Carbohydrate",
+        "protein_total": "Protein",
+        "salt": "Salt"
+      },
+      "status": "needs_product",
+      "source": {
+        "key": "ecomil-cashew-cuisine",
+        "url": "https://ecomil.com/en/producto/ecomil-cuisine-cashew-sugar-free-bio-200-ml/",
+        "file": "ecomil-cashew-cuisine.html",
+        "sha256": "c8f399acd18dc1decceab0cfe36c09cedbfd6a1d4a7f25c27b1b5ed7e6d3d115"
+      },
+      "nutrients": [
+        {
+          "key": "energy_kcal",
+          "label": "Năng lượng theo nhãn",
+          "amount": 93,
+          "unit": "kcal",
+          "sourceLabel": "Energy",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 8.3,
+          "unit": "g",
+          "sourceLabel": "Fat",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "carbohydrate_available",
+          "label": "Carbohydrate khả dụng",
+          "amount": 2.8,
+          "unit": "g",
+          "sourceLabel": "Carbohydrate",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 1.3,
+          "unit": "g",
+          "sourceLabel": "Protein",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "salt",
+          "label": "Muối theo nhãn",
+          "amount": 0.3,
+          "unit": "g",
+          "sourceLabel": "Salt",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "sodium",
+          "label": "Natri quy đổi từ muối trên nhãn",
+          "amount": 120.0,
+          "unit": "mg",
+          "sourceLabel": "Derived from declared salt",
+          "derivation": "declared_salt_g / 2.5 * 1000; not a separate sodium measurement",
+          "definitionSource": {
+            "key": "eu-salt-definition",
+            "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011R1169",
+            "file": "eu-salt-definition.facts.json",
+            "sha256": "3613d4b31c91ab3baee518feebdc73da85f261d14bb32425d56d3546c9aa0adc"
+          }
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": null,
+          "unit": "mg",
+          "sourceLabel": null,
+          "derivation": "not_reported_by_source"
+        }
+      ],
+      "stage": "source_reported_profile",
+      "requiresConfirmation": true,
+      "fdcId": null,
+      "sourceNutrients": [
+        {
+          "label": "Energy",
+          "value": "389.0 kJ",
+          "unit": ""
+        },
+        {
+          "label": "Energy",
+          "value": "93 kcal",
+          "unit": ""
+        },
+        {
+          "label": "Fat",
+          "value": "8.30 g",
+          "unit": ""
+        },
+        {
+          "label": "of which saturates",
+          "value": "1.1 g",
+          "unit": ""
+        },
+        {
+          "label": "Carbohydrate",
+          "value": "2.8 g",
+          "unit": ""
+        },
+        {
+          "label": "of which sugars",
+          "value": "0.50 g",
+          "unit": ""
+        },
+        {
+          "label": "Protein",
+          "value": "1.3 g",
+          "unit": ""
+        },
+        {
+          "label": "Salt",
+          "value": "0.30 g",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "manufacturer:oatly:creamy-oat-250ml-gb",
+      "ingredient": "oat cream",
+      "kind": "manufacturer_label",
+      "title": "Oatly Creamy Oat 250 ml — cooking cream, oats 9%",
+      "sourceKey": "oatly-creamy-oat",
+      "basis": "100 ml",
+      "brand": "Oatly",
+      "ingredients": "Water, rapeseed oil, oats (9%), E472e, xanthan gum, salt",
+      "note": "Hồ sơ nhãn Oatly Creamy Oat bản UK 250 ml; không phải oat milk hay coffee creamer. Cơ sở nguồn là 100 ml.",
+      "sourceLabels": {
+        "energy_kcal": "Energy",
+        "fat_total": "Fat",
+        "carbohydrate_available": "Carbohydrates",
+        "protein_total": "Protein",
+        "salt": "Salt"
+      },
+      "status": "needs_product",
+      "source": {
+        "key": "oatly-creamy-oat",
+        "url": "https://www.oatly.com/en-gb/products/cream/creamy-oat-250ml",
+        "file": "oatly-creamy-oat.html",
+        "sha256": "8cc8f203f1978094a885e3c77282dcc5948ee851a7433d1c1fbce6e9a195a201"
+      },
+      "nutrients": [
+        {
+          "key": "energy_kcal",
+          "label": "Năng lượng theo nhãn",
+          "amount": 149,
+          "unit": "kcal",
+          "sourceLabel": "Energy",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 13,
+          "unit": "g",
+          "sourceLabel": "Fat",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "carbohydrate_available",
+          "label": "Carbohydrate khả dụng",
+          "amount": 5.9,
+          "unit": "g",
+          "sourceLabel": "Carbohydrates",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 0.9,
+          "unit": "g",
+          "sourceLabel": "Protein",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "salt",
+          "label": "Muối theo nhãn",
+          "amount": 0.12,
+          "unit": "g",
+          "sourceLabel": "Salt",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "sodium",
+          "label": "Natri quy đổi từ muối trên nhãn",
+          "amount": 48.0,
+          "unit": "mg",
+          "sourceLabel": "Derived from declared salt",
+          "derivation": "declared_salt_g / 2.5 * 1000; not a separate sodium measurement",
+          "definitionSource": {
+            "key": "eu-salt-definition",
+            "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011R1169",
+            "file": "eu-salt-definition.facts.json",
+            "sha256": "3613d4b31c91ab3baee518feebdc73da85f261d14bb32425d56d3546c9aa0adc"
+          }
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": null,
+          "unit": "mg",
+          "sourceLabel": null,
+          "derivation": "not_reported_by_source"
+        }
+      ],
+      "stage": "source_reported_profile",
+      "requiresConfirmation": true,
+      "fdcId": null,
+      "sourceNutrients": [
+        {
+          "label": "Energy",
+          "value": "618kJ/149kcal",
+          "unit": ""
+        },
+        {
+          "label": "Fat",
+          "value": "13g",
+          "unit": ""
+        },
+        {
+          "label": "of which saturates",
+          "value": "1.6g",
+          "unit": ""
+        },
+        {
+          "label": "Carbohydrates",
+          "value": "5.9g",
+          "unit": ""
+        },
+        {
+          "label": "of which sugars",
+          "value": "2.9g",
+          "unit": ""
+        },
+        {
+          "label": "Fibre",
+          "value": "0.8g",
+          "unit": ""
+        },
+        {
+          "label": "Protein",
+          "value": "0.9g",
+          "unit": ""
+        },
+        {
+          "label": "Salt",
+          "value": "0.12g",
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "thai-fcd:2025:N37",
+      "ingredient": "thai basil",
+      "kind": "food_composition",
+      "title": "Thai FCD N37 — Horapha leaves / โหระพา, ใบ",
+      "sourceKey": "thaifcd-252",
+      "basis": "100 g edible portion",
+      "sourceFoodCode": "N37",
+      "sourceEnglishName": "Sweet basil, leaves",
+      "sourceThaiName": "โหระพา, ใบ",
+      "scientificName": "Ocimum basilicum",
+      "note": "Đối chiếu tên địa phương Horapha trong Thai FCD N37. N157 là basil Ý và được loại riêng. Nguồn không ghi giống thyrsiflora cụ thể. Carbohydrate là loại available, không gán thành total carbohydrate USDA.",
+      "attribution": "Institute of Nutrition, Mahidol University (2025), Thai Food Composition Database, Online version 3, August 2025. Non-commercial source use with acknowledgement.",
+      "sourceLabels": {
+        "energy_calculated": "Energy, by calculation",
+        "fat_total": "Fat, total",
+        "carbohydrate_available": "Carbohydrate, available",
+        "protein_total": "Protein, total",
+        "sodium": "Sodium",
+        "iron": "Iron"
+      },
+      "status": "needs_form",
+      "source": {
+        "key": "thaifcd-252",
+        "url": "https://inmu.mahidol.ac.th/thaifcd/foodsearch/food_name_result?selected_id=252&selected_dbcode=STD",
+        "file": "thaifcd-252-detail.html",
+        "sha256": "73e727f34eb25484c75319030ad640105fa23943afe127233318ff2a04d2879a"
+      },
+      "nutrients": [
+        {
+          "key": "energy_calculated",
+          "label": "Năng lượng tính theo Thai FCD",
+          "amount": 32,
+          "unit": "kcal",
+          "sourceLabel": "Energy, by calculation",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 0.22,
+          "unit": "g",
+          "sourceLabel": "Fat, total",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "carbohydrate_available",
+          "label": "Carbohydrate khả dụng",
+          "amount": 2.56,
+          "unit": "g",
+          "sourceLabel": "Carbohydrate, available",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 2.89,
+          "unit": "g",
+          "sourceLabel": "Protein, total",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "sodium",
+          "label": "Natri",
+          "amount": 26,
+          "unit": "mg",
+          "sourceLabel": "Sodium",
+          "derivation": "reported_source_value"
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": 2.84,
+          "unit": "mg",
+          "sourceLabel": "Iron",
+          "derivation": "reported_source_value"
+        }
+      ],
+      "stage": "source_reported_profile",
+      "requiresConfirmation": true,
+      "fdcId": null,
+      "sourceNutrients": [
+        {
+          "label": "Density",
+          "value": "-",
+          "unit": "g/mL"
+        },
+        {
+          "label": "Edible portion",
+          "value": "-",
+          "unit": "%"
+        },
+        {
+          "label": "Energy, by calculation",
+          "value": "32",
+          "unit": "kcal"
+        },
+        {
+          "label": "Total energy - by calculation",
+          "value": "-",
+          "unit": "kcal"
+        },
+        {
+          "label": "Moisture",
+          "value": "88.6",
+          "unit": "g"
+        },
+        {
+          "label": "Protein, total",
+          "value": "2.89",
+          "unit": "g"
+        },
+        {
+          "label": "True protein",
+          "value": "-",
+          "unit": "g"
+        },
+        {
+          "label": "Fat, total",
+          "value": "0.22",
+          "unit": "g"
+        },
+        {
+          "label": "Carbohydrate, available",
+          "value": "2.56",
+          "unit": "g"
+        },
+        {
+          "label": "Carbohydrate, total",
+          "value": "-",
+          "unit": "g"
+        },
+        {
+          "label": "Dietary fibre",
+          "value": "3.9",
+          "unit": "g"
+        },
+        {
+          "label": "Ash",
+          "value": "1.83",
+          "unit": "g"
+        },
+        {
+          "label": "Calcium",
+          "value": "155",
+          "unit": "mg"
+        },
+        {
+          "label": "Phosphorus",
+          "value": "63",
+          "unit": "mg"
+        },
+        {
+          "label": "Magnesium",
+          "value": "66",
+          "unit": "mg"
+        },
+        {
+          "label": "Sodium",
+          "value": "26",
+          "unit": "mg"
+        },
+        {
+          "label": "Potassium",
+          "value": "398",
+          "unit": "mg"
+        },
+        {
+          "label": "Iron",
+          "value": "2.84",
+          "unit": "mg"
+        },
+        {
+          "label": "Copper",
+          "value": "0.16",
+          "unit": "mg"
+        },
+        {
+          "label": "Zinc",
+          "value": "0.84",
+          "unit": "mg"
+        },
+        {
+          "label": "Selenium",
+          "value": "0.4",
+          "unit": "mcg"
+        },
+        {
+          "label": "Retinol",
+          "value": "-",
+          "unit": "mcg"
+        },
+        {
+          "label": "b-carotene",
+          "value": "2,572",
+          "unit": "mcg"
+        },
+        {
+          "label": "Vitamin A; retinol activity equivalent",
+          "value": "214",
+          "unit": "mcg"
+        },
+        {
+          "label": "Thiamin",
+          "value": "0.11",
+          "unit": "mg"
+        },
+        {
+          "label": "Riboflavin",
+          "value": "0.19",
+          "unit": "mg"
+        },
+        {
+          "label": "Niacin",
+          "value": "0.90",
+          "unit": "mg"
+        },
+        {
+          "label": "Vitamin C",
+          "value": "16",
+          "unit": "mg"
+        },
+        {
+          "label": "Sugars, total",
+          "value": "-",
+          "unit": "g"
+        },
+        {
+          "label": "Fatty acids, total saturated",
+          "value": "-",
+          "unit": "g"
+        },
+        {
+          "label": "Fatty acids, total monounsaturated",
+          "value": "-",
+          "unit": "g"
+        },
+        {
+          "label": "Fatty acids, total polyunsaturated",
+          "value": "-",
+          "unit": "g"
+        },
+        {
+          "label": "Fatty acids, total omega-3 polyunsaturated",
+          "value": "-",
+          "unit": "g"
+        },
+        {
+          "label": "Fatty acids, total omega-6 polyunsaturated",
+          "value": "-",
+          "unit": "g"
+        },
+        {
+          "label": "Cholesterol",
+          "value": "-",
+          "unit": "mg"
+        }
+      ]
+    },
+    {
+      "id": "recipe:bbc-good-food:cashew-cream:100g-200ml",
+      "ingredient": "cashew cream",
+      "title": "Homemade cashew cream — BBC Good Food, 100 g raw cashews + 200 ml blending water",
+      "sourceKey": "bbc-cashew-preparation",
+      "matchesSeedQuantities": false,
+      "matchesSeedPreparation": true,
+      "requiresProcessingRetention": true,
+      "publishedYieldMilliliters": 300,
+      "soakingWaterMilliliters": 300,
+      "soakingWaterDiscarded": true,
+      "note": "Đúng cách làm tự xay hạt điều đã ngâm trong seed. Tác giả dùng 100 g hạt sống trước ngâm, ngâm rồi chắt bỏ nước, thêm 200 ml nước để xay; công bố khoảng 300 ml kem. Chọn bản không thêm muối tùy chọn. Các số dinh dưỡng dưới đây chỉ cộng hạt sống trước ngâm và nước thêm để xay; chưa hiệu chỉnh chất hòa tan mất vào nước ngâm, nước hấp thụ hoặc gram kem sau xay. Không coi tổng này là dinh dưỡng thành phẩm đo thực tế.",
+      "components": [
+        {
+          "name": "raw cashews, weighed before soaking",
+          "fdcId": 170162,
+          "sourceDescription": "Nuts, cashew nuts, raw",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "c6cc325e89dc3807588a9c9d21241ba1c537f4444c271c76f4f4b46d041a9608",
+            "url": "https://fdc.nal.usda.gov/food-details/170162/nutrients",
+            "publicationDate": null
+          },
+          "grams": 100.0,
+          "massEvidence": {
+            "kind": "published_recipe_mass",
+            "grams": 100
+          }
+        },
+        {
+          "name": "water added for blending",
+          "fdcId": 173647,
+          "sourceDescription": "Beverages, water, tap, drinking",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "d715030ccbf6391fca916dada966e8c8da410349fb80507167bb089145b8b2e0",
+            "url": "https://fdc.nal.usda.gov/food-details/173647/nutrients",
+            "publicationDate": null
+          },
+          "grams": 200.0,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 173647,
+            "portionId": 93025,
+            "sourceAmount": 1.0,
+            "sourceModifier": "liter",
+            "sourceGramWeight": 1000.0,
+            "factor": "0.2",
+            "convention": "Source gram weight for one litre; litre = 1000 ml",
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        }
+      ],
+      "kind": "quantified_recipe_inputs",
+      "status": "needs_recipe_confirmation",
+      "source": {
+        "key": "bbc-cashew-preparation",
+        "url": "https://www.bbcgoodfood.com/recipes/vegan-cream",
+        "file": "bbc-cashew-preparation.html",
+        "sha256": "f269dc5bc0f547debdc984332dc70c4f3adcc8d444689fa47b2025b4d282a1c4"
+      },
+      "basis": "1 batch of listed ingredient inputs",
+      "stage": "ingredient_input_total",
+      "inputMassGrams": 300.0,
+      "finalMassGrams": null,
+      "nutrients": [
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 18.22,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170162,
+              "foodNutrientId": 1499686,
+              "nutrientId": 1003,
+              "amountPer100g": 18.22,
+              "grams": 100.0,
+              "contribution": 18.22,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795537,
+              "nutrientId": 1003,
+              "amountPer100g": 0.0,
+              "grams": 200.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 43.85,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170162,
+              "foodNutrientId": 1499714,
+              "nutrientId": 1004,
+              "amountPer100g": 43.85,
+              "grams": 100.0,
+              "contribution": 43.85,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795529,
+              "nutrientId": 1004,
+              "amountPer100g": 0.0,
+              "grams": 200.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "carbohydrate_total",
+          "label": "Carbohydrate tổng",
+          "amount": 30.19,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170162,
+              "foodNutrientId": 1499715,
+              "nutrientId": 1005,
+              "amountPer100g": 30.19,
+              "grams": 100.0,
+              "contribution": 30.19,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795530,
+              "nutrientId": 1005,
+              "amountPer100g": 0.0,
+              "grams": 200.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "energy_usda_1008",
+          "label": "Năng lượng USDA 1008",
+          "amount": 553.0,
+          "unit": "KCAL",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170162,
+              "foodNutrientId": 1499716,
+              "nutrientId": 1008,
+              "amountPer100g": 553.0,
+              "grams": 100.0,
+              "contribution": 553.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795531,
+              "nutrientId": 1008,
+              "amountPer100g": 0.0,
+              "grams": 200.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": 6.68,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170162,
+              "foodNutrientId": 1499691,
+              "nutrientId": 1089,
+              "amountPer100g": 6.68,
+              "grams": 100.0,
+              "contribution": 6.68,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795541,
+              "nutrientId": 1089,
+              "amountPer100g": 0.0,
+              "grams": 200.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "sodium",
+          "label": "Natri",
+          "amount": 20.0,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170162,
+              "foodNutrientId": 1499694,
+              "nutrientId": 1093,
+              "amountPer100g": 12.0,
+              "grams": 100.0,
+              "contribution": 12.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795544,
+              "nutrientId": 1093,
+              "amountPer100g": 4.0,
+              "grams": 200.0,
+              "contribution": 8.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        }
+      ],
+      "requiresConfirmation": true,
+      "fdcId": null
+    },
+    {
+      "id": "recipe:jessica-gavin:flax-egg:7g-45ml",
+      "ingredient": "flax eggs",
+      "title": "Flax egg — 7 g ground flaxseed + 45 ml water",
+      "sourceKey": "jessica-egg-substitutes",
+      "matchesSeedQuantities": true,
+      "note": "Công thức nguồn phù hợp 1 tbsp flax + 3 tbsp water trong seed. Dùng dạng xay. Giá trị tính cho toàn bộ đầu vào của một mẻ, chưa phải phép đo hỗn hợp.",
+      "components": [
+        {
+          "name": "ground flaxseed",
+          "fdcId": 169414,
+          "sourceDescription": "Seeds, flaxseed",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "e3a76998c34a0ff81f4ac61ee3abcf992097d15aa7b69e292d7a5e81bbef52c5",
+            "url": "https://fdc.nal.usda.gov/food-details/169414/nutrients",
+            "publicationDate": null
+          },
+          "grams": 7.0,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 169414,
+            "portionId": 84818,
+            "sourceAmount": 1.0,
+            "sourceModifier": "tbsp, ground",
+            "sourceGramWeight": 7.0,
+            "factor": "1",
+            "convention": null,
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        },
+        {
+          "name": "water",
+          "fdcId": 173647,
+          "sourceDescription": "Beverages, water, tap, drinking",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "d715030ccbf6391fca916dada966e8c8da410349fb80507167bb089145b8b2e0",
+            "url": "https://fdc.nal.usda.gov/food-details/173647/nutrients",
+            "publicationDate": null
+          },
+          "grams": 45.0,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 173647,
+            "portionId": 93025,
+            "sourceAmount": 1.0,
+            "sourceModifier": "liter",
+            "sourceGramWeight": 1000.0,
+            "factor": "0.045",
+            "convention": "Source gram weight for one litre; litre = 1000 ml",
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        }
+      ],
+      "kind": "quantified_recipe_inputs",
+      "status": "needs_recipe_confirmation",
+      "source": {
+        "key": "jessica-egg-substitutes",
+        "url": "https://www.jessicagavin.com/egg-substitutes/",
+        "file": "jessica-egg-substitutes.html",
+        "sha256": "f3f52e212262272e1c7a11694f829b334f1264f864afbb5c5de8f6f443872c1f"
+      },
+      "basis": "1 batch of listed ingredient inputs",
+      "stage": "ingredient_input_total",
+      "inputMassGrams": 52.0,
+      "finalMassGrams": null,
+      "nutrients": [
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 1.2803,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 169414,
+              "foodNutrientId": 1439827,
+              "nutrientId": 1003,
+              "amountPer100g": 18.29,
+              "grams": 7.0,
+              "contribution": 1.2803,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795537,
+              "nutrientId": 1003,
+              "amountPer100g": 0.0,
+              "grams": 45.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 2.9512,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 169414,
+              "foodNutrientId": 1439769,
+              "nutrientId": 1004,
+              "amountPer100g": 42.16,
+              "grams": 7.0,
+              "contribution": 2.9512,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795529,
+              "nutrientId": 1004,
+              "amountPer100g": 0.0,
+              "grams": 45.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "carbohydrate_total",
+          "label": "Carbohydrate tổng",
+          "amount": 2.0216,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 169414,
+              "foodNutrientId": 1439855,
+              "nutrientId": 1005,
+              "amountPer100g": 28.88,
+              "grams": 7.0,
+              "contribution": 2.0216,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795530,
+              "nutrientId": 1005,
+              "amountPer100g": 0.0,
+              "grams": 45.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "energy_usda_1008",
+          "label": "Năng lượng USDA 1008",
+          "amount": 37.38,
+          "unit": "KCAL",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 169414,
+              "foodNutrientId": 1439856,
+              "nutrientId": 1008,
+              "amountPer100g": 534.0,
+              "grams": 7.0,
+              "contribution": 37.38,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795531,
+              "nutrientId": 1008,
+              "amountPer100g": 0.0,
+              "grams": 45.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": 0.4011,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 169414,
+              "foodNutrientId": 1439798,
+              "nutrientId": 1089,
+              "amountPer100g": 5.73,
+              "grams": 7.0,
+              "contribution": 0.4011,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795541,
+              "nutrientId": 1089,
+              "amountPer100g": 0.0,
+              "grams": 45.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "sodium",
+          "label": "Natri",
+          "amount": 3.9,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 169414,
+              "foodNutrientId": 1439801,
+              "nutrientId": 1093,
+              "amountPer100g": 30.0,
+              "grams": 7.0,
+              "contribution": 2.1,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795544,
+              "nutrientId": 1093,
+              "amountPer100g": 4.0,
+              "grams": 45.0,
+              "contribution": 1.8,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        }
+      ],
+      "requiresConfirmation": true,
+      "fdcId": null
+    },
+    {
+      "id": "recipe:jessica-gavin:chia-egg:13g-45ml",
+      "ingredient": "chia eggs",
+      "title": "Chia egg — 13 g chia seeds + 45 ml water",
+      "sourceKey": "jessica-egg-substitutes",
+      "matchesSeedQuantities": true,
+      "note": "Công thức của Jessica Gavin ghi 1 tbsp chia là 13 g và 3 tbsp nước là 45 ml. Khối lượng chia lấy từ tác giả, không mượn khối lượng thìa hạt lanh.",
+      "components": [
+        {
+          "name": "chia seeds",
+          "fdcId": 170554,
+          "sourceDescription": "Seeds, chia seeds, dried",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "10aec72e5cf1bea88cea96aabe83c6e7dfac9ed935f71cb508d7cbb089759a1a",
+            "url": "https://fdc.nal.usda.gov/food-details/170554/nutrients",
+            "publicationDate": null
+          },
+          "grams": 13.0,
+          "massEvidence": {
+            "kind": "published_recipe_mass",
+            "grams": 13
+          }
+        },
+        {
+          "name": "water",
+          "fdcId": 173647,
+          "sourceDescription": "Beverages, water, tap, drinking",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "d715030ccbf6391fca916dada966e8c8da410349fb80507167bb089145b8b2e0",
+            "url": "https://fdc.nal.usda.gov/food-details/173647/nutrients",
+            "publicationDate": null
+          },
+          "grams": 45.0,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 173647,
+            "portionId": 93025,
+            "sourceAmount": 1.0,
+            "sourceModifier": "liter",
+            "sourceGramWeight": 1000.0,
+            "factor": "0.045",
+            "convention": "Source gram weight for one litre; litre = 1000 ml",
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        }
+      ],
+      "kind": "quantified_recipe_inputs",
+      "status": "needs_recipe_confirmation",
+      "source": {
+        "key": "jessica-egg-substitutes",
+        "url": "https://www.jessicagavin.com/egg-substitutes/",
+        "file": "jessica-egg-substitutes.html",
+        "sha256": "f3f52e212262272e1c7a11694f829b334f1264f864afbb5c5de8f6f443872c1f"
+      },
+      "basis": "1 batch of listed ingredient inputs",
+      "stage": "ingredient_input_total",
+      "inputMassGrams": 58.0,
+      "finalMassGrams": null,
+      "nutrients": [
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 2.1502,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170554,
+              "foodNutrientId": 1532707,
+              "nutrientId": 1003,
+              "amountPer100g": 16.54,
+              "grams": 13.0,
+              "contribution": 2.1502,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795537,
+              "nutrientId": 1003,
+              "amountPer100g": 0.0,
+              "grams": 45.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 3.9962,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170554,
+              "foodNutrientId": 1532737,
+              "nutrientId": 1004,
+              "amountPer100g": 30.74,
+              "grams": 13.0,
+              "contribution": 3.9962,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795529,
+              "nutrientId": 1004,
+              "amountPer100g": 0.0,
+              "grams": 45.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "carbohydrate_total",
+          "label": "Carbohydrate tổng",
+          "amount": 5.4756,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170554,
+              "foodNutrientId": 1532738,
+              "nutrientId": 1005,
+              "amountPer100g": 42.12,
+              "grams": 13.0,
+              "contribution": 5.4756,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795530,
+              "nutrientId": 1005,
+              "amountPer100g": 0.0,
+              "grams": 45.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "energy_usda_1008",
+          "label": "Năng lượng USDA 1008",
+          "amount": 63.18,
+          "unit": "KCAL",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170554,
+              "foodNutrientId": 1532739,
+              "nutrientId": 1008,
+              "amountPer100g": 486.0,
+              "grams": 13.0,
+              "contribution": 63.18,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795531,
+              "nutrientId": 1008,
+              "amountPer100g": 0.0,
+              "grams": 45.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": 1.0036,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170554,
+              "foodNutrientId": 1532711,
+              "nutrientId": 1089,
+              "amountPer100g": 7.72,
+              "grams": 13.0,
+              "contribution": 1.0036,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795541,
+              "nutrientId": 1089,
+              "amountPer100g": 0.0,
+              "grams": 45.0,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "sodium",
+          "label": "Natri",
+          "amount": 3.88,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 170554,
+              "foodNutrientId": 1532714,
+              "nutrientId": 1093,
+              "amountPer100g": 16.0,
+              "grams": 13.0,
+              "contribution": 2.08,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 173647,
+              "foodNutrientId": 1795544,
+              "nutrientId": 1093,
+              "amountPer100g": 4.0,
+              "grams": 45.0,
+              "contribution": 1.8,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        }
+      ],
+      "requiresConfirmation": true,
+      "fdcId": null
+    },
+    {
+      "id": "recipe:chefkix:milk-lemon:whole-with-vitamin-d",
+      "ingredient": "milk + lemon juice",
+      "title": "1 cup whole milk with vitamin D + 1 tbsp raw lemon juice",
+      "sourceKey": "king-arthur-buttermilk",
+      "matchesSeedQuantities": true,
+      "note": "Đúng lượng seed: một cốc sữa cộng một thìa nước chanh, không phải đổ sữa cho vừa tổng một cốc. Hồ sơ sữa 3,25% béo có bổ sung vitamin D.",
+      "components": [
+        {
+          "name": "whole milk, with vitamin D",
+          "fdcId": 171265,
+          "sourceDescription": "Milk, whole, 3.25% milkfat, with added vitamin D",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "ee5b02421d832b88d41a5fcd4c4863e722cba2ac3ca5b27faa17979591112ae4",
+            "url": "https://fdc.nal.usda.gov/food-details/171265/nutrients",
+            "publicationDate": null
+          },
+          "grams": 244.0,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 171265,
+            "portionId": 88314,
+            "sourceAmount": 1.0,
+            "sourceModifier": "cup",
+            "sourceGramWeight": 244.0,
+            "factor": "1",
+            "convention": null,
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        },
+        {
+          "name": "lemon juice, raw",
+          "fdcId": 167747,
+          "sourceDescription": "Lemon juice, raw",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "1ac5ff7f5367b9a610c623d6432b93458762e8cbd3ebd5b75d561fc6130454a3",
+            "url": "https://fdc.nal.usda.gov/food-details/167747/nutrients",
+            "publicationDate": null
+          },
+          "grams": 15.25,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 167747,
+            "portionId": 81887,
+            "sourceAmount": 1.0,
+            "sourceModifier": "cup",
+            "sourceGramWeight": 244.0,
+            "factor": "0.0625",
+            "convention": "US household cup = 16 tbsp; source-specific gram weight",
+            "conventionSource": "https://www.nist.gov/pml/owm/metric-si/metric-kitchen/metric-kitchen-cooking-measurement-equivalencies",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        }
+      ],
+      "kind": "quantified_recipe_inputs",
+      "status": "needs_recipe_confirmation",
+      "source": {
+        "key": "king-arthur-buttermilk",
+        "url": "https://www.kingarthurbaking.com/blog/2019/01/28/how-to-substitute-for-buttermilk",
+        "file": "king-arthur-buttermilk.html",
+        "sha256": "b214104a1d78aeb3687f26de9b419ca5cf92bf8ad50b23bb7a6416c1f5855f46"
+      },
+      "basis": "1 batch of listed ingredient inputs",
+      "stage": "ingredient_input_total",
+      "inputMassGrams": 259.25,
+      "finalMassGrams": null,
+      "nutrients": [
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 7.739375,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595742,
+              "nutrientId": 1003,
+              "amountPer100g": 3.15,
+              "grams": 244.0,
+              "contribution": 7.686,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302043,
+              "nutrientId": 1003,
+              "amountPer100g": 0.35,
+              "grams": 15.25,
+              "contribution": 0.053375,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 7.9666,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595682,
+              "nutrientId": 1004,
+              "amountPer100g": 3.25,
+              "grams": 244.0,
+              "contribution": 7.93,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302091,
+              "nutrientId": 1004,
+              "amountPer100g": 0.24,
+              "grams": 15.25,
+              "contribution": 0.0366,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "carbohydrate_total",
+          "label": "Carbohydrate tổng",
+          "amount": 12.76425,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595708,
+              "nutrientId": 1005,
+              "amountPer100g": 4.8,
+              "grams": 244.0,
+              "contribution": 11.712,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302092,
+              "nutrientId": 1005,
+              "amountPer100g": 6.9,
+              "grams": 15.25,
+              "contribution": 1.05225,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "energy_usda_1008",
+          "label": "Năng lượng USDA 1008",
+          "amount": 152.195,
+          "unit": "KCAL",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595709,
+              "nutrientId": 1008,
+              "amountPer100g": 61.0,
+              "grams": 244.0,
+              "contribution": 148.84,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302093,
+              "nutrientId": 1008,
+              "amountPer100g": 22.0,
+              "grams": 15.25,
+              "contribution": 3.355,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": 0.0854,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595734,
+              "nutrientId": 1089,
+              "amountPer100g": 0.03,
+              "grams": 244.0,
+              "contribution": 0.0732,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302075,
+              "nutrientId": 1089,
+              "amountPer100g": 0.08,
+              "grams": 15.25,
+              "contribution": 0.0122,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "sodium",
+          "label": "Natri",
+          "amount": 105.0725,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595737,
+              "nutrientId": 1093,
+              "amountPer100g": 43.0,
+              "grams": 244.0,
+              "contribution": 104.92,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302078,
+              "nutrientId": 1093,
+              "amountPer100g": 1.0,
+              "grams": 15.25,
+              "contribution": 0.1525,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        }
+      ],
+      "requiresConfirmation": true,
+      "fdcId": null
+    },
+    {
+      "id": "recipe:chefkix:milk-lemon:whole-unfortified",
+      "ingredient": "milk + lemon juice",
+      "title": "1 cup unfortified whole milk + 1 tbsp raw lemon juice",
+      "sourceKey": "king-arthur-buttermilk",
+      "matchesSeedQuantities": true,
+      "note": "Cùng lượng seed, nhưng dùng sữa nguyên kem không bổ sung vitamin A/D. Giữ thành lựa chọn nguồn riêng.",
+      "components": [
+        {
+          "name": "whole milk, unfortified",
+          "fdcId": 172217,
+          "sourceDescription": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "8b316008f8bef4a21d2dbbeca01820d394768455887b3ac94f12219e3d84f90e",
+            "url": "https://fdc.nal.usda.gov/food-details/172217/nutrients",
+            "publicationDate": null
+          },
+          "grams": 244.0,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 172217,
+            "portionId": 90101,
+            "sourceAmount": 1.0,
+            "sourceModifier": "cup",
+            "sourceGramWeight": 244.0,
+            "factor": "1",
+            "convention": null,
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        },
+        {
+          "name": "lemon juice, raw",
+          "fdcId": 167747,
+          "sourceDescription": "Lemon juice, raw",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "1ac5ff7f5367b9a610c623d6432b93458762e8cbd3ebd5b75d561fc6130454a3",
+            "url": "https://fdc.nal.usda.gov/food-details/167747/nutrients",
+            "publicationDate": null
+          },
+          "grams": 15.25,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 167747,
+            "portionId": 81887,
+            "sourceAmount": 1.0,
+            "sourceModifier": "cup",
+            "sourceGramWeight": 244.0,
+            "factor": "0.0625",
+            "convention": "US household cup = 16 tbsp; source-specific gram weight",
+            "conventionSource": "https://www.nist.gov/pml/owm/metric-si/metric-kitchen/metric-kitchen-cooking-measurement-equivalencies",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        }
+      ],
+      "kind": "quantified_recipe_inputs",
+      "status": "needs_recipe_confirmation",
+      "source": {
+        "key": "king-arthur-buttermilk",
+        "url": "https://www.kingarthurbaking.com/blog/2019/01/28/how-to-substitute-for-buttermilk",
+        "file": "king-arthur-buttermilk.html",
+        "sha256": "b214104a1d78aeb3687f26de9b419ca5cf92bf8ad50b23bb7a6416c1f5855f46"
+      },
+      "basis": "1 batch of listed ingredient inputs",
+      "stage": "ingredient_input_total",
+      "inputMassGrams": 259.25,
+      "finalMassGrams": null,
+      "nutrients": [
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 7.739375,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677625,
+              "nutrientId": 1003,
+              "amountPer100g": 3.15,
+              "grams": 244.0,
+              "contribution": 7.686,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302043,
+              "nutrientId": 1003,
+              "amountPer100g": 0.35,
+              "grams": 15.25,
+              "contribution": 0.053375,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 8.0154,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677587,
+              "nutrientId": 1004,
+              "amountPer100g": 3.27,
+              "grams": 244.0,
+              "contribution": 7.9788,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302091,
+              "nutrientId": 1004,
+              "amountPer100g": 0.24,
+              "grams": 15.25,
+              "contribution": 0.0366,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "carbohydrate_total",
+          "label": "Carbohydrate tổng",
+          "amount": 12.71545,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677518,
+              "nutrientId": 1005,
+              "amountPer100g": 4.78,
+              "grams": 244.0,
+              "contribution": 11.6632,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302092,
+              "nutrientId": 1005,
+              "amountPer100g": 6.9,
+              "grams": 15.25,
+              "contribution": 1.05225,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "energy_usda_1008",
+          "label": "Năng lượng USDA 1008",
+          "amount": 152.195,
+          "unit": "KCAL",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677542,
+              "nutrientId": 1008,
+              "amountPer100g": 61.0,
+              "grams": 244.0,
+              "contribution": 148.84,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302093,
+              "nutrientId": 1008,
+              "amountPer100g": 22.0,
+              "grams": 15.25,
+              "contribution": 3.355,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": 0.0854,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677604,
+              "nutrientId": 1089,
+              "amountPer100g": 0.03,
+              "grams": 244.0,
+              "contribution": 0.0732,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302075,
+              "nutrientId": 1089,
+              "amountPer100g": 0.08,
+              "grams": 15.25,
+              "contribution": 0.0122,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "sodium",
+          "label": "Natri",
+          "amount": 105.0725,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677607,
+              "nutrientId": 1093,
+              "amountPer100g": 43.0,
+              "grams": 244.0,
+              "contribution": 104.92,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 167747,
+              "foodNutrientId": 1302078,
+              "nutrientId": 1093,
+              "amountPer100g": 1.0,
+              "grams": 15.25,
+              "contribution": 0.1525,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        }
+      ],
+      "requiresConfirmation": true,
+      "fdcId": null
+    },
+    {
+      "id": "recipe:chefkix:milk-vinegar:whole-with-vitamin-d",
+      "ingredient": "milk + vinegar",
+      "title": "1 cup whole milk with vitamin D + 1 tbsp distilled vinegar",
+      "sourceKey": "king-arthur-buttermilk",
+      "matchesSeedQuantities": true,
+      "note": "Tỷ lệ seed được giữ nguyên. Cốc sữa 244 g và thìa giấm 14,9 g đều có dòng khẩu phần USDA cụ thể.",
+      "components": [
+        {
+          "name": "whole milk, with vitamin D",
+          "fdcId": 171265,
+          "sourceDescription": "Milk, whole, 3.25% milkfat, with added vitamin D",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "ee5b02421d832b88d41a5fcd4c4863e722cba2ac3ca5b27faa17979591112ae4",
+            "url": "https://fdc.nal.usda.gov/food-details/171265/nutrients",
+            "publicationDate": null
+          },
+          "grams": 244.0,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 171265,
+            "portionId": 88314,
+            "sourceAmount": 1.0,
+            "sourceModifier": "cup",
+            "sourceGramWeight": 244.0,
+            "factor": "1",
+            "convention": null,
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        },
+        {
+          "name": "distilled vinegar",
+          "fdcId": 172237,
+          "sourceDescription": "Vinegar, distilled",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "da68129095d9a08b744bc7e60ce10ef6d68acc9211cbb3f0a869efa9f3ef51aa",
+            "url": "https://fdc.nal.usda.gov/food-details/172237/nutrients",
+            "publicationDate": null
+          },
+          "grams": 14.9,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 172237,
+            "portionId": 90136,
+            "sourceAmount": 1.0,
+            "sourceModifier": "tbsp",
+            "sourceGramWeight": 14.9,
+            "factor": "1",
+            "convention": null,
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        }
+      ],
+      "kind": "quantified_recipe_inputs",
+      "status": "needs_recipe_confirmation",
+      "source": {
+        "key": "king-arthur-buttermilk",
+        "url": "https://www.kingarthurbaking.com/blog/2019/01/28/how-to-substitute-for-buttermilk",
+        "file": "king-arthur-buttermilk.html",
+        "sha256": "b214104a1d78aeb3687f26de9b419ca5cf92bf8ad50b23bb7a6416c1f5855f46"
+      },
+      "basis": "1 batch of listed ingredient inputs",
+      "stage": "ingredient_input_total",
+      "inputMassGrams": 258.9,
+      "finalMassGrams": null,
+      "nutrients": [
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 7.686,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595742,
+              "nutrientId": 1003,
+              "amountPer100g": 3.15,
+              "grams": 244.0,
+              "contribution": 7.686,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679280,
+              "nutrientId": 1003,
+              "amountPer100g": 0.0,
+              "grams": 14.9,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 7.93,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595682,
+              "nutrientId": 1004,
+              "amountPer100g": 3.25,
+              "grams": 244.0,
+              "contribution": 7.93,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679276,
+              "nutrientId": 1004,
+              "amountPer100g": 0.0,
+              "grams": 14.9,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "carbohydrate_total",
+          "label": "Carbohydrate tổng",
+          "amount": 11.71796,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595708,
+              "nutrientId": 1005,
+              "amountPer100g": 4.8,
+              "grams": 244.0,
+              "contribution": 11.712,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679321,
+              "nutrientId": 1005,
+              "amountPer100g": 0.04,
+              "grams": 14.9,
+              "contribution": 0.00596,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "energy_usda_1008",
+          "label": "Năng lượng USDA 1008",
+          "amount": 151.522,
+          "unit": "KCAL",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595709,
+              "nutrientId": 1008,
+              "amountPer100g": 61.0,
+              "grams": 244.0,
+              "contribution": 148.84,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679322,
+              "nutrientId": 1008,
+              "amountPer100g": 18.0,
+              "grams": 14.9,
+              "contribution": 2.682,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": 0.07767,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595734,
+              "nutrientId": 1089,
+              "amountPer100g": 0.03,
+              "grams": 244.0,
+              "contribution": 0.0732,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679281,
+              "nutrientId": 1089,
+              "amountPer100g": 0.03,
+              "grams": 14.9,
+              "contribution": 0.00447,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "sodium",
+          "label": "Natri",
+          "amount": 105.218,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 171265,
+              "foodNutrientId": 1595737,
+              "nutrientId": 1093,
+              "amountPer100g": 43.0,
+              "grams": 244.0,
+              "contribution": 104.92,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679317,
+              "nutrientId": 1093,
+              "amountPer100g": 2.0,
+              "grams": 14.9,
+              "contribution": 0.298,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        }
+      ],
+      "requiresConfirmation": true,
+      "fdcId": null
+    },
+    {
+      "id": "recipe:chefkix:milk-vinegar:whole-unfortified",
+      "ingredient": "milk + vinegar",
+      "title": "1 cup unfortified whole milk + 1 tbsp distilled vinegar",
+      "sourceKey": "king-arthur-buttermilk",
+      "matchesSeedQuantities": true,
+      "note": "Giữ riêng sữa nguyên kem không bổ sung vitamin A/D; không tự chọn thay cho loại sữa người dùng đang có.",
+      "components": [
+        {
+          "name": "whole milk, unfortified",
+          "fdcId": 172217,
+          "sourceDescription": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "8b316008f8bef4a21d2dbbeca01820d394768455887b3ac94f12219e3d84f90e",
+            "url": "https://fdc.nal.usda.gov/food-details/172217/nutrients",
+            "publicationDate": null
+          },
+          "grams": 244.0,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 172217,
+            "portionId": 90101,
+            "sourceAmount": 1.0,
+            "sourceModifier": "cup",
+            "sourceGramWeight": 244.0,
+            "factor": "1",
+            "convention": null,
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        },
+        {
+          "name": "distilled vinegar",
+          "fdcId": 172237,
+          "sourceDescription": "Vinegar, distilled",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "da68129095d9a08b744bc7e60ce10ef6d68acc9211cbb3f0a869efa9f3ef51aa",
+            "url": "https://fdc.nal.usda.gov/food-details/172237/nutrients",
+            "publicationDate": null
+          },
+          "grams": 14.9,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 172237,
+            "portionId": 90136,
+            "sourceAmount": 1.0,
+            "sourceModifier": "tbsp",
+            "sourceGramWeight": 14.9,
+            "factor": "1",
+            "convention": null,
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        }
+      ],
+      "kind": "quantified_recipe_inputs",
+      "status": "needs_recipe_confirmation",
+      "source": {
+        "key": "king-arthur-buttermilk",
+        "url": "https://www.kingarthurbaking.com/blog/2019/01/28/how-to-substitute-for-buttermilk",
+        "file": "king-arthur-buttermilk.html",
+        "sha256": "b214104a1d78aeb3687f26de9b419ca5cf92bf8ad50b23bb7a6416c1f5855f46"
+      },
+      "basis": "1 batch of listed ingredient inputs",
+      "stage": "ingredient_input_total",
+      "inputMassGrams": 258.9,
+      "finalMassGrams": null,
+      "nutrients": [
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 7.686,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677625,
+              "nutrientId": 1003,
+              "amountPer100g": 3.15,
+              "grams": 244.0,
+              "contribution": 7.686,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679280,
+              "nutrientId": 1003,
+              "amountPer100g": 0.0,
+              "grams": 14.9,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 7.9788,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677587,
+              "nutrientId": 1004,
+              "amountPer100g": 3.27,
+              "grams": 244.0,
+              "contribution": 7.9788,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679276,
+              "nutrientId": 1004,
+              "amountPer100g": 0.0,
+              "grams": 14.9,
+              "contribution": 0.0,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "carbohydrate_total",
+          "label": "Carbohydrate tổng",
+          "amount": 11.66916,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677518,
+              "nutrientId": 1005,
+              "amountPer100g": 4.78,
+              "grams": 244.0,
+              "contribution": 11.6632,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679321,
+              "nutrientId": 1005,
+              "amountPer100g": 0.04,
+              "grams": 14.9,
+              "contribution": 0.00596,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "energy_usda_1008",
+          "label": "Năng lượng USDA 1008",
+          "amount": 151.522,
+          "unit": "KCAL",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677542,
+              "nutrientId": 1008,
+              "amountPer100g": 61.0,
+              "grams": 244.0,
+              "contribution": 148.84,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679322,
+              "nutrientId": 1008,
+              "amountPer100g": 18.0,
+              "grams": 14.9,
+              "contribution": 2.682,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": 0.07767,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677604,
+              "nutrientId": 1089,
+              "amountPer100g": 0.03,
+              "grams": 244.0,
+              "contribution": 0.0732,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679281,
+              "nutrientId": 1089,
+              "amountPer100g": 0.03,
+              "grams": 14.9,
+              "contribution": 0.00447,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "sodium",
+          "label": "Natri",
+          "amount": 105.218,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 172217,
+              "foodNutrientId": 1677607,
+              "nutrientId": 1093,
+              "amountPer100g": 43.0,
+              "grams": 244.0,
+              "contribution": 104.92,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 172237,
+              "foodNutrientId": 1679317,
+              "nutrientId": 1093,
+              "amountPer100g": 2.0,
+              "grams": 14.9,
+              "contribution": 0.298,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        }
+      ],
+      "requiresConfirmation": true,
+      "fdcId": null
+    },
+    {
+      "id": "recipe:bitemybun:soy-lime:shoyu-1-1",
+      "ingredient": "soy sauce + lime",
+      "title": "Published soy–lime variant 1:1 by volume — shoyu + raw lime juice",
+      "sourceKey": "soy-lime-published-variant",
+      "matchesSeedQuantities": false,
+      "note": "Tỷ lệ 1:1 là biến thể được tác giả công bố cho sốt ponzu thay thế, không phải tỷ lệ có sẵn trong seed hay kết luận thay được nước mắm trong mọi món. Chỉ tính khi bạn chọn đúng biến thể này.",
+      "components": [
+        {
+          "name": "soy sauce, shoyu",
+          "fdcId": 174277,
+          "sourceDescription": "Soy sauce made from soy and wheat (shoyu)",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "090994750fb869e4c90684ec106fe6c236d7375f1aeb884f2baaa96af39b8528",
+            "url": "https://fdc.nal.usda.gov/food-details/174277/nutrients",
+            "publicationDate": null
+          },
+          "grams": 16.0,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 174277,
+            "portionId": 94068,
+            "sourceAmount": 1.0,
+            "sourceModifier": "tbsp",
+            "sourceGramWeight": 16.0,
+            "factor": "1",
+            "convention": null,
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        },
+        {
+          "name": "lime juice, raw",
+          "fdcId": 168156,
+          "sourceDescription": "Lime juice, raw",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "782b2796b4f8d0d1988c195d1c2c186a5e1691ca8445cbc1074ef16541a17449",
+            "url": "https://fdc.nal.usda.gov/food-details/168156/nutrients",
+            "publicationDate": null
+          },
+          "grams": 15.125,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 168156,
+            "portionId": 82572,
+            "sourceAmount": 1.0,
+            "sourceModifier": "cup",
+            "sourceGramWeight": 242.0,
+            "factor": "0.0625",
+            "convention": "US household cup = 16 tbsp; source-specific gram weight",
+            "conventionSource": "https://www.nist.gov/pml/owm/metric-si/metric-kitchen/metric-kitchen-cooking-measurement-equivalencies",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        }
+      ],
+      "kind": "quantified_recipe_inputs",
+      "status": "needs_recipe_confirmation",
+      "source": {
+        "key": "soy-lime-published-variant",
+        "url": "https://www.bitemybun.com/4-best-ponzu-sauce-substitutes-recipe-to-recreate-the-perfect-taste/",
+        "file": "soy-lime-published-variant.html",
+        "sha256": "5bc763a3bee3139db9b0560dd33e57a76df7df93ad5cc4e2d17f92901a00486a"
+      },
+      "basis": "1 batch of listed ingredient inputs",
+      "stage": "ingredient_input_total",
+      "inputMassGrams": 31.125,
+      "finalMassGrams": null,
+      "nutrients": [
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 1.365925,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174277,
+              "foodNutrientId": 1845776,
+              "nutrientId": 1003,
+              "amountPer100g": 8.14,
+              "grams": 16.0,
+              "contribution": 1.3024,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334641,
+              "nutrientId": 1003,
+              "amountPer100g": 0.42,
+              "grams": 15.125,
+              "contribution": 0.063525,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 0.1017875,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174277,
+              "foodNutrientId": 1845748,
+              "nutrientId": 1004,
+              "amountPer100g": 0.57,
+              "grams": 16.0,
+              "contribution": 0.0912,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334679,
+              "nutrientId": 1004,
+              "amountPer100g": 0.07,
+              "grams": 15.125,
+              "contribution": 0.0105875,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "carbohydrate_total",
+          "label": "Carbohydrate tổng",
+          "amount": 2.062325,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174277,
+              "foodNutrientId": 1845749,
+              "nutrientId": 1005,
+              "amountPer100g": 4.93,
+              "grams": 16.0,
+              "contribution": 0.7888,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334734,
+              "nutrientId": 1005,
+              "amountPer100g": 8.42,
+              "grams": 15.125,
+              "contribution": 1.273525,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "energy_usda_1008",
+          "label": "Năng lượng USDA 1008",
+          "amount": 12.26125,
+          "unit": "KCAL",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174277,
+              "foodNutrientId": 1845801,
+              "nutrientId": 1008,
+              "amountPer100g": 53.0,
+              "grams": 16.0,
+              "contribution": 8.48,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334735,
+              "nutrientId": 1008,
+              "amountPer100g": 25.0,
+              "grams": 15.125,
+              "contribution": 3.78125,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": 0.2456125,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174277,
+              "foodNutrientId": 1845780,
+              "nutrientId": 1089,
+              "amountPer100g": 1.45,
+              "grams": 16.0,
+              "contribution": 0.232,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334649,
+              "nutrientId": 1089,
+              "amountPer100g": 0.09,
+              "grams": 15.125,
+              "contribution": 0.0136125,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "sodium",
+          "label": "Natri",
+          "amount": 879.1825,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174277,
+              "foodNutrientId": 1845783,
+              "nutrientId": 1093,
+              "amountPer100g": 5493.0,
+              "grams": 16.0,
+              "contribution": 878.88,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334652,
+              "nutrientId": 1093,
+              "amountPer100g": 2.0,
+              "grams": 15.125,
+              "contribution": 0.3025,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        }
+      ],
+      "requiresConfirmation": true,
+      "fdcId": null
+    },
+    {
+      "id": "recipe:bitemybun:soy-lime:tamari-1-1",
+      "ingredient": "soy sauce + lime",
+      "title": "Published soy–lime variant 1:1 by volume — tamari + raw lime juice",
+      "sourceKey": "soy-lime-published-variant",
+      "matchesSeedQuantities": false,
+      "note": "Chọn tamari thay cho shoyu tạo một hồ sơ thành phần khác. Biến thể 1:1 được chọn rõ ràng, không gán tự động cho mọi hỗn hợp soy sauce + lime.",
+      "components": [
+        {
+          "name": "soy sauce, tamari",
+          "fdcId": 174278,
+          "sourceDescription": "Soy sauce made from soy (tamari)",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "66055177c7ff5e28842c82f0e87bbcfc169da136eca237b63901c056b55d38e0",
+            "url": "https://fdc.nal.usda.gov/food-details/174278/nutrients",
+            "publicationDate": null
+          },
+          "grams": 18.0,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 174278,
+            "portionId": 94072,
+            "sourceAmount": 1.0,
+            "sourceModifier": "tbsp",
+            "sourceGramWeight": 18.0,
+            "factor": "1",
+            "convention": null,
+            "conventionSource": null,
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        },
+        {
+          "name": "lime juice, raw",
+          "fdcId": 168156,
+          "sourceDescription": "Lime juice, raw",
+          "source": {
+            "dataType": "SR Legacy",
+            "release": "USDA SR Legacy April 2018",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+            "recordSha256": "782b2796b4f8d0d1988c195d1c2c186a5e1691ca8445cbc1074ef16541a17449",
+            "url": "https://fdc.nal.usda.gov/food-details/168156/nutrients",
+            "publicationDate": null
+          },
+          "grams": 15.125,
+          "massEvidence": {
+            "kind": "usda_food_portion",
+            "fdcId": 168156,
+            "portionId": 82572,
+            "sourceAmount": 1.0,
+            "sourceModifier": "cup",
+            "sourceGramWeight": 242.0,
+            "factor": "0.0625",
+            "convention": "US household cup = 16 tbsp; source-specific gram weight",
+            "conventionSource": "https://www.nist.gov/pml/owm/metric-si/metric-kitchen/metric-kitchen-cooking-measurement-equivalencies",
+            "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+          }
+        }
+      ],
+      "kind": "quantified_recipe_inputs",
+      "status": "needs_recipe_confirmation",
+      "source": {
+        "key": "soy-lime-published-variant",
+        "url": "https://www.bitemybun.com/4-best-ponzu-sauce-substitutes-recipe-to-recreate-the-perfect-taste/",
+        "file": "soy-lime-published-variant.html",
+        "sha256": "5bc763a3bee3139db9b0560dd33e57a76df7df93ad5cc4e2d17f92901a00486a"
+      },
+      "basis": "1 batch of listed ingredient inputs",
+      "stage": "ingredient_input_total",
+      "inputMassGrams": 33.125,
+      "finalMassGrams": null,
+      "nutrients": [
+        {
+          "key": "protein_total",
+          "label": "Chất đạm",
+          "amount": 1.955325,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174278,
+              "foodNutrientId": 1845857,
+              "nutrientId": 1003,
+              "amountPer100g": 10.51,
+              "grams": 18.0,
+              "contribution": 1.8918,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334641,
+              "nutrientId": 1003,
+              "amountPer100g": 0.42,
+              "grams": 15.125,
+              "contribution": 0.063525,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "fat_total",
+          "label": "Tổng chất béo",
+          "amount": 0.0285875,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174278,
+              "foodNutrientId": 1845898,
+              "nutrientId": 1004,
+              "amountPer100g": 0.1,
+              "grams": 18.0,
+              "contribution": 0.018,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334679,
+              "nutrientId": 1004,
+              "amountPer100g": 0.07,
+              "grams": 15.125,
+              "contribution": 0.0105875,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "carbohydrate_total",
+          "label": "Carbohydrate tổng",
+          "amount": 2.276125,
+          "unit": "G",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174278,
+              "foodNutrientId": 1845846,
+              "nutrientId": 1005,
+              "amountPer100g": 5.57,
+              "grams": 18.0,
+              "contribution": 1.0026,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334734,
+              "nutrientId": 1005,
+              "amountPer100g": 8.42,
+              "grams": 15.125,
+              "contribution": 1.273525,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "energy_usda_1008",
+          "label": "Năng lượng USDA 1008",
+          "amount": 14.58125,
+          "unit": "KCAL",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174278,
+              "foodNutrientId": 1845847,
+              "nutrientId": 1008,
+              "amountPer100g": 60.0,
+              "grams": 18.0,
+              "contribution": 10.8,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334735,
+              "nutrientId": 1008,
+              "amountPer100g": 25.0,
+              "grams": 15.125,
+              "contribution": 3.78125,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "iron",
+          "label": "Sắt",
+          "amount": 0.4420125,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174278,
+              "foodNutrientId": 1845874,
+              "nutrientId": 1089,
+              "amountPer100g": 2.38,
+              "grams": 18.0,
+              "contribution": 0.4284,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334649,
+              "nutrientId": 1089,
+              "amountPer100g": 0.09,
+              "grams": 15.125,
+              "contribution": 0.0136125,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        },
+        {
+          "key": "sodium",
+          "label": "Natri",
+          "amount": 1005.7825,
+          "unit": "MG",
+          "derivation": "sum_of_listed_ingredient_inputs",
+          "contributions": [
+            {
+              "fdcId": 174278,
+              "foodNutrientId": 1845877,
+              "nutrientId": 1093,
+              "amountPer100g": 5586.0,
+              "grams": 18.0,
+              "contribution": 1005.48,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            },
+            {
+              "fdcId": 168156,
+              "foodNutrientId": 1334652,
+              "nutrientId": 1093,
+              "amountPer100g": 2.0,
+              "grams": 15.125,
+              "contribution": 0.3025,
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+            }
+          ]
+        }
+      ],
+      "requiresConfirmation": true,
+      "fdcId": null
+    },
+    {
+      "id": "process:land-o-lakes:tomato-sauce-reduced:half-volume",
+      "ingredient": "tomato sauce (reduced)",
+      "title": "Tomato sauce cooked down — published 1/2 cup to 1/4 cup variant",
+      "sourceKey": "land-o-lakes-reduced-sauce",
+      "fdcId": null,
+      "portionId": 85971,
+      "inputCupFraction": "1/2",
+      "outputCups": 0.25,
+      "outputGrams": null,
+      "note": "Nguồn công bố giảm thể tích một nửa. Đây là biến thể cụ thể; ratio 3.0 trong seed là tỷ lệ thay thế và không xác định lượng nước mất. Không biến thể tích sau cô thành gram hoặc mượn hồ sơ reduced-sodium. Chưa tính dinh dưỡng thành phẩm khi chưa có khối lượng sau cô và mô hình lưu giữ dinh dưỡng.",
+      "kind": "source_bound_process",
+      "status": "requires_measured_yield",
+      "inputFdcId": 170054,
+      "source": {
+        "key": "land-o-lakes-reduced-sauce",
+        "url": "https://www.landolakes.com/kitchen-reference/ingredients-substitutions/",
+        "file": "land-o-lakes-reduced-sauce.facts.json",
+        "sha256": "c21da4313aadbb50103d1dbd1b5eb27c123d279a09fcbb04906a25e8939453bd"
+      },
+      "basis": "published process; prepared-food nutrients unverified",
+      "stage": "process_reference",
+      "inputMassGrams": 122.5,
+      "inputSourceDescription": "Tomato products, canned, sauce",
+      "massEvidence": {
+        "kind": "usda_food_portion",
+        "fdcId": 170054,
+        "portionId": 85971,
+        "sourceAmount": 1.0,
+        "sourceModifier": "cup",
+        "sourceGramWeight": 245.0,
+        "factor": "0.5",
+        "convention": "US household cup = 16 tbsp; source-specific gram weight",
+        "conventionSource": "https://www.nist.gov/pml/owm/metric-si/metric-kitchen/metric-kitchen-cooking-measurement-equivalencies",
+        "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+      },
+      "nutrients": [],
+      "requiresConfirmation": true
+    }
+  ]
+}

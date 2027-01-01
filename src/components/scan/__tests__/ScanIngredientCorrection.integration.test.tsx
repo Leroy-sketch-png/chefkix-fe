@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/react'
 import { ScanIngredientWorkspace } from '@/components/scan/ScanIngredientWorkspace'
 import { detectIngredients } from '@/services/ingredient-detection'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
@@ -202,10 +208,136 @@ describe('scan correction through the ingredient workspace', () => {
 		expect(
 			screen.getByRole('textbox', { name: 'Or add ingredients manually' }),
 		).toBeInTheDocument()
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Enter an ingredient manually' }),
+		)
+		expect(
+			screen.getByRole('textbox', { name: 'Or add ingredients manually' }),
+		).toHaveFocus()
+		expect(useScanIngredientDraftStore.getState().confirmedScanIngredients).toEqual([])
 		expect(findIngredientGraphSubstitutions).not.toHaveBeenCalled()
 	})
 
+	it('focuses manual entry in Vietnamese after an empty scan and uses only the entered name', async () => {
+		Reflect.set(globalThis, '__scanTestLocale', 'vi')
+		jest.mocked(detectIngredients).mockResolvedValue({ detections: [] })
+		render(<ScanIngredientWorkspace />)
+		fireEvent.click(screen.getByRole('checkbox', { name: 'Quét một nguyên liệu' }))
+		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+			target: { files: [new File(['fixture'], 'ingredient.jpg', { type: 'image/jpeg' })] },
+		})
+		fireEvent.click(await screen.findByRole('button', { name: 'Nhập tên nguyên liệu bằng tay' }))
+		const input = screen.getByRole('textbox', { name: 'Hoặc tự thêm nguyên liệu' })
+		expect(input).toHaveFocus()
+		expect(findIngredientGraphSubstitutions).not.toHaveBeenCalled()
+		fireEvent.change(input, { target: { value: 'cà rốt' } })
+		fireEvent.click(screen.getByRole('button', { name: 'Thêm nguyên liệu' }))
+		await waitFor(() =>
+			expect(findRecipesFromIngredients).toHaveBeenLastCalledWith(
+				['cà rốt'], expect.any(AbortSignal),
+			),
+		)
+		expect(useScanIngredientDraftStore.getState().confirmedScanIngredients).toEqual([])
+		expect(useScanIngredientDraftStore.getState().manualIngredients).toEqual(['cà rốt'])
+	})
+
+	it('keeps an unconfirmed scan out of graph requests and retires it after removal', async () => {
+		jest.mocked(detectIngredients).mockResolvedValue({
+			source: 'backend',
+			model: 'fixture-model',
+			detections: [
+				{
+					id: 'lemon-detection',
+					name: 'lemon',
+					confidence: 0.94,
+					boundingBox: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+				},
+			],
+		})
+		const graph = jest.mocked(findIngredientGraphSubstitutions)
+		graph.mockResolvedValue({
+			status: 'recommendations',
+			sourceIngredient: 'lemon',
+			dishName: '',
+			allergenConstraints: [],
+			withheldCount: 0,
+			blockedCount: 0,
+			graphScope: 'ingredient_level',
+			candidates: [
+				{
+					alternative: 'Lime',
+					context: 'acidity',
+					ratio: 1,
+					targetResolved: true,
+				},
+			],
+		})
+		render(<ScanIngredientWorkspace />)
+		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+			target: {
+				files: [new File(['fixture'], 'lemon.jpg', { type: 'image/jpeg' })],
+			},
+		})
+		const candidate = await screen.findByRole('checkbox', {
+			name: 'Use lemon in recipe search',
+		})
+		expect(
+			useScanIngredientDraftStore.getState().confirmedScanIngredients,
+		).toEqual([])
+		expect(
+			screen.queryByRole('button', { name: 'Find graph options for lemon' }),
+		).not.toBeInTheDocument()
+		expect(graph).not.toHaveBeenCalled()
+
+		fireEvent.click(candidate)
+		await waitFor(() =>
+			expect(
+				useScanIngredientDraftStore.getState().confirmedScanIngredients,
+			).toEqual(['lemon']),
+		)
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'Find graph options for lemon',
+			}),
+		)
+		expect(await screen.findByText('Lime')).toBeInTheDocument()
+		expect(graph).toHaveBeenCalledWith(
+			'lemon',
+			['lemon'],
+			expect.any(Object),
+			expect.any(AbortSignal),
+		)
+
+		const confirmed = screen.getByRole('list', {
+			name: 'Confirmed scan ingredients',
+		})
+		fireEvent.click(
+			within(confirmed).getByRole('button', { name: 'Remove lemon' }),
+		)
+		await waitFor(() =>
+			expect(
+				useScanIngredientDraftStore.getState().confirmedScanIngredients,
+			).toEqual([]),
+		)
+		expect(screen.queryByText('Lime')).not.toBeInTheDocument()
+		expect(
+			screen.queryByRole('button', { name: 'Find graph options for lemon' }),
+		).not.toBeInTheDocument()
+		expect(graph).toHaveBeenCalledTimes(1)
+	})
+
 	it('sends only the cook-confirmed correction to recipe matching, not the model label', async () => {
+		const graph = jest.mocked(findIngredientGraphSubstitutions)
+		graph.mockResolvedValue({
+			status: 'no_graph_edges',
+			sourceIngredient: 'parsnip',
+			dishName: '',
+			allergenConstraints: [],
+			withheldCount: 0,
+			blockedCount: 0,
+			graphScope: 'ingredient_level',
+			candidates: [],
+		})
 		render(<ScanIngredientWorkspace />)
 		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
 			target: {
@@ -217,6 +349,13 @@ describe('scan correction through the ingredient workspace', () => {
 
 		await screen.findByText('Model detected: carrot')
 		expect(screen.getByText('Model score: 0.81')).toBeInTheDocument()
+		expect(
+			useScanIngredientDraftStore.getState().confirmedScanIngredients,
+		).toEqual([])
+		expect(graph).not.toHaveBeenCalled()
+		expect(
+			screen.queryByRole('button', { name: 'Find graph options for carrot' }),
+		).not.toBeInTheDocument()
 		fireEvent.click(screen.getByRole('button', { name: 'Correct name' }))
 		fireEvent.change(
 			screen.getByRole('textbox', { name: 'Ingredient name you see' }),
@@ -243,6 +382,44 @@ describe('scan correction through the ingredient workspace', () => {
 		expect(
 			screen.getByRole('list', { name: 'Ingredients sent to recipe matching' }),
 		).toHaveTextContent('parsnip')
+		expect(
+			useScanIngredientDraftStore.getState().confirmedScanIngredients,
+		).toEqual(['parsnip'])
+		expect(
+			screen.queryByRole('button', { name: 'Find graph options for carrot' }),
+		).not.toBeInTheDocument()
+		expect(graph).not.toHaveBeenCalled()
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'Find graph options for parsnip',
+			}),
+		)
+		expect(graph).toHaveBeenCalledWith(
+			'parsnip',
+			['parsnip'],
+			expect.any(Object),
+			expect.any(AbortSignal),
+		)
+		expect(graph).not.toHaveBeenCalledWith(
+			'carrot',
+			expect.anything(),
+			expect.anything(),
+			expect.anything(),
+		)
+		fireEvent.click(
+			within(
+				screen.getByRole('list', { name: 'Confirmed scan ingredients' }),
+			).getByRole('button', { name: 'Remove parsnip' }),
+		)
+		await waitFor(() =>
+			expect(
+				useScanIngredientDraftStore.getState().confirmedScanIngredients,
+			).toEqual([]),
+		)
+		expect(
+			screen.queryByRole('button', { name: 'Find graph options for parsnip' }),
+		).not.toBeInTheDocument()
+		expect(graph).toHaveBeenCalledTimes(1)
 	})
 
 	it('shows model output in Vietnamese and sends only the cook correction', async () => {

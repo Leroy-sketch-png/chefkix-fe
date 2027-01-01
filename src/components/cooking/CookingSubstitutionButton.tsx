@@ -42,7 +42,11 @@ import {
 	CompoundComparison,
 	CompoundExplanation,
 } from '@/components/recipe/CompoundExplanation'
+import { BackendIngredientPolicy } from '@/components/recipe/BackendIngredientPolicy'
 import { USDAFoundationInlineDifference } from '@/components/recipe/USDAFoundationInlineDifference'
+import { ExcludedIngredientOptions } from '@/components/recipe/IngredientEvidence'
+import { CookSwapSummary } from './CookSwapSummary'
+import { useIngredientPolicies } from '@/components/recipe/BackendIngredientPolicy'
 import { AllergenSafetyIndicator } from '@/components/recipe/AllergenSafetyIndicator'
 import { SavedUseSourceText } from './SavedUseSourceText'
 import { CookAllergenProfileSetup } from './CookAllergenProfileSetup'
@@ -318,12 +322,6 @@ function hasGheeAndCoconutOil(candidates: readonly { name: string }[]) {
 	)
 	return names.has('ghee') && names.has('coconut oil')
 }
-function confidenceClass(score: number) {
-	if (score >= 0.8) return 'bg-success/15 text-success'
-	if (score >= 0.5) return 'bg-warning/15 text-warning'
-	return 'bg-destructive/15 text-destructive'
-}
-
 function CookEvidenceDisclosure({
 	enabled,
 	label,
@@ -731,6 +729,53 @@ export function CookingSubstitutionButton({
 	// The displayed step, inference context, and recorded choice must describe
 	// the same step, even when the cook explicitly selects a different one.
 	const cookStepContext = stepContext || activeStepContext
+
+	const evidenceScope = JSON.stringify([user?.userId, allergenFlagsKey, restrictionView, recipeId, sessionId, stepNumber, cookStepContext, ingredientName])
+	const [graphNames,setGraphNames] = useState<{ scope: string; names: string[] }>()
+	const policyNames = new Map<string,string>()
+	for (const name of [...substitutions.map(item => item.name), ...(graphNames?.scope === evidenceScope ? graphNames.names : [])]) {
+		const key = name.trim().toLowerCase()
+		if (key && !policyNames.has(key)) policyNames.set(key,name)
+	}
+	const candidateAllergenPolicy = useIngredientPolicies({
+		recipeId,
+		stepNumber,
+		original: ingredientName,
+		candidates: Array.from(policyNames.values()),
+		step: cookStepContext,
+		recipeTitle,
+		quantity: stepQuantity,
+		unit: stepUnit,
+		profileRevision: restrictionView,
+	})
+	const boundName = (name: string) => policyNames.get(name.trim().toLowerCase()) ?? name
+	const excluded = Object.values(candidateAllergenPolicy.results ?? {})
+		.filter(row => row.allergenAssessment.decision !== 'allow_bounded')
+		.map(row => ({alternative:row.candidate, allergenAssessment:row.allergenAssessment}))
+	const policyFor = (name: string) => ({
+		setAnswers: (fields: Record<string,string> | null) => candidateAllergenPolicy.setAnswers(boundName(name),fields),
+		hasAnswers: Boolean(candidateAllergenPolicy.answers[boundName(name)]),
+		answerScope: candidateAllergenPolicy.scope,
+		result: candidateAllergenPolicy.results?.[boundName(name)],
+		loading: candidateAllergenPolicy.loading,
+		unavailable: candidateAllergenPolicy.unavailable,
+	})
+	const backendAllowed = (name: string) =>
+		candidateAllergenPolicy.results?.[boundName(name)]?.allergenAssessment.decision ===
+		'allow_bounded'
+	const backendSafety = (name: string) => {
+		const assessment =
+			candidateAllergenPolicy.results?.[boundName(name)]?.allergenAssessment
+		return {
+			status:
+				assessment?.decision === 'blocked'
+					? ('blocked' as const)
+					: ('check' as const),
+			flaggedAllergens: assessment?.matchedAllergens ?? [],
+			reason: assessment?.reason ?? 'Backend allergen evidence is pending.',
+			source: 'backend' as const,
+		}
+	}
 
 	const loadWithheldSavedEvidence = async (
 		requestGeneration: number,
@@ -1193,6 +1238,10 @@ export function CookingSubstitutionButton({
 	}
 
 	const openSuggestions = () => {
+		if (confirmCookInputs) void getSubstitutions(ingredientName).then(response => {
+			if (response.success && Array.isArray(response.data))
+				setGraphNames({scope:evidenceScope,names:response.data.map(entry=>entry.alternative)})
+		}).catch(()=>{})
 		setPantryOpen(false)
 		setMode('ai')
 		setOpen(true)
@@ -1235,6 +1284,7 @@ export function CookingSubstitutionButton({
 			const response = await getSubstitutions(ingredientName)
 			if (requestGeneration !== requestGenerationRef.current) return
 			if (response.success && response.data) {
+				setGraphNames({scope:evidenceScope,names:response.data.map(entry => entry.alternative)})
 				setSavedSubstitutions(response.data)
 			} else {
 				setSavedError(response.message || t('savedUsesUnavailable'))
@@ -1256,6 +1306,7 @@ export function CookingSubstitutionButton({
 		suggestionId?: string,
 		modelNote?: string,
 	) => {
+		if (confirmCookInputs && choice === 'accept' && substituteIngredient && !backendAllowed(substituteIngredient)) return
 		if (confirmCookInputs && cookActionState !== 'unfinished') return
 		if (confirmCookInputs && panPastFatChoice && choice === 'accept') return
 		if (
@@ -1277,6 +1328,9 @@ export function CookingSubstitutionButton({
 			)
 		setSubmitting(true)
 		try {
+			if (confirmCookInputs && choice === 'accept' && substituteIngredient &&
+				(!(await candidateAllergenPolicy.recheck(boundName(substituteIngredient))) ||
+				 requestGeneration !== requestGenerationRef.current)) return false
 			const recorded = screened
 				? await onChoice(
 						choice,
@@ -1442,7 +1496,7 @@ export function CookingSubstitutionButton({
 				}
 			: null
 	const rankedSubstitutions = rankSubstitutionsForPresentation(substitutions, {
-		stepContext: activeStepContext ?? stepContext,
+		stepContext: stepContext || activeStepContext,
 		recipeTitle,
 		pantry: confirmedPantry,
 	})
@@ -1569,6 +1623,7 @@ export function CookingSubstitutionButton({
 						<X className='size-5' />
 					</button>
 				</header>
+				{confirmCookInputs && open && <ExcludedIngredientOptions entries={excluded} />}
 				{mode === 'ai' && authoredOptionConflict && (
 					<p className='mb-4 text-sm text-text-secondary'>
 						{t('recipeListedOptionProfileUnverified')}
@@ -2050,7 +2105,11 @@ export function CookingSubstitutionButton({
 																className='mt-2 text-sm text-text-secondary'
 															/>
 														)}
-														<AllergenSafetyIndicator safety={safety} />
+														<>
+															{!confirmCookInputs && (
+																<AllergenSafetyIndicator safety={safety} />
+															)}
+														</>
 														<button
 															type='button'
 															disabled={
@@ -2181,7 +2240,11 @@ export function CookingSubstitutionButton({
 																	})
 																}}
 															/>
-															<AllergenSafetyIndicator safety={safety} />
+															<>
+																{!confirmCookInputs && (
+																	<AllergenSafetyIndicator safety={safety} />
+																)}
+															</>
 															<button
 																type='button'
 																disabled={
@@ -2324,11 +2387,16 @@ export function CookingSubstitutionButton({
 													</li>
 												)
 											}
-											const safety = resolveAllergenSafety(
-												substitution,
-												user?.allergenFlags,
-											)
-											const blocked = safety.status === 'blocked'
+											const safety = confirmCookInputs
+												? backendSafety(substitution.name)
+												: resolveAllergenSafety(
+														substitution,
+														user?.allergenFlags,
+													)
+											const blocked =
+												safety.status === 'blocked' ||
+												(confirmCookInputs &&
+													!backendAllowed(substitution.name))
 											const existingGuidance =
 												confirmCookInputs &&
 												stepContext &&
@@ -2351,7 +2419,7 @@ export function CookingSubstitutionButton({
 												!blocked &&
 												!referenceOnly &&
 												isFirmTofuFallback(ingredientName, substitution.name) &&
-						confirmedPantry
+												confirmedPantry
 													? swapGuidance({
 															original: ingredientName,
 															candidate: substitution.name,
@@ -2493,26 +2561,13 @@ export function CookingSubstitutionButton({
 																</p>
 															)}
 														</div>
-														{!confirmCookInputs &&
-															substitution.confidenceScore != null && (
-																<span
-																	className={cn(
-																		'rounded-full px-2 py-1 text-xs font-semibold',
-																		confidenceClass(
-																			substitution.confidenceScore,
-																		),
-																	)}
-																>
-																	{t('substitutionConfidence')}{' '}
-																	{Math.round(
-																		substitution.confidenceScore * 100,
-																	)}
-																	%
-																</span>
-															)}
 													</div>
 													{!substitution.screenedPantry || blocked ? (
-														<AllergenSafetyIndicator safety={safety} />
+														<>
+															{!confirmCookInputs && (
+																<AllergenSafetyIndicator safety={safety} />
+															)}
+														</>
 													) : (
 														<p
 															className='mt-2 text-sm text-text-secondary'
@@ -2534,7 +2589,9 @@ export function CookingSubstitutionButton({
 																</p>
 															</div>
 														)}
-													{guidance && (
+													 {confirmCookInputs && <CookSwapSummary policyState={policyFor(substitution.name)}
+														original={displayIngredient(ingredientName)} replacement={displayIngredient(substitution.name)} />}
+													{!confirmCookInputs && guidance && (
 														<dl className='mt-3 space-y-2 text-sm text-text-primary'>
 															{guidance.amount && (
 																<div>
@@ -2723,10 +2780,16 @@ export function CookingSubstitutionButton({
 																/>
 															</details>
 														)}
+														<BackendIngredientPolicy
+															original={ingredientName}
+															candidate={substitution.name}
+															step={stepContext}
+															recipeTitle={recipeTitle}
+														/>
 														<USDAFoundationInlineDifference
 															originalIngredient={ingredientName}
 															candidateIngredient={substitution.name}
-															context={activeStepContext ?? stepContext}
+															context={stepContext || activeStepContext}
 															ingredientAmount={displayedAmount}
 														/>
 													</CookEvidenceDisclosure>
@@ -2805,10 +2868,16 @@ export function CookingSubstitutionButton({
 														<p className='font-semibold text-text-primary'>
 															{displayIngredient(name)}
 														</p>
+														<BackendIngredientPolicy
+															original={ingredientName}
+															candidate={name}
+															step={stepContext}
+															recipeTitle={recipeTitle}
+														/>
 														<USDAFoundationInlineDifference
 															originalIngredient={ingredientName}
 															candidateIngredient={name}
-															context={activeStepContext ?? stepContext}
+															context={stepContext || activeStepContext}
 															ingredientAmount={displayedAmount}
 														/>
 													</div>
@@ -2853,10 +2922,16 @@ export function CookingSubstitutionButton({
 															/>
 														</details>
 													)}
+													<BackendIngredientPolicy
+														original={ingredientName}
+														candidate={substitution.name}
+														step={stepContext}
+														recipeTitle={recipeTitle}
+													/>
 													<USDAFoundationInlineDifference
 														originalIngredient={ingredientName}
 														candidateIngredient={substitution.name}
-														context={activeStepContext ?? stepContext}
+														context={stepContext || activeStepContext}
 														ingredientAmount={displayedAmount}
 													/>
 												</li>

@@ -1,0 +1,3528 @@
+{
+  "schema": "chefkix.usda-reviewed-references.v1",
+  "foods": [
+    {
+      "fdcId": 2705412,
+      "description": "Oat milk",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 34137979,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 0.66,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": null,
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 34137980,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 2.33,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": null,
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 34137981,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 5.37,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": null,
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 34137982,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 45.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": null,
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 34137990,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.21,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": null,
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 34137994,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 43.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": null,
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Survey (FNDDS)",
+        "release": "USDA FNDDS 2021-2023",
+        "archiveSha256": "dfb06ae7ddc397ccd570b91c14b75438ab2ba39f64f22d321f61d4a52a77f3eb",
+        "recordSha256": "5ff7d976df43ff6b7f643f477a006eba6ce49ed55cdc9aebd42e2abbc9e734e7",
+        "url": "https://fdc.nal.usda.gov/food-details/2705412/nutrients",
+        "publicationDate": "10/31/2024"
+      }
+    },
+    {
+      "fdcId": 362372,
+      "description": "PECORINO ROMANO",
+      "basis": "100 g",
+      "nutrients": {
+        "1089": {
+          "foodNutrientId": 3237148,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1003": {
+          "foodNutrientId": 4723718,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 28.6,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 4723719,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 32.1,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 4723720,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 3.57,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 4723721,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 393.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 4723723,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 1710.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "0dafce88c3a2c5955014e046e9b2bbc2df689fc7863d2d81aeb88211815980bf",
+        "url": "https://fdc.nal.usda.gov/food-details/362372/nutrients",
+        "publicationDate": "4/1/2019"
+      },
+      "product": {
+        "brandOwner": "LOCATELLI",
+        "brandName": null,
+        "gtinUpc": "216326003964",
+        "ingredients": "PASTEURIZED SHEEPS MILK, CULTURES, RENNET, SALT.",
+        "servingSize": 28,
+        "servingSizeUnit": "g",
+        "brandedFoodCategory": "Cheese",
+        "labelNutrients": {
+          "fat": {
+            "value": 8.99
+          },
+          "saturatedFat": {
+            "value": 5.99
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 24.9
+          },
+          "sodium": {
+            "value": 479
+          },
+          "carbohydrates": {
+            "value": 1.0
+          },
+          "fiber": {
+            "value": 0.0
+          },
+          "sugars": {
+            "value": 0.0
+          },
+          "protein": {
+            "value": 8.01
+          },
+          "calcium": {
+            "value": 200
+          },
+          "iron": {
+            "value": 0.0
+          },
+          "calories": {
+            "value": 110
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 384829,
+      "description": "NUTS, JUST ALMOND MEAL",
+      "basis": "100 g",
+      "nutrients": {
+        "1089": {
+          "foodNutrientId": 3902325,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 3.6,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 3902326,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1003": {
+          "foodNutrientId": 5749858,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 20.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 5749859,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 53.3,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 5749860,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 20.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 5749861,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 600.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "b7d94796d4e0fcd59a6d1363ee6061fd6367a5f983c5b23d6f6a19559ebc4564",
+        "url": "https://fdc.nal.usda.gov/food-details/384829/nutrients",
+        "publicationDate": "4/1/2019"
+      },
+      "product": {
+        "brandOwner": "TRADER JOE'S",
+        "brandName": null,
+        "gtinUpc": "00594875",
+        "ingredients": "ALMONDS.",
+        "servingSize": 30,
+        "servingSizeUnit": "g",
+        "brandedFoodCategory": "Flours & Corn Meal",
+        "labelNutrients": {
+          "fat": {
+            "value": 16.0
+          },
+          "saturatedFat": {
+            "value": 0.999
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 0.0
+          },
+          "carbohydrates": {
+            "value": 6.0
+          },
+          "fiber": {
+            "value": 3.0
+          },
+          "sugars": {
+            "value": 0.999
+          },
+          "protein": {
+            "value": 6.0
+          },
+          "calcium": {
+            "value": 80.1
+          },
+          "iron": {
+            "value": 1.08
+          },
+          "calories": {
+            "value": 180
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 1862715,
+      "description": "PANKO",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 23387331,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 14.3,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 23387332,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 3.57,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 23387333,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 71.4,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 23387334,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 357.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 23387338,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 23387339,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 268.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "b98cfd1f6502f60fcbe65baaed12fc070a0ebe4960ddafa500bc66adf6c66299",
+        "url": "https://fdc.nal.usda.gov/food-details/1862715/nutrients",
+        "publicationDate": "7/29/2021"
+      },
+      "product": {
+        "brandOwner": "Kingston Marketing Co",
+        "brandName": "WORLD CLASSICS TRADING COMPANY",
+        "gtinUpc": "011225067099",
+        "ingredients": "BLEACHED WHEAT FLOUR, SUGAR, SALT, YEAST.",
+        "servingSize": 28,
+        "servingSizeUnit": "g",
+        "brandedFoodCategory": "Bread & Muffin Mixes",
+        "labelNutrients": {
+          "fat": {
+            "value": 1.0
+          },
+          "saturatedFat": {
+            "value": 0.501
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 75.0
+          },
+          "carbohydrates": {
+            "value": 20.0
+          },
+          "fiber": {
+            "value": 1.01
+          },
+          "sugars": {
+            "value": 1.0
+          },
+          "protein": {
+            "value": 4.0
+          },
+          "calcium": {
+            "value": 100
+          },
+          "iron": {
+            "value": 0.0
+          },
+          "calories": {
+            "value": 100
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2390188,
+      "description": "GARLIC PASTE",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 29429112,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 29429113,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 29429114,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 20.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 29429115,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 100.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 29429119,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 2.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 29429121,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 200.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "ea05decc9f2ac2fa3b369f52c70da8e93629bfde32be940feb08994bc2213a42",
+        "url": "https://fdc.nal.usda.gov/food-details/2390188/nutrients",
+        "publicationDate": "12/22/2022"
+      },
+      "product": {
+        "brandOwner": "Sofrito Campolor",
+        "brandName": "FELICIANO'S",
+        "gtinUpc": "711228109764",
+        "ingredients": "WATER, GARLIC, VEGETABLE OIL (SOY), ACETIC ACID (ACIDULANT), SALT, SODIUM BENZOATE (PRESERVATIVE).",
+        "servingSize": 5,
+        "servingSizeUnit": "g",
+        "brandedFoodCategory": "Pre-Packaged Fruit & Vegetables",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 10.0
+          },
+          "carbohydrates": {
+            "value": 1.0
+          },
+          "fiber": {
+            "value": 0.0
+          },
+          "sugars": {
+            "value": 0.0
+          },
+          "protein": {
+            "value": 0.0
+          },
+          "calcium": {
+            "value": 0.9
+          },
+          "iron": {
+            "value": 0.1
+          },
+          "potassium": {
+            "value": 11.0
+          },
+          "calories": {
+            "value": 5.0
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2412517,
+      "description": "COCONUT AMINOS, COCONUT",
+      "basis": "100 ml",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 29741135,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 29741136,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 29741137,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 26.7,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 29741138,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 100.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 29741140,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 1.33,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 29741141,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 3000.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "119e6bded752b4181447ba3f10f54642dd7a14eb096a615cb8154f6d6918d60b",
+        "url": "https://fdc.nal.usda.gov/food-details/2412517/nutrients",
+        "publicationDate": "12/22/2022"
+      },
+      "product": {
+        "brandOwner": "Wegmans Food Markets, Inc. ",
+        "brandName": "WEGMANS",
+        "gtinUpc": "07789050321",
+        "ingredients": "ORGANIC COCONUT SAP, SEA SALT.",
+        "servingSize": 15,
+        "servingSizeUnit": "ml",
+        "brandedFoodCategory": "Oriental, Mexican & Ethnic Sauces",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 450
+          },
+          "carbohydrates": {
+            "value": 4.0
+          },
+          "sugars": {
+            "value": 3.0
+          },
+          "protein": {
+            "value": 0.0
+          },
+          "iron": {
+            "value": 0.2
+          },
+          "calories": {
+            "value": 15.0
+          }
+        },
+        "gtinValidation": {
+          "valid": false,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2422263,
+      "description": "LIQUID AMINOS SOY PROTEIN SEASONING",
+      "basis": "100 ml",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 29874120,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 20.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 29874121,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 29874122,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 29874123,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 100.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 29874124,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 6200.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "b8f9586ddc4f0dfb0160e560fd8a8589ecdd9a9914262b3cee0cd7c77e14bcdf",
+        "url": "https://fdc.nal.usda.gov/food-details/2422263/nutrients",
+        "publicationDate": "12/22/2022"
+      },
+      "product": {
+        "brandOwner": "Live Food Products Inc.",
+        "brandName": "BRAGG",
+        "gtinUpc": "074305000102",
+        "ingredients": "VEGETABLE PROTEIN FROM SOYBEANS, WATER.",
+        "servingSize": 5,
+        "servingSizeUnit": "ml",
+        "brandedFoodCategory": "Seasoning Mixes, Salts, Marinades & Tenderizers",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 310
+          },
+          "carbohydrates": {
+            "value": 0.0
+          },
+          "protein": {
+            "value": 1.0
+          },
+          "calories": {
+            "value": 5.0
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 5
+        }
+      }
+    },
+    {
+      "fdcId": 2437190,
+      "description": "ZUCCHINI NOODLES",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 30081420,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 1.18,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 30081421,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 30081422,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 3.53,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 30081423,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 18.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 30081427,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.36,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 30081429,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 12.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "b84a66234ef06c3d5c1977a915113cdf071fd13cb3b225e51179d777bce1ab62",
+        "url": "https://fdc.nal.usda.gov/food-details/2437190/nutrients",
+        "publicationDate": "12/22/2022"
+      },
+      "product": {
+        "brandOwner": "Wholesale Produce Supply, LLC",
+        "brandName": "NORA AND ASHLEY'S",
+        "gtinUpc": "790629122183",
+        "ingredients": "ZUCCHINI",
+        "servingSize": 85,
+        "servingSizeUnit": "g",
+        "brandedFoodCategory": "Pre-Packaged Fruit & Vegetables",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 10.2
+          },
+          "carbohydrates": {
+            "value": 3.0
+          },
+          "fiber": {
+            "value": 1.02
+          },
+          "sugars": {
+            "value": 1.0
+          },
+          "protein": {
+            "value": 1.0
+          },
+          "calcium": {
+            "value": 13.6
+          },
+          "iron": {
+            "value": 0.306
+          },
+          "potassium": {
+            "value": 222
+          },
+          "calories": {
+            "value": 15.3
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2476717,
+      "description": "COCONUT SUGAR",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 30666721,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 30666722,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 30666723,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 100.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 30666724,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 400.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 30666728,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 30666730,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "8971037b222c1d03b10f4bd3bc00197f8d4c25a0adfaf064e9a2bc1e080ae4b2",
+        "url": "https://fdc.nal.usda.gov/food-details/2476717/nutrients",
+        "publicationDate": "2/16/2023"
+      },
+      "product": {
+        "brandOwner": "Brandless, Inc",
+        "brandName": "BRANDLESS",
+        "gtinUpc": "817974022675",
+        "ingredients": "ORGANIC COCONUT PALM SUGAR.",
+        "servingSize": 5,
+        "servingSizeUnit": "g",
+        "brandedFoodCategory": "Granulated, Brown & Powdered Sugar",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 0.0
+          },
+          "carbohydrates": {
+            "value": 5.0
+          },
+          "fiber": {
+            "value": 0.0
+          },
+          "sugars": {
+            "value": 5.0
+          },
+          "protein": {
+            "value": 0.0
+          },
+          "calcium": {
+            "value": 30.0
+          },
+          "iron": {
+            "value": 0.0
+          },
+          "potassium": {
+            "value": 0.0
+          },
+          "addedSugar": {
+            "value": 5.0
+          },
+          "calories": {
+            "value": 20.0
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2486564,
+      "description": "NUTRITIONAL YEAST",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 30821661,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 50.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 30821662,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 30821663,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 30.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 30821664,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 400.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 30821666,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 10.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 30821668,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 200.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "da97006fc153d253377b77dbfeb6c2cd1012c5fb9d2017880140a857937f091b",
+        "url": "https://fdc.nal.usda.gov/food-details/2486564/nutrients",
+        "publicationDate": "2/16/2023"
+      },
+      "product": {
+        "brandOwner": "Live Food Products Inc.",
+        "brandName": "BRAGG",
+        "gtinUpc": "074305066054",
+        "ingredients": "DRIED YEAST, NIACIN, PYRIDOXINE HYDROCHLORIDE (VITAMIN B6), THIAMIN HYDROCHLORIDE (VITAMIN B1), RIBOFLAVIN (VITAMIN B2), FOLIC ACID (VITAMIN B9), CYANOCOBALAMIN (VITAMIN B12).",
+        "servingSize": 10,
+        "servingSizeUnit": "g",
+        "brandedFoodCategory": "Seasoning Mixes, Salts, Marinades & Tenderizers",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 20.0
+          },
+          "carbohydrates": {
+            "value": 3.0
+          },
+          "fiber": {
+            "value": 2.0
+          },
+          "protein": {
+            "value": 5.0
+          },
+          "iron": {
+            "value": 1.0
+          },
+          "potassium": {
+            "value": 214
+          },
+          "calories": {
+            "value": 40.0
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2553098,
+      "description": "NUTRITIONAL YEAST",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 31733071,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 60.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 31733072,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 31733073,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 40.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 31733074,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 400.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 31733078,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 31733080,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 200.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "39fd2a0ca3b5a7cedf6d85fb8a8e2879db425f3af1067fce287dc5dab944311e",
+        "url": "https://fdc.nal.usda.gov/food-details/2553098/nutrients",
+        "publicationDate": "5/25/2023"
+      },
+      "product": {
+        "brandOwner": "Wegmans Food Markets, Inc. ",
+        "brandName": "WEGMANS",
+        "gtinUpc": "077890499160",
+        "ingredients": "DRIED YEAST. VITAMINS & MINERALS: NIACIN, PYRIDOXINE HYDROCHLORIDE, THIAMIN HYDROCHLORIDE, RIBOFLAVIN, FOLIC ACID, CYANOCOBALAMIN.",
+        "servingSize": 5,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Baking Additives & Extracts",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 10.0
+          },
+          "carbohydrates": {
+            "value": 2.0
+          },
+          "fiber": {
+            "value": 1.0
+          },
+          "sugars": {
+            "value": 0.0
+          },
+          "protein": {
+            "value": 3.0
+          },
+          "calcium": {
+            "value": 0.0
+          },
+          "iron": {
+            "value": 0.0
+          },
+          "potassium": {
+            "value": 110
+          },
+          "calories": {
+            "value": 20.0
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2603033,
+      "description": "GARLIC PASTE",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 32515933,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 32515934,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 32515935,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 32515936,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 120.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 32515940,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 32515942,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 1600.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "157fca3da1e5ffbaaf83e3553f2b604027d6d08af20e3a733840fcbb6179ac70",
+        "url": "https://fdc.nal.usda.gov/food-details/2603033/nutrients",
+        "publicationDate": "7/13/2023"
+      },
+      "product": {
+        "brandOwner": "Peruvian Import Company",
+        "brandName": "DOA ISABEL",
+        "gtinUpc": "0729955567061",
+        "ingredients": "GARLIC, SALT, CITRIC ACID, ASCORBIC ACID, SODIUM METABISULFITE, POTASSIUM SORBATE AS PRESERVATIVE",
+        "servingSize": 5,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Oriental, Mexican & Ethnic Sauces",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 80.0
+          },
+          "carbohydrates": {
+            "value": 0.0
+          },
+          "fiber": {
+            "value": 0.0
+          },
+          "sugars": {
+            "value": 0.0
+          },
+          "protein": {
+            "value": 0.0
+          },
+          "vitaminD": {
+            "value": 0.0
+          },
+          "calcium": {
+            "value": 0.0
+          },
+          "iron": {
+            "value": 0.0
+          },
+          "potassium": {
+            "value": 0.0
+          },
+          "addedSugar": {
+            "value": 0.0
+          },
+          "calories": {
+            "value": 6.0
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2605226,
+      "description": "ZUCCHINI SPIRALS",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 32550409,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 1.18,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 32550410,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 32550411,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 2.35,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 32550412,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 12.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 32550416,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.47,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 32550418,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 24.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "97cbee919de4ebcf186b6669ed2bfad3d1225aa5c9dc298f33c02ab9f4f8c209",
+        "url": "https://fdc.nal.usda.gov/food-details/2605226/nutrients",
+        "publicationDate": "7/13/2023"
+      },
+      "product": {
+        "brandOwner": "Target Stores",
+        "brandName": "GOOD & GATHER",
+        "gtinUpc": "085239043301",
+        "ingredients": "ZUCCHINI.",
+        "servingSize": 85,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Frozen Vegetables",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 20.4
+          },
+          "carbohydrates": {
+            "value": 2.0
+          },
+          "fiber": {
+            "value": 1.02
+          },
+          "sugars": {
+            "value": 1.0
+          },
+          "protein": {
+            "value": 1.0
+          },
+          "vitaminD": {
+            "value": 0.0
+          },
+          "calcium": {
+            "value": 20.4
+          },
+          "iron": {
+            "value": 0.399
+          },
+          "potassium": {
+            "value": 220
+          },
+          "addedSugar": {
+            "value": 0.0
+          },
+          "calories": {
+            "value": 10.2
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2606604,
+      "description": "COCONUT AMINOS SOY SAUCE ALTERNATIVE, COCONUT",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 32570953,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 32570954,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 32570955,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 44.4,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 32570956,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 194.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 32570960,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 32570962,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 2780.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "b66bf6ce0071504a1d926fbdd93c47de5cde9f5538256ada2071fe9be69a63c9",
+        "url": "https://fdc.nal.usda.gov/food-details/2606604/nutrients",
+        "publicationDate": "7/13/2023"
+      },
+      "product": {
+        "brandOwner": "Target Stores",
+        "brandName": "GOOD & GATHER",
+        "gtinUpc": "085239309735",
+        "ingredients": "ORGANIC COCONUT BLOSSOM NECTAR, WATER, BALINESE SEA SALT.",
+        "servingSize": 18,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Oriental, Mexican & Ethnic Sauces",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 500
+          },
+          "carbohydrates": {
+            "value": 7.99
+          },
+          "fiber": {
+            "value": 0.0
+          },
+          "sugars": {
+            "value": 5.99
+          },
+          "protein": {
+            "value": 0.0
+          },
+          "vitaminD": {
+            "value": 0.0
+          },
+          "calcium": {
+            "value": 20.0
+          },
+          "iron": {
+            "value": 0.0
+          },
+          "potassium": {
+            "value": 0.0
+          },
+          "addedSugar": {
+            "value": 5.99
+          },
+          "calories": {
+            "value": 34.9
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2608915,
+      "description": "NATURAL ALMOND MEAL",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 32613222,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 21.4,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 32613223,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 50.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 32613224,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 21.4,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 32613225,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 571.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 32613229,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 3.57,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 32613231,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "e9681d9fe8de44f915fa9bb0660dce8fecc52c40c178110134bdd67091f8e44b",
+        "url": "https://fdc.nal.usda.gov/food-details/2608915/nutrients",
+        "publicationDate": "7/13/2023"
+      },
+      "product": {
+        "brandOwner": "Barney & Co. California ",
+        "brandName": "BARNEY BAKERY",
+        "gtinUpc": "851065007042",
+        "ingredients": "UNBLANCHED GROUND CALIFORNIA ALMONDS.",
+        "servingSize": 28,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Popcorn, Peanuts, Seeds & Related Snacks",
+        "labelNutrients": {
+          "fat": {
+            "value": 14.0
+          },
+          "saturatedFat": {
+            "value": 1.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 0.0
+          },
+          "carbohydrates": {
+            "value": 5.99
+          },
+          "fiber": {
+            "value": 3.0
+          },
+          "sugars": {
+            "value": 1.0
+          },
+          "protein": {
+            "value": 5.99
+          },
+          "vitaminD": {
+            "value": 0.0
+          },
+          "calcium": {
+            "value": 75.0
+          },
+          "iron": {
+            "value": 1.0
+          },
+          "potassium": {
+            "value": 205
+          },
+          "addedSugar": {
+            "value": 0.0
+          },
+          "calories": {
+            "value": 160
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2622845,
+      "description": "ROASTED RED PEPPERS",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 32794773,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 32794774,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 32794775,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 10.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 32794776,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 50.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 32794780,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 32794781,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 200.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "1401a2fe9aa770602ba268309fa56f377745dbe33bf7d133cb212b22b9d785bd",
+        "url": "https://fdc.nal.usda.gov/food-details/2622845/nutrients",
+        "publicationDate": "8/31/2023"
+      },
+      "product": {
+        "brandOwner": "Victoria Fine Foods LLC",
+        "brandName": "VICTORIA",
+        "gtinUpc": "070234000541",
+        "ingredients": "PEPPERS, WATER, SUGAR, SALT, CITRIC ACID AND CALCIUM CHLORIDE.",
+        "servingSize": 30,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Pickles, Olives, Peppers & Relishes",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 60.0
+          },
+          "carbohydrates": {
+            "value": 3.0
+          },
+          "fiber": {
+            "value": 0.0
+          },
+          "sugars": {
+            "value": 0.999
+          },
+          "protein": {
+            "value": 0.0
+          },
+          "calcium": {
+            "value": 0.0
+          },
+          "iron": {
+            "value": 0.0
+          },
+          "calories": {
+            "value": 15.0
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2636514,
+      "description": "GLUTEN FREE FLOUR BLEND",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 33001641,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 3.33,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 33001642,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 33001643,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 80.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 33001644,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 333.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 33001648,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 1.2,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 33001649,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 17.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "29207b09d58a1f508530be4a66c1ae35a6d7cd735b7712396ba311924a6129ed",
+        "url": "https://fdc.nal.usda.gov/food-details/2636514/nutrients",
+        "publicationDate": "9/14/2023"
+      },
+      "product": {
+        "brandOwner": "",
+        "brandName": "SIMPLY BALANCED",
+        "gtinUpc": "492610602352",
+        "ingredients": "MILLET FLOUR, POTATO STARCH, TAPIOCA STARCH, RICE FLOUR, SORGHUM FLOUR, XANTHAN GUM.",
+        "servingSize": 30,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Flours & Corn Meal",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 5.1
+          },
+          "carbohydrates": {
+            "value": 24.0
+          },
+          "fiber": {
+            "value": 0.99
+          },
+          "sugars": {
+            "value": 0.0
+          },
+          "protein": {
+            "value": 0.999
+          },
+          "calcium": {
+            "value": 20.1
+          },
+          "iron": {
+            "value": 0.36
+          },
+          "calories": {
+            "value": 99.9
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2638637,
+      "description": "RICED CAULIFLOWER",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 33035526,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 2.35,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 33035527,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 33035528,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 4.71,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 33035529,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 24.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 33035533,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 33035535,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 24.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "c2e9425fbfefd0ae9d6070ce50f39feb02666464e0f99e67ca77faa6a6e72035",
+        "url": "https://fdc.nal.usda.gov/food-details/2638637/nutrients",
+        "publicationDate": "9/14/2023"
+      },
+      "product": {
+        "brandOwner": "Meijer, Inc.",
+        "brandName": "MEIJER",
+        "gtinUpc": "713733627429",
+        "ingredients": "CAULIFLOWER.",
+        "servingSize": 85,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Frozen Vegetables",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 20.4
+          },
+          "carbohydrates": {
+            "value": 4.0
+          },
+          "fiber": {
+            "value": 2.04
+          },
+          "sugars": {
+            "value": 2.0
+          },
+          "protein": {
+            "value": 2.0
+          },
+          "vitaminD": {
+            "value": 0.0
+          },
+          "calcium": {
+            "value": 18.7
+          },
+          "iron": {
+            "value": 0.0
+          },
+          "potassium": {
+            "value": 164
+          },
+          "addedSugar": {
+            "value": 0.0
+          },
+          "calories": {
+            "value": 20.4
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2642498,
+      "description": "ROASTED RED PEPPERS",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 32970031,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 32970032,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 32970033,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 3.33,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 32970034,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 33.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 32970038,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.33,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 32970040,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 250.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "134d1d305836632e7168ffa725af4ba1b8c1d92033330aa16e93f1176216da2b",
+        "url": "https://fdc.nal.usda.gov/food-details/2642498/nutrients",
+        "publicationDate": "9/14/2023"
+      },
+      "product": {
+        "brandOwner": "Shown & Company, Inc.",
+        "brandName": "FARMA FOODS",
+        "gtinUpc": "0850051612017",
+        "ingredients": "RED PEPPERS, WATER, SALT, SUGAR, CITRIC ACID, CALCIUM CHLORIDE",
+        "servingSize": 30,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Pickles, Olives, Peppers & Relishes",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 75.0
+          },
+          "carbohydrates": {
+            "value": 0.999
+          },
+          "fiber": {
+            "value": 0.0
+          },
+          "sugars": {
+            "value": 0.999
+          },
+          "protein": {
+            "value": 0.0
+          },
+          "vitaminD": {
+            "value": 0.0
+          },
+          "calcium": {
+            "value": 9.9
+          },
+          "iron": {
+            "value": 0.099
+          },
+          "potassium": {
+            "value": 50.1
+          },
+          "addedSugar": {
+            "value": 0.99
+          },
+          "calories": {
+            "value": 9.9
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2664193,
+      "description": "RICED CAULIFLOWER",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 33705825,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 1.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 33705826,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 33705827,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 3.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 33705828,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 18.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 33705832,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.5,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 33705834,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "62b6b8f8d85c2df9cbc541f92ed3a89c5915f044152230e7f0beba5ccde92c48",
+        "url": "https://fdc.nal.usda.gov/food-details/2664193/nutrients",
+        "publicationDate": "11/16/2023"
+      },
+      "product": {
+        "brandOwner": "Buzzard Products, Inc.",
+        "brandName": "FULLGREEN",
+        "gtinUpc": "817142020007",
+        "ingredients": "CAULIFLOWER (100%)",
+        "servingSize": 200,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Pre-Packaged Fruit & Vegetables",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 0.0
+          },
+          "carbohydrates": {
+            "value": 6.0
+          },
+          "fiber": {
+            "value": 6.0
+          },
+          "sugars": {
+            "value": 1.0
+          },
+          "protein": {
+            "value": 2.0
+          },
+          "vitaminD": {
+            "value": 0.0
+          },
+          "calcium": {
+            "value": 116
+          },
+          "iron": {
+            "value": 1.0
+          },
+          "potassium": {
+            "value": 12.0
+          },
+          "addedSugar": {
+            "value": 0.0
+          },
+          "calories": {
+            "value": 36.0
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2670128,
+      "description": "ORIGINAL REAL PANKO",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 33732771,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 7.14,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 33732772,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 7.14,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 33732773,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 78.6,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 33732774,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 429.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 33732778,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 33732779,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 214.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "a05300106dbd365ddc7021c90b177077472412f2d1302687905be276ce22c1f0",
+        "url": "https://fdc.nal.usda.gov/food-details/2670128/nutrients",
+        "publicationDate": "11/16/2023"
+      },
+      "product": {
+        "brandOwner": "Aleia's Gluten Free Foods LLC",
+        "brandName": "ALEIAS",
+        "gtinUpc": "855930001432",
+        "ingredients": "BROWN RICE FLOUR, RICE FLOUR, POTATO STARCH, TAPIOCA FLOUR, BROWN SUGAR, NON-GMO CANOLA OIL, EGGS, POTATO FLOUR, YEAST, GUAR GUM, SEA SALT.",
+        "servingSize": 14,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Bread & Muffin Mixes",
+        "labelNutrients": {
+          "fat": {
+            "value": 1.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 30.0
+          },
+          "carbohydrates": {
+            "value": 11.0
+          },
+          "fiber": {
+            "value": 0.0
+          },
+          "sugars": {
+            "value": 1.0
+          },
+          "protein": {
+            "value": 1.0
+          },
+          "calcium": {
+            "value": 0.0
+          },
+          "iron": {
+            "value": 0.0
+          },
+          "calories": {
+            "value": 60.1
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2673188,
+      "description": "PECORINO ROMANO CHEESE",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 33575007,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 28.6,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 33575008,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 32.1,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 33575009,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 3.57,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 33575010,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 393.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 33575014,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 33575016,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 1250.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "2ec601b5d6791580d1f69526809b278a68ee4c0a6d3c874e5fc894c326c3c5aa",
+        "url": "https://fdc.nal.usda.gov/food-details/2673188/nutrients",
+        "publicationDate": "11/16/2023"
+      },
+      "product": {
+        "brandOwner": "Ambriola Co Inc",
+        "brandName": "LOCATELLI",
+        "gtinUpc": "041793127000",
+        "ingredients": "MADE FROM 100% PURE PASTEURIZED SHEEPS MILK, CULTURES, RENNET, SALT",
+        "servingSize": 28,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Cheese",
+        "labelNutrients": {
+          "fat": {
+            "value": 8.99
+          },
+          "saturatedFat": {
+            "value": 5.99
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 24.9
+          },
+          "sodium": {
+            "value": 350
+          },
+          "carbohydrates": {
+            "value": 1.0
+          },
+          "fiber": {
+            "value": 0.0
+          },
+          "sugars": {
+            "value": 0.0
+          },
+          "protein": {
+            "value": 8.01
+          },
+          "calcium": {
+            "value": 200
+          },
+          "iron": {
+            "value": 0.0
+          },
+          "calories": {
+            "value": 110
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2673988,
+      "description": "COCONUT SUGAR",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 33509949,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 33509950,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 33509951,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 100.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 33509952,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 375.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 33509956,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 33509958,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 125.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "75103f50f85b1d65ef306816312a3811666dec5c3bd8358674ca9c5b5ff58a4f",
+        "url": "https://fdc.nal.usda.gov/food-details/2673988/nutrients",
+        "publicationDate": "11/16/2023"
+      },
+      "product": {
+        "brandOwner": "The Kroger Co.",
+        "brandName": "SIMPLE TRUTH",
+        "gtinUpc": "011110871442",
+        "ingredients": "ORGANIC COCONUT SUGAR.",
+        "servingSize": 8,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Granulated, Brown & Powdered Sugar",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 10.0
+          },
+          "carbohydrates": {
+            "value": 8.0
+          },
+          "fiber": {
+            "value": 0.0
+          },
+          "sugars": {
+            "value": 7.0
+          },
+          "protein": {
+            "value": 0.0
+          },
+          "vitaminD": {
+            "value": 0.0
+          },
+          "calcium": {
+            "value": 30.0
+          },
+          "iron": {
+            "value": 0.0
+          },
+          "potassium": {
+            "value": 70.0
+          },
+          "addedSugar": {
+            "value": 7.0
+          },
+          "calories": {
+            "value": 30.0
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    },
+    {
+      "fdcId": 2680656,
+      "description": "GLUTEN FREE ALL-PURPOSE FLOUR",
+      "basis": "100 g",
+      "nutrients": {
+        "1003": {
+          "foodNutrientId": 33604404,
+          "nutrientId": 1003,
+          "name": "Protein",
+          "unitName": "g",
+          "amount": 6.67,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1004": {
+          "foodNutrientId": 33604405,
+          "nutrientId": 1004,
+          "name": "Total lipid (fat)",
+          "unitName": "g",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1005": {
+          "foodNutrientId": 33604406,
+          "nutrientId": 1005,
+          "name": "Carbohydrate, by difference",
+          "unitName": "g",
+          "amount": 80.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1008": {
+          "foodNutrientId": 33604407,
+          "nutrientId": 1008,
+          "name": "Energy",
+          "unitName": "kcal",
+          "amount": 367.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1089": {
+          "foodNutrientId": 33604411,
+          "nutrientId": 1089,
+          "name": "Iron, Fe",
+          "unitName": "mg",
+          "amount": 4.8,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from a daily value percentage per serving size measure",
+          "limitOfQuantification": null
+        },
+        "1093": {
+          "foodNutrientId": 33604412,
+          "nutrientId": 1093,
+          "name": "Sodium, Na",
+          "unitName": "mg",
+          "amount": 0.0,
+          "dataPoints": null,
+          "min": null,
+          "max": null,
+          "median": null,
+          "derivation": "Calculated from value per serving size measure",
+          "limitOfQuantification": null
+        }
+      },
+      "source": {
+        "dataType": "Branded",
+        "release": "USDA Branded October 2026",
+        "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+        "recordSha256": "bf3da92a79473764cd5b7cd302d955e790a0e5a415034171b9623bd97619aa85",
+        "url": "https://fdc.nal.usda.gov/food-details/2680656/nutrients",
+        "publicationDate": "11/16/2023"
+      },
+      "product": {
+        "brandOwner": "The King Arthur Flour Company, Inc.",
+        "brandName": "KING ARTHUR FLOUR",
+        "gtinUpc": "071012075027",
+        "ingredients": "SPECIALTY FLOUR BLEND (RICE FLOUR, TAPIOCA STARCH), POTATO STARCH, WHOLE GRAIN BROWN RICE FLOUR, VITAMIN AND MINERAL BLEND [CALCIUM CARBONATE, NIACINAMIDE (VITAMIN B3), REDUCED IRON, THIAMIN HYDROCHLORIDE (VITAMIN B1), RIBOFLAVIN (VITAMIN B2)].",
+        "servingSize": 30,
+        "servingSizeUnit": "GRM",
+        "brandedFoodCategory": "Flours & Corn Meal",
+        "labelNutrients": {
+          "fat": {
+            "value": 0.0
+          },
+          "saturatedFat": {
+            "value": 0.0
+          },
+          "transFat": {
+            "value": 0.0
+          },
+          "cholesterol": {
+            "value": 0.0
+          },
+          "sodium": {
+            "value": 0.0
+          },
+          "carbohydrates": {
+            "value": 24.0
+          },
+          "fiber": {
+            "value": 0.0
+          },
+          "sugars": {
+            "value": 0.0
+          },
+          "protein": {
+            "value": 2.0
+          },
+          "calcium": {
+            "value": 60.0
+          },
+          "iron": {
+            "value": 1.44
+          },
+          "calories": {
+            "value": 110
+          }
+        },
+        "gtinValidation": {
+          "valid": true,
+          "method": "GTIN length, ASCII digits and check digit; not product authentication"
+        },
+        "basisVerification": {
+          "method": "submitted serving unit and label arithmetic",
+          "checkedNutrients": 6
+        }
+      }
+    }
+  ]
+}

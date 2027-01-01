@@ -4,6 +4,7 @@ import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
 import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations: () => (key: string, values?: { ingredient?: string }) =>
 		values?.ingredient ? `${key}:${values.ingredient}` : key,
 }))
@@ -13,6 +14,79 @@ jest.mock('@/services/photo-substitution', () => ({
 }))
 
 beforeEach(() => jest.clearAllMocks())
+
+it('filters only authored cooking-use tags and keeps unclassified links reviewable', async () => {
+	const result: PhotoSubstitutionResult = {
+		status: 'recommendations',
+		dishName: '',
+		sourceIngredient: 'butter',
+		allergenConstraints: [],
+		candidates: [
+			{
+				alternative: 'Coconut oil',
+				context: 'baking',
+				ratio: 1,
+				targetResolved: true,
+				culinaryUses: ['BAKING'],
+			},
+			{
+				alternative: 'Olive oil',
+				context: 'roasting',
+				ratio: 1,
+				targetResolved: true,
+				culinaryUses: ['ROASTING'],
+			},
+			{
+				alternative: 'Ghee',
+				context: 'baking',
+				ratio: 1,
+				targetResolved: true,
+			},
+		],
+		withheldCount: 0,
+		blockedCount: 0,
+		graphScope: 'ingredient_level',
+	}
+	jest.mocked(findIngredientGraphSubstitutions).mockResolvedValue(result)
+	render(
+		<PhotoIngredientGraphSubstitution
+			ingredientName='butter'
+			ingredients={['butter']}
+		/>,
+	)
+	const toggle = screen.getByRole('button', {
+		name: 'scanFindGraphSubstitutionsForIngredient:butter',
+	})
+	fireEvent.click(toggle)
+	const select = await screen.findByRole('combobox', {
+		name: 'scanSubstitutionUseLabel',
+	})
+	expect(screen.getByText('Ghee', { selector: 'li > p' })).toBeInTheDocument()
+	fireEvent.change(select, { target: { value: 'BAKING' } })
+	expect(
+		screen.getByText('Coconut oil', { selector: 'li > p' }),
+	).toBeInTheDocument()
+	expect(
+		screen.queryByText('Olive oil', { selector: 'li > p' }),
+	).not.toBeInTheDocument()
+	expect(
+		screen.queryByText('Ghee', { selector: 'li > p' }),
+	).not.toBeInTheDocument()
+	expect(screen.getByText('scanSubstitutionUseCounts')).toHaveAttribute(
+		'role',
+		'status',
+	)
+	fireEvent.change(select, { target: { value: 'SAUTEING' } })
+	expect(screen.getByText('scanSubstitutionUseNoMatch')).toBeInTheDocument()
+	fireEvent.change(select, { target: { value: '' } })
+	expect(screen.getByText('Ghee', { selector: 'li > p' })).toBeInTheDocument()
+	fireEvent.change(select, { target: { value: 'ROASTING' } })
+	fireEvent.click(toggle)
+	fireEvent.click(toggle)
+	expect(
+		await screen.findByRole('combobox', { name: 'scanSubstitutionUseLabel' }),
+	).toHaveValue('')
+})
 
 const recommendation = (
 	sourceIngredient: string,
@@ -133,7 +207,7 @@ it('uses an empty allergy list when no allergy profile is provided', async () =>
 			name: 'scanFindGraphSubstitutionsForIngredient:lemon',
 		}),
 	)
-	await screen.findByText('lime')
+	await screen.findByText('lime', { selector: 'li > p' })
 	expect(findIngredientGraphSubstitutions).toHaveBeenCalledWith(
 		'lemon',
 		['lemon', 'butter'],
@@ -255,12 +329,14 @@ it.each(graphContextChanges)(
 				name: 'scanFindGraphSubstitutionsForIngredient:lemon',
 			}),
 		)
-		await screen.findByText('lime')
+		await screen.findByText('lime', { selector: 'li > p' })
 
 		const nextContext = changeContext(initialGraphContext)
 		rerender(<PhotoIngredientGraphSubstitution {...nextContext} />)
 
-		expect(screen.queryByText('lime')).not.toBeInTheDocument()
+		expect(
+			screen.queryByText('lime', { selector: 'li > p' }),
+		).not.toBeInTheDocument()
 		expect(
 			screen.getByRole('button', {
 				name: `scanFindGraphSubstitutionsForIngredient:${nextContext.ingredientName}`,
@@ -297,11 +373,11 @@ it('aborts an in-flight query and ignores its late result when scan ingredients 
 
 	await waitFor(() => expect(oldSignal.aborted).toBe(true))
 	expect(screen.queryByText('scanSubstitutionWorking')).not.toBeInTheDocument()
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 	await act(async () => {
 		pending.resolve(recommendation('lemon', 'lime'))
 	})
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 })
 
 it('aborts an in-flight query and ignores its rejection when allergy constraints change', async () => {
@@ -332,13 +408,13 @@ it('aborts an in-flight query and ignores its rejection when allergy constraints
 
 	await waitFor(() => expect(oldSignal.aborted).toBe(true))
 	expect(screen.queryByText('scanSubstitutionWorking')).not.toBeInTheDocument()
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 	await act(async () => {
 		pending.reject(new DOMException('The request was aborted', 'AbortError'))
 		await pending.promise.catch(() => undefined)
 	})
 	expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 })
 
 it('aborts an in-flight query when the selected source ingredient changes', async () => {
@@ -375,7 +451,7 @@ it('aborts an in-flight query when the selected source ingredient changes', asyn
 	await act(async () => {
 		pending.resolve(recommendation('lemon', 'lime'))
 	})
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 })
 
 it('aborts and discards an in-flight result when the user closes the card', async () => {
@@ -400,7 +476,7 @@ it('aborts and discards an in-flight result when the user closes the card', asyn
 	await act(async () => {
 		pending.resolve(recommendation('lemon', 'lime'))
 	})
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 })
 
 it('aborts the active query when the component unmounts', async () => {

@@ -7,6 +7,7 @@ import {
 import { findPhotoDishSubstitutions } from '@/services/photo-substitution'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations: () => (key: string) => key,
 }))
 

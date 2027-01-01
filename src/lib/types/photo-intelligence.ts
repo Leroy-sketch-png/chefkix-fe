@@ -78,6 +78,15 @@ export interface PhotoGraphSubstitution {
 	ratio: number | null
 	targetResolved: boolean
 	productGraphIdentity?: ProductGraphPairIdentity
+	/** Authored cooking uses for this exact graph relation. Missing means unclassified. */
+	culinaryUses?: Array<'BAKING' | 'SAUTEING' | 'ROASTING'> | null
+	contextSources?: Array<{
+		kind: 'SUBSTITUTION_GUIDE' | 'RECIPE_EXAMPLE'
+		title: string
+		url: string
+		description: string
+		descriptionVi: string
+	}> | null
 }
 
 export interface PhotoSubstitutionRequest {
@@ -104,6 +113,7 @@ export interface PhotoSubstitutionResult {
 	sourceIngredient: string
 	allergenConstraints: string[]
 	candidates: PhotoGraphSubstitution[]
+	excludedCandidates?: { alternative: string; allergenAssessment: unknown }[]
 	withheldCount: number
 	blockedCount: number
 	graphScope: 'ingredient_level'

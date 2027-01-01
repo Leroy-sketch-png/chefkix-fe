@@ -1,10 +1,11 @@
+import { DishRecipeLookup } from '../DishRecipeLookup'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { DishPhotoRetrievalPanel } from '../DishPhotoRetrievalPanel'
 import { analyzeDishPhoto } from '@/services/photo-intelligence'
 import { getAllRecipes, type PaginatedRecipeResponse } from '@/services/recipe'
 import { useAuthStore } from '@/store/authStore'
 
-jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+jest.mock('next-intl', () => ({ useLocale: ()=>'en', useTranslations: () => (key: string) => key }))
 jest.mock('@/services/photo-intelligence', () => ({
 	analyzeDishPhoto: jest.fn(),
 }))
@@ -141,4 +142,15 @@ it('distinguishes search failure from an empty result and retries without resend
 	search()
 	await screen.findByRole('link')
 	expect(scan).toHaveBeenCalledTimes(1)
+})
+
+it('offers the same verified title matches to the substitution card and clears them when the query changes',async()=>{
+    const publish=jest.fn()
+    lookup.mockResolvedValueOnce(payload(published,{...published,id:'hidden',recipeStatus:'DRAFT'}))
+    render(<DishRecipeLookup initialName='Banana Bread' onMatches={publish}/>)
+    search()
+    await screen.findByRole('link')
+    expect(publish).toHaveBeenLastCalledWith([{recipeId:published.id,recipeTitle:'Banana Bread'}])
+    fireEvent.change(screen.getByLabelText('dishLookupName'),{target:{value:'Soup'}})
+    expect(publish).toHaveBeenLastCalledWith([])
 })

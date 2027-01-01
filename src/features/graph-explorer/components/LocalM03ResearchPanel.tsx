@@ -133,16 +133,21 @@ export function LocalM03ResearchPanel() {
 						</div>
 					</dl>
 					<p className='text-xs leading-5 text-text-secondary'>
-						FooDB graph: {result.foodbGraphManifestSha256}
+						FooDB graph:{' '}
+						<code className='break-all'>{result.foodbGraphManifestSha256}</code>
 						<br />
-						T395 bundle: {result.t395ManifestSha256}
+						T395 bundle:{' '}
+						<code className='break-all'>{result.t395ManifestSha256}</code>
 						<br />
 						T395 snapshot: {result.t395NodeCount.toLocaleString()} nodes ·{' '}
 						{result.t395EdgeCount.toLocaleString()} edges
 					</p>
 					<p className='text-xs leading-5 text-text-muted'>
 						Identity crosswalk source: {M03_SOURCE_PINS.foodbIdentityRelease} ·
-						FooDB Food.json SHA-256 {M03_SOURCE_PINS.foodbFoodJsonSha256}
+						FooDB Food.json SHA-256{' '}
+						<code className='break-all'>
+							{M03_SOURCE_PINS.foodbFoodJsonSha256}
+						</code>
 					</p>
 				</div>
 			)}

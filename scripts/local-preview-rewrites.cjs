@@ -28,6 +28,7 @@ const LOCAL_PREVIEW_AUTH_PATHS = [
 // product composition reads enumerated; other Food IDs remain unavailable.
 const LOCAL_PREVIEW_RESEARCH_PATHS = [
 	'/api/v1/knowledge/product/pair-identities',
+	'/api/v1/knowledge/product/foods',
 	'/api/v1/knowledge/product/foods/54/compounds',
 	'/api/v1/knowledge/product/foods/53/compounds',
 	'/api/v1/knowledge/product/foods/667/compounds',

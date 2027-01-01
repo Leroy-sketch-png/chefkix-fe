@@ -1,0 +1,3142 @@
+{
+  "version": 3,
+  "aliases": {
+    "butter": [
+      "butter",
+      "bơ sữa"
+    ],
+    "coconut oil": [
+      "coconut oil",
+      "dầu dừa",
+      "melted coconut oil",
+      "coconut oil, melted"
+    ],
+    "olive oil": [
+      "olive oil",
+      "dầu ô liu"
+    ],
+    "leeks": [
+      "leeks",
+      "leek",
+      "tỏi tây"
+    ],
+    "shallots": [
+      "shallots",
+      "shallot",
+      "hành tím"
+    ],
+    "parmesan": [
+      "parmesan",
+      "parmesan cheese"
+    ],
+    "black pepper": [
+      "black pepper",
+      "tiêu đen"
+    ],
+    "white pepper": [
+      "white pepper",
+      "tiêu trắng"
+    ],
+    "onion": [
+      "onion",
+      "onions",
+      "garden onion",
+      "hành tây"
+    ],
+    "tomato": [
+      "tomato",
+      "tomatoes",
+      "garden tomato",
+      "cà chua"
+    ],
+    "garlic": [
+      "garlic",
+      "tỏi",
+      "garlic clove",
+      "garlic cloves",
+      "fresh garlic",
+      "minced garlic"
+    ],
+    "garlic powder": [
+      "garlic powder",
+      "powdered garlic",
+      "bột tỏi"
+    ],
+    "ginger": [
+      "ginger",
+      "ginger root",
+      "gừng"
+    ],
+    "ground ginger": [
+      "ground ginger",
+      "ginger powder",
+      "bột gừng"
+    ],
+    "eggs": [
+      "eggs",
+      "egg",
+      "trứng"
+    ],
+    "flour": [
+      "flour",
+      "all-purpose flour",
+      "all purpose flour"
+    ],
+    "breadcrumbs": [
+      "breadcrumbs",
+      "bread crumbs"
+    ],
+    "heavy cream": [
+      "heavy cream",
+      "heavy whipping cream"
+    ],
+    "maple syrup": [
+      "maple syrup",
+      "syrup, maple"
+    ],
+    "ghee": [
+      "ghee",
+      "clarified butter"
+    ],
+    "cilantro": [
+      "cilantro",
+      "coriander leaves",
+      "lá ngò"
+    ],
+    "soy sauce": [
+      "soy sauce",
+      "soya sauce",
+      "nước tương"
+    ],
+    "rice noodles": [
+      "rice noodles",
+      "rice noodle",
+      "bún gạo"
+    ],
+    "worcestershire sauce": [
+      "worcestershire sauce",
+      "worcestershire"
+    ],
+    "honey": [
+      "honey",
+      "mật ong"
+    ],
+    "milk": [
+      "milk",
+      "sữa"
+    ],
+    "sugar": [
+      "sugar",
+      "đường"
+    ],
+    "salt": [
+      "salt",
+      "muối"
+    ],
+    "quinoa": [
+      "quinoa",
+      "hạt quinoa"
+    ],
+    "white vinegar": [
+      "white vinegar",
+      "distilled vinegar"
+    ],
+    "fish sauce": [
+      "fish sauce",
+      "nước mắm"
+    ],
+    "canned tomatoes": [
+      "canned tomatoes",
+      "canned tomato"
+    ],
+    "plain yogurt": [
+      "plain yogurt",
+      "plain yoghurt"
+    ],
+    "greek yogurt": [
+      "greek yogurt",
+      "greek yoghurt"
+    ],
+    "sun-dried tomatoes": [
+      "sun-dried tomatoes",
+      "sun dried tomatoes",
+      "sun-dried tomato"
+    ],
+    "coconut flour": [
+      "coconut flour",
+      "bột dừa"
+    ],
+    "almond flour": [
+      "almond flour",
+      "bột hạnh nhân"
+    ]
+  },
+  "usda": {
+    "almond flour": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2261420,
+          "description": "Flour, almond",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "06cdc5cf3c36779b6b2dd96f3c7dd0a3e8f0ed6a633aaf2cf506a91be5019bcb",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 2261420,
+      "chefkixId": "CKI-0001",
+      "coverageNote": "USDA Flour, almond phù hợp loại bột hạnh nhân; không tự coi là almond meal nguyên vỏ hoặc mọi nhãn hàng.",
+      "resolution": "reference"
+    },
+    "almond meal": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 2608915,
+          "requiresConfirmation": true,
+          "description": "NATURAL ALMOND MEAL",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "e9681d9fe8de44f915fa9bb0660dce8fecc52c40c178110134bdd67091f8e44b",
+          "dataType": "Branded",
+          "basis": "100 g"
+        },
+        {
+          "source": "branded",
+          "id": 384829,
+          "requiresConfirmation": true,
+          "description": "NUTS, JUST ALMOND MEAL",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "b7d94796d4e0fcd59a6d1363ee6061fd6367a5f983c5b23d6f6a19559ebc4564",
+          "dataType": "Branded",
+          "basis": "100 g"
+        }
+      ],
+      "chefkixId": "CKI-0002",
+      "coverageNote": "Hai hồ sơ là sản phẩm hạnh nhân xay; một hồ sơ ghi rõ còn vỏ. Chọn đúng sản phẩm, không mượn hồ sơ almond flour đã bỏ vỏ.",
+      "resolution": "reference"
+    },
+    "almond milk": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2257045,
+          "description": "Almond milk, unsweetened, plain, refrigerated",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "b27b7b2208173eee879f3f304556a16f3864dfb8a043e95cc9a111401c84e18a",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "foundation",
+          "id": 1999631,
+          "description": "Almond milk, unsweetened, plain, shelf stable",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "1614fe2785f9ba45d440eea153e09b0f3ab0d8d766437e4b8e24a05e3fa20cba",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0003",
+      "coverageNote": "USDA chỉ có hai lựa chọn không đường, vị thường: bảo quản lạnh hoặc để kệ. Không đại diện sữa có đường, có hương hoặc tự làm.",
+      "resolution": "reference"
+    },
+    "applesauce": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2346414,
+          "description": "Applesauce, unsweetened, with added vitamin C",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "4bce7431de54a9400cba05a50eb583b79d778fa01c6d9a774940d45de193c111",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0004",
+      "coverageNote": "USDA là sốt táo không đường, thêm vitamin C; FooDB hiện có sốt táo có đường và muối. Hai hồ sơ này KHÔNG phải cùng công thức.",
+      "resolution": "reference"
+    },
+    "avocado oil": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 173573,
+          "description": "Oil, avocado",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "f4310422aac552c054425ac0813c787bea465e64513278877400c97c5dd46f47",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 173573,
+      "chefkixId": "CKI-0005",
+      "coverageNote": "Là dầu quả bơ, không phải thịt quả bơ. Hồ sơ nguồn không xác định mọi mức tinh luyện hoặc nhãn hàng.",
+      "resolution": "reference"
+    },
+    "black pepper": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 170931,
+          "description": "Spices, pepper, black",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "2fb5365d5e08dfdfc8da53280c4cd4e8dadb47fc354f0182b896401a91b5cf8b",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 170931,
+      "chefkixId": "CKI-0006",
+      "coverageNote": "USDA chỉ rõ tiêu đen. FooDB Food 139 là khái niệm Piper nigrum rộng, có cả tiêu trắng/xanh trong mô tả; bằng chứng tiêu đen phải lấy đúng original form.",
+      "resolution": "reference"
+    },
+    "butter": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 789828,
+          "description": "Butter, stick, unsalted",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "33a19097f9377c01c0462d194758b758b73221ad0ce21a1af7305e282c2bcf46",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 173410,
+          "description": "Butter, salted",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "1fd5fa5f0ff31f734e78d7c8893c4b9d53259cddfa5bedf479a17376a06db2d7",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 173430,
+          "description": "Butter, without salt",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "29e7a059733cee4fe59daaa940c5080fe7541d83f1bfaecd5da16e49025f0556",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "qualifiedReferences": [
+        {
+          "qualifiers": [
+            "unsalted"
+          ],
+          "id": 173430
+        }
+      ],
+      "chefkixId": "CKI-0008",
+      "coverageNote": "Phải phân biệt bơ có muối và không muối; Foundation còn chỉ rõ bơ dạng thỏi. Không coi ghee hoặc margarine là bơ này.",
+      "resolution": "reference"
+    },
+    "buttermilk": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2259792,
+          "description": "Buttermilk, low fat",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "d11557ec6c7d0ae9f5727d929e797434773fc0ce5efecfbdbc144c2cff2f49bb",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 172225,
+          "description": "Milk, buttermilk, fluid, whole",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "70341345b45c502ef7e32233ab84e3d2f6a6b032146b3133f6f1cba086fbc2ee",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0009",
+      "coverageNote": "Có lựa chọn ít béo và nguyên kem; không thay bằng hỗn hợp sữa + chanh/giấm khi chưa chọn công thức riêng.",
+      "resolution": "reference"
+    },
+    "canned tomatoes": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2685581,
+          "description": "Tomatoes, crushed, canned",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "de8faf99cdeb9b24b9ac84bfee58e1ff1dcd1ab576919794946c400f8be39121",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "foundation",
+          "id": 2685582,
+          "description": "Tomato, puree, canned",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "739b42a98e3c7d9ffc5744a0b39170c7b639dc9b9316e6794b72e306f4edbe32",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 170138,
+          "description": "Tomatoes, red, ripe, canned, packed in tomato juice, no salt added",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "97ba3bd25c1bd43ce155dfa36e7130e85fd0265c8a4481c00f9d9c309dbf822c",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0010",
+      "coverageNote": "Phân biệt cà chua nghiền, puree và cà chua ngâm nước cà chua không thêm muối. Tên canned tomatoes chưa xác định đủ dạng.",
+      "resolution": "reference"
+    },
+    "chicken": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2646170,
+          "description": "Chicken, breast, boneless, skinless, raw",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "e9efe6374e5485d8375344e63dac5dd06aa457edbfa88fe5f80d30980f98bc1c",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "foundation",
+          "id": 2646171,
+          "description": "Chicken, thigh, boneless, skinless, raw",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "a4c97196d81bb9ad548e7c8e6ed76e82d4d2c5def9aaba985954ec88ded9e3d3",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 171052,
+          "description": "Chicken, broilers or fryers, meat only, raw",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "35c18a82fd57a64b54af5beb454a3c2894ee5fee2ff0217738f4d82114791ecf",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0014",
+      "coverageNote": "USDA có ức không da, đùi không da và thịt chung, đều sống. FooDB có cả ức kèm da và thịt luộc. Phải chọn đúng phần, da và trạng thái; không ghép tất cả thành một mẫu.",
+      "resolution": "reference"
+    },
+    "cilantro": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 169997,
+          "description": "Coriander (cilantro) leaves, raw",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "48e2d133eeb66d141332d8a2bde6914792ec965d31d0ae05be74129c7e924d46",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0015",
+      "coverageNote": "Là lá ngò/coriander leaves sống; không phải hạt ngò hoặc bột hạt ngò.",
+      "resolution": "reference"
+    },
+    "coconut cream": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 170580,
+          "description": "Nuts, coconut cream, raw (liquid expressed from grated meat)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "58b9aa74bffdc1abd255ba79520b145d7c77c6e73a11c1c724652aef250dccae",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 170171,
+          "description": "Nuts, coconut cream, canned, sweetened",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "a828944bf074e60c1a12c05ab331c80c6f2361c8a92a92d4fe9a2cae013758ac",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0017",
+      "coverageNote": "Phân biệt kem dừa ép sống và loại đóng hộp có đường. Không tự coi cream of coconut có đường là kem dừa không đường dùng trong cà ri.",
+      "resolution": "reference"
+    },
+    "coconut flour": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2515382,
+          "description": "Flour, coconut",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "20dcf113b41c93a447c67b410954c04450645fbe2a6ea281cef445b0546f66ba",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 2515382,
+      "chefkixId": "CKI-0018",
+      "coverageNote": "USDA ghi rõ bột dừa; không dùng hồ sơ cùi dừa hoặc dầu dừa làm số thay thế.",
+      "resolution": "reference"
+    },
+    "coconut milk": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 170172,
+          "description": "Nuts, coconut milk, raw (liquid expressed from grated meat and water)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "4a51414847db646d023569d67c9e6f3477154c95f35eef2c62a0a75f50042a96",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 170173,
+          "description": "Nuts, coconut milk, canned (liquid expressed from grated meat and water)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "6ca25c0855052a3008f02218c84a7e1869a5bd709b9ff2b7f04aedb1ccf15df4",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 174116,
+          "description": "Beverages, coconut milk, sweetened, fortified with calcium, vitamins A, B12, D2",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "73cf84caf2b71700769a35cf1902701f66f88a04abb9cb1c78c0d97fa776c58b",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0019",
+      "coverageNote": "Phân biệt nước cốt ép, nước cốt hộp và đồ uống dừa có đường/bổ sung vitamin. Chúng cùng tên gần giống nhưng khác độ đặc và công thức.",
+      "resolution": "reference"
+    },
+    "coconut oil": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 330458,
+          "description": "Oil, coconut",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "7c841c0defdd088ae5cba334b02dc994f0345827be45d612ba5ad0569bc4e3f4",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 330458,
+      "chefkixId": "CKI-0020",
+      "coverageNote": "Là dầu dừa; dạng chảy không làm nó thành coconut milk. Nguồn không xác định mọi loại tinh luyện/virgin.",
+      "resolution": "reference"
+    },
+    "eggs": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 171287,
+          "description": "Egg, whole, raw, fresh",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "5d96def691bdcca9435ea177dada2ce030147552f2623ef604432b2d719fcc28",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 173423,
+          "description": "Egg, whole, cooked, fried",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "4103554bad95f7b5ef9d9a31135a3b991c38d6937e88febfc6856222be7d4e94",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0023",
+      "coverageNote": "USDA có trứng nguyên quả sống và trứng chiên. Không dùng cho riêng lòng trắng/lòng đỏ, trứng vịt hoặc trứng thay thế khi chưa xác định lại.",
+      "resolution": "reference"
+    },
+    "fish sauce": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 174531,
+          "description": "Sauce, fish, ready-to-serve",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "c66d1d6e8e29f06f7e80f1fbb8d26de02f6bb028a51aadd84a8a09e42278d0f1",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 174531,
+      "chefkixId": "CKI-0024",
+      "coverageNote": "USDA là nước mắm ready-to-serve tham khảo. Nồng độ muối/đạm từng hãng có thể khác; đây không phải số đo chai đang dùng.",
+      "resolution": "reference"
+    },
+    "flour": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 168894,
+          "description": "Wheat flour, white, all-purpose, enriched, bleached",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "13ee041958e3a198909d4c52d71beab5d40a06bbcf8efa111b181855e5a97a1d",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 168893,
+          "description": "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "c9a8c365887661ad0687b8a186db368e65cb936704bac76de88a570a999a3322",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0026",
+      "coverageNote": "Nguồn USDA đang là bột mì đa dụng tẩy trắng có bổ sung và bột mì nguyên hạt. Giữ từ all-purpose khi parse; không tự coi flour là bột mì hoặc một loại ngũ cốc đã xác định.",
+      "resolution": "reference"
+    },
+    "garlic": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 1104647,
+          "description": "Garlic, raw",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "63dfc606587ba8fe3dde9d28d1051dc11e7452733a607678b6200c417b52b217",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 169230,
+          "description": "Garlic, raw",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "8eacb12eeb5d7b84351133df1e7ee3ebf974963dbcebd1aba701ebf0027bf79c",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "qualifiedReferences": [
+        {
+          "qualifiers": [
+            "raw"
+          ],
+          "id": 169230
+        }
+      ],
+      "chefkixId": "CKI-0027",
+      "coverageNote": "Hai bản USDA là tỏi sống; chỉ đủ để xác nhận dạng sống, không phải tỏi rang, ngâm hay paste. Câu phủ định hoặc tỏi đã nấu không được kích hoạt suy luận từ cloves.",
+      "resolution": "reference"
+    },
+    "garlic powder": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 171325,
+          "description": "Spices, garlic powder",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "9bf73b11dd11217f446d1ebe9dba80dc8750850a2941d6357c97ef4071a7acf5",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 171325,
+      "chefkixId": "CKI-0029",
+      "coverageNote": "Bột tỏi theo hồ sơ gia vị, khác garlic salt và khác tỏi tươi. Không coi nhãn preparation raw của FooDB là bằng chứng đây là tỏi tươi.",
+      "resolution": "reference"
+    },
+    "ghee": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 171314,
+          "description": "Butter, Clarified butter (ghee)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "01ba78d042ad1e53fca573827f458626cd41e457a2615918472019c32464f5a7",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 171314,
+      "chefkixId": "CKI-0033",
+      "coverageNote": "USDA ghi rõ clarified butter (ghee), khác bơ còn nước và chất rắn sữa. Không suy ra sản phẩm thực tế không có dấu vết dị nguyên từ tên nguồn.",
+      "resolution": "reference"
+    },
+    "ginger": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 169231,
+          "description": "Ginger root, raw",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "9dfb03a49b92dfdca20ccedbe9a1edf0d25ea0ec343dbcf9dca4b291fb2e1b6b",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0030",
+      "coverageNote": "Nguồn USDA là củ gừng sống; không phải gừng khô xay, gừng ngâm hoặc gừng có đường.",
+      "resolution": "reference"
+    },
+    "greek yogurt": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 330137,
+          "description": "Yogurt, Greek, plain, nonfat",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "a272b39a006184ec53b0e2ec66618da0eb98b8ad13849d6789cb47f02747aacd",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 170903,
+          "description": "Yogurt, Greek, plain, lowfat",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "f459291d757e282463c7ee0d05626ec5f68346aef381e85638ddc0d5c1ff507e",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0032",
+      "coverageNote": "Hiện có Greek yogurt vị thường không béo và ít béo. Chưa đại diện loại nguyên kem, có đường hoặc có hương.",
+      "resolution": "reference"
+    },
+    "ground ginger": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 170926,
+          "description": "Spices, ginger, ground",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "892e99dfc387e5380f52668624efe136a730924be820847f4cba4a35a196abe0",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 170926,
+      "chefkixId": "CKI-0034",
+      "coverageNote": "Là gia vị gừng xay khô, không phải củ gừng tươi băm.",
+      "resolution": "reference"
+    },
+    "heavy cream": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2346386,
+          "description": "Cream, heavy",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "f9521d5d9213566b97a071aecae2d04aa5a96217b567d26b6c6dcd59bebd97de",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 170859,
+          "description": "Cream, fluid, heavy whipping",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "a3662ed7429d6d617fc3ac521b4ffbecb8130946fd9043a51e3f300b69b197dd",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 2346386,
+      "chefkixId": "CKI-0035",
+      "coverageNote": "Nguồn cream heavy/heavy whipping phù hợp loại kem sữa béo. Không dùng cho kem thực vật, whipping topping hoặc mọi mức phần trăm béo tùy ý.",
+      "resolution": "reference"
+    },
+    "honey": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 169640,
+          "description": "Honey",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "5b6aadcc0e2b85933af2e4a15bc0d3b7edbcfd7515907f248770caed4ece0072",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 169640,
+      "chefkixId": "CKI-0036",
+      "coverageNote": "USDA Honey phù hợp mật ong; không dùng cho syrup hương mật ong hoặc hỗn hợp mật ong pha.",
+      "resolution": "reference"
+    },
+    "ketchup": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 168556,
+          "description": "Catsup",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "3f97bba6206e7c43ae3c1c7a34f702000b2e1f3c16698b057724160a910760f7",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 169381,
+          "description": "Catsup, low sodium",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "a894720717833dc368b6c6407ea11784ec55f94baf0d483b08af631a4f253e90",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0037",
+      "coverageNote": "Phân biệt Catsup thường và low sodium. Không suy ra mọi ketchup có cùng lượng muối/đường.",
+      "resolution": "reference"
+    },
+    "leeks": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2727584,
+          "description": "Leeks, bulb and greens, root removed, raw",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "7e48c904ca26a39eabc3c7ed4f7a32fed871c34c72d8b6c99d882aa08e2cb440",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 169246,
+          "description": "Leeks, (bulb and lower leaf-portion), raw",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "ce00a1054566a7f7df902000ca4d560a588e03485a25b1945934591ecfa6465b",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0038",
+      "coverageNote": "Hai nguồn sống dùng phần củ/lá khác nhau. FooDB Leek Allium porrum khác Wild leek; không ghép Wild leek chỉ vì có chữ leek.",
+      "resolution": "reference"
+    },
+    "lemon": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 167746,
+          "description": "Lemons, raw, without peel",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "9f68a25ad3c8a142adeb98a994fea603e015e3b82de4e58b3b45c498cd4f365a",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0039",
+      "coverageNote": "USDA là phần quả chanh vàng sống không vỏ; không phải nước cốt, vỏ bào hoặc cả quả gồm vỏ. lemon juice được xử lý bằng rule riêng dù là alias đồ thị cũ.",
+      "resolution": "reference"
+    },
+    "lemon juice": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 167747,
+          "description": "Lemon juice, raw",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "a99d5b9d28ac95c3e3744b4b6c75d0400b69ce020648ff17d5310e39b4ca632d",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 167748,
+          "description": "Lemon juice from concentrate, canned or bottled",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "dfb48648287c4dbe6c47c752a26e1460e47f2a87e458d2441e3a778571d6a993",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ]
+    },
+    "lime": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 168155,
+          "description": "Limes, raw",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "346327a3c88a3705d16e31793d94ddeadaeac9e744bce50df76b82ea1e96309b",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0040",
+      "coverageNote": "USDA Limes, raw là lựa chọn tham khảo. FooDB Food 53 mô tả riêng Key lime/Citrus aurantiifolia; lime chung và Persian lime không được tự nhận ID 53. Nếu chọn form dưới Food 53 phải xác nhận đúng loại.",
+      "resolution": "reference"
+    },
+    "maple syrup": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 169661,
+          "description": "Syrups, maple",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "a0bea4d27f8e666869c03ed5a29a843934d929a40dce3b8ec8bbc223bc723218",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 169661,
+      "chefkixId": "CKI-0042",
+      "coverageNote": "Là maple syrup theo USDA, không phải pancake syrup có hương maple.",
+      "resolution": "reference"
+    },
+    "milk": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 171265,
+          "description": "Milk, whole, 3.25% milkfat, with added vitamin D",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "251c885aea4f543de4bcc26224b214ec5df9683e2be5fa435626b8fe868f082e",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 172217,
+          "description": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "ecdb9af84dcc4ee7bb350422fc94fb87255063424658bbaef3aa9c64776f3640",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0043",
+      "coverageNote": "USDA hiện chỉ có sữa bò nguyên kem 3,25% béo, có hoặc không bổ sung A/D. Tên milk chung không xác định nguồn động vật/thực vật hoặc % béo; FooDB chỉ nhận cow milk khi nêu rõ.",
+      "resolution": "reference"
+    },
+    "oat milk": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2257046,
+          "description": "Oat milk, unsweetened, plain, refrigerated",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "a0d89ac5030e98724e0703239d48c4a631cdb5f85e80973a9c523ba2e7ba4ffb",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "fndds",
+          "id": 2705412,
+          "description": "Oat milk",
+          "archiveSha256": "dfb06ae7ddc397ccd570b91c14b75438ab2ba39f64f22d321f61d4a52a77f3eb",
+          "recordSha256": "5ff7d976df43ff6b7f643f477a006eba6ce49ed55cdc9aebd42e2abbc9e734e7",
+          "dataType": "Survey (FNDDS)",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0048",
+      "coverageNote": "Foundation là sữa yến mạch không đường, vị thường, bảo quản lạnh; FNDDS là hồ sơ tổng hợp khảo sát. Không gộp hai kiểu nguồn thành cùng mẫu phân tích.",
+      "resolution": "reference"
+    },
+    "olive oil": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 748608,
+          "description": "Oil, olive, extra virgin",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "6e5a06e27bf0dce34be2f5acac5f6c3fb23de983414004bf7a47981b2cc31022",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "foundation",
+          "id": 1750351,
+          "description": "Oil, olive, extra light",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "94a72206fe137c42f38080fc9f1dd4fcf23283dd585759ec06025117d6587ae7",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 171413,
+          "description": "Oil, olive, salad or cooking",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "0f7a6a6e947b4176084815b7609f33bd6e10994aa70911906833a71d6be30320",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0049",
+      "coverageNote": "Phân biệt extra virgin, extra light và salad/cooking. Không tự chốt extra virgin khi user chỉ ghi olive oil.",
+      "resolution": "reference"
+    },
+    "onion": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 170000,
+          "description": "Onions, raw",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "dee69bc9646c202df7ea28c77221bdf8940eb41bbf48a0e9abd0d1a6777dd70f",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "foundation",
+          "id": 790577,
+          "description": "Onions, red, raw",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "0b8fc2d591a88381aa11cf0e3041f3b3f30ef4a660d68f74e3f483214f6d8b51",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "foundation",
+          "id": 1104962,
+          "description": "Onions, white, raw",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "26a0fa57bb75a139ce4a6d94881ef78306d0dee1265b282cfc0857bade1677ad",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0050",
+      "coverageNote": "Có hành tây sống chung, đỏ và trắng. Không đổi thành shallot hoặc hành lá; chọn đúng giống/màu khi cần số cụ thể.",
+      "resolution": "reference"
+    },
+    "parmesan": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 325036,
+          "description": "Cheese, parmesan, grated",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "4a0364121a01e05ee545c37824dc22201062245efe1364ea6b10dc5b71e4546a",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 170848,
+          "description": "Cheese, parmesan, hard",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "d87c49a5877fb4e22ed28ef5af7a173484ee1c81037b6ac9fbd1dcf43fabd83b",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0052",
+      "coverageNote": "Nguồn grated và hard là hai dạng riêng. Không coi pecorino romano hoặc topping parmesan pha là cùng hồ sơ.",
+      "resolution": "reference"
+    },
+    "parsley": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 170416,
+          "description": "Parsley, fresh",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "b7e643e4c4252119180553e21ce2d1baf686b4f51595ddd7786cb93bad7dd2cc",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 170486,
+          "description": "Parsley, freeze-dried",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "1f484eb3f71bf511b908c1c2169b5c83aabd4b13529a116553498ac30a6ee2c2",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0053",
+      "coverageNote": "USDA có parsley tươi và freeze-dried; không đổi khối lượng tươi/khô ngang nhau. Không phải cilantro dù tên Việt có thể gọi gần nhau.",
+      "resolution": "reference"
+    },
+    "pasta": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 169736,
+          "description": "Pasta, dry, enriched",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "a00c41defe4b268af2c8d1c2415bc4fa2ecfd8c17ac25716d002a0a4bc0668b0",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 168927,
+          "description": "Pasta, dry, unenriched",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "894d17e9b7bfcf2fea2efcfc777d8302444535fd88dc4d293442c611261497ad",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0054",
+      "coverageNote": "Hai lựa chọn USDA đang là pasta KHÔ, enriched/unenriched. FooDB có thêm spaghetti, macaroni và pasta tươi/chín: phải chọn đúng dạng, không ghép với rice noodles.",
+      "resolution": "reference"
+    },
+    "plain yogurt": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2647437,
+          "description": "Yogurt, plain, nonfat",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "e54805c686d1e019aedaee777f570fa23bdd9444df398aaa4c2282dbd8911556",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "foundation",
+          "id": 2259793,
+          "description": "Yogurt, plain, whole milk",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "a9da9aecdc61c4a4676050874efc45480f59b054222273c144290d86f1317d40",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 170886,
+          "description": "Yogurt, plain, low fat",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "88ad513c9a326b05e62eaa28bcf5418f613e8c9cc563c17b60b236cd08b10454",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0056",
+      "coverageNote": "Phân biệt không béo, ít béo và nguyên kem; plain không tự bảo đảm mọi sản phẩm có cùng đường hoặc protein. Không thay bằng Greek yogurt.",
+      "resolution": "reference"
+    },
+    "quinoa": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 168874,
+          "description": "Quinoa, uncooked",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "922f5abfe849f3743ec2ca4dbaeae3318836e972b687b9511445b70c1141e908",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 168917,
+          "description": "Quinoa, cooked",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "b499444872c7cc7646850f4a3a8d09addeb79d42831335040a04a3c6270b0bfa",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0057",
+      "coverageNote": "Nguồn có chưa nấu và đã nấu. Cơ sở đều 100 g nhưng lượng nước khác; chọn đúng trạng thái.",
+      "resolution": "reference"
+    },
+    "rice": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 168877,
+          "description": "Rice, white, long-grain, regular, raw, enriched",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "b961024541f09f8e734202001f25553ef31b3cf64c00497832bcb39f9bd938d1",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 168878,
+          "description": "Rice, white, long-grain, regular, enriched, cooked",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "f3e492ed42ba1437142d4433af40351f9f4081e1e257aae8a68a05abff94388f",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0058",
+      "coverageNote": "USDA chỉ có gạo trắng hạt dài enriched sống/chín; không đại diện gạo tẻ Việt, gạo lứt, nếp hoặc mọi loại gạo.",
+      "resolution": "reference"
+    },
+    "rice noodles": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 169742,
+          "description": "Rice noodles, dry",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "872db479c9be4113793631c24d2c3dfe15b55ba0efe21aeedba35c2bd797e41e",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 168914,
+          "description": "Rice noodles, cooked",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "08d05694b45545f225b35cf5743253e52b3b79a8698207f3e31713b012184f0d",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "qualifiedReferences": [
+        {
+          "qualifiers": [
+            "dry"
+          ],
+          "id": 169742
+        },
+        {
+          "qualifiers": [
+            "cooked"
+          ],
+          "id": 168914
+        }
+      ],
+      "chefkixId": "CKI-0059",
+      "coverageNote": "Phân biệt bún/mì gạo khô và đã nấu. Không coi mọi loại phở/bún có thêm tinh bột là cùng công thức.",
+      "resolution": "reference"
+    },
+    "salt": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 173468,
+          "description": "Salt, table",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "b67f3fe5e58b266a322358f9d5e53f5066ff60090cece300dfcd9ae9472acf79",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "foundation",
+          "id": 746775,
+          "description": "Salt, table, iodized",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "247291e97d3f569e15d3cef1e16de908da9b14258265685d6bc9f74b7498ef44",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0061",
+      "coverageNote": "Nguồn là muối ăn, một hồ sơ iodized. Không dùng thay số của mọi sea salt, low-sodium salt hoặc hỗn hợp muối kali.",
+      "resolution": "reference"
+    },
+    "shallots": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2727586,
+          "description": "Shallots, bulb, peeled, root removed, raw",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "ad73ac3ec3a549daa7926aa182eedac9ef61549e717a1185ef089122c820e105",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 170499,
+          "description": "Shallots, raw",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "de346b3816a8e32c5a76aec32076f1d38fee5416b64787edcf96a6f67e950bb5",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0062",
+      "coverageNote": "Nguồn là shallot sống; Foundation nêu rõ củ bóc vỏ/bỏ rễ. Không phải hành tây tím, hành lá hoặc hành phi.",
+      "resolution": "reference"
+    },
+    "soy sauce": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 174277,
+          "description": "Soy sauce made from soy and wheat (shoyu)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "d8ce5255d2545dc32ddb8f71a8687cd3509c588ade2f8847478519061fd02f7e",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 174278,
+          "description": "Soy sauce made from soy (tamari)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "246fc2e273460a7717885cd4268c364b6d5f10ef4d0e282f9f2273e56c5907a1",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 172473,
+          "description": "Soy sauce made from soy and wheat (shoyu), low sodium",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "dcd18cd56fc0d3cee170e5b39e6ceb983d2a2734fe76d9f442d5fd52314d4eb9",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0063",
+      "coverageNote": "Có shoyu gồm đậu nành + lúa mì, tamari từ đậu nành và shoyu low sodium. Không tự coi soy sauce là tamari hoặc sản phẩm không gluten.",
+      "resolution": "reference"
+    },
+    "stevia": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 170679,
+          "description": "Sweetener, herbal extract powder from Stevia leaf",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "a1968ec5c7535540eadaa2232a98fb6ebf4f6fead570a6ab7b2bb6abae1dd6a3",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0065",
+      "coverageNote": "USDA là bột chiết xuất lá stevia. Không đại diện lá tươi, giọt lỏng hoặc hỗn hợp stevia với erythritol/dextrose.",
+      "resolution": "reference"
+    },
+    "sugar": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 746784,
+          "description": "Sugars, granulated",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "6ac99e2dd59b8aa98eb50b0407879d5e5e313c9a1331dff1eb74edc02fa076e5",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 169656,
+          "description": "Sugars, powdered",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "b58a0db5618928937433fb76f56acae6e5709f5cac030bf700c97ee45ed105e6",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 168833,
+          "description": "Sugars, brown",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "0c4aa87cfa9125c02f0a21c7639a5668fa1c1e210797e9c2ab79c41685632c8e",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0066",
+      "coverageNote": "Phân biệt đường kính, đường bột và đường nâu. Đường bột thương mại có thể khác thành phần; không tự thay bằng một loại bất kỳ.",
+      "resolution": "reference"
+    },
+    "sun-dried tomatoes": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 168567,
+          "description": "Tomatoes, sun-dried",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "332629ba039b8e3e6da1401f6f3b7773fb15731434202e8d16998a2551e74bc9",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 169384,
+          "description": "Tomatoes, sun-dried, packed in oil, drained",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "479fa866c39d459f2df75705d45195c8d7559965b8b0808b16d4b2541659db65",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0067",
+      "coverageNote": "Phân biệt cà chua phơi khô và loại ngâm dầu đã để ráo. Dầu còn lại ảnh hưởng số liệu; không dùng hồ sơ cà chua tươi.",
+      "resolution": "reference"
+    },
+    "tamari": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 174278,
+          "description": "Soy sauce made from soy (tamari)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "246fc2e273460a7717885cd4268c364b6d5f10ef4d0e282f9f2273e56c5907a1",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 174278,
+      "chefkixId": "CKI-0068",
+      "coverageNote": "USDA ghi soy sauce made from soy (tamari). Không suy từ tên này rằng mọi nhãn tamari được chứng nhận không gluten.",
+      "resolution": "reference"
+    },
+    "tofu": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 172475,
+          "description": "Tofu, raw, firm, prepared with calcium sulfate",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "9cfb1a79d81ee7119a96f2aa6de287fb91782901867b284260b38af2df94551e",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 172476,
+          "description": "Tofu, raw, regular, prepared with calcium sulfate",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "7947125525ce61264d95e56c2e5557a0d8dfa7d76d73a61e9a1c39eb0fd5fed5",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0073",
+      "coverageNote": "USDA có đậu phụ firm và regular kết tủa bằng calcium sulfate. Không đại diện silken tofu, đậu phụ chiên hoặc mọi chất đông tụ.",
+      "resolution": "reference"
+    },
+    "tomato": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 170457,
+          "description": "Tomatoes, red, ripe, raw, year round average",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "d42bda221177d1edfa6b1cdd47dbc2b315cc2b046cfb645997e4505c42ab8abd",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 170050,
+          "description": "Tomatoes, red, ripe, cooked",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "d7e04c327d74ad559fdd49c6b05cea8b6e432222f75c512af2f4a8f81dcb2366",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0070",
+      "coverageNote": "Nguồn có cà chua đỏ chín sinh học, dạng sống và dạng đã nấu; không phải paste, puree hoặc cà chua khô.",
+      "resolution": "reference"
+    },
+    "tomato paste": {
+      "references": [
+        {
+          "source": "foundation",
+          "id": 2685580,
+          "description": "Tomato, paste, canned, without salt added",
+          "archiveSha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+          "recordSha256": "020baa3671721a0d4fea358fd729afd3b06eb39f5d46166a81061805748a41ed",
+          "dataType": "Foundation",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 170459,
+          "description": "Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "f833e53b314358b6b05334c174060967147a236a8bb16ea0471fa0c7dd00b557",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0071",
+      "coverageNote": "Hai lựa chọn USDA là paste đóng hộp không thêm muối. FooDB còn có dạng có muối; phải tách đúng dạng.",
+      "resolution": "reference"
+    },
+    "turkey": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 171081,
+          "description": "Turkey, whole, meat and skin, raw",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "5d4fca141e39bc8b21a68875b3696a319960899ebd349fc46653cfc638e13641",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0074",
+      "coverageNote": "USDA hiện chỉ có gà tây nguyên con, thịt kèm da, sống. FooDB có thịt không da và thịt xay riêng; không coi chúng là cùng phần dùng.",
+      "resolution": "reference"
+    },
+    "vegetable oil": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 172370,
+          "description": "Oil, vegetable, soybean, refined",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "59caae07349df199640b5a7aed9ca2c36d92a0987f759f8d615aa9b7713ad407",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 171422,
+          "description": "Vegetable oil, palm kernel",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "151a3d903faa9a5854ab4731062d015525df845c2d8ee8bec1cb8461f3651602",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0075",
+      "coverageNote": "Chỉ có dầu đậu nành tinh luyện và dầu nhân cọ trong các lựa chọn đã duyệt. Tên vegetable oil không xác định được cây dầu hoặc tỷ lệ phối trộn.",
+      "resolution": "reference"
+    },
+    "white pepper": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 170933,
+          "description": "Spices, pepper, white",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "36546264057b96ed64348e246944022f4b996c745b8625d92b99360ff9919595",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 170933,
+      "chefkixId": "CKI-0076",
+      "coverageNote": "Là tiêu trắng từ Piper nigrum; FooDB chỉ dùng original form tiêu trắng, không lấy mọi compound của Food 139 cho tiêu trắng.",
+      "resolution": "reference"
+    },
+    "white vinegar": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 172237,
+          "description": "Vinegar, distilled",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "2601c25facecf10e369cc22926694a11bfbb44e59fb3f117609b61c8c8eeffa4",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 172237,
+      "chefkixId": "CKI-0077",
+      "coverageNote": "USDA là giấm chưng cất tham khảo, không xác định mọi nồng độ acid và không phải giấm gạo hoặc cider vinegar.",
+      "resolution": "reference"
+    },
+    "worcestershire sauce": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 171610,
+          "description": "Sauce, worcestershire",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "ece61a4c4903044741ddcac05ce17dbf89a4fec3c700e02a1022da97eac418ea",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "automaticId": 171610,
+      "chefkixId": "CKI-0078",
+      "coverageNote": "Nguồn là Worcestershire sauce tham khảo. Công thức nhãn hàng có thể chứa cá và thành phần khác; tên nguồn không chứng minh phù hợp ăn chay hoặc dị ứng.",
+      "resolution": "reference"
+    },
+    "breadcrumbs": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 174928,
+          "description": "Bread, crumbs, dry, grated, plain",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "96e088b7a35abb86cf87bd992183ce2f6396fb7ae2df495243b72fa51fcc7335",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 172806,
+          "description": "Bread, crumbs, dry, grated, seasoned",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "02f16ccb5eab59ee6f0f6d22bc4078e7102dfc63f347781204b0d37e1ec853e5",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 174924,
+          "description": "Bread, white, commercially prepared (includes soft bread crumbs)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "b84cc5b96bbcf95ba99b32b352e989578a9efba05f08d57a8af91766c5b7f503",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0007",
+      "coverageNote": "Phân biệt vụn bánh khô thường, khô có gia vị và bánh mì mềm dùng làm vụn. Không tự coi mọi breadcrumb/panko là cùng loại.",
+      "resolution": "reference"
+    },
+    "crushed crackers": {
+      "references": [
+        {
+          "source": "srLegacy",
+          "id": 172746,
+          "description": "Crackers, saltines (includes oyster, soda, soup)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "f0bdc22ee84147c15744761b2f0a31bf0eb71863e342e757d5c25fea62cc0d46",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        },
+        {
+          "source": "srLegacy",
+          "id": 175057,
+          "description": "Crackers, saltines, unsalted tops (includes oyster, soda, soup)",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "84e6977cb128b6c7b22264324d2b649d7f4e755ffa436c8fa14a251f56f4aa5b",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ],
+      "chefkixId": "CKI-0022",
+      "coverageNote": "USDA là bánh saltine trước khi nghiền. Unsalted tops chỉ nói mặt bánh không rắc muối; không chứng minh cả bánh không muối. Không đại diện mọi cracker.",
+      "resolution": "reference"
+    },
+    "cauliflower rice": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 2664193,
+          "requiresConfirmation": true,
+          "description": "RICED CAULIFLOWER",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "62b6b8f8d85c2df9cbc541f92ed3a89c5915f044152230e7f0beba5ccde92c48",
+          "dataType": "Branded",
+          "basis": "100 g"
+        },
+        {
+          "source": "branded",
+          "id": 2638637,
+          "requiresConfirmation": true,
+          "description": "RICED CAULIFLOWER",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "c2e9425fbfefd0ae9d6070ce50f39feb02666464e0f99e67ca77faa6a6e72035",
+          "dataType": "Branded",
+          "basis": "100 g"
+        }
+      ],
+      "chefkixId": "CKI-0012",
+      "coverageNote": "Hai sản phẩm ghi thành phần chỉ súp lơ; đây là súp lơ cắt nhỏ, không phải gạo và không tự xác định đã nấu hay chưa.",
+      "resolution": "reference"
+    },
+    "coconut aminos": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 2606604,
+          "requiresConfirmation": true,
+          "description": "COCONUT AMINOS SOY SAUCE ALTERNATIVE, COCONUT",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "b66bf6ce0071504a1d926fbdd93c47de5cde9f5538256ada2071fe9be69a63c9",
+          "dataType": "Branded",
+          "basis": "100 g"
+        },
+        {
+          "source": "branded",
+          "id": 2412517,
+          "requiresConfirmation": true,
+          "description": "COCONUT AMINOS, COCONUT",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "119e6bded752b4181447ba3f10f54642dd7a14eb096a615cb8154f6d6918d60b",
+          "dataType": "Branded",
+          "basis": "100 ml"
+        }
+      ],
+      "chefkixId": "CKI-0016",
+      "coverageNote": "Hai sản phẩm có công thức khác nhau, một theo 100 g và một theo 100 ml. Không đổi ngang hai cơ sở khi chưa có mật độ; một GTIN nguồn chỉ có 11 chữ số nên không xác thực barcode từ chuỗi đó.",
+      "resolution": "reference"
+    },
+    "coconut sugar": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 2673988,
+          "requiresConfirmation": true,
+          "description": "COCONUT SUGAR",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "75103f50f85b1d65ef306816312a3811666dec5c3bd8358674ca9c5b5ff58a4f",
+          "dataType": "Branded",
+          "basis": "100 g"
+        },
+        {
+          "source": "branded",
+          "id": 2476717,
+          "requiresConfirmation": true,
+          "description": "COCONUT SUGAR",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "8971037b222c1d03b10f4bd3bc00197f8d4c25a0adfaf064e9a2bc1e080ae4b2",
+          "dataType": "Branded",
+          "basis": "100 g"
+        }
+      ],
+      "chefkixId": "CKI-0021",
+      "coverageNote": "Hai nhãn đường dừa cụ thể; không mượn số của đường kính hoặc tự suy ra thành phần từng loại đường dừa.",
+      "resolution": "reference"
+    },
+    "garlic paste": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 2603033,
+          "requiresConfirmation": true,
+          "description": "GARLIC PASTE",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "157fca3da1e5ffbaaf83e3553f2b604027d6d08af20e3a733840fcbb6179ac70",
+          "dataType": "Branded",
+          "basis": "100 g"
+        },
+        {
+          "source": "branded",
+          "id": 2390188,
+          "requiresConfirmation": true,
+          "description": "GARLIC PASTE",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "ea05decc9f2ac2fa3b369f52c70da8e93629bfde32be940feb08994bc2213a42",
+          "dataType": "Branded",
+          "basis": "100 g"
+        }
+      ],
+      "chefkixId": "CKI-0028",
+      "coverageNote": "Hai paste đóng gói có muối/chất bảo quản; một có dầu đậu nành. Không dùng làm hồ sơ tỏi tươi xay tại nhà.",
+      "resolution": "reference"
+    },
+    "gluten-free flour blend": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 2636514,
+          "requiresConfirmation": true,
+          "description": "GLUTEN FREE FLOUR BLEND",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "29207b09d58a1f508530be4a66c1ae35a6d7cd735b7712396ba311924a6129ed",
+          "dataType": "Branded",
+          "basis": "100 g"
+        },
+        {
+          "source": "branded",
+          "id": 2680656,
+          "requiresConfirmation": true,
+          "description": "GLUTEN FREE ALL-PURPOSE FLOUR",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "bf3da92a79473764cd5b7cd302d955e790a0e5a415034171b9623bd97619aa85",
+          "dataType": "Branded",
+          "basis": "100 g"
+        }
+      ],
+      "chefkixId": "CKI-0031",
+      "coverageNote": "Hai hỗn hợp không gluten có thành phần khác nhau, một có bổ sung vitamin/khoáng. Chọn đúng nhãn/công thức; không suy từ bột mì thường.",
+      "resolution": "reference"
+    },
+    "liquid aminos": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 2422263,
+          "requiresConfirmation": true,
+          "description": "LIQUID AMINOS SOY PROTEIN SEASONING",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "b8f9586ddc4f0dfb0160e560fd8a8589ecdd9a9914262b3cee0cd7c77e14bcdf",
+          "dataType": "Branded",
+          "basis": "100 ml"
+        }
+      ],
+      "chefkixId": "CKI-0041",
+      "coverageNote": "Chỉ có sản phẩm Bragg/Live Food Products làm từ đậu nành; không phải coconut aminos. Nguồn theo 100 ml.",
+      "resolution": "reference"
+    },
+    "nutritional yeast": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 2553098,
+          "requiresConfirmation": true,
+          "description": "NUTRITIONAL YEAST",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "39fd2a0ca3b5a7cedf6d85fb8a8e2879db425f3af1067fce287dc5dab944311e",
+          "dataType": "Branded",
+          "basis": "100 g"
+        },
+        {
+          "source": "branded",
+          "id": 2486564,
+          "requiresConfirmation": true,
+          "description": "NUTRITIONAL YEAST",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "da97006fc153d253377b77dbfeb6c2cd1012c5fb9d2017880140a857937f091b",
+          "dataType": "Branded",
+          "basis": "100 g"
+        }
+      ],
+      "chefkixId": "CKI-0046",
+      "coverageNote": "Hai nhãn đều có vitamin bổ sung. Không đại diện nutritional yeast không bổ sung và không phải men nở bánh.",
+      "resolution": "reference"
+    },
+    "panko": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 1862715,
+          "requiresConfirmation": true,
+          "description": "PANKO",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "b98cfd1f6502f60fcbe65baaed12fc070a0ebe4960ddafa500bc66adf6c66299",
+          "dataType": "Branded",
+          "basis": "100 g"
+        },
+        {
+          "source": "branded",
+          "id": 2670128,
+          "requiresConfirmation": true,
+          "description": "ORIGINAL REAL PANKO",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "a05300106dbd365ddc7021c90b177077472412f2d1302687905be276ce22c1f0",
+          "dataType": "Branded",
+          "basis": "100 g"
+        }
+      ],
+      "chefkixId": "CKI-0051",
+      "coverageNote": "FDC 1862715 dùng bột mì; FDC 2670128 là panko không gluten có TRỨNG và dầu. Hai sản phẩm không tương đương thành phần hoặc dị nguyên.",
+      "resolution": "reference"
+    },
+    "pecorino romano": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 362372,
+          "requiresConfirmation": true,
+          "description": "PECORINO ROMANO",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "0dafce88c3a2c5955014e046e9b2bbc2df689fc7863d2d81aeb88211815980bf",
+          "dataType": "Branded",
+          "basis": "100 g"
+        },
+        {
+          "source": "branded",
+          "id": 2673188,
+          "requiresConfirmation": true,
+          "description": "PECORINO ROMANO CHEESE",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "2ec601b5d6791580d1f69526809b278a68ee4c0a6d3c874e5fc894c326c3c5aa",
+          "dataType": "Branded",
+          "basis": "100 g"
+        }
+      ],
+      "chefkixId": "CKI-0055",
+      "coverageNote": "Hai nhãn ghi sữa cừu; đây là pecorino romano cụ thể, không phải romano từ sữa bò hoặc parmesan.",
+      "resolution": "reference"
+    },
+    "roasted red peppers": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 2642498,
+          "requiresConfirmation": true,
+          "description": "ROASTED RED PEPPERS",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "134d1d305836632e7168ffa725af4ba1b8c1d92033330aa16e93f1176216da2b",
+          "dataType": "Branded",
+          "basis": "100 g"
+        },
+        {
+          "source": "branded",
+          "id": 2622845,
+          "requiresConfirmation": true,
+          "description": "ROASTED RED PEPPERS",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "1401a2fe9aa770602ba268309fa56f377745dbe33bf7d133cb212b22b9d785bd",
+          "dataType": "Branded",
+          "basis": "100 g"
+        }
+      ],
+      "chefkixId": "CKI-0060",
+      "coverageNote": "Hai nguồn là ớt chuông đỏ rang đóng lọ cùng nước, muối, đường và acid; không tự đại diện ớt tự nướng hoặc loại ngâm dầu.",
+      "resolution": "reference"
+    },
+    "zucchini noodles": {
+      "references": [
+        {
+          "source": "branded",
+          "id": 2437190,
+          "requiresConfirmation": true,
+          "description": "ZUCCHINI NOODLES",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "b84a66234ef06c3d5c1977a915113cdf071fd13cb3b225e51179d777bce1ab62",
+          "dataType": "Branded",
+          "basis": "100 g"
+        },
+        {
+          "source": "branded",
+          "id": 2605226,
+          "requiresConfirmation": true,
+          "description": "ZUCCHINI SPIRALS",
+          "archiveSha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+          "recordSha256": "97cbee919de4ebcf186b6669ed2bfad3d1225aa5c9dc298f33c02ab9f4f8c209",
+          "dataType": "Branded",
+          "basis": "100 g"
+        }
+      ],
+      "chefkixId": "CKI-0079",
+      "coverageNote": "Hai sản phẩm có thành phần zucchini; đây là bí ngòi cắt sợi, không phải pasta từ bột, không tự xác định đã nấu hay chưa.",
+      "resolution": "reference"
+    },
+    "cashew cream": {
+      "references": [],
+      "chefkixId": "CKI-0011",
+      "coverageNote": "Nhãn Ecomil 7% hạt điều có dầu và chất ổn định khác kem tự xay trong seed. Công thức BBC chỉ cho tổng đầu vào; chưa hiệu chỉnh ngâm và chưa có gram thành phẩm.",
+      "resolution": "recipe"
+    },
+    "chia eggs": {
+      "references": [],
+      "chefkixId": "CKI-0013",
+      "coverageNote": "Hỗn hợp hạt chia + nước, không phải trứng. Có công thức công bố 13 g hạt + 45 ml nước; số tính là tổng đầu vào của công thức đã chọn.",
+      "resolution": "recipe"
+    },
+    "flax eggs": {
+      "references": [],
+      "chefkixId": "CKI-0025",
+      "coverageNote": "Hạt lanh xay + nước, không phải trứng. Thìa hạt xay 7 g khác thìa hạt nguyên 10,3 g; chỉ dùng đúng dạng xay của công thức đã chọn.",
+      "resolution": "recipe"
+    },
+    "milk + lemon juice": {
+      "references": [],
+      "chefkixId": "CKI-0044",
+      "coverageNote": "Tỷ lệ seed là 1 cup sữa cộng 1 tbsp nước chanh, không đổ sữa cho vừa tổng một cup. Hai công thức chọn sữa nguyên kem cụ thể; chỉ tính tổng đầu vào.",
+      "resolution": "recipe"
+    },
+    "milk + vinegar": {
+      "references": [],
+      "chefkixId": "CKI-0045",
+      "coverageNote": "Tỷ lệ seed là 1 cup sữa cộng 1 tbsp giấm trắng. Phải chọn loại sữa và giấm; chưa coi tổng đầu vào là hồ sơ thành phẩm đo thực tế.",
+      "resolution": "recipe"
+    },
+    "oat cream": {
+      "references": [],
+      "chefkixId": "CKI-0047",
+      "coverageNote": "Nhãn Oatly Creamy Oat UK 9% yến mạch có dầu và chất ổn định; không phải oat milk hoặc mọi kem yến mạch. Nguồn theo 100 ml, carbohydrate khả dụng.",
+      "resolution": "recipe"
+    },
+    "soy sauce + lime": {
+      "references": [],
+      "chefkixId": "CKI-0064",
+      "coverageNote": "Seed không ghi tỷ lệ. Công thức 1:1 là biến thể ponzu-substitute được công bố và phải chọn rõ; không phải tỷ lệ seed hay bằng chứng thay nước mắm trong mọi món.",
+      "resolution": "recipe"
+    },
+    "thai basil": {
+      "references": [],
+      "chefkixId": "CKI-0069",
+      "coverageNote": "Thai FCD N37 là lá Horapha, tên khoa học chỉ ghi Ocimum basilicum; N157 basil Ý được tách riêng. Chỉ dùng khi thực sự là Horapha; không khẳng định giống thyrsiflora đã được nguồn xác nhận.",
+      "resolution": "related_only",
+      "baseReferences": [
+        {
+          "source": "srLegacy",
+          "id": 172232,
+          "description": "Basil, fresh",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "98eecfe91f5367fa4bb5dab03bb33ce7806558b62b3f644a5a5b93ce8c8c8983",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ]
+    },
+    "tomato sauce (reduced)": {
+      "references": [],
+      "chefkixId": "CKI-0072",
+      "coverageNote": "Chưa có hồ sơ thành phẩm. Ratio 3.0 trong seed là tỷ lệ thay thế, không phải hệ số cô nước; cần gram sau cô và mô hình lưu giữ dinh dưỡng.",
+      "resolution": "requires_yield",
+      "baseReferences": [
+        {
+          "source": "srLegacy",
+          "id": 170054,
+          "description": "Tomato products, canned, sauce",
+          "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+          "recordSha256": "6676cf790e4115e7debfb65d52f6fe477b0821e3a1e49e75467673ccd01d7969",
+          "dataType": "SR Legacy",
+          "basis": "100 g",
+          "requiresConfirmation": false
+        }
+      ]
+    }
+  },
+  "mixtures": {
+    "flax eggs": [
+      "flaxseed",
+      "water"
+    ],
+    "chia eggs": [
+      "chia seeds",
+      "water"
+    ],
+    "milk + lemon juice": [
+      "milk",
+      "lemon juice"
+    ],
+    "milk + vinegar": [
+      "milk",
+      "vinegar"
+    ],
+    "soy sauce + lime": [
+      "soy sauce",
+      "lime juice"
+    ],
+    "cashew cream": [
+      "cashews",
+      "water"
+    ],
+    "oat cream": [
+      "oats",
+      "water"
+    ]
+  },
+  "recipes": {
+    "flax eggs": {
+      "quantitySource": "KnowledgeGraphSeeder.java",
+      "components": [
+        {
+          "name": "flaxseed",
+          "quantity": {
+            "amount": 1,
+            "unit": "tbsp"
+          },
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 169414,
+              "description": "Seeds, flaxseed",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "fc0bec99c95c897b667a31da1b915db9a38660fdb8487731c09e0ccce9f40f4d",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        },
+        {
+          "name": "water",
+          "quantity": {
+            "amount": 3,
+            "unit": "tbsp"
+          },
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 173647,
+              "description": "Beverages, water, tap, drinking",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "7573148ef3ac63be5bad511f45c6a310116a07a2a8e702f704bd128a34e0f4f9",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        }
+      ]
+    },
+    "chia eggs": {
+      "quantitySource": "KnowledgeGraphSeeder.java",
+      "components": [
+        {
+          "name": "chia seeds",
+          "quantity": {
+            "amount": 1,
+            "unit": "tbsp"
+          },
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 170554,
+              "description": "Seeds, chia seeds, dried",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "096d6fba8463dbc97be05eeba473010400283c3062471bacb3bc7271037e15d9",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        },
+        {
+          "name": "water",
+          "quantity": {
+            "amount": 3,
+            "unit": "tbsp"
+          },
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 173647,
+              "description": "Beverages, water, tap, drinking",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "7573148ef3ac63be5bad511f45c6a310116a07a2a8e702f704bd128a34e0f4f9",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        }
+      ]
+    },
+    "milk + lemon juice": {
+      "quantitySource": "KnowledgeGraphSeeder.java",
+      "components": [
+        {
+          "name": "milk",
+          "quantity": {
+            "amount": 1,
+            "unit": "cup"
+          },
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 171265,
+              "description": "Milk, whole, 3.25% milkfat, with added vitamin D",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "251c885aea4f543de4bcc26224b214ec5df9683e2be5fa435626b8fe868f082e",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            },
+            {
+              "source": "srLegacy",
+              "id": 172217,
+              "description": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "ecdb9af84dcc4ee7bb350422fc94fb87255063424658bbaef3aa9c64776f3640",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        },
+        {
+          "name": "lemon juice",
+          "quantity": {
+            "amount": 1,
+            "unit": "tbsp"
+          },
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 167747,
+              "description": "Lemon juice, raw",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "a99d5b9d28ac95c3e3744b4b6c75d0400b69ce020648ff17d5310e39b4ca632d",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        }
+      ]
+    },
+    "milk + vinegar": {
+      "quantitySource": "KnowledgeGraphSeeder.java",
+      "components": [
+        {
+          "name": "milk",
+          "quantity": {
+            "amount": 1,
+            "unit": "cup"
+          },
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 171265,
+              "description": "Milk, whole, 3.25% milkfat, with added vitamin D",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "251c885aea4f543de4bcc26224b214ec5df9683e2be5fa435626b8fe868f082e",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            },
+            {
+              "source": "srLegacy",
+              "id": 172217,
+              "description": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "ecdb9af84dcc4ee7bb350422fc94fb87255063424658bbaef3aa9c64776f3640",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        },
+        {
+          "name": "vinegar",
+          "quantity": {
+            "amount": 1,
+            "unit": "tbsp"
+          },
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 172237,
+              "description": "Vinegar, distilled",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "2601c25facecf10e369cc22926694a11bfbb44e59fb3f117609b61c8c8eeffa4",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        }
+      ]
+    },
+    "cashew cream": {
+      "quantitySource": null,
+      "components": [
+        {
+          "name": "cashews",
+          "quantity": null,
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 170162,
+              "description": "Nuts, cashew nuts, raw",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "a4ab41f1d7fdfaf2ca2ead0f708f6264949f47559f6d8fbe3dc59f3098fcc8e3",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        },
+        {
+          "name": "water",
+          "quantity": null,
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 173647,
+              "description": "Beverages, water, tap, drinking",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "7573148ef3ac63be5bad511f45c6a310116a07a2a8e702f704bd128a34e0f4f9",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        }
+      ]
+    },
+    "oat cream": {
+      "quantitySource": null,
+      "components": [
+        {
+          "name": "oats",
+          "quantity": null,
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 169705,
+              "description": "Oats (Includes foods for USDA's Food Distribution Program)",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "8b5aa3927c3f40456b2454dcecb8bbbc978b18f6cf7c494ee808b1440dd78bd0",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        },
+        {
+          "name": "water",
+          "quantity": null,
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 173647,
+              "description": "Beverages, water, tap, drinking",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "7573148ef3ac63be5bad511f45c6a310116a07a2a8e702f704bd128a34e0f4f9",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        }
+      ]
+    },
+    "soy sauce + lime": {
+      "quantitySource": null,
+      "components": [
+        {
+          "name": "soy sauce",
+          "quantity": null,
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 174277,
+              "description": "Soy sauce made from soy and wheat (shoyu)",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "d8ce5255d2545dc32ddb8f71a8687cd3509c588ade2f8847478519061fd02f7e",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            },
+            {
+              "source": "srLegacy",
+              "id": 174278,
+              "description": "Soy sauce made from soy (tamari)",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "246fc2e273460a7717885cd4268c364b6d5f10ef4d0e282f9f2273e56c5907a1",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        },
+        {
+          "name": "lime juice",
+          "quantity": null,
+          "references": [
+            {
+              "source": "srLegacy",
+              "id": 168156,
+              "description": "Lime juice, raw",
+              "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+              "recordSha256": "6d77048b395d037e89f147056e8d4b401a21f2bbade09853a9e75cab8c539207",
+              "dataType": "SR Legacy",
+              "basis": "100 g",
+              "requiresConfirmation": false
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "coverage": [
+    {
+      "chefkixId": "CKI-0001",
+      "name": "almond flour",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0002",
+      "name": "almond meal",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0003",
+      "name": "almond milk",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0004",
+      "name": "applesauce",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0005",
+      "name": "avocado oil",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0006",
+      "name": "black pepper",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0007",
+      "name": "breadcrumbs",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0008",
+      "name": "butter",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 4,
+      "foodbPositiveFormCount": 2
+    },
+    {
+      "chefkixId": "CKI-0009",
+      "name": "buttermilk",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0010",
+      "name": "canned tomatoes",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 3,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0011",
+      "name": "cashew cream",
+      "foodbStatus": "COMPONENT_OR_PARENT_ONLY",
+      "foodbNote": "Có dữ liệu thành phần hoặc thực phẩm gốc. Cần mô hình hóa quan hệ dẫn xuất, giống hoặc phối trộn.",
+      "usdaStatus": "recipe",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0012",
+      "name": "cauliflower rice",
+      "foodbStatus": "COMPONENT_OR_PARENT_ONLY",
+      "foodbNote": "Có dữ liệu thành phần hoặc thực phẩm gốc. Cần mô hình hóa quan hệ dẫn xuất, giống hoặc phối trộn.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0013",
+      "name": "chia eggs",
+      "foodbStatus": "COMPONENT_OR_PARENT_ONLY",
+      "foodbNote": "Có dữ liệu thành phần hoặc thực phẩm gốc. Cần mô hình hóa quan hệ dẫn xuất, giống hoặc phối trộn.",
+      "usdaStatus": "recipe",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0014",
+      "name": "chicken",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 3,
+      "foodbPositiveFormCount": 3
+    },
+    {
+      "chefkixId": "CKI-0015",
+      "name": "cilantro",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0016",
+      "name": "coconut aminos",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0017",
+      "name": "coconut cream",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0018",
+      "name": "coconut flour",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0019",
+      "name": "coconut milk",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 3,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0020",
+      "name": "coconut oil",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 3,
+      "foodbPositiveFormCount": 2
+    },
+    {
+      "chefkixId": "CKI-0021",
+      "name": "coconut sugar",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0022",
+      "name": "crushed crackers",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0023",
+      "name": "eggs",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0024",
+      "name": "fish sauce",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0025",
+      "name": "flax eggs",
+      "foodbStatus": "COMPONENT_OR_PARENT_ONLY",
+      "foodbNote": "Có dữ liệu thành phần hoặc thực phẩm gốc. Cần mô hình hóa quan hệ dẫn xuất, giống hoặc phối trộn.",
+      "usdaStatus": "recipe",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0026",
+      "name": "flour",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0027",
+      "name": "garlic",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 2
+    },
+    {
+      "chefkixId": "CKI-0028",
+      "name": "garlic paste",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0029",
+      "name": "garlic powder",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 3,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0030",
+      "name": "ginger",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0031",
+      "name": "gluten-free flour blend",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0032",
+      "name": "greek yogurt",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0033",
+      "name": "ghee",
+      "foodbStatus": "RELATED_OR_BASE_FOOD_ONLY",
+      "foodbNote": "Bơ khan là tham chiếu liên quan. Chưa chứng minh cùng bản ghi ghee.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0034",
+      "name": "ground ginger",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0035",
+      "name": "heavy cream",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0036",
+      "name": "honey",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 2
+    },
+    {
+      "chefkixId": "CKI-0037",
+      "name": "ketchup",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0038",
+      "name": "leeks",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0039",
+      "name": "lemon",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0040",
+      "name": "lime",
+      "foodbStatus": "SPECIES_CONFIRMATION_REQUIRED",
+      "foodbNote": "Food 53 mô tả Key lime (Citrus aurantiifolia). Không gán tự động cho lime chung hoặc Persian lime; chỉ giữ lựa chọn có điều kiện theo loài.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0041",
+      "name": "liquid aminos",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0042",
+      "name": "maple syrup",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0043",
+      "name": "milk",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 9,
+      "foodbPositiveFormCount": 4
+    },
+    {
+      "chefkixId": "CKI-0044",
+      "name": "milk + lemon juice",
+      "foodbStatus": "COMPONENT_OR_PARENT_ONLY",
+      "foodbNote": "Có dữ liệu thành phần hoặc thực phẩm gốc. Cần mô hình hóa quan hệ dẫn xuất, giống hoặc phối trộn.",
+      "usdaStatus": "recipe",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0045",
+      "name": "milk + vinegar",
+      "foodbStatus": "COMPONENT_OR_PARENT_ONLY",
+      "foodbNote": "Có dữ liệu thành phần hoặc thực phẩm gốc. Cần mô hình hóa quan hệ dẫn xuất, giống hoặc phối trộn.",
+      "usdaStatus": "recipe",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0046",
+      "name": "nutritional yeast",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0047",
+      "name": "oat cream",
+      "foodbStatus": "COMPONENT_OR_PARENT_ONLY",
+      "foodbNote": "Có dữ liệu thành phần hoặc thực phẩm gốc. Cần mô hình hóa quan hệ dẫn xuất, giống hoặc phối trộn.",
+      "usdaStatus": "recipe",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0048",
+      "name": "oat milk",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0049",
+      "name": "olive oil",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 3,
+      "foodbPositiveFormCount": 2
+    },
+    {
+      "chefkixId": "CKI-0050",
+      "name": "onion",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 4,
+      "foodbPositiveFormCount": 3
+    },
+    {
+      "chefkixId": "CKI-0051",
+      "name": "panko",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0052",
+      "name": "parmesan",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 3,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0053",
+      "name": "parsley",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0054",
+      "name": "pasta",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 6,
+      "foodbPositiveFormCount": 6
+    },
+    {
+      "chefkixId": "CKI-0055",
+      "name": "pecorino romano",
+      "foodbStatus": "RELATED_OR_BASE_FOOD_ONLY",
+      "foodbNote": "Romano chung chưa xác nhận Pecorino từ sữa cừu.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0056",
+      "name": "plain yogurt",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 3,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0057",
+      "name": "quinoa",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 2
+    },
+    {
+      "chefkixId": "CKI-0058",
+      "name": "rice",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0059",
+      "name": "rice noodles",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 2
+    },
+    {
+      "chefkixId": "CKI-0060",
+      "name": "roasted red peppers",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0061",
+      "name": "salt",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 2
+    },
+    {
+      "chefkixId": "CKI-0062",
+      "name": "shallots",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0063",
+      "name": "soy sauce",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 4,
+      "foodbPositiveFormCount": 4
+    },
+    {
+      "chefkixId": "CKI-0064",
+      "name": "soy sauce + lime",
+      "foodbStatus": "COMPONENT_OR_PARENT_ONLY",
+      "foodbNote": "Có dữ liệu thành phần hoặc thực phẩm gốc. Cần mô hình hóa quan hệ dẫn xuất, giống hoặc phối trộn.",
+      "usdaStatus": "recipe",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0065",
+      "name": "stevia",
+      "foodbStatus": "NO_VERIFIED_FOOD_OR_FORM",
+      "foodbNote": "Chưa xác minh được đúng thực phẩm hoặc dạng trong bản FooDB đang kiểm tra.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0066",
+      "name": "sugar",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 3,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0067",
+      "name": "sun-dried tomatoes",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0068",
+      "name": "tamari",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 2
+    },
+    {
+      "chefkixId": "CKI-0069",
+      "name": "thai basil",
+      "foodbStatus": "COMPONENT_OR_PARENT_ONLY",
+      "foodbNote": "Có dữ liệu thành phần hoặc thực phẩm gốc. Cần mô hình hóa quan hệ dẫn xuất, giống hoặc phối trộn.",
+      "usdaStatus": "related_only",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0070",
+      "name": "tomato",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0071",
+      "name": "tomato paste",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 3,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0072",
+      "name": "tomato sauce (reduced)",
+      "foodbStatus": "RELATED_OR_BASE_FOOD_ONLY",
+      "foodbNote": "Chỉ có sốt nền. Cần khối lượng sau cô đặc.",
+      "usdaStatus": "requires_yield",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0073",
+      "name": "tofu",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 2
+    },
+    {
+      "chefkixId": "CKI-0074",
+      "name": "turkey",
+      "foodbStatus": "CURRENT_FOOD_ID",
+      "foodbNote": "Đã có ID thực phẩm. Dữ liệu của từng dạng vẫn phải được phân biệt.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 3,
+      "foodbPositiveFormCount": 3
+    },
+    {
+      "chefkixId": "CKI-0075",
+      "name": "vegetable oil",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0076",
+      "name": "white pepper",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0077",
+      "name": "white vinegar",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 2,
+      "foodbPositiveFormCount": 1
+    },
+    {
+      "chefkixId": "CKI-0078",
+      "name": "worcestershire sauce",
+      "foodbStatus": "ORIGINAL_FORM_RECORDS",
+      "foodbNote": "Có bản ghi dạng thực phẩm trong Content. Cần truy xuất đúng tên gốc, phần dùng và chế biến.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 1,
+      "foodbPositiveFormCount": 0
+    },
+    {
+      "chefkixId": "CKI-0079",
+      "name": "zucchini noodles",
+      "foodbStatus": "COMPONENT_OR_PARENT_ONLY",
+      "foodbNote": "Có dữ liệu thành phần hoặc thực phẩm gốc. Cần mô hình hóa quan hệ dẫn xuất, giống hoặc phối trộn.",
+      "usdaStatus": "reference",
+      "foodbFormReferenceCount": 0,
+      "foodbPositiveFormCount": 0
+    }
+  ]
+}

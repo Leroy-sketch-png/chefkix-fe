@@ -1,4 +1,7 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const graphEvidenceEnabled =
 	process.env.NEXT_PUBLIC_GRAPH_EVIDENCE_ENABLED === 'true'
@@ -6,10 +9,38 @@ const graphExplorerEnabled =
 	process.env.NEXT_PUBLIC_GRAPH_EXPLORER_ENABLED === 'true'
 const baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3200'
 
-test('pinned one-food presence graph and Compare remain usable in Vietnamese', async ({
-	page,
-}, testInfo) => {
-	test.skip(!graphExplorerEnabled, 'Requires the explicit Explorer build flag.')
+async function captureLocalReplay(page: Page, target: Locator, name: string) {
+	const directory = process.env.MEMBER_REPLAY_SCREENSHOT_DIR
+	if (!directory) return
+	await target.evaluate(element => {
+		const rect = element.getBoundingClientRect()
+		const box = document.createElement('div')
+		box.id = 'member-local-replay-highlight'
+		Object.assign(box.style, {
+			position: 'absolute',
+			left: rect.left + window.scrollX + 'px',
+			top: rect.top + window.scrollY + 'px',
+			width: rect.width + 'px',
+			height: rect.height + 'px',
+			border: '4px solid #e11d48',
+			borderRadius: '12px',
+			boxSizing: 'border-box',
+			pointerEvents: 'none',
+			zIndex: '2147483647',
+		})
+		document.body.appendChild(box)
+	})
+	try {
+		await page.screenshot({
+			path: join(directory, name + '-' + page.viewportSize()?.width + '.png'),
+			fullPage: true,
+		})
+	} finally {
+		await page.evaluate(() => document.getElementById('member-local-replay-highlight')?.remove())
+	}
+}
+
+async function prepareProductGraph(page: Page, recordedButter?: string) {
 	const provenance = {
 		manifestSha256:
 			'a187fe108dc2e716169344f3cb120c881a8e481b923351acfd49881cf5a6a01f',
@@ -24,10 +55,12 @@ test('pinned one-food presence graph and Compare remain usable in Vietnamese', a
 		interpretation:
 			'Missing relations are unknown; presence is not quantity or substitution evidence.',
 	}
-	const foods = [
-		{ foodId: '2', name: 'Rice' },
-		{ foodId: '3', name: 'Lentil' },
-	]
+	const foods = recordedButter
+		? [{ foodId: '667', name: 'Butter' }]
+		: [
+				{ foodId: '2', name: 'Rice' },
+				{ foodId: '3', name: 'Lentil' },
+			]
 	const compounds: Record<string, { id: string; name: string }[]> = {
 		'2': [
 			{ id: 'foodb:1.0:compound-id:42', name: 'Amylose' },
@@ -39,6 +72,9 @@ test('pinned one-food presence graph and Compare remain usable in Vietnamese', a
 		],
 	}
 	const detailRequests: string[] = []
+	const blockedRequests: string[] = []
+	const productRequests: string[] = []
+	await page.routeWebSocket('**/*', socket => socket.close())
 	const user = {
 		userId: 'user-graph-e2e',
 		username: 'graph-chef',
@@ -98,7 +134,8 @@ test('pinned one-food presence graph and Compare remain usable in Vietnamese', a
 	])
 	await page.route('**/*', async route => {
 		const url = new URL(route.request().url())
-		if (!['localhost', '127.0.0.1'].includes(url.hostname)) {
+		if (url.origin !== new URL(baseUrl).origin) {
+			blockedRequests.push(url.origin + url.pathname)
 			await route.abort('blockedbyclient')
 			return
 		}
@@ -110,10 +147,37 @@ test('pinned one-food presence graph and Compare remain usable in Vietnamese', a
 			})
 			return
 		}
+		if (
+			url.pathname === '/api/v1/auth/settings/app' &&
+			route.request().method() === 'GET'
+		) {
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ success: true, statusCode: 200, data: {} }),
+			})
+			return
+		}
+		if (url.pathname.startsWith('/api/')) {
+			blockedRequests.push(url.pathname)
+			await route.abort('blockedbyclient')
+			return
+		}
 		await route.continue()
 	})
 	await page.route('**/api/v1/knowledge/product/foods**', async route => {
 		const url = new URL(route.request().url())
+		if (
+			url.origin !== new URL(baseUrl).origin ||
+			route.request().method() !== 'GET'
+		) {
+			blockedRequests.push(
+				`${route.request().method()} ${url.origin}${url.pathname}`,
+			)
+			await route.abort('blockedbyclient')
+			return
+		}
+		productRequests.push(`${route.request().method()} ${url.pathname}`)
 		if (url.pathname === '/api/v1/knowledge/product/foods') {
 			const query = (url.searchParams.get('q') ?? '').toLowerCase()
 			const matches = foods.filter(food =>
@@ -130,6 +194,15 @@ test('pinned one-food presence graph and Compare remain usable in Vietnamese', a
 			return
 		}
 		const foodId = url.pathname.match(/\/foods\/(\d+)\/compounds$/)?.[1]
+		if (foodId === '667' && recordedButter) {
+			detailRequests.push(foodId)
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: recordedButter,
+			})
+			return
+		}
 		if (!foodId || !compounds[foodId]) {
 			await route.fulfill({ status: 404, body: 'Not found' })
 			return
@@ -161,6 +234,14 @@ test('pinned one-food presence graph and Compare remain usable in Vietnamese', a
 			}),
 		})
 	})
+	return { provenance, detailRequests, blockedRequests, productRequests }
+}
+
+test('pinned one-food presence graph and Compare remain usable in Vietnamese', async ({
+	page,
+}, testInfo) => {
+	test.skip(!graphExplorerEnabled, 'Requires the explicit Explorer build flag.')
+	const { provenance, detailRequests } = await prepareProductGraph(page)
 
 	await page.goto('/explore/graph', { waitUntil: 'domcontentloaded' })
 	await expect(page.getByRole('tab', { name: 'So sánh' })).toBeVisible()
@@ -959,107 +1040,231 @@ test('edge selection keeps colon-containing ingredient IDs distinct', async ({
 	}
 })
 
-test('graph demo uses only local assets and graph API arms when evidence falls back', async ({
+test('product graph walkthrough uses only local assets and pinned food responses', async ({
 	page,
-}, testInfo) => {
-	test.skip(
-		!graphExplorerEnabled || !graphEvidenceEnabled,
-		'Requires the explicit Explorer and evidence build flags.',
+}) => {
+	test.skip(!graphExplorerEnabled, 'Requires the explicit Explorer build flag.')
+	const { provenance, blockedRequests, productRequests, detailRequests } =
+		await prepareProductGraph(page)
+
+	await page.goto('/explore/graph')
+	await page
+		.getByRole('textbox', { name: 'Chọn một thực phẩm trong hồ sơ đã ghim' })
+		.fill('rice')
+	await page
+		.getByRole('button', { name: /Rice.*Xem liên kết được ghi nhận/ })
+		.click()
+	await expect(
+		page.getByRole('img', {
+			name: 'Đồ thị tương tác gồm một Food và các liên kết Compound được ghi nhận',
+		}),
+	).toBeVisible()
+	await page.getByText('Nguồn của các hồ sơ này').click()
+	await expect(page.getByText(provenance.manifestSha256)).toBeVisible()
+	await captureLocalReplay(page, page.getByRole('img', {
+		name: 'Đồ thị tương tác gồm một Food và các liên kết Compound được ghi nhận',
+	}), 'product-graph')
+	await page.waitForLoadState('networkidle')
+	expect(detailRequests).toContain('2')
+	expect(productRequests).toContain('GET /api/v1/knowledge/product/foods')
+	expect(productRequests).toContain(
+		'GET /api/v1/knowledge/product/foods/2/compounds',
 	)
-	const appOrigin = 'http://localhost:3200'
-	const graphApiPaths = new Set([
-		'/api/v1/knowledge/graph',
-		'/api/v1/compound/analyze-pair',
-		'/api/v1/graph/evidence',
+	expect(blockedRequests).toEqual([])
+})
+
+test('product graph renders a pinned local FooDB response replay', async ({
+	page,
+}) => {
+	test.skip(
+		!graphExplorerEnabled || !process.env.MEMBER_PRODUCT_REPLAY_DIR,
+		'Requires the explicit local artifact replay directory and Explorer flag.',
+	)
+	const body = readFileSync(
+		join(process.env.MEMBER_PRODUCT_REPLAY_DIR!, 'composition-667.json'),
+		'utf8',
+	)
+	expect(createHash('sha256').update(body).digest('hex')).toBe(
+		'6d1b53456320df6d715d11c2e02805d7ee180f19f17d35a993583381f5b073aa',
+	)
+	const payload = JSON.parse(body)
+	expect(payload.data.food.id).toBe('foodb:1.0:food-id:667')
+	const { provenance, blockedRequests, detailRequests } =
+		await prepareProductGraph(page, body)
+	expect(payload.data.provenance.manifestSha256).toBe(provenance.manifestSha256)
+	await page.goto('/explore/graph')
+	await page
+		.getByRole('textbox', { name: 'Chọn một thực phẩm trong hồ sơ đã ghim' })
+		.fill('butter')
+	await page
+		.getByRole('button', { name: /Butter.*Xem liên kết được ghi nhận/ })
+		.click()
+	await expect(
+		page.getByRole('img', {
+			name: 'Đồ thị tương tác gồm một Food và các liên kết Compound được ghi nhận',
+		}),
+	).toBeVisible()
+	await expect(
+		page.getByRole('button', { name: 'Chọn nút nguồn Butter' }),
+	).toBeVisible()
+	await page.getByText('Nguồn của các hồ sơ này').click()
+	await expect(page.getByText(provenance.manifestSha256)).toBeVisible()
+	await captureLocalReplay(page, page.getByRole('img', {
+		name: 'Đồ thị tương tác gồm một Food và các liên kết Compound được ghi nhận',
+	}), 'foodb-replay')
+	expect(detailRequests).toContain('667')
+	expect(blockedRequests).toEqual([])
+})
+
+test('local M-03 panel renders recorded FooDB and T395 responses', async ({
+	page,
+}) => {
+	test.skip(
+		!process.env.MEMBER_PRODUCT_REPLAY_DIR ||
+			!process.env.MEMBER_T395_REPLAY_DIR ||
+			process.env.NEXT_PUBLIC_M03_RESEARCH_PANEL_ENABLED !== 'true',
+		'Requires explicit local artifact replays and the local research flag.',
+	)
+	const productDirectory = process.env.MEMBER_PRODUCT_REPLAY_DIR!
+	const graphDirectory = process.env.MEMBER_T395_REPLAY_DIR!
+	const readProduct = (id: string) =>
+		readFileSync(join(productDirectory, `composition-${id}.json`), 'utf8')
+	const butter = readProduct('667')
+	const coconut = readProduct('973')
+	expect(createHash('sha256').update(butter).digest('hex')).toBe(
+		'6d1b53456320df6d715d11c2e02805d7ee180f19f17d35a993583381f5b073aa',
+	)
+	expect(createHash('sha256').update(coconut).digest('hex')).toBe(
+		'9834d68c2da052371873e9d8636d2348fab915026123ca7b054b88b1e315c4a7',
+	)
+	const pair = readFileSync(join(graphDirectory, 't395-pair.json'), 'utf8')
+	const snapshot = readFileSync(
+		join(graphDirectory, 't395-snapshot.json'),
+		'utf8',
+	)
+	expect(createHash('sha256').update(pair).digest('hex')).toBe(
+		'f8d34ac3ae8fdc762f6c86da42af679390724ddaaa4bb4c2b55baaeb90270cab',
+	)
+	expect(createHash('sha256').update(snapshot).digest('hex')).toBe(
+		'a34f2c86e9b61d11e295c2aa10b07319a03f100098cfc824d5bd8aefd99533ff',
+	)
+	const { blockedRequests } = await prepareProductGraph(page)
+	await page
+		.context()
+		.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: `${baseUrl}/` }])
+	const requests: string[] = []
+	const shellReads = new Set([
+		'/api/v1/notification/unread-count',
+		'/api/v1/chat/conversations/my-conversations',
+		'/api/v1/presence/friends',
+		'/api/v1/challenges/today',
+		'/api/v1/social/suggested',
+		'/api/v1/cooking-sessions',
+		'/api/v1/cooking-sessions/current',
 	])
-	const blockedRequests: string[] = []
-	const graphApiRequests = new Set<string>()
-	await page.route('**/api/v1/knowledge/graph**', route =>
-		route.fulfill({
+	await page.route('**/api/v1/**', async route => {
+		const url = new URL(route.request().url())
+		const method = route.request().method()
+		const shellRequest =
+			(method === 'GET' && shellReads.has(url.pathname)) ||
+			(method === 'POST' && url.pathname === '/api/v1/presence/heartbeat')
+		if (url.origin !== new URL(baseUrl).origin || !shellRequest) {
+			await route.fallback()
+			return
+		}
+		await route.fulfill({
 			status: 200,
 			contentType: 'application/json',
 			body: JSON.stringify({
 				success: true,
-				data: {
-					nodes: [
-						{
-							id: 'butter',
-							name: 'Butter',
-							category: 'fat',
-							allergen_flags: [],
-						},
-						{
-							id: 'coconut oil',
-							name: 'Coconut Oil',
-							category: 'oil',
-							allergen_flags: [],
-						},
-					],
-					edges: [
-						{ source: 'butter', target: 'coconut oil', type: 'substitution' },
-					],
-					total_node_count: 2,
-					has_more: false,
-				},
+				statusCode: 200,
+				data: url.pathname === '/api/v1/cooking-sessions/current' ? null : [],
 			}),
-		}),
-	)
-	await page.route('**/api/v1/compound/analyze-pair', route =>
-		route.fulfill({
+		})
+	})
+	await page.route('**/api/v1/knowledge/product/foods/**', async route => {
+		const url = new URL(route.request().url())
+		const id = url.pathname.match(/\/foods\/(667|973)\/compounds$/)?.[1]
+		if (
+			url.origin !== new URL(baseUrl).origin ||
+			route.request().method() !== 'GET' ||
+			!id
+		) {
+			await route.abort('blockedbyclient')
+			return
+		}
+		requests.push(id)
+		await route.fulfill({
 			status: 200,
 			contentType: 'application/json',
-			body: JSON.stringify({ success: true, data: {} }),
-		}),
-	)
-	await page.route('**/api/v1/graph/evidence**', route =>
-		route.fulfill({
-			status: 503,
-			contentType: 'application/json',
-			body: JSON.stringify({
-				contractVersion: 'graph-evidence.v1',
-				status: 'UNAVAILABLE',
-				unavailableReason: 'PROVIDER_ERROR',
-			}),
-		}),
-	)
-	await page.route('**/*', async route => {
-		const url = new URL(route.request().url())
-		const localHost = ['localhost', '127.0.0.1'].includes(url.hostname)
-		if (url.origin === appOrigin && !url.pathname.startsWith('/api/')) {
-			await route.continue()
-			return
-		}
-		if (localHost && graphApiPaths.has(url.pathname)) {
-			graphApiRequests.add(`${route.request().method()} ${url.pathname}`)
-			await route.fallback()
-			return
-		}
-		blockedRequests.push(url.origin + url.pathname)
-		await route.abort()
+			body: id === '667' ? butter : coconut,
+		})
 	})
-
-	await page.goto('/explore/graph')
+	await page.route('**/api/v1/graph/evidence**', async route => {
+		const url = new URL(route.request().url())
+		const isPair =
+			url.pathname === '/api/v1/graph/evidence' &&
+			url.searchParams.get('sourceIngredientId') === '726' &&
+			url.searchParams.get('candidateIngredientId') === '1351'
+		const isSnapshot =
+			url.pathname === '/api/v1/graph/evidence/snapshot' &&
+			url.searchParams.get('centerIngredientId') === '1'
+		if (
+			url.origin !== new URL(baseUrl).origin ||
+			route.request().method() !== 'GET' ||
+			(!isPair && !isSnapshot)
+		) {
+			await route.abort('blockedbyclient')
+			return
+		}
+		requests.push(isPair ? 'pair' : 'snapshot')
+		await route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: isPair ? pair : snapshot,
+		})
+	})
+	await page.goto('/local-research/graph')
 	await page
-		.getByRole('button', { name: 'View Butter to Coconut Oil relationship' })
+		.getByRole('button', { name: 'Load approved pair evidence' })
 		.click()
-	const panel = page.getByTestId('graph-evidence-panel')
-	await expect(panel).toContainText('Graph evidence is unavailable.')
-	await expect(panel).toContainText('No substitution decision was made.')
-	await page.getByRole('button', { name: 'Dismiss' }).click()
-	await expect.poll(() => graphApiRequests.size).toBe(3)
-	await page.waitForLoadState('networkidle')
-	expect(blockedRequests).toEqual([])
-	expect([...graphApiRequests].sort()).toEqual(
-		[
-			'POST /api/v1/compound/analyze-pair',
-			'GET /api/v1/graph/evidence',
-			'GET /api/v1/knowledge/graph',
-		].sort(),
+	const panel = page.getByTestId('m03-available')
+	await expect(panel).toBeVisible()
+	await expect(panel).toContainText('106 TRAIN_PAIRS')
+	await expect(panel).toContainText('17 shared listed compounds')
+	await expect(panel).toContainText(
+		'ade85c3312b8d72c851c525d34869e70d759aec144b0d1c2d6d2be6f114c1ef1',
 	)
-	if (testInfo.project.name === 'desktop-chromium') {
+	await expect(panel).toContainText(
+		'a187fe108dc2e716169344f3cb120c881a8e481b923351acfd49881cf5a6a01f',
+	)
+	expect(
+		await panel.evaluate(
+			element => element.scrollWidth <= element.clientWidth + 1,
+		),
+	).toBe(true)
+	if (process.env.MEMBER_REPLAY_SCREENSHOT_DIR) {
+		await page.addStyleTag({
+			content:
+				'[data-testid="m03-available"] { outline: 4px solid #e11d48 !important; outline-offset: 5px !important; }',
+		})
+		if ((page.viewportSize()?.width ?? 0) < 600) {
+			await panel.evaluate(element =>
+				element.scrollIntoView({ block: 'center' }),
+			)
+			await page.waitForTimeout(250)
+		}
 		await page.screenshot({
-			path: testInfo.outputPath('graph-demo-fallback.png'),
+			path: join(
+				process.env.MEMBER_REPLAY_SCREENSHOT_DIR,
+				`m03-${page.viewportSize()?.width}.png`,
+			),
 			fullPage: true,
 		})
 	}
+	expect(requests.sort()).toEqual(['667', '973', 'pair', 'snapshot'])
+	await page.getByRole('button', { name: /Show refused case/ }).click()
+	await expect(page.getByTestId('m03-refused')).toBeVisible()
+	expect(requests).toHaveLength(4)
+	expect(blockedRequests).toEqual([])
 })

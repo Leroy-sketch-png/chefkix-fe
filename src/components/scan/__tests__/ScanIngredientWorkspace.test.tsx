@@ -1,4 +1,5 @@
 import {
+	act,
 	fireEvent,
 	render,
 	screen,
@@ -8,6 +9,7 @@ import {
 import { ScanIngredientWorkspace } from '@/components/scan/ScanIngredientWorkspace'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
 import { useScanIngredientDraftStore } from '@/store/scanIngredientDraftStore'
+import { useAuthStore } from '@/store/authStore'
 
 jest.mock('next-intl', () => {
 	const translate = (key: string, values?: Record<string, string>) =>
@@ -38,17 +40,22 @@ jest.mock('@/components/scan/IngredientScanner', () => {
 	return {
 		IngredientScanner: ({
 			onConfirmedIngredientsChange,
+			onRequestManualEntry,
+			canPrefillManualEntry,
 		}: {
 			onConfirmedIngredientsChange: (ingredients: string[]) => void
+			onRequestManualEntry: (name?: string) => void
+			canPrefillManualEntry: boolean
 		}) =>
-			React.createElement(
-				'button',
-				{
+			React.createElement(React.Fragment, null,
+				React.createElement('button', {
 					type: 'button',
-					onClick: () =>
-						onConfirmedIngredientsChange(['Tofu', 'Carrot', 'tofu']),
-				},
-				'Use confirmed scan ingredients',
+					onClick: () => onConfirmedIngredientsChange(['Tofu', 'Carrot', 'tofu']),
+				}, 'Use confirmed scan ingredients'),
+				React.createElement('button', {
+					type: 'button', disabled: !canPrefillManualEntry,
+					onClick: () => onRequestManualEntry('carrot'),
+				}, 'Review carrot'),
 			),
 	}
 })
@@ -58,6 +65,30 @@ describe('ScanIngredientWorkspace', () => {
 		jest.clearAllMocks()
 		useScanIngredientDraftStore.getState().clear()
 		useScanIngredientDraftStore.getState().setOwnerId(null)
+	})
+
+	it('clears an unsubmitted manual draft when the account changes', () => {
+		const previousAuth = useAuthStore.getState()
+		try {
+			useAuthStore.setState({ user: { userId: 'first' } as never })
+			render(<ScanIngredientWorkspace />)
+			fireEvent.click(screen.getByRole('button', { name: 'Review carrot' }))
+			const input = screen.getByLabelText('scanManualIngredientLabel')
+			fireEvent.change(input, { target: { value: 'private ingredient' } })
+			act(() => useAuthStore.setState({ user: { userId: 'second' } as never }))
+			expect(screen.getByLabelText('scanManualIngredientLabel')).toHaveValue('')
+			expect(screen.getByRole('button', { name: 'scanAddIngredient' })).toBeDisabled()
+			act(() => useAuthStore.setState({ user: { userId: 'first' } as never }))
+			expect(screen.getByLabelText('scanManualIngredientLabel')).toHaveValue('')
+			fireEvent.click(screen.getByRole('button', { name: 'Review carrot' }))
+			act(() => useAuthStore.setState({ isLoggingOut: true }))
+			expect(screen.queryByLabelText('scanManualIngredientLabel')).not.toBeInTheDocument()
+			act(() => useAuthStore.setState({ user: null, isLoggingOut: false }))
+			expect(screen.getByLabelText('scanManualIngredientLabel')).toHaveValue('')
+			expect(useScanIngredientDraftStore.getState().manualIngredients).toEqual([])
+		} finally {
+			act(() => useAuthStore.setState(previousAuth))
+		}
 	})
 
 	it('sends manual and confirmed scan ingredients to real recipe matching without duplicates', async () => {
@@ -120,6 +151,23 @@ describe('ScanIngredientWorkspace', () => {
 			expect.any(AbortSignal),
 		)
 		await screen.findByText('scanYouHaveIngredientsFor')
+	})
+
+	it('prefills an editable manual draft without adding a scan or searching', async () => {
+		render(<ScanIngredientWorkspace />)
+		const input = screen.getByLabelText('scanManualIngredientLabel')
+		fireEvent.click(screen.getByRole('button', { name: 'Review carrot' }))
+		expect(input).toHaveFocus()
+		expect(input).toHaveValue('carrot')
+		expect(useScanIngredientDraftStore.getState().manualIngredients).toEqual([])
+		expect(useScanIngredientDraftStore.getState().confirmedScanIngredients).toEqual([])
+		expect(screen.getByRole('button', { name: 'Review carrot' })).toBeDisabled()
+		fireEvent.change(input, { target: { value: 'parsnip' } })
+		fireEvent.click(screen.getByRole('button', { name: 'scanAddIngredient' }))
+		await waitFor(() => expect(findRecipesFromIngredients).toHaveBeenLastCalledWith(
+			['parsnip'], expect.any(AbortSignal),
+		))
+		expect(useScanIngredientDraftStore.getState().confirmedScanIngredients).toEqual([])
 	})
 
 	it('passes one canonically normalized identity while retaining the selected spelling', async () => {

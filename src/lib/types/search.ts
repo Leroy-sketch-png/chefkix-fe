@@ -91,7 +91,8 @@ export interface UnifiedSearchResponse {
 export interface IngredientSubstitution {
 	alternative: string
 	context: string
-	ratio: number
+	/** Null when the source does not establish a conversion ratio. */
+	ratio: number | null
 	/** Exact authored tags; absent means the use is unclassified, not incompatible. */
 	culinaryUses?: Array<'BAKING' | 'SAUTEING' | 'ROASTING'> | null
 	/** Optional source example for this exact saved relation; not a model suggestion. */
