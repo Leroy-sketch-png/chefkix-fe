@@ -67,11 +67,11 @@ it('filters only authored cooking-use tags and keeps unclassified links reviewab
 	const select = await screen.findByRole('combobox', {
 		name: 'scanSubstitutionUseLabel',
 	})
-	expect(screen.getByText('Ghee')).toBeInTheDocument()
+	expect(screen.getByText('Ghee', {selector:'p'})).toBeInTheDocument()
 	fireEvent.change(select, { target: { value: 'BAKING' } })
-	expect(screen.getByText('Coconut oil')).toBeInTheDocument()
-	expect(screen.queryByText('Olive oil')).not.toBeInTheDocument()
-	expect(screen.queryByText('Ghee')).not.toBeInTheDocument()
+	expect(screen.getByText('Coconut oil', {selector:'p'})).toBeInTheDocument()
+	expect(screen.queryByText('Olive oil', {selector:'p'})).not.toBeInTheDocument()
+	expect(screen.queryByText('Ghee', {selector:'p'})).not.toBeInTheDocument()
 	expect(screen.getByText('scanSubstitutionUseCounts')).toHaveAttribute(
 		'role',
 		'status',
@@ -79,7 +79,7 @@ it('filters only authored cooking-use tags and keeps unclassified links reviewab
 	fireEvent.change(select, { target: { value: 'SAUTEING' } })
 	expect(screen.getByText('scanSubstitutionUseNoMatch')).toBeInTheDocument()
 	fireEvent.change(select, { target: { value: '' } })
-	expect(screen.getByText('Ghee')).toBeInTheDocument()
+	expect(screen.getByText('Ghee', {selector:'p'})).toBeInTheDocument()
 	fireEvent.change(select, { target: { value: 'ROASTING' } })
 	fireEvent.click(toggle)
 	fireEvent.click(toggle)
@@ -256,7 +256,7 @@ it('uses an empty allergy list when no allergy profile is provided', async () =>
 			name: 'scanFindGraphSubstitutionsForIngredient:lemon',
 		}),
 	)
-	await screen.findByText('lime')
+	await screen.findByText('lime', {selector:'p'})
 	expect(findIngredientGraphSubstitutions).toHaveBeenCalledWith(
 		'lemon',
 		['lemon', 'butter'],
@@ -314,7 +314,7 @@ it('reports visible, missing-evidence and conflicting options separately', async
 	expect(
 		screen.getByText('scanSubstitutionConflictBlocked:1'),
 	).toBeInTheDocument()
-	expect(screen.getByText('tofu')).toBeInTheDocument()
+	expect(screen.getByText('tofu', {selector:'p'})).toBeInTheDocument()
 	const details = screen
 		.getByText('scanSubstitutionSourceDetails')
 		.closest('details')
@@ -411,12 +411,12 @@ it.each(graphContextChanges)(
 				name: 'scanFindGraphSubstitutionsForIngredient:lemon',
 			}),
 		)
-		await screen.findByText('lime')
+		await screen.findByText('lime', {selector:'p'})
 
 		const nextContext = changeContext(initialGraphContext)
 		rerender(<PhotoIngredientGraphSubstitution {...nextContext} />)
 
-		expect(screen.queryByText('lime')).not.toBeInTheDocument()
+		expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 		expect(
 			screen.getByRole('button', {
 				name: `scanFindGraphSubstitutionsForIngredient:${nextContext.ingredientName}`,
@@ -453,11 +453,11 @@ it('aborts an in-flight query and ignores its late result when scan ingredients 
 
 	await waitFor(() => expect(oldSignal.aborted).toBe(true))
 	expect(screen.queryByText('scanSubstitutionWorking')).not.toBeInTheDocument()
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 	await act(async () => {
 		pending.resolve(recommendation('lemon', 'lime'))
 	})
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 })
 
 it('aborts an in-flight query and ignores its rejection when allergy constraints change', async () => {
@@ -488,13 +488,13 @@ it('aborts an in-flight query and ignores its rejection when allergy constraints
 
 	await waitFor(() => expect(oldSignal.aborted).toBe(true))
 	expect(screen.queryByText('scanSubstitutionWorking')).not.toBeInTheDocument()
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 	await act(async () => {
 		pending.reject(new DOMException('The request was aborted', 'AbortError'))
 		await pending.promise.catch(() => undefined)
 	})
 	expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 })
 
 it('aborts an in-flight query when the selected source ingredient changes', async () => {
@@ -531,7 +531,7 @@ it('aborts an in-flight query when the selected source ingredient changes', asyn
 	await act(async () => {
 		pending.resolve(recommendation('lemon', 'lime'))
 	})
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 })
 
 it('aborts and discards an in-flight result when the user closes the card', async () => {
@@ -556,7 +556,7 @@ it('aborts and discards an in-flight result when the user closes the card', asyn
 	await act(async () => {
 		pending.resolve(recommendation('lemon', 'lime'))
 	})
-	expect(screen.queryByText('lime')).not.toBeInTheDocument()
+	expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 })
 
 it('aborts the active query when the component unmounts', async () => {

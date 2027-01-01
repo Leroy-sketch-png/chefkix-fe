@@ -215,6 +215,7 @@ export function PhotoIntelligencePanel({
 											</span>
 										</span>
 										<PhotoIngredientGraphSubstitution
+											recipeMatches={hasCurrentResult ? matches : []}
 											key={
 												photoIngredientKeys.has(
 													ingredientIdentityKey(ingredient),

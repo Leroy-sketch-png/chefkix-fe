@@ -1,0 +1,303 @@
+[
+  {
+    "key": "T01",
+    "recipe": "Korean Fried Chicken",
+    "rid": "6b364e333bc560602b90a84e",
+    "step": 5,
+    "original": "Honey",
+    "title": "Glaze",
+    "no": "01",
+    "display": "Honey",
+    "check": "Maple syrup",
+    "expected": "allow_bounded",
+    "groups": [],
+    "extra": ""
+  },
+  {
+    "key": "T02",
+    "recipe": "Korean Fried Chicken",
+    "rid": "6b364e333bc560602b90a84e",
+    "step": 5,
+    "original": "Soy sauce",
+    "title": "Glaze",
+    "no": "02",
+    "display": "nước tương",
+    "check": "Tamari",
+    "expected": "blocked",
+    "groups": [
+      "soybeans"
+    ],
+    "extra": ""
+  },
+  {
+    "key": "T04",
+    "recipe": "Overnight Oats",
+    "rid": "6b364e333bc560602b90a959",
+    "step": 1,
+    "original": "Milk",
+    "title": "Combine",
+    "no": "03",
+    "display": "sữa",
+    "check": "oat milk",
+    "expected": "unknown",
+    "groups": [],
+    "extra": "whey"
+  },
+  {
+    "key": "T05",
+    "recipe": "Overnight Oats",
+    "rid": "6b364e333bc560602b90a959",
+    "step": 1,
+    "original": "Greek yogurt",
+    "title": "Combine",
+    "no": "04",
+    "display": "sữa chua Hy Lạp",
+    "check": "Sour cream",
+    "expected": "blocked",
+    "groups": [
+      "milk"
+    ],
+    "extra": ""
+  },
+  {
+    "key": "T07",
+    "recipe": "Banana Bread",
+    "rid": "6b364e333bc560602b90a9c3",
+    "step": 2,
+    "original": "Butter",
+    "title": "Mix wet",
+    "no": "05",
+    "display": "bơ",
+    "check": "Ghee",
+    "expected": "blocked",
+    "groups": [
+      "milk"
+    ],
+    "extra": ""
+  },
+  {
+    "key": "T08",
+    "recipe": "Banana Bread",
+    "rid": "6b364e333bc560602b90a9c3",
+    "step": 2,
+    "original": "Eggs",
+    "title": "Mix wet",
+    "no": "06",
+    "display": "trứng",
+    "check": "eggplant",
+    "expected": "allow_bounded",
+    "groups": [],
+    "extra": ""
+  },
+  {
+    "key": "T09",
+    "recipe": "Banana Bread",
+    "rid": "6b364e333bc560602b90a9c3",
+    "step": 3,
+    "original": "Flour",
+    "title": "Fold in dry",
+    "no": "07",
+    "display": "bột mì",
+    "check": "Almond flour",
+    "expected": "allow_bounded",
+    "groups": [],
+    "extra": ""
+  },
+  {
+    "key": "T11",
+    "recipe": "Bibimbap",
+    "rid": "6b364e333bc560602b90a845",
+    "step": 4,
+    "original": "Gochujang",
+    "title": "Assemble",
+    "no": "08",
+    "display": "Gochujang",
+    "check": "Sriracha + miso (2:1)",
+    "expected": "blocked",
+    "groups": [
+      "soybeans"
+    ],
+    "extra": ""
+  },
+  {
+    "key": "T12",
+    "recipe": "Bibimbap",
+    "rid": "6b364e333bc560602b90a845",
+    "step": 1,
+    "original": "Spinach",
+    "title": "Prepare namul (vegetables)",
+    "no": "09",
+    "display": "Spinach",
+    "check": "tahini + soy sauce",
+    "expected": "blocked",
+    "groups": [
+      "sesame",
+      "soybeans"
+    ],
+    "extra": ""
+  },
+  {
+    "key": "T13",
+    "recipe": "Pad Thai",
+    "rid": "6b364e333bc560602b90a85b",
+    "step": 2,
+    "original": "Fish sauce",
+    "title": "Make pad thai sauce",
+    "no": "10",
+    "display": "nước mắm",
+    "check": "Soy sauce + pinch salt",
+    "expected": "blocked",
+    "groups": [
+      "soybeans"
+    ],
+    "extra": ""
+  },
+  {
+    "key": "T14",
+    "recipe": "Pad Thai",
+    "rid": "6b364e333bc560602b90a85b",
+    "step": 3,
+    "original": "Shrimp",
+    "title": "Wok fire",
+    "no": "11",
+    "display": "Shrimp",
+    "check": "Scallops",
+    "expected": "allow_bounded",
+    "groups": [],
+    "extra": ""
+  },
+  {
+    "key": "T16",
+    "recipe": "Peri-Peri Chicken",
+    "rid": "6b364e333bc560602b90a9cd",
+    "step": 2,
+    "original": "Chicken",
+    "title": "Spatchcock and marinate",
+    "no": "12",
+    "display": "Chicken",
+    "check": "tofu",
+    "expected": "blocked",
+    "groups": [
+      "soybeans"
+    ],
+    "extra": ""
+  },
+  {
+    "key": "T17",
+    "recipe": "Peri-Peri Chicken",
+    "rid": "6b364e333bc560602b90a9cd",
+    "step": 1,
+    "original": "Garlic",
+    "title": "Make peri-peri sauce",
+    "no": "13",
+    "display": "tỏi",
+    "check": "hummus",
+    "expected": "unknown",
+    "groups": [],
+    "extra": "tahini"
+  },
+  {
+    "key": "T18",
+    "recipe": "Peri-Peri Chicken",
+    "rid": "6b364e333bc560602b90a9cd",
+    "step": 1,
+    "original": "Olive oil",
+    "title": "Make peri-peri sauce",
+    "no": "14",
+    "display": "dầu ô liu",
+    "check": "sesame oil",
+    "expected": "blocked",
+    "groups": [
+      "sesame"
+    ],
+    "extra": ""
+  },
+  {
+    "key": "T19",
+    "recipe": "Greek Moussaka",
+    "rid": "6b364e333bc560602b90a8cd",
+    "step": 3,
+    "original": "Milk",
+    "title": "Make bechamel",
+    "no": "15",
+    "display": "sữa",
+    "check": "coconut milk",
+    "expected": "unknown",
+    "groups": [],
+    "extra": ""
+  },
+  {
+    "key": "T22",
+    "recipe": "Garlic Fried Rice",
+    "rid": "6b364e333bc560602b90a928",
+    "step": 1,
+    "original": "Garlic",
+    "title": "Fry garlic",
+    "no": "16",
+    "display": "tỏi",
+    "check": "garlic paste",
+    "expected": "unknown",
+    "groups": [],
+    "extra": "whey"
+  },
+  {
+    "key": "T24",
+    "recipe": "Garlic Fried Rice",
+    "rid": "6b364e333bc560602b90a928",
+    "step": 2,
+    "original": "Soy sauce",
+    "title": "Fry rice",
+    "no": "17",
+    "display": "nước tương",
+    "check": "coconut aminos",
+    "expected": "unknown",
+    "groups": [],
+    "extra": ""
+  },
+  {
+    "key": "T27",
+    "recipe": "Dumplings (Jiaozi)",
+    "rid": "6b364e333bc560602b90a97f",
+    "step": 2,
+    "original": "Ginger",
+    "title": "Make filling",
+    "no": "18",
+    "display": "gừng",
+    "check": "Ground ginger",
+    "expected": "allow_bounded",
+    "groups": [],
+    "extra": ""
+  },
+  {
+    "key": "T28",
+    "recipe": "Butter Chicken",
+    "rid": "6b364e333bc560602b90a7dc",
+    "step": 3,
+    "original": "Butter",
+    "title": "Make makhani sauce",
+    "no": "19",
+    "display": "bơ",
+    "check": "sodium caseinate",
+    "expected": "blocked",
+    "groups": [
+      "milk"
+    ],
+    "extra": ""
+  },
+  {
+    "key": "T29",
+    "recipe": "Butter Chicken",
+    "rid": "6b364e333bc560602b90a7dc",
+    "step": 3,
+    "original": "Heavy cream",
+    "title": "Make makhani sauce",
+    "no": "20",
+    "display": "Heavy cream",
+    "check": "mayonnaise",
+    "expected": "blocked",
+    "groups": [
+      "eggs"
+    ],
+    "extra": ""
+  }
+]

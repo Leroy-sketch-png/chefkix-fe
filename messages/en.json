@@ -1536,8 +1536,6 @@
 		"cpKitchenOn": "Kitchen display: ON",
 		"cpKitchenOff": "Kitchen display: OFF",
 		"cpInstructions": "Instructions: {detail}",
-		"muteGuidance": "Mute spoken guidance",
-		"resumeGuidance": "Resume spoken guidance",
 		"cpExpand": "Expand to fullscreen",
 		"cpClose": "Close cooking panel",
 		"cpPrevStep": "Previous step",
@@ -2215,7 +2213,6 @@
 		"cookWithheldWhipping": "Even a little oil or butter can make egg whites hard to whip. If you’re out of egg whites, choose a recipe that doesn’t need whipped whites.",
 		"cookWithheldStep": "I couldn’t match a swap to this step. Check the step and update what’s already in the bowl or pan before trying again.",
 		"cookWithheldAmount": "The suggested amount wasn’t supported. Don’t guess the ratio. Check a tested recipe that uses the alternative before adding it.",
-		"cookWithheldAllergy": "No swap suggested. Ingredients may conflict with your allergy profile or lack enough information to check. Read the label and try another ingredient.",
 		"cookWithheldIngredient": "No swap passed the ingredient checks. Check the exact ingredient names and try another option you have.",
 		"pantryWho": "Dietary requirements for this check",
 		"pantryNoAdditional": "No additional requirements",
@@ -2551,7 +2548,10 @@
 		"storeFailedJoinRoom": "Failed to join room",
 		"storeFailedLeaveRoom": "Failed to leave room",
 		"storeSessionNotFound": "Session not found",
-		"scanSubstitutionPairEvidenceIncomplete": "The source export withheld additional known links for one or both foods. This overlap may be incomplete."
+		"scanSubstitutionPairEvidenceIncomplete": "The source export withheld additional known links for one or both foods. This overlap may be incomplete.",
+		"muteGuidance": "Mute spoken guidance",
+		"resumeGuidance": "Resume spoken guidance",
+		"cookWithheldAllergy": "No swap suggested. Ingredients may conflict with your allergy profile or lack enough information to check. Read the label and try another ingredient."
 	},
 	"gamification": {
 		"xpEarned": "{amount} XP earned!",
@@ -6873,12 +6873,6 @@
 			"ingredient_input_total": "Calculated totals of all ingredient inputs; not a measured prepared-food profile",
 			"process_reference": "Source-bound process; post-processing nutrients remain unverified"
 		},
-		"basisLabel": "Per 100 g of each reference food",
-		"referenceOnly": "Source reference values; not totals for this recipe or serving.",
-		"negativeSourceValue": "Negative source values are preserved. No exact difference is calculated for these rows.",
-		"loadError": "USDA reference data could not be loaded.",
-		"retry": "Try again",
-		"noSharedNutrients": "These source records have no comparable selected nutrients in matching units on the same 100 g basis. Missing nutrients are not zero.",
 		"foodbFormsTitle": "FooDB evidence by food form",
 		"foodbFormsNote": "Choose the food form before viewing compounds. Only positive amounts, source-resolved compounds and eligible export flags are used. Shared compounds do not establish substitutability or allergy safety.",
 		"foodbLimeCondition": "Food 53 describes Key lime (Citrus aurantiifolia) only. Select this reference only for that fruit, not for unspecified lime or Persian lime.",
@@ -6901,6 +6895,13 @@
 		"loadFailed": "Reference data could not be loaded. Reopen to retry.",
 		"matchingReferences": "Choose a matching form for {ingredient}",
 		"mixtureReference": "Confirm the recipe for this mixture. Possible components include {components}. Amounts are needed for a combined reference.",
+		"compactBasis": "Per {basis} · source → substitute",
+		"compactUnavailable": "No comparable values available for a summary.",
+		"compactDetails": "View detailed table and sources",
+		"compactChooseForm": "Choose reference forms",
+		"applyReference": "Apply comparison",
+		"cancelReference": "Cancel",
+		"compactChangeForm": "Change reference forms",
 		"inlineTitle": "USDA nutrient reference",
 		"chooseReferenceForms": "Compare explicit USDA reference forms",
 		"referenceWarning": "These are source-native USDA forms, not an identity match or a recommendation. Selecting a form is an explicit reference choice; ChefKix does not infer that it is the recipe ingredient.",
@@ -6930,7 +6931,13 @@
 			"1093": "Sodium",
 			"2047": "Energy (Atwater General)",
 			"2048": "Energy (Atwater Specific)"
-		}
+		},
+		"basisLabel": "Per 100 g of each reference food",
+		"referenceOnly": "Source reference values; not totals for this recipe or serving.",
+		"negativeSourceValue": "Negative source values are preserved. No exact difference is calculated for these rows.",
+		"loadError": "USDA reference data could not be loaded.",
+		"retry": "Try again",
+		"noSharedNutrients": "These source records have no comparable selected nutrients in matching units on the same 100 g basis. Missing nutrients are not zero."
 	},
 	"chat": {
 		"ariaReactToMessage": "React to message",

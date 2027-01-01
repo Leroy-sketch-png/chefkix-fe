@@ -113,6 +113,7 @@ export interface PhotoSubstitutionResult {
 	sourceIngredient: string
 	allergenConstraints: string[]
 	candidates: PhotoGraphSubstitution[]
+	excludedCandidates?: { alternative: string; allergenAssessment: unknown }[]
 	withheldCount: number
 	blockedCount: number
 	graphScope: 'ingredient_level'

@@ -1,8 +1,18 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { IngredientQuestions } from '@/components/recipe/IngredientQuestions'
+import {
+	useIngredientPolicy,
+	PolicyAttribution,
+	type IngredientPolicyInput,
+} from '@/components/recipe/BackendIngredientPolicy'
+
+import type { IngredientPolicyState } from '@/components/recipe/BackendIngredientPolicy'
 
 interface CookSwapSummaryProps {
+	policyState?: IngredientPolicyState
+	policyInput?: IngredientPolicyInput
 	original: string
 	replacement: string
 	amount?: string | null
@@ -12,6 +22,8 @@ interface CookSwapSummaryProps {
 
 /** Display only the amount and method supplied by the reviewed guidance path. */
 export function CookSwapSummary({
+	policyState,
+	policyInput,
 	original,
 	replacement,
 	amount,
@@ -19,6 +31,10 @@ export function CookSwapSummary({
 	change,
 }: CookSwapSummaryProps) {
 	const t = useTranslations('cooking')
+	const ownPolicy = useIngredientPolicy(policyState ? undefined : policyInput)
+	const backendPolicy = policyState ?? ownPolicy
+	const backendGuidance = backendPolicy.result?.guidance
+	const backendRequired = Boolean(policyState || policyInput)
 	return (
 		<div className='space-y-3' data-testid='cook-result-summary'>
 			<div>
@@ -38,7 +54,9 @@ export function CookSwapSummary({
 						className='mt-1 text-base leading-relaxed text-text-primary'
 						data-testid='cook-result-amount'
 					>
-						{amount?.trim() || t('cookResultAmountUnknown')}
+						{backendRequired
+							? backendGuidance?.amount || backendGuidance?.evidenceGaps?.[0] || t('cookResultAmountUnknown')
+							: amount?.trim() || t('cookResultAmountUnknown')}
 					</dd>
 				</div>
 				<div className='rounded-lg border border-border-subtle bg-bg-card p-3'>
@@ -49,10 +67,18 @@ export function CookSwapSummary({
 						className='mt-1 text-base leading-relaxed text-text-primary'
 						data-testid='cook-result-method'
 					>
-						{action?.trim() || t('cookResultMethodUnknown')}
+						{backendRequired
+							? backendGuidance?.method || t('cookResultMethodUnknown')
+							: action?.trim() || t('cookResultMethodUnknown')}
 					</dd>
 				</div>
 			</dl>
+			<IngredientQuestions key={backendPolicy.answerScope + replacement} state={backendPolicy} />
+			<PolicyAttribution
+				result={backendPolicy.result}
+				loading={backendPolicy.loading}
+				unavailable={backendPolicy.unavailable}
+			/>
 			{change?.trim() && (
 				<p className='text-sm leading-relaxed text-text-secondary'>{change}</p>
 			)}

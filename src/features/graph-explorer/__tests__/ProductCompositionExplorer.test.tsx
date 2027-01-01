@@ -632,11 +632,9 @@ it('locks food choices while the comparison is loading', async () => {
 		foods: [food(query, query === 'Apple' ? '42' : '84')],
 	}))
 	let resolveFirst:
-		| ((value: ReturnType<typeof composition>) => void)
-		| undefined
+		((value: ReturnType<typeof composition>) => void) | undefined
 	let resolveSecond:
-		| ((value: ReturnType<typeof composition>) => void)
-		| undefined
+		((value: ReturnType<typeof composition>) => void) | undefined
 	jest.mocked(getProductFoodComposition).mockImplementation(
 		id =>
 			new Promise<ReturnType<typeof composition>>(resolve => {
@@ -670,11 +668,9 @@ it('does not let a comparison started before logout appear in the next session',
 		foods: [food(query, query === 'Apple' ? '42' : '84')],
 	}))
 	let resolveFirst:
-		| ((value: ReturnType<typeof composition>) => void)
-		| undefined
+		((value: ReturnType<typeof composition>) => void) | undefined
 	let resolveSecond:
-		| ((value: ReturnType<typeof composition>) => void)
-		| undefined
+		((value: ReturnType<typeof composition>) => void) | undefined
 	jest.mocked(getProductFoodComposition).mockImplementation(
 		id =>
 			new Promise<ReturnType<typeof composition>>(resolve => {
@@ -734,11 +730,9 @@ it('clears a pending comparison when the authenticated account changes', async (
 		foods: [food(query, query === 'Apple' ? '42' : '84')],
 	}))
 	let resolveFirst:
-		| ((value: ReturnType<typeof composition>) => void)
-		| undefined
+		((value: ReturnType<typeof composition>) => void) | undefined
 	let resolveSecond:
-		| ((value: ReturnType<typeof composition>) => void)
-		| undefined
+		((value: ReturnType<typeof composition>) => void) | undefined
 	jest.mocked(getProductFoodComposition).mockImplementation(
 		id =>
 			new Promise<ReturnType<typeof composition>>(resolve => {
@@ -1155,8 +1149,7 @@ it('discards a pending compound traversal when a newer compound is selected', as
 			]),
 		)
 	let resolveAmylose:
-		| ((value: ReturnType<typeof compoundFoods>) => void)
-		| undefined
+		((value: ReturnType<typeof compoundFoods>) => void) | undefined
 	jest
 		.mocked(getProductCompoundFoods)
 		.mockImplementationOnce(
@@ -1207,8 +1200,7 @@ it('discards a pending compound traversal when the authenticated account changes
 		.mocked(getProductFoodComposition)
 		.mockResolvedValue(composition('Rice', '2', [relation('Amylose', '42')]))
 	let resolveTraversal:
-		| ((value: ReturnType<typeof compoundFoods>) => void)
-		| undefined
+		((value: ReturnType<typeof compoundFoods>) => void) | undefined
 	jest.mocked(getProductCompoundFoods).mockImplementation(
 		() =>
 			new Promise(resolve => {

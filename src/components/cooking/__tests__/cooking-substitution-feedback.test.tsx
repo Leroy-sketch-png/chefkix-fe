@@ -7,6 +7,7 @@ import {
 	within,
 	waitFor,
 } from '@testing-library/react'
+import type { IngredientPolicyResult } from '@/components/recipe/BackendIngredientPolicy'
 import { readFileSync } from 'node:fs'
 import { CookingSubstitutionButton } from '../CookingSubstitutionButton'
 import { FullIngredientListDialog } from '../FullIngredientListDialog'
@@ -176,6 +177,118 @@ jest.mock('@/hooks/useAuth', () => ({
 		},
 	}),
 }))
+
+// These component tests drive the drawer and save callbacks. Only supply
+// fixture decisions for the candidates in this suite. The live audit uses HTTP.
+jest.mock('@/components/recipe/BackendIngredientPolicy', () => {
+	const actual = jest.requireActual(
+		'@/components/recipe/BackendIngredientPolicy',
+	)
+	const { assessment } = jest.requireActual<
+		typeof import('@/components/recipe/test-fixtures/backend-allergen-contract')
+	>('@/components/recipe/test-fixtures/backend-allergen-contract')
+	const candidates = new Map<string, string[]>([
+		['ghee', ['milk']],
+		['sour cream', ['milk']],
+		['soy milk', ['soybeans']],
+		['tofu', ['soybeans']],
+		...[
+			'Lemon',
+			'olive oil',
+			'coconut oil',
+			'Plain Greek yogurt',
+			'pure vanilla extract',
+			'canola oil',
+			'current suggestion',
+			'Virgin coconut oil',
+			'dầu ăn',
+			'vinegar',
+			'lemon juice',
+		].map((name): [string, string[]] => [name.toLowerCase(), []]),
+	])
+	return {
+		...actual,
+		useIngredientPolicies(input?: {
+			original: string
+			candidates: string[]
+			quantity?: string | number | null
+			unit?: string | null
+			recipeTitle?: string
+			step?: string
+		}) {
+			const results: Record<string, IngredientPolicyResult> = {}
+			const flags = mockCookingAllergenFlags
+			for (const name of input?.candidates ?? []) {
+				const present = candidates.get(name.toLowerCase())
+				if (!input || !present) continue
+				const matched = present.filter(group => flags.includes(group))
+				const value = assessment(
+					matched.length
+						? 'blocked'
+						: flags.includes('custom:maple')
+							? 'unknown'
+							: 'allow_bounded',
+				)
+				value.presentGroups = present
+				value.profileAllergenFlags = value.requestedGroups = flags
+				value.matchedAllergens = matched
+				for (const group of value.groupEvidence) {
+					group.matched = matched.includes(group.id)
+					group.requested = flags.includes(group.id)
+					group.status = present.includes(group.id)
+						? 'present'
+						: 'not_indicated'
+				}
+				const result: IngredientPolicyResult = {
+					original: input.original,
+					candidate: name,
+					allergenAssessment: value,
+				}
+				if (
+					input.original.toLowerCase() === 'butter' &&
+					name === 'coconut oil' &&
+					input.recipeTitle === 'Cake'
+				) {
+					const amount = new Map([
+						['1 cup', '1 cup'],
+						['1/4 cup', '0.25 cup'],
+						['2 tablespoons', '0.125 cup'],
+					]).get(`${input.quantity} ${input.unit}`)
+					if (amount)
+						result.guidance = {
+							status: 'verified_applied',
+							ratioStatus: 'verified_reference',
+							methodStatus: 'verified_reference',
+							amountStatus: 'calculated_from_verified_reference',
+							amount,
+							canAutoApply: false,
+							method:
+								mockCookingLocale === 'vi'
+									? 'Dùng dầu dừa thay phần bơ trong các ứng dụng bánh mì, vỏ bánh hoặc bánh ngọt đã nêu.'
+									: 'Use coconut oil for the butter in the listed bread, pastry or cake applications.',
+							sources: [
+								{
+									title: 'King Arthur Baking — How to bake dairy-free',
+									url: 'https://www.kingarthurbaking.com/blog/2018/05/10/how-to-bake-dairy-free',
+								},
+							],
+							notes: [],
+						}
+				}
+				results[name] = result
+			}
+			return {
+				results,
+				loading: false,
+				unavailable: false,
+				answers: {},
+				scope: mockCookingUserId,
+				recheck: async (name: string) =>
+					results[name]?.allergenAssessment.decision === 'allow_bounded',
+			}
+		},
+	}
+})
 
 jest.mock('@/lib/axios', () => ({ api: { post: jest.fn() } }))
 jest.mock('@/services/ai', () => ({
@@ -1874,7 +1987,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		})
 		const search = screen.getByRole('button', { name: 'cookFindUsingInputs' })
 		fireEvent.click(search)
-		expect(await screen.findByText('coconut oil', { selector: 'h3' })).toBeInTheDocument()
+		expect(
+			await screen.findByText('coconut oil', { selector: 'h3' }),
+		).toBeInTheDocument()
 		expect(screen.getByTestId('cook-pantry-scope')).toHaveTextContent(
 			'cookPantryScope coconut oil, olive oil',
 		)
@@ -2125,11 +2240,17 @@ describe('CookingSubstitutionButton engineering contract', () => {
 				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
 			).toBeVisible()
 		}
-		expect(screen.getByRole('combobox', { name: 'pantryWho' })).toHaveValue('none')
+		expect(screen.getByRole('combobox', { name: 'pantryWho' })).toHaveValue(
+			'none',
+		)
 		expect(screen.getByText('pantryNone')).toBeVisible()
 		fireEvent(window, new Event('focus'))
-		await waitFor(() => expect(screen.getByRole('combobox', { name: 'pantryWho' })).toBeEnabled())
-		expect(screen.getByRole('combobox', { name: 'pantryWho' })).toHaveValue('none')
+		await waitFor(() =>
+			expect(screen.getByRole('combobox', { name: 'pantryWho' })).toBeEnabled(),
+		)
+		expect(screen.getByRole('combobox', { name: 'pantryWho' })).toHaveValue(
+			'none',
+		)
 		expect(screen.getByText('pantryNone')).toBeVisible()
 		expect(mockedSuggest).toHaveBeenCalledTimes(1)
 		expect(post).toHaveBeenCalledTimes(1)
@@ -2252,8 +2373,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		expect(screen.getByTestId('cook-result-record-scope')).toHaveTextContent(
 			'Lưu dầu cải canola thay dầu ô liu nguyên chất (extra virgin) vào bước 2',
 		)
-		expect(screen.getByTestId('allergen-safety-check')).toHaveTextContent(
-			'Dị ứng:',
+		expect(screen.getByTestId('backend-allergen-assessment')).toHaveAttribute(
+			'data-decision',
+			'allow_bounded',
 		)
 		expect(screen.getAllByText('cookSwapDetails')).toHaveLength(1)
 		expect(screen.queryByText('substitutionEvidenceDisclosure')).toBeNull()
@@ -2958,7 +3080,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			})
 			await currentRequest.promise
 		})
-		expect(await screen.findByText('current suggestion', { selector: 'p' })).toBeTruthy()
+		expect(
+			await screen.findByText('current suggestion', { selector: 'p' }),
+		).toBeTruthy()
 	})
 
 	it('drops pending suggestions when the recipe ingredient context changes', async () => {
@@ -3243,7 +3367,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			await screen.findByText('withheldSavedEvidenceTitle'),
 		).toBeInTheDocument()
 		expect(screen.getByText('ghee', { selector: 'p' })).toBeInTheDocument()
-		expect(screen.getByText('coconut oil', { selector: 'p' })).toBeInTheDocument()
+		expect(
+			screen.getByText('coconut oil', { selector: 'p' }),
+		).toBeInTheDocument()
 		for (const summary of await screen.findAllByText('compoundComparisonTitle'))
 			fireEvent.click(summary)
 		await waitFor(() => expect(mockedPairEvidence).toHaveBeenCalled())
@@ -4070,7 +4196,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 		expect(
 			await screen.findByText('cookConfirmedReferenceTitle'),
 		).toBeInTheDocument()
-		expect(screen.getByText('coconut oil', { selector: 'p' })).toBeInTheDocument()
+		expect(
+			screen.getByText('coconut oil', { selector: 'p' }),
+		).toBeInTheDocument()
 		expect(
 			screen.queryByRole('button', { name: substitutionActionName }),
 		).toBeNull()
@@ -4132,9 +4260,7 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			const use = await screen.findByRole('button', {
 				name: substitutionActionName,
 			})
-			expect(
-				screen.getByText(locale === 'vi' ? /1\/4 cốc/ : /1\/4 cup/),
-			).toBeVisible()
+			expect(screen.getByText('0.25 cup')).toBeVisible()
 			expect(screen.queryByText('1 cup')).toBeNull()
 			expect(
 				screen.queryByRole('button', {
@@ -4142,7 +4268,9 @@ describe('CookingSubstitutionButton engineering contract', () => {
 					hidden: false,
 				}),
 			).toBe(use)
-			const source = screen.getByText('cookSwapSource')
+			const source = screen.getByText(
+				/King Arthur Baking — How to bake dairy-free/,
+			)
 			expect(source.closest('details')).not.toHaveAttribute('open')
 			expect(source).toHaveAttribute(
 				'href',
@@ -4219,10 +4347,13 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			target: { value: 'Nothing added.' },
 		})
 		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
-		const use = await screen.findByRole('button', {
-			name: substitutionActionName,
-		})
+		const veto = await screen.findByTestId('cook-safety-conflict')
+		const use = within(veto).getByRole('button')
 		expect(use).toBeDisabled()
+		expect(
+			screen.queryByRole('button', { name: substitutionActionName }),
+		).toBeNull()
+		expect(screen.queryByTestId('cook-result-amount')).toBeNull()
 		expect(screen.queryByText('cookSwapChange')).toBeNull()
 		expect(screen.queryByText('cookSwapSource')).toBeNull()
 		fireEvent.click(use)
@@ -4401,10 +4532,12 @@ describe('compact screened pantry swap', () => {
 			name: substitutionActionName,
 		})
 		expect(screen.getByText('Suggested for this step')).toBeVisible()
-		expect(screen.getByText(/2 tablespoons/)).toBeVisible()
-		expect(
-			screen.getByText(/slight flavor and texture differences/),
-		).toBeVisible()
+		expect(screen.getByTestId('cook-result-amount')).toHaveTextContent(
+			'0.125 cup',
+		)
+		expect(screen.getByTestId('cook-result-method')).toHaveTextContent(
+			/Use coconut oil for the butter/,
+		)
 		expect(screen.getByText(/eligible remaining steps/)).toBeVisible()
 		fireEvent.click(use)
 		await waitFor(() =>
@@ -4477,9 +4610,20 @@ describe('compact screened pantry swap', () => {
 				name: substitutionActionName,
 			})
 			expect(
-				screen.getByRole('heading', { name: locale === 'vi' ? 'đậu phụ' : 'tofu' }),
+				screen.getByRole('heading', {
+					name: locale === 'vi' ? 'đậu phụ' : 'tofu',
+				}),
 			).toBeVisible()
-			expect(screen.getAllByText('screenedPantrySafetyCheck')).toHaveLength(1)
+			expect(screen.getAllByTestId('backend-allergen-assessment')).toHaveLength(
+				1,
+			)
+			expect(screen.getByTestId('backend-allergen-assessment')).toHaveAttribute(
+				'data-decision',
+				'allow_bounded',
+			)
+			expect(screen.getByTestId('allergen-present-groups')).toHaveTextContent(
+				'soybeans',
+			)
 			expect(
 				screen.queryByText(/These AI options are not independently verified/),
 			).toBeNull()
@@ -4548,7 +4692,12 @@ describe('compact screened pantry swap', () => {
 			target: { value: 'Nothing added.' },
 		})
 		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
-		expect(await screen.findByTestId('allergen-safety-blocked')).toBeVisible()
+		const rejected = await screen.findByTestId('excluded-ingredient')
+		expect(rejected).toHaveAttribute('data-candidate', 'tofu')
+		expect(rejected).toHaveAttribute('data-decision', 'blocked')
+		expect(
+			within(rejected).getByRole('button', { name: 'Cannot select' }),
+		).toBeDisabled()
 		expect(
 			screen.getByRole('button', { name: substitutionActionName }),
 		).toBeDisabled()
@@ -4646,7 +4795,7 @@ describe('M454 mounted Cook Now discovery guards', () => {
 		).toBeNull()
 	})
 
-	it('renders a recipe-grounded ranked slate and requires an explicit stock tap', async () => {
+	it('ranks the selected recipe step when the active step differs and requires an explicit stock tap', async () => {
 		mockedGetSubstitutions.mockResolvedValueOnce({
 			success: true,
 			statusCode: 200,
@@ -4685,9 +4834,9 @@ describe('M454 mounted Cook Now discovery guards', () => {
 				recipeTitle='Gỏi cuốn'
 				recipeIngredients={['thịt heo xay', 'bắp cải']}
 				stepNumber={1}
-				activeStepNumber={1}
+				activeStepNumber={2}
 				stepContext='Trộn thịt heo xay với bắp cải.'
-				activeStepContext='Trộn thịt heo xay với bắp cải.'
+				activeStepContext='Rửa rau thơm để cuốn.'
 				confirmCookInputs
 				onChoice={jest.fn()}
 			/>,
@@ -4700,11 +4849,12 @@ describe('M454 mounted Cook Now discovery guards', () => {
 		expect(mockedDiscoverCookSwap).toHaveBeenCalledWith(
 			expect.objectContaining({
 				candidateSlate: [{ candidateId: 'graph:0', name: 'tofu' }],
+				currentStep: 'Trộn thịt heo xay với bắp cải.',
 			}),
 		)
 		fireEvent.click(screen.getByRole('button', { name: 'cookConfirmStock' }))
 		expect(
-			screen.getByRole('button', { name: 'cookConfirmedStock' }),
+			await screen.findByRole('button', { name: 'cookConfirmedStock' }),
 		).toBeVisible()
 	})
 
@@ -4757,11 +4907,16 @@ describe('M454 mounted Cook Now discovery guards', () => {
 		)
 
 		expect(await screen.findByText('nước cốt chanh vàng')).toBeVisible()
-		expect(screen.getByTestId('recipe-grounded-guidance')).toHaveTextContent(
-			'1 muỗng canh',
+		const card = within(screen.getByTestId('recipe-grounded-guidance'))
+		expect(card.getByTestId('cook-result-amount')).toHaveTextContent(
+			'Chưa có lượng dùng được xác minh.',
 		)
-		expect(screen.getByTestId('recipe-grounded-guidance')).toHaveTextContent(
-			'vị chanh vàng',
+		expect(card.getByTestId('cook-result-method')).toHaveTextContent(
+			'Chưa có cách dùng được xác minh',
+		)
+		expect(card.getByTestId('backend-allergen-assessment')).toHaveAttribute(
+			'data-decision',
+			'allow_bounded',
 		)
 		fireEvent.click(screen.getByRole('button', { name: 'cookConfirmAndApply' }))
 		await waitFor(() => expect(onChoice).toHaveBeenCalledTimes(1))
