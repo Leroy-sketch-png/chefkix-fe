@@ -1,6 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
+import { localizePolicyMethod } from '@/lib/cooking/ingredient-display'
 import { IngredientQuestions } from '@/components/recipe/IngredientQuestions'
 import {
 	useIngredientPolicy,
@@ -35,6 +36,9 @@ export function CookSwapSummary({
 	const ownPolicy = useIngredientPolicy(policyState ? undefined : policyInput)
 	const backendPolicy = policyState ?? ownPolicy
 	const backendGuidance = backendPolicy.result?.guidance
+	const method = vi && backendGuidance?.method && backendPolicy.result
+		? localizePolicyMethod(backendGuidance.method, [backendPolicy.result.original, backendPolicy.result.candidate])
+		: backendGuidance?.method
 	const backendRequired = Boolean(policyState || policyInput)
 	const reviewedFallback = backendPolicy.result?.allergenAssessment.decision === 'allow_bounded' &&
 		!backendPolicy.loading && !backendPolicy.unavailable && !backendGuidance
@@ -92,7 +96,7 @@ export function CookSwapSummary({
 						data-testid='cook-result-method'
 					>
 						{backendRequired && !reviewedFallback
-							? backendGuidance?.method || t('cookResultMethodUnknown')
+							? method || t('cookResultMethodUnknown')
 							: action?.trim() || t('cookResultMethodUnknown')}
 					</dd>
 				</div>

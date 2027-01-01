@@ -193,6 +193,7 @@ jest.mock('@/components/recipe/BackendIngredientPolicy', () => {
 		['sour cream', ['milk']],
 		['soy milk', ['soybeans']],
 		['tofu', ['soybeans']],
+		['chicken thigh', []],
 		...[
 			'Lemon',
 			'olive oil',
@@ -275,6 +276,19 @@ jest.mock('@/components/recipe/BackendIngredientPolicy', () => {
 							],
 							notes: [],
 						}
+				}
+				if (name === 'Chicken thigh' && input.original === 'Chicken breast') {
+					value.selectionPolicy = { mode: 'eligible', reason: 'screened' }
+					const measured = input.quantity === '400'
+					result.guidance = {
+						status: 'estimate', ratioStatus: 'not_established',
+						amountStatus: measured ? 'calculated_estimate' : 'needs_evidence',
+						amount: measured ? '400 g phần ăn được' : null,
+						method: 'Nấu chicken thigh đến 74°C.',
+						methodStatus: 'sourced_safety_endpoint', canAutoApply: false,
+						inputTrace: { confirmed: measured ? { edibleMass: 'yes' } : {} },
+						sources: [], notes: [],
+					}
 				}
 				results[name] = result
 			}
@@ -4775,6 +4789,35 @@ describe('M454 mounted Cook Now discovery guards', () => {
 			screen.getByRole('button', { name: /findSubstituteForIngredient/u }),
 		)
 	}
+	it.each(['400', '350'])('requires a confirmed edible mass before applying a graph peer (%s)', async quantity => {
+		mockCookingAllergenFlags = ['soybeans']
+		jest.mocked(getCookingPreferences).mockResolvedValue({
+			success: true, statusCode: 200,
+			data: { ...DEFAULT_COOKING_PREFERENCES, allergies: ['soybeans'] },
+		})
+		mockedGetSubstitutions.mockResolvedValueOnce({ success: true, statusCode: 200, data: [
+			{ alternative: 'Tofu', context: 'vegan', ratio: 1 },
+			{ alternative: 'Chicken thigh', context: 'for more flavor', ratio: 1 },
+		] })
+		mockedDiscoverCookSwap.mockResolvedValueOnce({success: false, statusCode: 429, message: 'rate limit'})
+		const onChoice = jest.fn().mockResolvedValue(true)
+		render(<CookingSubstitutionButton ingredientName='Chicken breast' recipeTitle='Grilled chicken'
+			recipeIngredients={['Chicken breast']} stepNumber={2} activeStepNumber={2}
+			stepContext='Grill chicken.' activeStepContext='Grill chicken.' stepQuantity={quantity}
+			stepUnit='g' confirmCookInputs onChoice={onChoice} />)
+		fireEvent.click(screen.getByRole('button', { name: /findSubstituteForIngredient/u }))
+		const nodes = await screen.findAllByTestId('swap-node')
+		expect(nodes.find(x => x.dataset.candidate === 'Tofu')).toHaveAttribute('data-decision', 'blocked')
+		fireEvent.click(nodes.find(x => x.dataset.candidate === 'Chicken thigh')!)
+		expect(screen.getByTestId('cook-result-method')).toHaveTextContent('Nấu đùi gà đến 74°C.')
+		expect(onChoice).not.toHaveBeenCalled()
+		if (quantity === '350') {
+			expect(screen.queryByRole('button', { name: 'cookConfirmAndApply' })).toBeNull()
+			return
+		}
+		fireEvent.click(screen.getByRole('button', { name: 'cookConfirmAndApply' }))
+		await waitFor(() => expect(onChoice).toHaveBeenCalledWith('accept','Chicken thigh',undefined,undefined,undefined,true))
+	})
 	it.each([408, 429, 503, 504])(
 		'uses only policy-allowed graph rows after an automatic ranking outage (%i)',
 		async statusCode => {

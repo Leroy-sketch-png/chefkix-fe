@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, type ReactNode } from 'react'
 import { useLocale } from 'next-intl'
+import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 import {
 	Check,
 	ChevronRight,
@@ -233,7 +234,7 @@ export function ReviewNode({
 			data-candidate={row.candidate}
 			className='space-y-4 text-sm leading-relaxed'
 		>
-			<strong className='block text-lg'>{row.candidate}</strong>
+			<strong className='block text-lg'>{cookingIngredientDisplay(vi ? 'vi' : 'en', row.candidate)}</strong>
 			<p
 				role='status'
 				className={

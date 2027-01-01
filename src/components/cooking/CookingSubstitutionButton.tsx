@@ -2382,8 +2382,19 @@ export function CookingSubstitutionButton({
 			item.name,
 			cookStepContext,
 		)
+		const policy = policyFor(item.name).result
+		const measurement = policy?.guidance
+		const needsMass = measurement?.questions?.some(q => q.key === 'edibleMass')
+		// A graph choice requires explicit confirmation of both the edible mass
+		// and stock. Never promote a raw graph row or a pending measurement.
+		const measuredPeer = item.source === 'knowledge_graph' &&
+			policy?.allergenAssessment.selectionPolicy?.mode === 'eligible' &&
+			measurement?.amountStatus === 'calculated_estimate' &&
+			measurement.inputTrace?.confirmed.edibleMass === 'yes' &&
+			measurement.methodStatus === 'sourced_safety_endpoint' &&
+			!!guidance?.amount && measurement.amount?.startsWith(guidance.amount + ' ')
 		const directApplyEligible = Boolean(
-			isRanked(item.name) &&
+			(measuredPeer || (isRanked(item.name) && !needsMass)) &&
 			confirmCookInputs &&
 				!referenceOnly &&
 				!confirmed &&

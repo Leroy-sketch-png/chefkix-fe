@@ -93,6 +93,17 @@ const PANTRY_IDENTITIES = new Set([
 
 const DISPLAY_NAMES = [...NAMES, ...DISPLAY_ONLY]
 
+/** Translate only the bound ingredient names in a Vietnamese policy sentence. */
+export function localizePolicyMethod(method: string, names: string[]) {
+	return names.reduce((text, name) => {
+		const key = name.trim()
+		const label = cookingIngredientDisplay('vi', key)
+		if (!key || key === label) return text
+		const literal = key.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+		return text.replace(new RegExp(`(?<![\\p{L}\\p{N}_])${literal}(?![\\p{L}\\p{N}_])`, 'giu'), () => label)
+	}, method)
+}
+
 const normalize = (value: string) =>
 	value.normalize('NFC').trim().toLowerCase().replace(/\s+/gu, ' ')
 
