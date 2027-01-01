@@ -96,7 +96,7 @@ export function PhotoGraphSubstitutionCard({
 					candidateIngredient={candidate.alternative}
 					identity={identity}
 				/>
-				<USDAFoundationInlineDifference
+				<USDAFoundationInlineDifference compact
 					originalIngredient={sourceIngredient}
 					candidateIngredient={candidate.alternative}
 					context={candidate.context ?? undefined}

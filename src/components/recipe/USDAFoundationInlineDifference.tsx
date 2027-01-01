@@ -30,6 +30,7 @@ type Props = {
 	context?: string
 	ingredientAmount?: string
 	showFoodbEvidence?: boolean
+	compact?: boolean
 }
 
 type AppliedReference = {
@@ -90,7 +91,7 @@ function Amount({
 	)
 }
 
-function PairRows({ pair }: { pair: UsdaFoundationPair }) {
+function PairRows({ pair, compact }: { pair: UsdaFoundationPair; compact: boolean }) {
 	const t = useTranslations('usdaFoundation')
 	const headlineNutrients = new Set(['1008', '2047', '2048', '1003', '1004'])
 	const headlineRows = pair.rows.filter(row =>
@@ -148,6 +149,7 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 			className='mt-3 space-y-2'
 			data-testid='usda-foundation-inline-difference'
 		>
+			{compact && <>
 			<p className='font-medium text-text-secondary'>
 				{t('compactBasis', { basis: pair.first.basis })}
 			</p>
@@ -163,12 +165,21 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 					))}
 				</div>
 			) : <p className='text-text-muted'>{t('compactUnavailable')}</p>}
-			<details className='border-t border-border-subtle pt-2'>
-				<summary className='cursor-pointer font-medium text-text-secondary'>{t('compactDetails')}</summary>
-				<div className='mt-2 space-y-2'>
-					<p className='text-xs text-text-muted'>
-						{t('referenceBasis', { basis: pair.first.basis })}
-					</p>
+			</>}
+			<p className='text-xs text-text-muted'>
+				{pair.first.basis === '100 g'
+					? t('basisLabel')
+					: t('referenceBasis', { basis: pair.first.basis })}
+			</p>
+			<p className='text-xs text-text-muted'>{t('referenceOnly')}</p>
+			{pair.rows.some(row =>
+				[row.first, row.second].some(
+					value => nutrientDisplayState(value) === 'reportedNegative',
+				),
+			) && <p>{t('negativeSourceValue')}</p>}
+			<p className='sr-only'>{pair.first.basis}</p>
+			<details open={!compact || undefined} className='mt-2'>
+				<summary>{t('compactDetails')}</summary>
 			<div className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 text-xs font-semibold text-text-primary'>
 				<span>{pair.first.description}</span>
 				<span aria-hidden='true'>↔</span>
@@ -188,12 +199,15 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 					{t('sourceDetails')}
 				</summary>
 				<div className='mt-2 space-y-1 break-words'>
+					{Array.from(
+						new Set([pair.first.source?.release, pair.second.source?.release]),
+					).map(release => release && <p key={release}>{release}</p>)}
 					{[pair.first, pair.second].map(
 						food =>
 							food.source && (
 								<div key={food.fdcId}>
 									<a href={food.source.url} target='_blank' rel='noreferrer'>
-										{food.description} · {food.source.release}
+										{food.description} · FDC {food.fdcId}
 									</a>
 									<UsdaSourceDetailRows fdcId={food.fdcId} />
 								</div>
@@ -217,7 +231,6 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 					))}
 				</div>
 			</details>
-				</div>
 			</details>
 		</div>
 	)
@@ -233,6 +246,7 @@ function FoundationReference({
 	context,
 	ingredientAmount,
 	showFoodbEvidence = true,
+	compact = false,
 }: Props) {
 	const t = useTranslations('usdaFoundation')
 	const [index, setIndex] = useState<UsdaFoundationIndex | null>(null)
@@ -525,9 +539,14 @@ function FoundationReference({
 		if (!appliedReference) setOpen(false)
 	}
 
-	const renderReferencePicker = () => (
+	const renderReferencePicker = () => !compact ? (
 		<>
-			{appliedReference && <PairRows pair={appliedReference.pair} />}
+			{renderReferenceControls()}
+			{pair ? <PairRows compact={false} pair={pair} /> : <p>{t(originalResolution?.food?.basis === '100 g' && candidateResolution?.food?.basis === '100 g' && originalResolution.food.fdcId !== candidateResolution.food.fdcId ? 'noSharedNutrients' : 'noComparablePair')}</p>}
+		</>
+	) : (
+		<>
+			{appliedReference && <PairRows compact={compact} pair={appliedReference.pair} />}
 			{editingReference ? (
 				<div>
 					{renderReferenceControls()}
@@ -557,7 +576,7 @@ function FoundationReference({
 			{automaticPair ? (
 				<>
 					<p className='font-semibold text-text-primary'>{t('inlineTitle')}</p>
-					<PairRows pair={automaticPair} />
+					<PairRows compact={compact} pair={automaticPair} />
 				</>
 			) : (
 				<details
@@ -577,6 +596,18 @@ function FoundationReference({
 					)}
 					{index && renderReferencePicker()}
 				</details>
+			)}
+			{loadError && (
+				<div role='alert'>
+					<p>{t('loadError')}</p>
+					<button
+						className='min-h-10 text-brand'
+						type='button'
+						onClick={() => void load()}
+					>
+						{t('retry')}
+					</button>
+				</div>
 			)}
 			{showFoodbEvidence && (
 				<FoodbFormEvidence

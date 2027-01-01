@@ -4,8 +4,8 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
 const root=path.resolve(__dirname,'../..')
-const out=path.join(root,'output/evidence-rules-v3')
-const privateOut=path.join(root,'.local-demo-20261231/private/evidence-rules-v3')
+const out=path.join(root,'output',process.env.CHEFKIX_AUDIT_RUN || 'evidence-rules-v3')
+const privateOut=path.join(root,'.local-demo-20261231/private',process.env.CHEFKIX_AUDIT_RUN || 'evidence-rules-v3')
 const messages=JSON.parse(fs.readFileSync(path.join(root,'.local-demo-20261231/chefkix-fe/messages/vi.json'),'utf8')).cooking
 const base='http://localhost:3300'
 const label=(key,name)=>messages[key].replaceAll('{ingredient}',name)

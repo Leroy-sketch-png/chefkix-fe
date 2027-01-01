@@ -4,8 +4,8 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
 const root=path.resolve(__dirname,'../..')
-const out=path.join(root,'output/evidence-rules-v3')
-const privateOut=path.join(root,'.local-demo-20261231/private/evidence-rules-v3')
+const out=path.join(root,'output',process.env.CHEFKIX_AUDIT_RUN || 'evidence-rules-v3')
+const privateOut=path.join(root,'.local-demo-20261231/private',process.env.CHEFKIX_AUDIT_RUN || 'evidence-rules-v3')
 const messages=JSON.parse(fs.readFileSync(path.join(root,'.local-demo-20261231/chefkix-fe/messages/en.json'),'utf8')).cooking
 const base='http://localhost:3300'
 const label=(key,name)=>messages[key].replaceAll('{ingredient}',name)
@@ -214,8 +214,39 @@ async function cook(browser){
  console.log('Cook Now UI: saved profile respected, source groups and references visible, legacy badge absent, progress preserved.')
 }
 
+async function reviewedTomato(browser) {
+ const {context,page} = await signedIn(browser,'chef_minh')
+ try {
+  await page.goto(base+'/scan',{waitUntil:'domcontentloaded'})
+  const input = page.locator('#manual-ingredient')
+  await input.fill('tomato paste')
+  await input.press('Enter')
+  await page.getByRole('button',{name:label('scanFindGraphSubstitutionsForIngredient','tomato paste'),exact:true}).click()
+  const card = page.getByTestId('scan-graph-results').locator('li').filter({
+   has:page.getByTestId('ingredient-clarification'),hasText:/sun-dried tomatoes/i
+  }).first()
+  const fields = card.getByTestId('ingredient-clarification')
+  await fields.locator('[data-field=quantity]').fill('1/2')
+  await fields.locator('[data-field=unit]').selectOption('tbsp')
+  await fields.locator('[data-field=operation]').selectOption('red_sauce')
+  await fields.locator('[data-field=candidateForm]').selectOption('blended')
+  await fields.getByRole('button',{name:'Recalculate'}).click()
+  await expect(card.getByTestId('backend-policy-amount')).toHaveText('0.5 tbsp')
+  await expect(card).toContainText(/finished paste/i)
+  const cited = await card.locator('a').evaluateAll(links=>links.some(link=>link.href.includes('redgoldtomatoes.com')))
+  assert.equal(cited,true)
+  await card.screenshot({path:path.join(out,'tomato-scan.png')})
+  fs.writeFileSync(path.join(out,'tomato-scan.json'),JSON.stringify({amount:'0.5 tbsp',form:'blended',redGoldSource:cited,pageErrors:receipt.pageErrors},null,2))
+  assert.deepEqual(receipt.pageErrors,[])
+ } finally { await context.close() }
+}
+
 async function main(){
  const browser=await chromium.launch({channel:'msedge',headless:true})
+ if(process.argv.includes('--reviewed-tomato')) {
+  try { await reviewedTomato(browser) } finally { await browser.close() }
+  return
+ }
  try{if(!process.argv.includes('--cook-only'))await scan(browser);await cook(browser);assert.deepEqual(receipt.pageErrors,[]);receipt.completedAtUtc=new Date().toISOString()}
  finally{save();await browser.close()}
 }

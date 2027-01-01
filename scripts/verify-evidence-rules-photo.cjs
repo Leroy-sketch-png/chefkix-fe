@@ -4,7 +4,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
 const root=path.resolve(__dirname,'../..')
-const out=path.join(root,'output/evidence-rules-v3')
+const out=path.join(root,'output',process.env.CHEFKIX_AUDIT_RUN || 'evidence-rules-v3')
 const result={scope:'Actual garlic image, explicit name confirmation, real graph and shared backend assessment',pageErrors:[]}
 async function main(){
  const browser=await chromium.launch({channel:'msedge',headless:true})

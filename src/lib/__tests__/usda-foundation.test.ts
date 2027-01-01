@@ -68,9 +68,9 @@ it('excludes censored, negative and nonfinite values from numerical differences'
 	const normal = food(1, 'First', 2).nutrients['1003']
 	const censored = { ...normal, amount: 0, limitOfQuantification: 0.2 }
 	const aboveLoq = { ...normal, limitOfQuantification: 0.2 }
-	expect(nutrientDisplayState(aboveLoq)).toBe('reported')
+	expect(nutrientDisplayState(aboveLoq)).toBe('unknown')
 	expect(usdaNutrientDelta(censored, normal)).toBeNull()
-	expect(nutrientDisplayState({ ...normal, amount: -1 })).toBe('invalid')
+	expect(nutrientDisplayState({ ...normal, amount: -1 })).toBe('reportedNegative')
 	for (const amount of [-1, Infinity, NaN, null]) {
 		expect(usdaNutrientDelta({ ...normal, amount }, normal)).toBeNull()
 	}

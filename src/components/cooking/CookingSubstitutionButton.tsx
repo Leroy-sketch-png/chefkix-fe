@@ -2242,7 +2242,7 @@ export function CookingSubstitutionButton({
 					/>
 				</details>
 			)}
-			<USDAFoundationInlineDifference
+			<USDAFoundationInlineDifference compact
 				showFoodbEvidence={false}
 				originalIngredient={ingredientName}
 				candidateIngredient={substitution.name}
@@ -3693,7 +3693,7 @@ export function CookingSubstitutionButton({
 														<p className='font-semibold text-text-primary'>
 															{displayIngredient(name)}
 														</p>
-														<USDAFoundationInlineDifference
+														<USDAFoundationInlineDifference compact
 															showFoodbEvidence={false}
 															originalIngredient={ingredientName}
 															candidateIngredient={name}
@@ -3742,7 +3742,7 @@ export function CookingSubstitutionButton({
 															/>
 														</details>
 													)}
-													<USDAFoundationInlineDifference
+													<USDAFoundationInlineDifference compact
 														showFoodbEvidence={false}
 														originalIngredient={ingredientName}
 														candidateIngredient={substitution.name}

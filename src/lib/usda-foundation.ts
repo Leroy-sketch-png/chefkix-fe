@@ -73,7 +73,13 @@ export function findExactFoundationFood(
 	const matches = foods.filter(
 		food => normalizeFoundationLabel(food.description) === normalized,
 	)
-	return matches.length === 1 ? matches[0] : undefined
+	const match = matches.length === 1 ? matches[0] : undefined
+	return match &&
+		Number.isSafeInteger(match.fdcId) &&
+		match.fdcId > 0 &&
+		foods.filter(food => food.fdcId === match.fdcId).length === 1
+		? match
+		: undefined
 }
 
 // These are exact, reversible catalog inversions observed between maintained
@@ -184,7 +190,7 @@ function normalizeNutrientUnit(unit: string) {
 }
 
 export function nutrientDisplayState(nutrient: UsdaFoundationNutrient) {
-	if (nutrient.amount === null || !Number.isFinite(nutrient.amount))
+	if (typeof nutrient.amount !== 'number' || !Number.isFinite(nutrient.amount))
 		return 'unknown' as const
 	if (nutrient.limitOfQuantification !== null) {
 		return Number.isFinite(nutrient.limitOfQuantification) &&
@@ -231,23 +237,12 @@ export function formatFoundationDelta(
 
 export function formatFoundationAmount(
 	nutrient: UsdaFoundationNutrient,
-	unknownLabel = 'unknown',
+	unknown = 'unknown',
 ) {
 	const state = nutrientDisplayState(nutrient)
-	if (state === 'unknown') return unknownLabel
+	if (state === 'unknown') return unknown
 	if (state === 'loq') {
 		return `< ${nutrient.limitOfQuantification ?? 'threshold'} ${nutrient.unitName}`
 	}
 	return `${nutrient.amount ?? '—'} ${nutrient.unitName}`
-}
-
-/** Compatibility formatter for the existing finite, compatible nutrient delta. */
-export function formatFoundationDelta(
-	first: UsdaFoundationNutrient,
-	second: UsdaFoundationNutrient,
-) {
-	const value = usdaNutrientDelta(first, second)
-	if (value === null) return null
-	const rounded = Number(value.toFixed(4))
-	return rounded === 0 ? '0' : `${rounded > 0 ? '+' : ''}${rounded}`
 }
