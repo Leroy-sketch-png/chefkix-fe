@@ -4610,10 +4610,13 @@ describe('M454 mounted Cook Now discovery guards', () => {
 		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
 			target: { value: 'nhà hết giấm rồi, hình như còn chanh vàng' },
 		})
+		const discoveryDialog = screen.getByRole('dialog')
+		discoveryDialog.scrollTop = 500
 		fireEvent.change(screen.getByLabelText('cookBowlLabel'), {
 			target: { value: 'Chưa cho nguyên liệu thay thế.' },
 		})
 		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		expect(discoveryDialog.scrollTop).toBe(0)
 
 		expect(screen.queryByText('substitutionEmptyResponse')).toBeNull()
 		expect(mockedGetSubstitutions).toHaveBeenCalled()

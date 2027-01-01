@@ -448,14 +448,17 @@ export function CookingSubstitutionButton({
 	const dialogContentRef = useRef<HTMLDivElement>(null)
 	const dialogTitleRef = useRef<HTMLHeadingElement>(null)
 	const revealResultsRef = useRef(false)
+	const revealDialogTop = useCallback(() => {
+		dialogTitleRef.current?.focus({ preventScroll: true })
+		if (dialogContentRef.current) dialogContentRef.current.scrollTop = 0
+	}, [])
 	useLayoutEffect(() => {
 		if (!revealResultsRef.current || loading || !substitutions.length || !open)
 			return
 		revealResultsRef.current = false
 		// The dialog content is the scroll container; focusing a card can hide the title.
-		dialogTitleRef.current?.focus({ preventScroll: true })
-		if (dialogContentRef.current) dialogContentRef.current.scrollTop = 0
-	}, [loading, substitutions, open])
+		revealDialogTop()
+	}, [loading, substitutions, open, revealDialogTop])
 	const [confirmedPantry, setConfirmedPantry] = useState<string[]>([])
 	const [showSecondarySubstitutions, setShowSecondarySubstitutions] =
 		useState(false)
@@ -847,6 +850,8 @@ export function CookingSubstitutionButton({
 		const requestIdentity = { ...requestContextRef.current }
 		setProactiveHasRun(true)
 		setProactiveLoading(true)
+		// Conversational requests render above the form, unlike confirmed pantry results.
+		if (pantryContextOverride?.trim()) revealDialogTop()
 		try {
 			const response = await getSubstitutions(ingredientName)
 			if (requestGeneration !== requestGenerationRef.current) return

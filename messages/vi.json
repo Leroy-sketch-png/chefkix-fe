@@ -1078,6 +1078,7 @@
 		"abandon": "Thoát",
 		"abandonTitle": "Thoát phiên nấu?",
 		"allIngredients": "Tất cả nguyên liệu",
+		"allIngredientsFor": "{count} nguyên liệu cho món {recipe}",
 		"allStepsDone": "Đã hoàn thành tất cả các bước",
 		"almostThere": "Sắp xong rồi",
 		"ariaRecipeSteps": "Các bước của công thức",

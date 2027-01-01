@@ -23,6 +23,7 @@ import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
 import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 import {
 	localizedRecipeIngredient,
+	localizedRecipeTitle,
 	localizedRecipeUnit,
 } from '@/lib/recipe-localization'
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
@@ -96,7 +97,11 @@ export function FullIngredientListDialog({
 							<DialogDescription className='mt-1'>
 								{t('allIngredientsFor', {
 									count: ingredients.length,
-									recipe: recipeTitle,
+									recipe: localizedRecipeTitle(
+										recipeTitle,
+										locale,
+										recipeDescription,
+									),
 								})}
 							</DialogDescription>
 							{stepNumber != null && (
@@ -296,7 +301,9 @@ export function FullIngredientListDialog({
 															{t('stepLabel', {
 																stepNumber: candidate.stepNumber,
 															})}
-															: {candidate.title}
+															{candidate.title?.trim()
+																? `: ${candidate.title}`
+																: ''}
 														</option>
 													))}
 												</select>
