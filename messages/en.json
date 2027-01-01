@@ -3465,7 +3465,7 @@
 		"dietaryRestrictionsDesc": "We'll filter recipes based on your dietary needs",
 		"allergies": "Allergies",
 		"allergiesDesc": "We'll warn you about potential allergens",
-		"allergyWarning": "Always check ingredients carefully. Allergy warnings are advisory only.",
+		"allergyWarning": "Avoid: {allergies}. Check product labels before use.",
 		"preferredCuisines": "Preferred Cuisines",
 		"preferredCuisinesDesc": "Your feed will prioritize these cuisines",
 		"cuisinePreferences": "Taste Preferences",
