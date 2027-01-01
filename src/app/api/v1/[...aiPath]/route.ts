@@ -411,6 +411,7 @@ async function proxyAiRequest(
 		return jsonFailure('Please provide a bounded JSON cooking request.', 400)
 	}
 	let usesSavedAllergenFlags = false
+	let cookGraphDiscovery = false
 	if (method === 'POST' && targetPath === 'pantry/recover-step') {
 		let submission: unknown
 		try {
@@ -503,10 +504,8 @@ async function proxyAiRequest(
 		if (
 			typeof submission === 'object' &&
 			submission !== null &&
-			((submission as Record<string, unknown>).discovery_mode ===
-				'recipe_grounded' ||
-				(submission as Record<string, unknown>).discoveryMode ===
-					'recipe_grounded')
+			(['recipe_grounded', 'cook_context'].includes(String((submission as Record<string, unknown>).discovery_mode)) ||
+				['recipe_grounded', 'cook_context'].includes(String((submission as Record<string, unknown>).discoveryMode)))
 		) {
 			const restrictions = await readConfirmedPantryRestrictions(
 				request.headers.get('authorization'),
@@ -519,6 +518,7 @@ async function proxyAiRequest(
 					503,
 				)
 			}
+			cookGraphDiscovery = request.headers.get('x-chefkix-cook-graph-fallback') === 'v1'
 			const submissionRecord = submission as Record<string, unknown>
 			const dietaryTags = Array.isArray(submissionRecord.dietary_tags)
 				? submissionRecord.dietary_tags.filter(
@@ -630,6 +630,8 @@ async function proxyAiRequest(
 			headers['X-ChefKix-Cook-Pantry-Fallback'] = 'v1'
 		}
 
+		// Only the authenticated recipe path with a fresh restrictions read can opt in.
+		if (cookGraphDiscovery) headers['X-ChefKix-Cook-Graph-Fallback'] = 'v1'
 		const upstreamResponse = await fetch(upstreamUrl, {
 			method,
 			headers,

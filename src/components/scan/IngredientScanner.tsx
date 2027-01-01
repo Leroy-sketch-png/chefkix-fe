@@ -965,7 +965,7 @@ export function IngredientScanner({
 										</button>
 									</div>
 								))}
-							{telemetry && (
+							{process.env.NODE_ENV === 'development' && telemetry && (
 								<div
 									data-testid='telemetry-strip'
 									className='flex flex-wrap items-center gap-2 rounded-xl border border-brand/20 bg-bg-card px-3 py-1 font-mono text-xs text-text-primary shadow-sm'

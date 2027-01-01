@@ -67,6 +67,10 @@ async function main(){
   await expect(guide.getByTestId('cook-result-amount')).toHaveText('0.509 cup',{timeout:75000})
   await expect(guide.getByTestId('recipe-method-source')).toContainText('Mix wet')
   await expect(guide.getByTestId('recipe-measure-source')).toContainText('115 g')
+  // Multiple valid edges can change rank. Open the other options as a user would.
+  const more=guide.locator('xpath=ancestor::details[not(@open)][1]/summary')
+  if(await more.count()) await more.click()
+  await expect(guide).toBeVisible()
   await guide.screenshot({path:path.join(out,'vi-cook-banh-chuoi.png')})
   const after=await request('/api/v1/cooking-sessions/current')
   for(const key of ['sessionId','currentStep','completedSteps','status'])assert.deepEqual(before[key],after[key])

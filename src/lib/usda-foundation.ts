@@ -60,6 +60,33 @@ export type UsdaFoundationPair = {
 	}>
 }
 
+/** Display source values independently; differing energy methods must not become a delta. */
+export function usdaMacroRows(first: UsdaFoundationFood, second: UsdaFoundationFood) {
+	const valid = (food: UsdaFoundationFood, id: number, unit: string) => {
+		const value = food.nutrients[String(id)]
+		return value && value.nutrientId === id &&
+			Number.isSafeInteger(value.foodNutrientId) && value.foodNutrientId > 0 &&
+			value.unitName.trim().toLowerCase() === unit ? value : undefined
+	}
+	const energyIds = [1008, 2048, 2047]
+	const usable = (value: UsdaFoundationNutrient | undefined) =>
+		value && ['reported', 'reportedZero', 'loq'].includes(nutrientDisplayState(value))
+	const commonEnergy = energyIds.find(id =>
+		usable(valid(first, id, 'kcal')) && usable(valid(second, id, 'kcal')),
+	)
+	const energy = (food: UsdaFoundationFood) => {
+		const values = energyIds.map(id => valid(food, id, 'kcal'))
+		return (commonEnergy ? valid(food, commonEnergy, 'kcal') : undefined) ||
+			values.find(usable) || values.find(Boolean)
+	}
+	return [
+		{ key: 'calories', first: energy(first), second: energy(second) },
+		{ key: 'protein', first: valid(first, 1003, 'g'), second: valid(second, 1003, 'g') },
+		{ key: 'carbs', first: valid(first, 1005, 'g'), second: valid(second, 1005, 'g') },
+		{ key: 'fat', first: valid(first, 1004, 'g'), second: valid(second, 1004, 'g') },
+	]
+}
+
 export function normalizeFoundationLabel(value: string) {
 	return value.trim().toLocaleLowerCase('en-US')
 }

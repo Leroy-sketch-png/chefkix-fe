@@ -5,6 +5,8 @@ import {
 	formatFoundationDelta,
 	nutrientDisplayState,
 	normalizeFoundationLabel,
+	usdaMacroRows,
+	usdaNutrientDelta,
 	type UsdaFoundationFood,
 	type UsdaFoundationNutrient,
 } from '@/lib/usda-foundation'
@@ -35,6 +37,45 @@ const food = (
 	description,
 	basis: '100 g',
 	nutrients: { '1003': { ...value, foodNutrientId: fdcId * 10 } },
+})
+
+it('keeps all four macros and one-sided source zeroes without inventing missing amounts', () => {
+	const first = { ...food(1, 'fat-only record'), nutrients: { '1004': { ...nutrient(81.5), nutrientId: 1004 } } }
+	const second = food(2, 'complete record')
+	second.nutrients = Object.fromEntries([[1008, 900, 'KCAL'], [1003, 0, 'G'], [1005, 0, 'G'], [1004, 100, 'G']].map(([id, amount, unit]) => [String(id), { ...nutrient(Number(amount)), nutrientId: Number(id), unitName: String(unit) }]))
+	const rows = usdaMacroRows(first, second)
+	expect(rows.map(row => row.key)).toEqual(['calories', 'protein', 'carbs', 'fat'])
+	expect(rows[0].first).toBeUndefined()
+	expect(rows[0].second?.amount).toBe(900)
+	expect(rows[1].first).toBeUndefined()
+	expect(rows[1].second?.amount).toBe(0)
+	expect(rows[2].second?.amount).toBe(0)
+	expect(first.nutrients).not.toHaveProperty('1003')
+})
+
+it('preserves different energy methods without reporting an exact difference', () => {
+	const first = { ...food(1, 'general energy'), nutrients: { '1008': { ...nutrient(700), nutrientId: 1008, unitName: 'kcal' } } }
+	const second = { ...food(2, 'specific Atwater energy'), nutrients: { '2048': { ...nutrient(720), nutrientId: 2048, unitName: 'KCAL' } } }
+	const row = usdaMacroRows(first, second)[0]
+	expect(row.first?.nutrientId).toBe(1008)
+	expect(row.second?.nutrientId).toBe(2048)
+	expect(usdaNutrientDelta(row.first!, row.second!)).toBeNull()
+})
+
+it('uses a common measured energy method when both source records provide it', () => {
+	const first = { ...food(1, 'first'), nutrients: { '1008': { ...nutrient(700), nutrientId: 1008, unitName: 'kcal' }, '2048': { ...nutrient(710), nutrientId: 2048, unitName: 'kcal' } } }
+	const second = { ...food(2, 'second'), nutrients: { '2048': { ...nutrient(720), nutrientId: 2048, unitName: 'kcal' } } }
+	const row = usdaMacroRows(first, second)[0]
+	expect(row.first?.amount).toBe(710)
+	expect(usdaNutrientDelta(row.first!, row.second!)).toBe(10)
+})
+
+it('does not infer calories from kilojoules or calculate a difference from nonfinite values', () => {
+	const first = { ...food(1, 'kilojoules only'), nutrients: { '1008': { ...nutrient(3000), nutrientId: 1008, unitName: 'kJ' } } }
+	const second = { ...food(2, 'invalid amount'), nutrients: { '1008': { ...nutrient(Infinity), nutrientId: 1008, unitName: 'kcal' } } }
+	const row = usdaMacroRows(first, second)[0]
+	expect(row.first).toBeUndefined()
+	expect(nutrientDisplayState(row.second!)).toBe('unknown')
 })
 
 it.each([Infinity, -Infinity, NaN, undefined, '1'])(

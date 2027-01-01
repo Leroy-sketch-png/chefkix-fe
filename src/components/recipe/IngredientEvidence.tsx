@@ -1,6 +1,7 @@
 'use client'
 
 import { useLocale } from 'next-intl'
+import { AllergenQuestions } from './AllergenQuestions'
 import { isBackendAllergenAssessment, type BackendAllergenAssessment } from '@/lib/backend-allergen-assessment'
 
 export function EvidenceDetails({ assessment }: { assessment: BackendAllergenAssessment }) {
@@ -23,8 +24,10 @@ export function EvidenceDetails({ assessment }: { assessment: BackendAllergenAss
 	)
 }
 
-export function ExcludedIngredientOptions({ entries }: {
+export function ExcludedIngredientOptions({ entries, scope, onAnswer }: {
 	entries?: { alternative: string; allergenAssessment: unknown }[]
+	scope?: string
+	onAnswer?: (name: string, answers: Record<string,string> | null) => void
 }) {
 	const vi = useLocale().startsWith('vi')
 	const rows = entries?.filter(item => !isBackendAllergenAssessment(item.allergenAssessment) || item.allergenAssessment.decision !== 'allow_bounded')
@@ -45,6 +48,9 @@ export function ExcludedIngredientOptions({ entries }: {
 						<p className='mt-1' data-testid='allergen-profile-match'>{cause}</p>
 						{labels.length > 0 && <span data-testid='allergen-present-groups' className='sr-only'>{labels.join(', ')}</span>}
 						{a && <EvidenceDetails assessment={a}/>}
+						{a?.clarification && onAnswer && <AllergenQuestions
+							key={JSON.stringify([alternative,scope,a.clarification.answers])}
+							review={a.clarification} submit={fields => onAnswer(alternative,fields)} />}
 						{a && !a.explanation?.claims?.length && a.sources.length > 0 && <details className='mt-2' data-testid='allergen-evidence-sources'>
 							<summary>{vi ? 'Nguồn phân loại' : 'Classification sources'}</summary>
 							{a.sources.filter(s=>s.url.startsWith('https://')).map(s=><a className='mr-2 underline' key={s.url} href={s.url}>{s.title}</a>)}

@@ -156,6 +156,25 @@ export async function getSubstitutions(
 	ingredientName: string,
 ): Promise<ApiResponse<IngredientSubstitution[]>> {
 	try {
+		// Fractional quantities such as "1/4 tsp" cannot be a path segment.
+		// Search uses a query parameter. Only one exact identity may supply
+		// edges, and each candidate still goes through the shared policy.
+		if (/[/?#]/.test(ingredientName)) {
+			const key = ingredientName.trim().toLowerCase()
+			const response = await searchIngredients(key)
+			if (!response.success) return { ...response, data: [] }
+			const exact = (response.data ?? []).filter(
+				item => item.canonicalName?.trim().toLowerCase() === key,
+			)
+			if (exact.length !== 1) return { ...response, data: [] }
+			const item = exact[0]
+			const names = new Set([key, ...(item.aliases ?? []).map(n => n.trim().toLowerCase())])
+			const data = (item.substitutions ?? []).filter(edge => {
+				const target = edge.alternative?.trim().toLowerCase()
+				return target && !names.has(target)
+			})
+			return { ...response, data }
+		}
 		const response = await api.get(
 			API_ENDPOINTS.KNOWLEDGE.SUBSTITUTIONS(ingredientName),
 		)

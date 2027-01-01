@@ -33,6 +33,20 @@ export interface AllergenGroupEvidence {
 	sources: PolicySource[]
 }
 export interface BackendAllergenAssessment {
+	graphRevision?: string
+	clarification?: {
+		mode: string
+		base: string[]
+		recipeComponents: string[]
+		recipeForm: string | null
+		declaredComponents: string[]
+		answers: Record<string, string>
+		questions: { key: string; label: string; options?: { value: string; label: string }[] }[]
+		note: string
+		verifiedProduct: false
+		needsCrossContact: boolean
+		references: { title: string; url: string }[]
+	}
 	explanation?: {
 		version: string
 		summary: string

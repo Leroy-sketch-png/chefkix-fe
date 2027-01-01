@@ -1448,7 +1448,9 @@
 		"cookDiscoveryAiLabel": "AI gợi ý cho bước này · Chọn nguyên liệu bạn có.",
 		"cookDiscoveryAiSingleLabel": "Gợi ý theo công thức · Chọn nguyên liệu bạn có.",
 		"cookDiscoveryOtherOptions": "Lựa chọn khác ({count})",
-		"cookDiscoveryLocalLabel": "Gợi ý từ công thức · Chọn nguyên liệu bạn có.",
+		"cookDiscoveryLocalLabel": "Tham khảo từ đồ thị nguyên liệu · AI chưa xếp hạng. Hãy kiểm tra cách dùng cho bước này.",
+		"cookDiscoveryPolicy": "Chưa có lựa chọn đủ căn cứ theo hồ sơ. Xem các nguyên liệu bị chặn hoặc cần xác minh ở trên.",
+		"cookDiscoveryUnverified": "Chưa đối chiếu được hồ sơ và thành phần. Tạm khóa gợi ý cho đến khi kiểm tra lại.",
 		"cookDiscoveryClarify": "Bước hiện tại chưa rõ nên chưa chọn phương án nào. Hãy kiểm tra bước trước khi xác nhận nguyên liệu.",
 		"cookDiscoveryAbstain": "Không có lựa chọn theo công thức nào vượt qua kiểm tra của bước hiện tại.",
 		"cookDiscoveryExcluded": "Đã loại những nguyên liệu bạn báo hết. Bạn còn nguyên liệu nào khác không?",
@@ -1845,6 +1847,9 @@
 		"cookWithheldAllergy": "Chưa thể gợi ý thay thế. Nguyên liệu có thể xung đột với hồ sơ dị ứng hoặc thiếu thông tin để đối chiếu. Hãy kiểm tra nhãn và thử nguyên liệu khác."
 	},
 	"usdaFoundation": {
+		"macroLabels": { "calories": "Calo", "protein": "Protein (chất đạm)", "carbs": "Carb (carbohydrate)", "fat": "Chất béo" },
+		"missingValue": "Chưa có số liệu trong hồ sơ này",
+		"differentEnergyMethods": "Khác phương pháp tính; không tính chênh lệch",
 		"completionTitle": "Hồ sơ cụ thể cho sản phẩm, công thức và chế biến",
 		"completionChooseWarning": "Chọn đúng sản phẩm hoặc công thức bạn muốn dùng làm tham chiếu. Công thức nguồn không tự trở thành tỷ lệ của mọi hỗn hợp cùng tên.",
 		"completionAvailable": "Có hồ sơ nguồn hoặc công thức định lượng cụ thể ở phần bên dưới.",

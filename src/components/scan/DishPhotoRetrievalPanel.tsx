@@ -14,7 +14,7 @@ import type {
 	PhotoSubstitutionResult,
 } from '@/lib/types/photo-intelligence'
 
-import { ExcludedIngredientOptions } from '@/components/recipe/IngredientEvidence'
+import { ScanExcludedOptions } from './ScanExcludedOptions'
 import { ScanRecipeStep, type ScanRecipeChoice } from './ScanRecipeStep'
 import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
 import { DishRecipeLookup } from './DishRecipeLookup'
@@ -527,7 +527,8 @@ function DishPhotoSession() {
 										{substitutionStatusMessage(substitutionResult)}
 									</p>
 								)}
-								<ExcludedIngredientOptions entries={substitutionResult.excludedCandidates} />
+								<ScanRecipeStep key={substitutionResult.sourceIngredient} original={substitutionResult.sourceIngredient} matches={recipeMatches}>{recipeStep => (<>
+								<ScanExcludedOptions result={substitutionResult} recipeStep={recipeStep} additionalAllergens={substitutionIntent?.allergenConstraints} dietaryTags={substitutionIntent?.dietaryConstraints} />
 								{substitutionResult.status === 'recommendations' && (
 									<>
 										<p className='text-sm font-medium text-text-primary'>
@@ -535,7 +536,6 @@ function DishPhotoSession() {
 												ingredient: substitutionResult.sourceIngredient,
 											})}
 										</p>
-										<ScanRecipeStep key={substitutionResult.sourceIngredient} original={substitutionResult.sourceIngredient} matches={recipeMatches}>{recipeStep => (
 										<ul className='space-y-2'>
 											{substitutionResult.candidates.map((candidate, index) => (
 												<PhotoGraphSubstitutionCard
@@ -548,9 +548,10 @@ function DishPhotoSession() {
 												/>
 											))}
 										</ul>
-										)}</ScanRecipeStep>
+
 									</>
 								)}
+								</>)}</ScanRecipeStep>
 								<p className='text-xs leading-5 text-text-muted'>
 									{t('scanSubstitutionGraphCaveat')}
 								</p>

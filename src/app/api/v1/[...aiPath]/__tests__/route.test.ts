@@ -388,6 +388,37 @@ describe('compound AI proxy routes', () => {
 		180_000,
 	)
 
+	it('binds context AI suggestions to the persisted allergy and dietary profile', async () => {
+		useActualAuthBoundary()
+		const upstream = jest.spyOn(global, 'fetch')
+			.mockResolvedValueOnce(Response.json({data: {userId: 'cook', allergenFlags: ['milk']}}))
+			.mockResolvedValueOnce(Response.json({success: true, data: {allergies: ['soybeans'], dietaryRestrictions: ['vegan']}}))
+			.mockResolvedValueOnce(Response.json({success: true, data: {substitutions: [], provenance: 'ai_context_estimate_v1'}}))
+		const result = await POST(request('suggest_substitutions', 'POST', JSON.stringify({
+			discovery_mode: 'cook_context', ingredient: 'butter', reason: 'unavailable',
+			current_step: 'Mix butter into batter.', recipe_context: 'Banana bread',
+			pantry_context: 'I have coconut oil.', cook_state: 'Nothing added.', allergen_flags: [], dietary_tags: [],
+		})), context(['suggest_substitutions']))
+		expect(result.status).toBe(200)
+		expect(upstream).toHaveBeenCalledTimes(3)
+		const forwarded = JSON.parse(String(upstream.mock.calls[2][1]?.body))
+		expect(forwarded.allergen_flags).toEqual(['milk', 'soybeans'])
+		expect(forwarded.dietary_tags).toEqual(['vegan'])
+	})
+
+	it('withholds context AI when saved allergy settings cannot be read', async () => {
+		useActualAuthBoundary()
+		const upstream = jest.spyOn(global, 'fetch')
+			.mockResolvedValueOnce(Response.json({data: {userId: 'cook', allergenFlags: ['milk']}}))
+			.mockResolvedValueOnce(Response.json({success: false}, {status: 503}))
+		const result = await POST(request('suggest_substitutions', 'POST', JSON.stringify({
+			discovery_mode: 'cook_context', ingredient: 'butter', reason: 'unavailable',
+			current_step: 'Mix butter.', recipe_context: 'Bread', pantry_context: 'Oil', cook_state: 'Not added.',
+		})), context(['suggest_substitutions']))
+		expect(result.status).toBe(503)
+		expect(upstream).toHaveBeenCalledTimes(2)
+	})
+
 	it.each(['allergy', 'diet'] as const)(
 		'binds confirmed pantry %s to same-account persisted settings',
 		async lane => {

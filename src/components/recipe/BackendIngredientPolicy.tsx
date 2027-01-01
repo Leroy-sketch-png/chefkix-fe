@@ -17,6 +17,7 @@ import { ExcludedIngredientOptions } from './IngredientEvidence'
 export interface IngredientPolicyInput {
 	additionalAllergens?: string[]
 	dietaryTags?: string[]
+	requireCrossContact?: boolean
 	original: string
 	candidate: string
 	step?: string
@@ -33,6 +34,7 @@ export interface IngredientPolicyResult {
 	candidate: string
 	allergenAssessment: BackendAllergenAssessment
 	guidance?: {
+		applicableToCurrentStep?: boolean
 		status: string
 		ratioStatus: string
 		methodStatus: string
@@ -87,6 +89,7 @@ async function fetchBoundPolicies(value: BatchInput, candidates: string[], local
 			clarifications: Object.fromEntries(candidates.filter(n => supplied[n]).map(n => [n,supplied[n]])),
 			additionalAllergens: value.additionalAllergens,
 			dietaryTags: value.dietaryTags,
+			...(value.requireCrossContact ? {requireCrossContact:true} : {}),
 			candidates,
 			step: value.step ?? '',
 			recipeTitle: value.recipeTitle ?? '',
@@ -343,7 +346,8 @@ export function BackendIngredientPolicy(input: IngredientPolicyInput) {
 	const state = useIngredientPolicy(input)
 	const { result, loading, unavailable } = state
 	if (result && result.allergenAssessment.decision !== 'allow_bounded')
-		return <ExcludedIngredientOptions entries={[{ alternative: input.candidate, allergenAssessment: result.allergenAssessment }]} />
+		return <ExcludedIngredientOptions entries={[{ alternative: input.candidate, allergenAssessment: result.allergenAssessment }]}
+			scope={state.answerScope} onAnswer={(_, fields) => state.setAnswers?.(fields)} />
 	return (
 		<section className='mt-3 space-y-2 rounded-lg border border-border-subtle p-3'>
 			<IngredientQuestions key={state.answerScope} state={state} />

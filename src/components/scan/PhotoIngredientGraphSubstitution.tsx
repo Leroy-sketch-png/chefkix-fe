@@ -5,7 +5,7 @@ import { Loader2, Search } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
-import { ExcludedIngredientOptions } from '@/components/recipe/IngredientEvidence'
+import { ScanExcludedOptions } from './ScanExcludedOptions'
 import { ScanRecipeStep, type ScanRecipeChoice } from './ScanRecipeStep'
 import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
 import type { CulinaryUse } from '@/lib/cooking/saved-substitution-context'
@@ -349,7 +349,8 @@ export function PhotoIngredientGraphSubstitution({
 										})}
 									</p>
 								)}
-							<ExcludedIngredientOptions entries={result.excludedCandidates} />
+							<ScanRecipeStep key={ingredientName + profileRevision} original={result.sourceIngredient} matches={recipeMatches}>{recipeStep => (<>
+							<ScanExcludedOptions result={result} recipeStep={recipeStep} additionalAllergens={allergenConstraints} />
 							{result.status !== 'recommendations' ? (
 								<p className='text-xs text-text-secondary' role='status'>
 									{result.status === 'constraint_evidence_incomplete'
@@ -419,7 +420,6 @@ export function PhotoIngredientGraphSubstitution({
 											{t('scanSubstitutionUseNoMatch')}
 										</p>
 									)}
-									<ScanRecipeStep key={ingredientName + profileRevision} original={result.sourceIngredient} matches={recipeMatches}>{recipeStep => (
 									<ul className='space-y-2'>
 										{matchingCandidates.map((candidate, index) => (
 											<PhotoGraphSubstitutionCard
@@ -431,9 +431,10 @@ export function PhotoIngredientGraphSubstitution({
 											/>
 										))}
 									</ul>
-									)}</ScanRecipeStep>
+
 								</>
 							)}
+							</>)}</ScanRecipeStep>
 						</div>
 					)}
 				</div>

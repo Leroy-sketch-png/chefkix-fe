@@ -8,6 +8,7 @@ import {
 	hasMeasuredRawGarlicContext,
 	nutrientDisplayState,
 	usdaNutrientDelta,
+	usdaMacroRows,
 	type UsdaFoundationFood,
 	type UsdaFoundationIndex,
 	type UsdaFoundationPair,
@@ -91,28 +92,20 @@ function Amount({
 	)
 }
 
+function referencePair(first: UsdaFoundationFood, second: UsdaFoundationFood): UsdaFoundationPair | null {
+	if (first.fdcId === second.fdcId || first.basis === 'unknown' || first.basis !== second.basis) return null
+	return compareResolvedUsdaFoods(first, second) || { first, second, rows: [] }
+}
+
 function PairRows({ pair, compact }: { pair: UsdaFoundationPair; compact: boolean }) {
 	const t = useTranslations('usdaFoundation')
-	const headlineNutrients = new Set(['1008', '2047', '2048', '1003', '1004'])
-	const headlineRows = pair.rows.filter(row =>
-		headlineNutrients.has(String(row.first.nutrientId)),
-	)
+	const headlineNutrients = new Set(['1008', '2047', '2048', '1003', '1004', '1005'])
+	const macroRows = usdaMacroRows(pair.first, pair.second)
 	const additionalRows = pair.rows.filter(
 		row => !headlineNutrients.has(String(row.first.nutrientId)),
 	)
-	const summaryRows = [
-		['1008', '2048', '2047'],
-		['1004'],
-	].flatMap(ids => {
-		const row = ids
-			.map(id => pair.rows.find(item => String(item.first.nutrientId) === id))
-			.find(item => item && [item.first, item.second].every(value =>
-				['reported', 'reportedZero'].includes(nutrientDisplayState(value)),
-			))
-		return row ? [row] : []
-	})
-	const compactAmount = (value: UsdaFoundationPair['rows'][number]['first']) =>
-		formatFoundationAmount(value).replace(/\b(G|MG|KCAL)\b/gu, unit => unit.toLowerCase())
+	const compactAmount = (value: UsdaFoundationPair['rows'][number]['first'] | undefined) =>
+		value ? formatFoundationAmount(value, t('missingValue')).replace(/\b(G|MG|KCAL)\b/gu, unit => unit.toLowerCase()) : t('missingValue')
 	const formatDelta = (row: UsdaFoundationPair['rows'][number]) => {
 		const delta = usdaNutrientDelta(row.first, row.second)
 		if (delta === null) return null
@@ -143,6 +136,28 @@ function PairRows({ pair, compact }: { pair: UsdaFoundationPair; compact: boolea
 			/>
 		</div>
 	)
+	const renderMacroValue = (value: typeof macroRows[number]['first'], energy: boolean) => (
+		<div>
+			{value ? <Amount amount={compactAmount(value)} stateLabel={t(`states.${nutrientDisplayState(value)}`)} /> :
+				<span className='text-text-muted'>{t('missingValue')}</span>}
+			{energy && value && <span className='mt-1 block text-2xs text-text-muted'>{t(`nutrients.${value.nutrientId}`)}</span>}
+		</div>
+	)
+	const renderMacroRow = (row: typeof macroRows[number]) => {
+		const delta = row.first && row.second ? usdaNutrientDelta(row.first, row.second) : null
+		const differentMethods = row.key === 'calories' && row.first && row.second && row.first.nutrientId !== row.second.nutrientId
+		return (
+			<div key={row.key} className='grid grid-cols-[minmax(0,1fr)_minmax(5rem,auto)_minmax(0,1fr)] items-baseline gap-2 rounded-lg border border-border-subtle bg-bg-elevated/40 px-2 py-2 text-xs text-text-secondary'>
+				{renderMacroValue(row.first, row.key === 'calories')}
+				<span className='text-center font-medium'>
+					{t(`macroLabels.${row.key}`)}
+					{delta !== null && <span className='block text-2xs font-normal text-text-muted'>{t('delta', { value: `${delta > 0 ? '+' : ''}${Number(delta.toFixed(4))}` })}</span>}
+					{differentMethods && <span className='block text-2xs font-normal text-text-muted'>{t('differentEnergyMethods')}</span>}
+				</span>
+				{renderMacroValue(row.second, row.key === 'calories')}
+			</div>
+		)
+	}
 
 	return (
 		<div
@@ -153,18 +168,18 @@ function PairRows({ pair, compact }: { pair: UsdaFoundationPair; compact: boolea
 			<p className='font-medium text-text-secondary'>
 				{t('compactBasis', { basis: pair.first.basis })}
 			</p>
-			{summaryRows.length > 0 ? (
 				<div className='space-y-1' data-testid='usda-compact-summary'>
-					{summaryRows.map(row => (
-						<div key={row.first.nutrientId} className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
-							<span className='text-text-secondary'>{t(`nutrients.${row.first.nutrientId}`)}</span>
+					{macroRows.map(row => (
+						<div key={row.key} className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
+							<span className='text-text-secondary'>{t(`macroLabels.${row.key}`)}</span>
 							<span className='font-semibold tabular-nums text-text-primary'>
 								{compactAmount(row.first)} → {compactAmount(row.second)}
 							</span>
+							{row.key === 'calories' && row.first && row.second && row.first.nutrientId !== row.second.nutrientId &&
+								<span className='w-full text-2xs text-text-muted'>{t('differentEnergyMethods')}</span>}
 						</div>
 					))}
 				</div>
-			) : <p className='text-text-muted'>{t('compactUnavailable')}</p>}
 			</>}
 			<p className='text-xs text-text-muted'>
 				{pair.first.basis === '100 g'
@@ -185,7 +200,7 @@ function PairRows({ pair, compact }: { pair: UsdaFoundationPair; compact: boolea
 				<span aria-hidden='true'>↔</span>
 				<span>{pair.second.description}</span>
 			</div>
-			{headlineRows.map(renderRow)}
+			{macroRows.map(renderMacroRow)}
 			{additionalRows.length > 0 && (
 				<details className='border-t border-border-subtle pt-2 text-2xs text-text-muted'>
 					<summary className='cursor-pointer font-semibold'>
@@ -322,7 +337,7 @@ function FoundationReference({
 		: null
 	const pair =
 		index && originalResolution?.food && candidateResolution?.food
-			? compareResolvedUsdaFoods(
+			? referencePair(
 					originalResolution.food,
 					candidateResolution.food,
 				)
@@ -332,7 +347,7 @@ function FoundationReference({
 		if (!index || !exactPairPossible) return null
 		const first = resolveUsdaReference(index.foods, originalIngredient, sourceContext).food
 		const second = resolveUsdaReference(index.foods, candidateIngredient).food
-		return first && second ? compareResolvedUsdaFoods(first, second) : null
+		return first && second ? referencePair(first, second) : null
 	}, [index, exactPairPossible, originalIngredient, candidateIngredient, sourceContext])
 
 	const filteredFoods = (query: string) => {

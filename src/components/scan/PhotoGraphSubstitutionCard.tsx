@@ -5,7 +5,7 @@ import { BackendIngredientPolicy } from '@/components/recipe/BackendIngredientPo
 import { useLocale, useTranslations } from 'next-intl'
 import type { PhotoGraphSubstitution } from '@/lib/types/photo-intelligence'
 import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
-import { USDAFoundationInlineDifference } from '@/components/recipe/USDAFoundationInlineDifference'
+import { SubstitutionNutrition } from '@/components/recipe/SubstitutionNutrition'
 import { PhotoGraphPairEvidence } from './PhotoGraphPairEvidence'
 import { PhotoSubstitutionContextSources } from './PhotoSubstitutionContextSources'
 
@@ -96,12 +96,12 @@ export function PhotoGraphSubstitutionCard({
 					candidateIngredient={candidate.alternative}
 					identity={identity}
 				/>
-				<USDAFoundationInlineDifference compact
-					originalIngredient={sourceIngredient}
-					candidateIngredient={candidate.alternative}
-					context={candidate.context ?? undefined}
-				/>
 			</details>
+			<SubstitutionNutrition
+				originalIngredient={sourceIngredient}
+				candidateIngredient={candidate.alternative}
+				context={candidate.context || undefined}
+			/>
 		</li>
 	)
 }
