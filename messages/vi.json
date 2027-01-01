@@ -10,7 +10,7 @@
 		"expired": "Đã hết hạn",
 		"daysCount": "{count} ngày",
 		"daysCompact": "{days} ngày",
-		"hoursMinutes": "{hours} giờ {mins} phút",
+		"hoursMinutes": "{hours, plural, =0 {{mins, plural, =0 {Dưới 1 phút} other {# phút}}} other {# giờ{mins, plural, =0 {} other { # phút}}}}",
 		"dailyCompact": "Hằng ngày: {title}",
 		"xpBonus": "Thưởng {n} XP"
 	},
@@ -488,6 +488,16 @@
 		"rfApply": "Áp dụng bộ lọc"
 	},
 	"recipe": {
+		"communityActivity": "Hoạt động cộng đồng",
+		"personCookedThis": "người đã nấu món này",
+		"postShared": "bài chia sẻ",
+		"avgRating": "đánh giá trung bình",
+		"cookerFallback": "Người nấu",
+		"chefFallback": "Đầu bếp",
+		"cookedTimeAgo": "Đã nấu {time}",
+		"someoneFallback": "Một thành viên",
+		"andOthers": "và {count} người khác",
+		"cookedThis": "đã nấu món này",
 		"tierFoolproof": "Rất chi tiết",
 		"tierFoolproofDesc": "Công thức hướng dẫn cụ thể từng bước nấu.",
 		"tierGood": "Chi tiết",

@@ -6254,7 +6254,7 @@
 		"expand": "Expand",
 		"challengeStreak": "Challenge Streak",
 		"daysCompact": "{days}d",
-		"hoursMinutes": "{hours}h {mins}m",
+		"hoursMinutes": "{hours, plural, =0 {{mins, plural, =0 {Under 1 min} other {#m}}} other {#h{mins, plural, =0 {} other { #m}}}}",
 		"daysCount": "{count, plural, one {# day} other {# days}}",
 		"completedOverlay": "Completed",
 		"dailyChallengeTitle": "Daily Challenge",

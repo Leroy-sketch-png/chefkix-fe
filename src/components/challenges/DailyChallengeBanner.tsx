@@ -1,6 +1,8 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { localizedRecipeTitle } from '@/lib/recipe-localization'
+import { localizedDailyChallenge } from '@/lib/challenge-localization'
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -145,6 +147,7 @@ const ActiveChallengeBanner = ({
 	onFindRecipe,
 	onMinimize,
 }: ActiveChallengeProps) => {
+	const locale = useLocale()
 	const t = useTranslations('challenge')
 	const timeRemaining = formatVerboseTimeRemaining(challenge.endsAt, t)
 
@@ -208,12 +211,12 @@ const ActiveChallengeBanner = ({
 								>
 									<Image
 										src={recipe.imageUrl}
-										alt={recipe.title}
+										alt={localizedRecipeTitle(recipe.title, locale)}
 										width={28}
 										height={28}
 										className='size-7 rounded-full object-cover'
 									/>
-									<span>{recipe.title}</span>
+									<span>{localizedRecipeTitle(recipe.title, locale)}</span>
 								</Link>
 							))}
 						</div>
@@ -510,7 +513,15 @@ const FeaturedChallengeBanner = ({
 // MAIN EXPORT
 // ============================================
 
-export const DailyChallengeBanner = (props: DailyChallengeBannerProps) => {
+export const DailyChallengeBanner = (input: DailyChallengeBannerProps) => {
+	const locale = useLocale()
+	const props =
+		input.variant === 'featured'
+			? input
+			: {
+					...input,
+					challenge: localizedDailyChallenge(input.challenge, locale),
+				}
 	switch (props.variant) {
 		case 'active':
 			return <ActiveChallengeBanner {...props} />
