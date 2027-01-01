@@ -55,7 +55,7 @@ it.each(['en', 'vi'])(
 			),
 		)
 		expect(
-			within(panel).getByText('Foundation Foods JSON 2026-10-29'),
+			within(panel).getByText('USDA Foundation October 2026'),
 		).toBeVisible()
 	},
 )

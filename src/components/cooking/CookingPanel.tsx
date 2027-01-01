@@ -645,8 +645,8 @@ export const CookingPanel = () => {
 									? 'bg-warning/40'
 									: 'bg-white/20 hover:bg-white/30',
 						)}
-						title={t('cpInstructions', { detail: instructionDetail })}
-						aria-label={t('cpInstructions', { detail: instructionDetail })}
+						title={t(`titleViewMode_${instructionDetail}`)}
+						aria-label={t(`titleViewMode_${instructionDetail}`)}
 					>
 						<BookOpen className='size-4' />
 					</button>

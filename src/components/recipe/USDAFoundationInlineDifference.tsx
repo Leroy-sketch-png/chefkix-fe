@@ -44,7 +44,11 @@ function hasExactLabel(value: string, context?: string) {
 	const normalized = value.trim().toLocaleLowerCase('en-US')
 	const hasDirectLabel =
 		labels.some(
-			label => label.description.toLocaleLowerCase('en-US') === normalized,
+			label =>
+				label.description
+					.trim()
+					.replace(/\s+/g, ' ')
+					.toLocaleLowerCase('en-US') === normalized,
 		) || reversibleInversionLabels.has(normalized)
 	if (hasDirectLabel || canResolveUsdaReference(value, context)) return true
 	return normalized === 'garlic' && hasMeasuredRawGarlicContext(context)
@@ -124,8 +128,17 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 			data-testid='usda-foundation-inline-difference'
 		>
 			<p className='text-xs text-text-muted'>
-				{t('referenceBasis', { basis: pair.first.basis })}
+				{pair.first.basis === '100 g'
+					? t('basisLabel')
+					: t('referenceBasis', { basis: pair.first.basis })}
 			</p>
+			<p className='text-xs text-text-muted'>{t('referenceOnly')}</p>
+			{pair.rows.some(row =>
+				[row.first, row.second].some(
+					value => nutrientDisplayState(value) === 'reportedNegative',
+				),
+			) && <p>{t('negativeSourceValue')}</p>}
+			<p className='sr-only'>{pair.first.basis}</p>
 			<div className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 text-xs font-semibold text-text-primary'>
 				<span>{pair.first.description}</span>
 				<span aria-hidden='true'>↔</span>
@@ -145,12 +158,15 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 					{t('sourceDetails')}
 				</summary>
 				<div className='mt-2 space-y-1 break-words'>
+					{Array.from(
+						new Set([pair.first.source?.release, pair.second.source?.release]),
+					).map(release => release && <p key={release}>{release}</p>)}
 					{[pair.first, pair.second].map(
 						food =>
 							food.source && (
 								<div key={food.fdcId}>
 									<a href={food.source.url} target='_blank' rel='noreferrer'>
-										{food.description} · {food.source.release}
+										{food.description}
 									</a>
 									<UsdaSourceDetailRows fdcId={food.fdcId} />
 								</div>
@@ -178,7 +194,10 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 	)
 }
 
-export function USDAFoundationInlineDifference({
+export function USDAFoundationInlineDifference(props: Props) {
+	return <FoundationReference key={JSON.stringify(props)} {...props} />
+}
+function FoundationReference({
 	originalIngredient,
 	candidateIngredient,
 	context,
@@ -446,7 +465,15 @@ export function USDAFoundationInlineDifference({
 			{pair ? (
 				<PairRows pair={pair} />
 			) : (
-				<p className='text-xs text-text-muted'>{t('noComparablePair')}</p>
+				<p className='text-xs text-text-muted'>
+					{t(
+						originalResolution?.food?.basis === '100 g' &&
+							candidateResolution?.food?.basis === '100 g' &&
+							originalResolution.food.fdcId !== candidateResolution.food.fdcId
+							? 'noSharedNutrients'
+							: 'noComparablePair',
+					)}
+				</p>
 			)}
 		</div>
 	)
@@ -471,11 +498,23 @@ export function USDAFoundationInlineDifference({
 						{t('chooseReferenceForms')}
 					</summary>
 					{loading && <p className='mt-2 text-text-muted'>{t('loading')}</p>}
-					{loadError && (
+					{loadError && !exactPairPossible && (
 						<p className='mt-2 text-text-muted'>{t('loadFailed')}</p>
 					)}
 					{index && renderReferencePicker()}
 				</details>
+			)}
+			{loadError && (
+				<div role='alert'>
+					<p>{t('loadError')}</p>
+					<button
+						className='min-h-10 text-brand'
+						type='button'
+						onClick={() => void load()}
+					>
+						{t('retry')}
+					</button>
+				</div>
 			)}
 			<FoodbFormEvidence
 				originalIngredient={originalIngredient}

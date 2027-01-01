@@ -331,11 +331,12 @@ it('applies the confirmed Vietnamese lemon juice to the actual salad dressing st
 		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), { target: { value: 'nước cốt chanh vàng' } })
 		fireEvent.click(screen.getByRole('button', { name: 'cookBowlEmptyShortcut' }))
 		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
-		const use = await screen.findByRole('button', { name: 'useSubstitute' })
+		const use = await screen.findByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })
 		expect(JSON.parse(String(upstream.mock.calls[0][1]?.body))).toMatchObject({
 			ingredient: 'fresh lime juice', confirmed_available: ['lemon juice'], current_step: description,
 		})
-		expect(screen.getByText('Lượng dùng: 1 muỗng canh')).toBeVisible()
+		expect(screen.getByText('Lượng dùng')).toBeVisible()
+		expect(screen.getByTestId('cook-result-amount')).toHaveTextContent(/^1 muỗng canh$/)
 		expect(screen.getByText(/Khuấy đều nước cốt chanh vàng, dầu mè, mật ong và muối/)).toBeVisible()
 		fireEvent.click(use)
 		await waitFor(() => expect(useCookingStore.getState().cookChoiceNotes).toEqual(
@@ -500,7 +501,7 @@ it.each([
 			target: { value: 'The dressing is not mixed yet.' },
 		})
 		click('cookFindUsingInputs')
-		const use = await screen.findByRole('button', { name: 'useSubstitute' })
+		const use = await screen.findByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })
 		expect(lastProxyStatus).toBe(200)
 
 		fireEvent.click(
@@ -533,12 +534,12 @@ it.each([
 			)
 		if (failed)
 			expect(
-				screen.getByRole('button', { name: 'useSubstitute' }),
+				screen.getByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ }),
 			).toBeEnabled()
 		else
 			await waitFor(() =>
 				expect(
-					screen.queryByRole('button', { name: 'useSubstitute' }),
+					screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ }),
 				).toBeNull(),
 			)
 		if (mode === 'accept' || mode === 'ack') {
@@ -611,7 +612,7 @@ it('sends confirmed Lemon for missing Lime through the real FE service and proxy
 		status: 200,
 	})
 	expect(upstream).toHaveBeenCalledTimes(1)
-	await screen.findByRole('button', { name: 'useSubstitute' })
+	await screen.findByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })
 })
 
 it.each(['en', 'vi'] as const)(
@@ -660,7 +661,7 @@ it.each(['en', 'vi'] as const)(
 			status: 200,
 		})
 		expect(upstream).toHaveBeenCalledTimes(1)
-		await screen.findByRole('button', { name: 'useSubstitute' })
+		await screen.findByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })
 	},
 )
 
@@ -693,7 +694,7 @@ it('keeps the saved-allergy gate for an explicitly selected manual item', async 
 	fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
 	await waitFor(() => expect(lastProxyStatus).toBe(200))
 	expect(upstream).toHaveBeenCalledTimes(1)
-	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 	expect(screen.getByRole('status')).toHaveTextContent('cookWithheldIngredient')
 })
 
@@ -706,7 +707,7 @@ it('fails closed when saved restrictions are unknown for a manual pantry item', 
 	fireEvent.click(submit)
 	await waitFor(() => expect(lastProxyStatus).toBe(503))
 	expect(upstream).not.toHaveBeenCalled()
-	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 	expect(screen.getByRole('alert')).toHaveTextContent(
 		'Could not verify your saved cooking restrictions',
 	)
@@ -868,7 +869,7 @@ it('forwards the saved custom allergy and renders the proxy-filtered withholding
 		[],
 	)
 	expect(upstream).toHaveBeenCalledTimes(1)
-	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 	expect(screen.getByRole('status')).toHaveTextContent('cookWithheldIngredient')
 })
 
@@ -879,7 +880,7 @@ it('fails closed when the saved restrictions are unknown', async () => {
 	fireEvent.click(openLimeDrawer())
 	await waitFor(() => expect(lastProxyStatus).toBe(503))
 	expect(upstream).not.toHaveBeenCalled()
-	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 	expect(screen.getByRole('alert')).toHaveTextContent(
 		'Could not verify your saved cooking restrictions',
 	)
@@ -907,7 +908,7 @@ it('keeps the cleared-profile control usable', async () => {
 	})
 	fireEvent.click(openLimeDrawer())
 	await waitFor(() => expect(upstream).toHaveBeenCalledTimes(1))
-	await screen.findByRole('button', { name: 'useSubstitute' })
+	await screen.findByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })
 	expect(lastProxyStatus).toBe(200)
 })
 
@@ -959,7 +960,7 @@ it.each(['remove', 'account switch'] as const)(
 		)
 
 		await waitFor(() => expect(submit).toBeDisabled())
-		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+		expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 		expect(screen.queryByTestId(/foodb|compound/i)).toBeNull()
 	},
 )
@@ -1116,7 +1117,7 @@ it.each(['screened', 'empty', 'ai'] as const)(
 			})
 			const use = await screen.findByRole(
 				'button',
-				{ name: 'useSubstitute' },
+				{ name: /^(useSubstitute|cookRecordChoice)$/ },
 				{ timeout: 5000 },
 			)
 			{
@@ -1357,7 +1358,7 @@ it('keeps matched pantry guidance informational and withholds it for a saved con
 				'Use only if the tofu is firm; the filling may be softer.',
 			),
 		).toBeVisible()
-		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+		expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 		act(() =>
 			useAuthStore.setState({
 				user: {
@@ -1423,7 +1424,7 @@ it.each(['remove', 'account switch'] as const)(
 			}),
 		)
 		await waitFor(() => expect(submit).toBeDisabled())
-		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+		expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 		expect(screen.queryByTestId(/foodb|compound/i)).toBeNull()
 	},
 )

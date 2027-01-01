@@ -1,5 +1,7 @@
 /** Translate transport failures without treating them as a valid empty result. */
 export function cookingSuggestionErrorKey(status?: number, message = '') {
+	if (message.startsWith('Could not verify your saved cooking restrictions'))
+		return null
 	if (status != null && [400, 401, 403, 422].includes(status)) return null
 	if (status === 429) return 'cookErrorRateLimited'
 	if (status === 408 || status === 504) return 'cookErrorTimeout'

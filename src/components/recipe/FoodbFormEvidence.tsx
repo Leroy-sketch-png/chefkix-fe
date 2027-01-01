@@ -95,7 +95,7 @@ export function FoodbFormEvidence({
 					return (
 						<div key={side} className='space-y-1'>
 							<label className='grid gap-1'>
-								{label}
+								{t('chooseFoodbForm')}: {label}
 								<select
 									aria-label={`${t('foodbFormsTitle')} ${label}`}
 									value={id}
