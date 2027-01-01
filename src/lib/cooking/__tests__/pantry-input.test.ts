@@ -112,11 +112,11 @@ describe('parsePantryInput', () => {
 			uncertain: [],
 		})
 		expect(parsePantryInput('I have soy milk')).toEqual({
-			names: [],
+			names: ['soy milk'],
 			uncertain: [],
 		})
 		expect(parsePantryInput('Tôi có sữa đậu nành')).toEqual({
-			names: [],
+			names: ['soy milk'],
 			uncertain: [],
 		})
 	})
@@ -124,11 +124,20 @@ describe('parsePantryInput', () => {
 	it('does not promote a negated qualified compound', () => {
 		expect(parsePantryInput('không có soy milk')).toEqual({
 			names: [],
-			uncertain: [],
+			uncertain: ['soy milk'],
 		})
 		expect(parsePantryInput('Không có sữa đậu nành')).toEqual({
 			names: [],
-			uncertain: [],
+			uncertain: ['soy milk'],
+		})
+	})
+
+	it('keeps exhausted citrus separate from positively stated vinegar and sesame oil', () => {
+		expect(
+			parsePantryInput('Hết chanh rồi, nhà mình còn giấm ăn với dầu mè thôi'),
+		).toEqual({
+			names: ['vinegar', 'sesame oil'],
+			uncertain: ['chanh'],
 		})
 	})
 })

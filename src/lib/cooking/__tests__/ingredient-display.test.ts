@@ -15,6 +15,9 @@ describe('cooking ingredient display', () => {
 
 	it.each([
 		['fresh lime juice', 'nước cốt chanh xanh tươi'],
+		['soy milk', 'sữa đậu nành'],
+		['rice milk', 'sữa gạo'],
+		['oat milk', 'sữa yến mạch'],
 		['sesame oil', 'dầu mè'],
 		['cooking oil', 'dầu ăn'],
 		['vinegar', 'giấm'],

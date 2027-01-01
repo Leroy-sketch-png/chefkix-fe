@@ -80,6 +80,9 @@ import {
 	type CulinaryUse,
 } from '@/lib/cooking/saved-substitution-context'
 
+const graphLookupIngredient = (value: string) =>
+	confirmedPantryName(value) ?? cookingIngredientDisplay('en', value)
+
 interface CookingSubstitutionButtonProps {
 	recipeId?: string
 	ingredientName: string
@@ -864,7 +867,12 @@ export function CookingSubstitutionButton({
 		// Conversational requests render above the form, unlike confirmed pantry results.
 		if (pantryContextOverride?.trim()) revealDialogTop()
 		try {
-			const response = await getSubstitutions(ingredientName)
+			// The published graph is keyed by canonical English identities while
+			// Cook Now renders the recipe's localized ingredient label. Resolve
+			// only maintained complete aliases for lookup; keep the localized
+			// original in the model contract and in the user's UI.
+			const graphIngredient = graphLookupIngredient(ingredientName)
+			const response = await getSubstitutions(graphIngredient)
 			if (requestGeneration !== requestGenerationRef.current) return
 			const graphEntries =
 				response.success && Array.isArray(response.data) ? response.data : []
@@ -894,7 +902,7 @@ export function CookingSubstitutionButton({
 				discoveryContext,
 			)
 			const validatedCandidates = validatedSwapCandidates(
-				ingredientName,
+				graphIngredient,
 				discoveryContext,
 			)
 			const unfilteredModelCandidates = [
@@ -993,7 +1001,7 @@ export function CookingSubstitutionButton({
 					for (const row of modelData.substitutions) {
 						const local = row.candidateId && candidateById.get(row.candidateId)
 						if (local && row.name === local.name && row.source === 'knowledge_graph' &&
-							resolveAllergenSafety(row, []).status !== 'blocked') allowed.add(local.name)
+							resolveAllergenSafety(row, authoredFlags).status !== 'blocked') allowed.add(local.name)
 					}
 				}
 				setFallbackRevision(modelData.graphRevision)
@@ -1043,8 +1051,8 @@ export function CookingSubstitutionButton({
 				return
 			}
 			if (discovery.success) {
-				// A valid AI abstention/clarification is fail-closed; do not override it
-				// with a locally ranked suggestion.
+				// A valid AI abstention/clarification is fail-closed; do not replace
+				// the service's withheld decision with a locally ranked suggestion.
 				setProactiveSubstitutions([])
 				setProactiveSource(null)
 				setProactiveDisposition(
@@ -1130,8 +1138,9 @@ export function CookingSubstitutionButton({
 	// A positive ingredient check cannot cancel an explicit conflict on a
 	// ranked item. An empty profile here only parses the service's own verdict.
 	const explicitVetoes = new Set(
-		[...substitutions, ...proactiveSubstitutions]
-			.filter(item => resolveAllergenSafety(item, []).status === 'blocked')
+			[...substitutions, ...proactiveSubstitutions].filter(
+				item => resolveAllergenSafety(item, []).status === 'blocked',
+			)
 			.map(item => boundName(item.name)),
 	)
 	const vetoNotice = (name: string) => (
@@ -1172,7 +1181,9 @@ export function CookingSubstitutionButton({
 		requestIdentity: CookingRequestIdentity,
 	) => {
 		try {
-			const response = await getSubstitutions(requestIdentity.ingredientName)
+			const response = await getSubstitutions(
+				graphLookupIngredient(requestIdentity.ingredientName),
+			)
 			if (
 				requestGeneration !== requestGenerationRef.current ||
 				!sameCookingRequestIdentity(requestIdentity, requestContextRef.current)
@@ -1598,7 +1609,7 @@ export function CookingSubstitutionButton({
 						if (savedEvidence.length === 0) {
 							try {
 								const savedResponse = await getSubstitutions(
-									requestIdentity.ingredientName,
+									graphLookupIngredient(requestIdentity.ingredientName),
 								)
 								if (
 									requestGeneration !== requestGenerationRef.current ||
@@ -1699,7 +1710,9 @@ export function CookingSubstitutionButton({
 		setPanStage('')
 		setSavedLoading(true)
 		try {
-			const response = await getSubstitutions(ingredientName)
+			const response = await getSubstitutions(
+				graphLookupIngredient(ingredientName),
+			)
 			if (requestGeneration !== requestGenerationRef.current) return
 			if (response.success && response.data) {
 				setGraphNames({scope:evidenceScope,names:response.data.map(entry => entry.alternative)})

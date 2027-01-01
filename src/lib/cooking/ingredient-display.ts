@@ -4,6 +4,8 @@ const NAMES = [
 	['pork mince', 'thịt heo xay'],
 	['ground beef', 'thịt bò xay'],
 	['ground chicken', 'thịt gà xay'],
+	['chicken breast', 'ức gà'],
+	['chicken thigh', 'đùi gà'],
 	['tofu', 'đậu phụ'],
 	['firm tofu', 'đậu phụ cứng'],
 	['silken tofu', 'đậu phụ non'],
@@ -24,6 +26,9 @@ const NAMES = [
 	['egg', 'trứng'],
 	['eggs', 'trứng'],
 	['milk', 'sữa'],
+	['soy milk', 'sữa đậu nành'],
+	['rice milk', 'sữa gạo'],
+	['oat milk', 'sữa yến mạch'],
 	['coconut milk', 'nước cốt dừa'],
 	['flour', 'bột mì'],
 	['sugar', 'đường'],
@@ -74,6 +79,18 @@ const DISPLAY_ONLY = [
 	['red wine vinegar', 'giấm rượu vang đỏ'],
 ] as const
 
+// These display-only names are also safe, complete pantry identities when a
+// cook states them in a positive clause. Keep this allowlist narrow: generic
+// labels such as "dầu ăn" still require clarification rather than becoming a
+// confirmed identity.
+const PANTRY_IDENTITIES = new Set([
+	'vinegar',
+	'sesame oil',
+	'soy milk',
+	'rice milk',
+	'oat milk',
+])
+
 const DISPLAY_NAMES = [...NAMES, ...DISPLAY_ONLY]
 
 const normalize = (value: string) =>
@@ -100,7 +117,9 @@ export function cookingIngredientSourceNames(value: string): string[] {
 	if (typeof value !== 'string' || !value.trim()) return []
 	const normalized = value.normalize('NFC')
 	const found: string[] = []
-	for (const [en, vi] of NAMES) {
+	for (const [en, vi] of [...NAMES, ...DISPLAY_ONLY]) {
+		if (!PANTRY_IDENTITIES.has(en) && !NAMES.some(([name]) => name === en))
+			continue
 		if (
 			[en, vi].some(alias => {
 				const escaped = alias.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')

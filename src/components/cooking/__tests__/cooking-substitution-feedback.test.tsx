@@ -4646,6 +4646,11 @@ describe('compact screened pantry swap', () => {
 	it('keeps a profile conflict blocked even for a screened pantry result', async () => {
 		mockCookingLocale = 'en'
 		mockCookingAllergenFlags = ['soybeans']
+		jest.mocked(getCookingPreferences).mockResolvedValue({
+			success: true,
+			statusCode: 200,
+			data: { ...DEFAULT_COOKING_PREFERENCES, allergies: ['soybeans'] },
+		})
 		mockedResolvePairIdentities.mockResolvedValue([])
 		mockedSuggest.mockResolvedValueOnce({
 			success: true,

@@ -1,6 +1,20 @@
 import { deriveSwapGuidance } from '../swap-guidance'
 
 describe('deriveSwapGuidance', () => {
+	it('uses edible mass and doneness rather than copying a breast timer', () => {
+		const input = {
+			original: 'chicken breast', replacement: 'chicken thigh',
+			step: 'Grill 6 min per side.', quantity: 400, unit: 'g', locale: 'vi',
+		}
+		const result = deriveSwapGuidance(input)
+		expect(result?.amount).toBe('400 g')
+		expect(result?.action).toContain('lọc xương')
+		expect(result?.action).toContain('74°C')
+		expect(result?.action).not.toContain('6 min')
+		for (const change of [{ unit: 'cup' }, { step: 'Reheat grilled chicken' }, { replacement: 'tofu' }]) {
+			expect(deriveSwapGuidance({ ...input, ...change })).toBeNull()
+		}
+	})
 	it('derives a source-backed melted butter to coconut oil baking instruction in English', () => {
 		expect(
 			deriveSwapGuidance({

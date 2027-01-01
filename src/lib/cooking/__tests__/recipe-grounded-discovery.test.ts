@@ -161,6 +161,25 @@ describe('recipe-grounded discovery', () => {
 		expect(lemonResult.map(item => item.name)).toContain('vinegar')
 	})
 
+	it('keeps milk peers in the measured bechamel slate without asserting label safety', () => {
+		const result = validatedSwapCandidates('milk', {
+			stepContext:
+				'Đun chảy bơ, đánh bột mì vào, từ từ thêm sữa ấm. Nấu đến khi đặc.',
+			recipeTitle: 'Moussaka Hy Lạp',
+			locale: 'vi',
+			quantity: '500',
+			unit: 'ml',
+		})
+
+		expect(result.map(item => item.name)).toEqual([
+			'soy milk',
+			'rice milk',
+			'oat milk',
+		])
+		expect(result.every(item => item.notes.includes('500 ml'))).toBe(true)
+		expect(result.every(item => item.notes.includes('nhãn'))).toBe(true)
+	})
+
 	it('returns no fallback candidate for an unsupported or ambiguous step', () => {
 		expect(
 			validatedSwapCandidates('lime juice', {
