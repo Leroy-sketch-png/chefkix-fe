@@ -247,7 +247,9 @@ const StepInstruction = ({
 	}
 
 	const adapted =
-		continuation?.inlineAction?.verifiedFilling &&
+		continuation?.inlineAction &&
+		(continuation.inlineAction.verifiedFilling ||
+			(continuation.cookOwned && continuation.adjustment)) &&
 		!hasBatterLiquidConflict(
 			continuation.originalIngredient,
 			continuation.substituteIngredient,
@@ -393,7 +395,8 @@ const StepInstruction = ({
 								</p>
 							</div>
 						)}
-						{choice.modelNote && (
+						{choice.modelNote &&
+							!(choice.cookOwned && (choice.adjustment || choice.inlineAction)) && (
 							<div className='rounded-lg border border-border-subtle bg-bg-elevated/60 p-3 text-left'>
 								<p className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
 									{t('cookChoiceModelNoteUnverifiedLabel')}
@@ -922,7 +925,7 @@ export function adaptedDisplayInstruction(
 	// Insert tofu preparation at the reviewed filling's explicit mix
 	// sentence, after any preceding cabbage preparation. Never rewrite a
 	// separate, conditional, negated, or multiply-mentioned ingredient.
-	if (
+	const tofuCandidate = !(
 		original.trim().toLowerCase() !== 'ground pork' ||
 		!['tofu', 'firm tofu', 'extra firm tofu', 'extra-firm tofu'].includes(
 			substitute.trim().toLowerCase(),
@@ -934,7 +937,9 @@ export function adaptedDisplayInstruction(
 			description,
 		)
 	)
-		return null
+	if (!tofuCandidate) {
+		// Continue below with the general single-ingredient adaptation.
+	} else {
 	const mix =
 		/(^|[.!?]\s+)(Mix\s+(?:with\s+)?)(ground pork|pork mince|minced pork|pork)\b/giu
 	const matches = [...description.matchAll(mix)]
@@ -967,10 +972,34 @@ export function adaptedDisplayInstruction(
 			? 'extra-firm tofu'
 			: 'firm tofu'
 	const preparation = generic ? 'Use only if the tofu is firm. ' : ''
-	return description.replace(
+	const tofuInstruction = description.replace(
 		mix,
 		`$1${preparation}Drain and crumble the ${identity}. $2${identity}`,
 	)
+	if (tofuInstruction !== description) return tofuInstruction
+	}
+
+	// General single-ingredient adaptation: only rewrite a single, positive
+	// mention in the active step. Conditional, negated, sequencing, and
+	// multi-mention instructions remain unchanged and keep the original visible.
+	const escapedOriginal = original.trim().replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+	const mention = new RegExp(`\\b${escapedOriginal}\\b`, 'giu')
+	const mentions = description.match(mention)
+	if (
+		!escapedOriginal ||
+		!mentions ||
+		mentions.length !== 1 ||
+		/\b(?:no|not|never|if|unless|or|optional|instead|without|skip|omit|cannot|separate|separately|reserve|later|before|after)\b|\b\w+n['’]t\b/iu.test(description)
+	)
+		return null
+	const displaySubstitute = substitute.trim()
+	const displayOriginal = original.trim()
+	if (!displaySubstitute || !displayOriginal) return null
+	const genericInstruction =
+		locale.split('-')[0] === 'vi'
+			? `Ở bước này, dùng ${displaySubstitute} thay cho ${displayOriginal}.`
+			: `For this step, use ${displaySubstitute} in place of ${displayOriginal}.`
+	return genericInstruction
 }
 
 const CompactModeRenderer = ({

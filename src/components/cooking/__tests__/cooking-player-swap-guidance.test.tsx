@@ -6,13 +6,14 @@ import { useUiStore } from '@/store/uiStore'
 
 const mockShowImmediateRewards = jest.fn()
 const mockVoiceOptions = jest.fn()
+let mockLocale = 'en'
 
 jest.mock('next/navigation', () => ({
 	usePathname: () => '/recipes/recipe-1',
 	useRouter: () => ({ refresh: jest.fn() }),
 }))
 jest.mock('next-intl', () => ({
-	useLocale: () => 'en',
+	useLocale: () => mockLocale,
 	useTranslations: () => (key: string, values?: Record<string, string>) => {
 		if (
 			key !== 'cookChoiceGuidedInstruction' &&
@@ -133,9 +134,13 @@ jest.mock('../CookingSubstitutionButton', () => ({
 			onClick={() =>
 				void props.onChoice(
 					'accept',
-					'coconut oil',
+					props.ingredientName.toLowerCase().includes('chicken')
+						? 'chicken thigh'
+						: 'coconut oil',
 					'receipt-1',
 					'suggestion-1',
+					undefined,
+					props.ingredientName.toLowerCase().includes('chicken'),
 				)
 			}
 		>
@@ -271,6 +276,82 @@ it('routes a session-backed active-step shortcut through the smart swap contract
 			'The original recipe instruction follows unchanged.',
 		)
 	} finally {
+		view.unmount()
+		useCookingStore.setState(originalCooking)
+		useUiStore.setState(originalUi)
+		useAuthStore.setState(originalAuth)
+	}
+})
+
+it('uses the screened source amount when the active step prose omits the ingredient', async () => {
+	mockLocale = 'vi'
+	const originalCooking = useCookingStore.getState()
+	const originalUi = useUiStore.getState()
+	const originalAuth = useAuthStore.getState()
+	useAuthStore.setState({
+		user: { userId: 'owner-1', allergenFlags: [] } as never,
+		isAuthenticated: true,
+		isHydrated: true,
+		isLoading: false,
+		isLoggingOut: false,
+	})
+	useCookingStore.setState({
+		sessionOwnerId: 'owner-1',
+		session: {
+			sessionId: 'session-2',
+			recipeId: 'protein-bowl',
+			status: 'paused',
+			currentStep: 2,
+			completedSteps: [],
+			activeTimers: [],
+		} as never,
+		recipe: {
+			id: 'protein-bowl',
+			title: 'Protein Power Bowl',
+			fullIngredientList: [
+				{ name: 'chicken breast', quantity: '400', unit: 'g' },
+			],
+			steps: [
+				{
+					stepNumber: 1,
+					title: 'Prep',
+					description: 'Prepare the bowl.',
+				},
+				{
+					stepNumber: 2,
+					title: 'Season and grill',
+					description:
+						'Nêm bột tỏi, bột hành và muối. Nướng 6 phút mỗi mặt đến khi nhiệt độ lõi đạt 165F.',
+					ingredients: [{ name: 'chicken breast', quantity: '400', unit: 'g' }],
+				},
+			],
+		} as never,
+		isLoading: false,
+		isPreviewMode: false,
+		interactionMode: 'ACTIVE',
+		cookChoiceNotes: [
+			{
+				sessionId: 'session-2',
+				recipeId: 'protein-bowl',
+				ownerId: 'owner-1',
+				stepNumber: 2,
+				originalIngredient: 'chicken breast',
+				substituteIngredient: 'chicken thigh',
+				screenedPantry: true,
+				screenedFromStepNumber: 2,
+			},
+		],
+	})
+	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
+	const view = render(<CookingPlayer />)
+	try {
+		await waitFor(() =>
+			expect(screen.getByTestId('accepted-swap-action')).toHaveTextContent(
+				/400 g.*74°C/,
+			),
+		)
+	} finally {
+		mockLocale = 'en'
 		view.unmount()
 		useCookingStore.setState(originalCooking)
 		useUiStore.setState(originalUi)

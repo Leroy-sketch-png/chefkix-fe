@@ -390,4 +390,36 @@ describe('StepV2Renderer cook choice guidance', () => {
 			'Hướng dẫn gốc của công thức (không thay đổi): Warm butter in a skillet over medium heat.',
 		)
 	})
+
+	it('leads with one applied measured instruction and hides stale model wording', () => {
+		render(
+			<StepV2Renderer
+				step={{ ...step, description: 'Cook 400 g chicken breast for 6 minutes.' }}
+				mode='full'
+				totalSteps={2}
+				cookChoiceActions={[
+					{
+						originalIngredient: 'chicken breast',
+						substituteIngredient: 'chicken thigh',
+						cookOwned: true,
+						modelNote: 'Use the old six-minute note.',
+						inlineAction: {
+							amount: '400 g boneless',
+							change: 'Cook until 74°C internal temperature.',
+							action: 'Cook the thigh through.',
+							verifiedFilling: true,
+						},
+					},
+				]}
+			/>,
+		)
+
+		const instruction = screen.getByTestId('cook-choice-step-instruction')
+		expect(instruction).toHaveTextContent('For this step, use chicken thigh in place of chicken breast.')
+		expect(instruction).toHaveTextContent('400 g boneless')
+		expect(instruction).toHaveTextContent('Cook until 74°C internal temperature.')
+		expect(instruction).not.toHaveTextContent('Use the old six-minute note.')
+		const original = screen.getByText('Cook 400 g chicken breast for 6 minutes.')
+		expect(original).not.toBeVisible()
+	})
 })
