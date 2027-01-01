@@ -166,7 +166,7 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 							food.source && (
 								<div key={food.fdcId}>
 									<a href={food.source.url} target='_blank' rel='noreferrer'>
-										{food.description}
+										{food.description} · FDC {food.fdcId}
 									</a>
 									<UsdaSourceDetailRows fdcId={food.fdcId} />
 								</div>
