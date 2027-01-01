@@ -6,6 +6,7 @@ import { motion } from 'framer-motion'
 import { DURATION_S } from '@/lib/motion'
 import { PATHS } from '@/constants/paths'
 import { navigateBackOrFallback } from '@/lib/safe-navigation'
+import { unlistedInstructionMentions } from '@/lib/recipe-instruction-mentions'
 import { copyToClipboard } from '@/lib/clipboard'
 import {
 	Recipe,
@@ -81,12 +82,13 @@ import { handleRecipeDetailKeyDown } from '@/lib/recipeDetailKeyboardShortcuts'
 import { SimilarRecipes } from '@/components/recipe/SimilarRecipes'
 import { RecipeReviews } from '@/components/recipe/RecipeReviews'
 import { RecipeIngredientChecklistItem } from '@/components/recipe/RecipeIngredientChecklistItem'
+import {
+	isKnownAuthor,
+	RecipeAuthorByline,
+} from '@/components/recipe/RecipeAuthorByline'
 import { RecipeAllergenBanner } from '@/components/recipe/RecipeAllergenBanner'
 import { RecipeStepPreviewHeader } from '@/components/recipe/RecipeStepPreviewHeader'
-import {
-	QualityBadge,
-	getTierDescription,
-} from '@/components/recipe/QualityBadge'
+import { QualityBadge, qualityTierKey } from '@/components/recipe/QualityBadge'
 import { Portal } from '@/components/ui/portal'
 import {
 	remixRecipe,
@@ -114,7 +116,16 @@ import { Breadcrumbs } from '@/components/ui/breadcrumbs'
 import { RevealOnScroll } from '@/components/ui/reveal-on-scroll'
 import { LazySection } from '@/components/ui/lazy-section'
 import { calibrateDifficulty, CalibrationResult } from '@/services/ml'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { localizedStepText } from '@/lib/cooking/localized-step'
+import {
+	localizedRecipeTitle,
+	localizedRecipeDescription,
+	localizedRecipeIngredient,
+	localizedRecipeUnit,
+	localizedRecipeDifficulty,
+	recipePhotoCredit,
+} from '@/lib/recipe-localization'
 import { logDevError } from '@/lib/dev-log'
 import { settleOptimisticMutation } from '@/lib/optimistic-mutation'
 import { generateRecipeJsonLd, jsonLd } from '@/lib/seo'
@@ -158,6 +169,8 @@ function RecipeDetailContent() {
 	const searchParams = useSearchParams()
 	const recipeId = params?.id as string
 	const t = useTranslations('recipeDetail')
+	const locale = useLocale()
+	const cue = useTranslations('instructionCue')
 	const tRecipe = useTranslations('recipe')
 	const tCooking = useTranslations('cooking')
 
@@ -232,6 +245,10 @@ function RecipeDetailContent() {
 	const recipeIngredientData = inspectRecipeIngredients(
 		recipe?.fullIngredientList,
 	)
+	const instructionMentions = unlistedInstructionMentions(
+		recipeIngredientData.names,
+		recipe?.steps?.map(step => step.description || '') || [],
+	)
 	const [isLoading, setIsLoading] = useState(true)
 	const [error, setError] = useState<string | null>(null)
 	const [isLiked, setIsLiked] = useState(false)
@@ -258,7 +275,7 @@ function RecipeDetailContent() {
 	>({})
 
 	// Check if current user is the recipe owner
-	const isOwner = user?.userId === recipe?.author?.userId
+	const isOwner = isKnownAuthor(user?.userId, recipe?.author?.userId)
 
 	const fetchRecipe = useCallback(async () => {
 		const requestSequence = ++recipeRequestSequence.current
@@ -842,7 +859,13 @@ function RecipeDetailContent() {
 					<Breadcrumbs
 						items={[
 							{ label: t('explore'), href: '/explore' },
-							{ label: recipe.title },
+							{
+								label: localizedRecipeTitle(
+									recipe.title,
+									locale,
+									recipe.description,
+								),
+							},
 						]}
 					/>
 				</PremiumSurface>
@@ -867,12 +890,20 @@ function RecipeDetailContent() {
 							>
 								<ImageLightbox
 									src={getRecipeImage(recipe)}
-									alt={recipe.title}
+									alt={localizedRecipeTitle(
+										recipe.title,
+										locale,
+										recipe.description,
+									)}
 									className='absolute inset-0 w-full h-full'
 								>
 									<Image
 										src={getRecipeImage(recipe)}
-										alt={recipe.title}
+										alt={localizedRecipeTitle(
+											recipe.title,
+											locale,
+											recipe.description,
+										)}
 										fill
 										sizes='100vw'
 										className='object-cover transition-transform duration-[15s] ease-linear group-hover:scale-110 group-hover:rotate-1'
@@ -912,7 +943,7 @@ function RecipeDetailContent() {
 								)}
 								data-testid='recipe-detail-desktop-difficulty'
 							>
-								{recipe.difficulty}
+								{localizedRecipeDifficulty(recipe.difficulty, locale)}
 							</motion.div>
 
 							{/* Video play button overlay */}
@@ -964,15 +995,31 @@ function RecipeDetailContent() {
 									data-testid='recipe-detail-desktop-title'
 									className='mb-4 text-3xl font-black leading-[1.1] tracking-tight text-white drop-shadow-lg md:text-4xl'
 								>
-									{recipe.title}
+									{localizedRecipeTitle(
+										recipe.title,
+										locale,
+										recipe.description,
+									)}
 								</motion.h1>
 								<motion.p
 									initial={{ opacity: 0 }}
 									animate={{ opacity: 1 }}
 									className='mb-2 line-clamp-3 max-w-3xl text-lg font-medium leading-relaxed text-white/90 drop-shadow-md md:line-clamp-none'
 								>
-									{recipe.description}
+									{localizedRecipeDescription(
+										recipe.title,
+										recipe.description,
+										locale,
+									)}
 								</motion.p>
+								{recipePhotoCredit(recipe.coverImageUrl?.[0]) && (
+									<a
+										className='text-sm text-white underline'
+										href={recipePhotoCredit(recipe.coverImageUrl?.[0])}
+									>
+										{t('photoCredits')}
+									</a>
+								)}
 							</div>
 						</div>
 
@@ -989,7 +1036,7 @@ function RecipeDetailContent() {
 											difficultyBadgeClass,
 										)}
 									>
-										{recipe.difficulty}
+										{localizedRecipeDifficulty(recipe.difficulty, locale)}
 									</span>
 									{recipe.xpReward != null && recipe.xpReward > 0 && (
 										<span
@@ -1007,14 +1054,30 @@ function RecipeDetailContent() {
 									data-testid='recipe-detail-mobile-title'
 									className='break-words text-2xl font-black leading-tight tracking-tight text-text-primary'
 								>
-									{recipe.title}
+									{localizedRecipeTitle(
+										recipe.title,
+										locale,
+										recipe.description,
+									)}
 								</h1>
 								<p
 									data-testid='recipe-detail-mobile-description'
 									className='break-words text-base leading-relaxed text-text-secondary'
 								>
-									{recipe.description}
+									{localizedRecipeDescription(
+										recipe.title,
+										recipe.description,
+										locale,
+									)}
 								</p>
+								{recipePhotoCredit(recipe.coverImageUrl?.[0]) && (
+									<a
+										className='text-sm text-brand underline'
+										href={recipePhotoCredit(recipe.coverImageUrl?.[0])}
+									>
+										{t('photoCredits')}
+									</a>
+								)}
 							</div>
 
 							<div className='mb-6'>
@@ -1023,32 +1086,10 @@ function RecipeDetailContent() {
 										initial={{ opacity: 0, x: -10 }}
 										animate={{ opacity: 1, x: 0 }}
 									>
-										<Link
-											href={`/${recipe.author.userId}`}
-											className='group/author inline-flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-bg-elevated'
-										>
-											<div className='relative size-12 overflow-hidden rounded-full ring-2 ring-border ring-offset-2 ring-offset-bg-card transition-all group-hover/author:ring-brand'>
-												<Image
-													src={
-														recipe.author.avatarUrl || '/placeholder-avatar.svg'
-													}
-													alt={recipe.author.username || t('recipeAuthor')}
-													fill
-													sizes='48px'
-													className='object-cover'
-												/>
-											</div>
-											<div>
-												<p className='font-semibold text-text-primary group-hover/author:text-brand'>
-													{recipe.author.displayName ||
-														recipe.author.username ||
-														t('unknownChef')}
-												</p>
-												<p className='text-sm text-text-muted'>
-													@{recipe.author.username}
-												</p>
-											</div>
-										</Link>
+										<RecipeAuthorByline
+											author={recipe.author}
+											fallbackName={t('unknownChef')}
+										/>
 									</motion.div>
 								)}
 							</div>
@@ -1061,37 +1102,43 @@ function RecipeDetailContent() {
 								className='mb-6 flex flex-wrap items-center gap-6 border-y border-border-subtle py-5'
 							>
 								{/* Time with prep + cook breakdown */}
-								<motion.span
-									variants={staggerItem}
-									className='flex items-center gap-2 text-text-secondary'
-								>
-									<Clock className='size-5 text-brand' />
-									<TooltipProvider delayDuration={100}>
-										<Tooltip>
-											<TooltipTrigger asChild>
-												<span className='cursor-help font-medium underline decoration-dotted underline-offset-4'>
-													{tRecipe('totalTime')}: {totalTime} {t('unitMin')}
-												</span>
-											</TooltipTrigger>
-											<TooltipContent className='p-3'>
-												<div className='space-y-1 text-sm'>
-													<div className='flex items-center gap-2'>
-														<Timer className='size-4 text-text-muted' />
-														<span>
-															{t('prepMin', { n: recipe.prepTimeMinutes || 0 })}
-														</span>
+								{totalTime > 0 && (
+									<motion.span
+										variants={staggerItem}
+										className='flex items-center gap-2 text-text-secondary'
+									>
+										<Clock className='size-5 text-brand' />
+										<TooltipProvider delayDuration={100}>
+											<Tooltip>
+												<TooltipTrigger asChild>
+													<span className='cursor-help font-medium underline decoration-dotted underline-offset-4'>
+														{tRecipe('totalTime')}: {totalTime} {t('unitMin')}
+													</span>
+												</TooltipTrigger>
+												<TooltipContent className='p-3'>
+													<div className='space-y-1 text-sm'>
+														<div className='flex items-center gap-2'>
+															<Timer className='size-4 text-text-muted' />
+															<span>
+																{t('prepMin', {
+																	n: recipe.prepTimeMinutes || 0,
+																})}
+															</span>
+														</div>
+														<div className='flex items-center gap-2'>
+															<UtensilsCrossed className='size-4 text-brand' />
+															<span>
+																{t('cookMin', {
+																	n: recipe.cookTimeMinutes || 0,
+																})}
+															</span>
+														</div>
 													</div>
-													<div className='flex items-center gap-2'>
-														<UtensilsCrossed className='size-4 text-brand' />
-														<span>
-															{t('cookMin', { n: recipe.cookTimeMinutes || 0 })}
-														</span>
-													</div>
-												</div>
-											</TooltipContent>
-										</Tooltip>
-									</TooltipProvider>
-								</motion.span>
+												</TooltipContent>
+											</Tooltip>
+										</TooltipProvider>
+									</motion.span>
+								)}
 
 								{/* Servings */}
 								<motion.span
@@ -1114,7 +1161,7 @@ function RecipeDetailContent() {
 										<Tooltip>
 											<TooltipTrigger asChild>
 												<span className='cursor-help font-medium underline decoration-dotted underline-offset-4'>
-													{recipe.difficulty}
+													{localizedRecipeDifficulty(recipe.difficulty, locale)}
 												</span>
 											</TooltipTrigger>
 											<TooltipContent className='max-w-xs p-3'>
@@ -1140,7 +1187,10 @@ function RecipeDetailContent() {
 												) : (
 													<p className='text-sm text-text-secondary'>
 														{t('difficultyLevelRecipe', {
-															difficulty: recipe.difficulty,
+															difficulty: localizedRecipeDifficulty(
+																recipe.difficulty,
+																locale,
+															),
 														})}
 													</p>
 												)}
@@ -1156,7 +1206,10 @@ function RecipeDetailContent() {
 														<span className='inline-flex items-center gap-1 rounded-full bg-xp/10 px-2 py-0.5 text-xs font-medium text-xp'>
 															<Sparkles className='size-3' />
 															{t('aiLabel')}
-															{calibration.predictedDifficulty}
+															{localizedRecipeDifficulty(
+																calibration.predictedDifficulty,
+																locale,
+															)}
 														</span>
 													</TooltipTrigger>
 													<TooltipContent className='max-w-xs p-3'>
@@ -1169,7 +1222,10 @@ function RecipeDetailContent() {
 																	steps: recipe.steps?.length ?? 0,
 																	ingredients:
 																		recipe.fullIngredientList?.length ?? 0,
-																	difficulty: calibration.predictedDifficulty,
+																	difficulty: localizedRecipeDifficulty(
+																		calibration.predictedDifficulty,
+																		locale,
+																	),
 																	confidence: Math.round(
 																		calibration.confidence * 100,
 																	),
@@ -1207,10 +1263,16 @@ function RecipeDetailContent() {
 												<TooltipContent className='max-w-xs p-3'>
 													<div className='space-y-1 text-sm'>
 														<p className='font-semibold text-text-primary'>
-															{t('recipeQuality', { tier: recipe.qualityTier })}
+															{t('recipeQuality', {
+																tier: tRecipe(
+																	qualityTierKey(recipe.qualityTier),
+																),
+															})}
 														</p>
 														<p className='text-text-secondary'>
-															{getTierDescription(recipe.qualityTier)}
+															{tRecipe(
+																`${qualityTierKey(recipe.qualityTier)}Desc`,
+															)}
 														</p>
 														{recipe.qualityScore != null && (
 															<div className='flex items-center gap-2'>
@@ -1313,9 +1375,6 @@ function RecipeDetailContent() {
 										<>
 											<Play className='size-6 fill-white' />
 											{t('startCooking')}
-											<kbd className='ml-2 rounded bg-white/20 px-1.5 py-0.5 text-xs font-normal'>
-												Enter
-											</kbd>
 										</>
 									)}
 								</motion.button>
@@ -1342,9 +1401,6 @@ function RecipeDetailContent() {
 											value={likeCount}
 											className='tabular-nums'
 										/>
-										<kbd className='hidden text-xs font-normal text-text-muted sm:inline'>
-											L
-										</kbd>
 									</motion.button>
 									<motion.button
 										type='button'
@@ -1369,9 +1425,6 @@ function RecipeDetailContent() {
 											/>
 										</motion.span>
 										{isSaved ? t('saved') : t('save')}
-										<kbd className='hidden text-xs font-normal text-text-muted sm:inline'>
-											S
-										</kbd>
 									</motion.button>
 									<motion.button
 										type='button'
@@ -1575,7 +1628,12 @@ function RecipeDetailContent() {
 										+<AnimatedNumber value={recipe.xpBreakdown.base} />
 									</div>
 									<div className='text-xs text-text-muted'>
-										{t('xpBase', { difficulty: recipe.difficulty })}
+										{t('xpBase', {
+											difficulty: localizedRecipeDifficulty(
+												recipe.difficulty,
+												locale,
+											),
+										})}
 									</div>
 								</div>
 								<div className='rounded-xl bg-bg-card p-4 text-center'>
@@ -1586,14 +1644,18 @@ function RecipeDetailContent() {
 										{t('xpSteps', { n: recipe.steps.length })}
 									</div>
 								</div>
-								<div className='rounded-xl bg-bg-card p-4 text-center'>
-									<div className='text-2xl font-bold tabular-nums text-success'>
-										+<AnimatedNumber value={recipe.xpBreakdown.time} />
+								{(totalTime > 0 || recipe.xpBreakdown.time > 0) && (
+									<div className='rounded-xl bg-bg-card p-4 text-center'>
+										<div className='text-2xl font-bold tabular-nums text-success'>
+											+<AnimatedNumber value={recipe.xpBreakdown.time} />
+										</div>
+										<div className='text-xs text-text-muted'>
+											{totalTime > 0
+												? t('xpTime', { n: totalTime })
+												: tRecipe('totalTime')}
+										</div>
 									</div>
-									<div className='text-xs text-text-muted'>
-										{t('xpTime', { n: totalTime })}
-									</div>
-								</div>
+								)}
 								{recipe.xpBreakdown.techniques ? (
 									<div className='rounded-xl bg-bg-card p-4 text-center'>
 										<div className='text-2xl font-bold tabular-nums text-success'>
@@ -1679,6 +1741,18 @@ function RecipeDetailContent() {
 								ingredients={recipeIngredientData.entries}
 								allergenFlags={user?.allergenFlags}
 							/>
+							{instructionMentions.length > 0 && (
+								<p
+									role='note'
+									className='mb-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-text-primary'
+								>
+									{cue('review', {
+										ingredients: instructionMentions
+											.map(key => cue(key))
+											.join(', '),
+									})}
+								</p>
+							)}
 							<h2 className='mb-4 flex items-center gap-2 text-2xl font-bold text-text-primary'>
 								<ChefHat className='size-6 text-brand' /> {t('ingredients')}
 							</h2>
@@ -1701,6 +1775,17 @@ function RecipeDetailContent() {
 									<RecipeIngredientChecklistItem
 										key={`ingredient-${index}-${ingredient.name}`}
 										ingredient={ingredient}
+										displayName={localizedRecipeIngredient(
+											recipe.title,
+											recipe.description,
+											ingredient.name,
+											locale,
+										)}
+										displayUnit={localizedRecipeUnit(
+											ingredient.unit,
+											locale,
+											ingredient.name,
+										)}
 										isChecked={Boolean(checkedIngredients[index])}
 										onToggle={() => {
 											setCheckedIngredients(prev => ({
@@ -1761,7 +1846,12 @@ function RecipeDetailContent() {
 										whileHover={STAT_ITEM_HOVER}
 										className='group relative overflow-hidden rounded-2xl border border-border-subtle bg-bg-card p-6 shadow-card transition-all duration-300 hover:shadow-warm'
 									>
-										<RecipeStepPreviewHeader step={step} stepIndex={index} />
+										<RecipeStepPreviewHeader
+											step={step}
+											stepIndex={index}
+											recipeTitle={recipe.title}
+											recipeDescription={recipe.description}
+										/>
 										{step.videoUrl ? (
 											<div className='relative mb-4 aspect-video overflow-hidden rounded-xl'>
 												<video
@@ -1779,7 +1869,14 @@ function RecipeDetailContent() {
 												<Image
 													src={step.imageUrl}
 													alt={
-														step.title || t('altStep', { n: step.stepNumber })
+														step.title
+															? localizedStepText(
+																	step.title,
+																	locale,
+																	recipe?.title,
+																	recipe?.description,
+																)
+															: t('altStep', { n: step.stepNumber })
 													}
 													fill
 													sizes='(max-width: 768px) 100vw, 50vw'
@@ -1788,7 +1885,12 @@ function RecipeDetailContent() {
 											</div>
 										) : null}
 										<p className='leading-relaxed text-text-secondary'>
-											{step.description}
+											{localizedStepText(
+												step.description,
+												locale,
+												recipe?.title,
+												recipe?.description,
+											)}
 										</p>
 										{step.variations
 											?.filter(

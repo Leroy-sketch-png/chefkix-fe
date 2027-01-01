@@ -86,9 +86,9 @@ export default async function ScanIngredientsPage() {
 							<span>{t('scanTipReview')}</span>
 						</li>
 					</ul>
-					<div className='mt-6 rounded-2xl border border-warning/20 bg-warning/8 p-4 text-sm leading-6 text-text-primary'>
+					<p className='mt-6 text-sm leading-6 text-text-secondary'>
 						{t('scanSafetyDisclaimer')}
-					</div>
+					</p>
 				</aside>
 			</div>
 		</main>

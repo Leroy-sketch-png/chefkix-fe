@@ -109,7 +109,8 @@ export function canResolveUsdaReference(label: string, context?: string) {
 		row.references.some(
 			ref =>
 				!ref.requiresConfirmation &&
-				ref.description.toLowerCase() === label.trim().toLowerCase(),
+				ref.description.trim().replace(/\s+/g, ' ').toLowerCase() ===
+					label.trim().toLowerCase(),
 		),
 	)
 }
@@ -138,6 +139,17 @@ export function resolveUsdaReference(
 				: []
 		})
 	if (parsed.components.length > 0) {
+		// A literal USDA title can contain "and" without being a recipe mixture.
+		const exact = findExactFoundationFood(foods, label)
+		if (exact?.source?.dataType === 'Foundation' && !exact.product) {
+			return {
+				status: 'resolved',
+				food: exact,
+				candidates: [exact],
+				components: [],
+				matchKind: 'explicit_source',
+			}
+		}
 		const recipe = recipes[parsed.name]
 		return {
 			status: 'mixture',
@@ -187,8 +199,8 @@ export function resolveUsdaReference(
 		const normalized = label.trim().toLowerCase()
 		candidates = foods.filter(
 			food =>
-				food.description.toLowerCase() === normalized &&
-				byId.get(food.fdcId)?.length === 1,
+				food.description.trim().replace(/\s+/g, ' ').toLowerCase() ===
+					normalized && byId.get(food.fdcId)?.length === 1,
 		)
 		const exact = findExactFoundationFood(candidates, label)
 		if (exact && exact.source?.dataType !== 'Branded' && !exact.product) {

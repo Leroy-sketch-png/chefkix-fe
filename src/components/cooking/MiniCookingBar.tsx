@@ -3,13 +3,16 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Portal } from '@/components/ui/portal'
+import { DockedConnectionStatus } from './CookConnectionStatus'
 import { useCookingStore } from '@/store/cookingStore'
+import { useOwnedCookingView } from '@/hooks/useOwnedCookingView'
 import { useUiStore } from '@/store/uiStore'
 import { ChevronUp, Pause, Play, X, Timer, ChefHat } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { deriveCookingProgress } from '@/lib/cooking-progress'
 import { getDisplayCookingTimer } from '@/lib/cooking/timer-display'
-import { useTranslations } from 'next-intl'
+import { localizedRecipeTitle } from '@/lib/recipe-localization'
+import { useLocale, useTranslations } from 'next-intl'
 import {
 	Dialog,
 	DialogContent,
@@ -22,23 +25,30 @@ import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
 export const MiniCookingBar = () => {
+	const locale = useLocale()
 	const t = useTranslations('cooking')
 	const { cookingMode, setCookingMode, closeCookingPanel } = useUiStore()
 	const {
 		session,
+		sessionOwnerId,
+		isPreviewMode,
 		recipe,
 		localTimers,
 		pauseCooking,
 		resumeCooking,
 		abandonCooking,
 	} = useCookingStore()
+	const ownsView = useOwnedCookingView(sessionOwnerId, isPreviewMode)
 	const [showExitConfirm, setShowExitConfirm] = useState(false)
 	const [isAbandoning, setIsAbandoning] = useState(false)
 
 	// Mini mode stays reachable at every viewport. Docked mode uses this bar only
 	// below xl, where the desktop CookingPanel is unavailable.
 	const isActiveSession =
-		session && session.status !== 'completed' && session.status !== 'abandoned'
+		ownsView &&
+		session &&
+		session.status !== 'completed' &&
+		session.status !== 'abandoned'
 	const isVisible =
 		(cookingMode === 'mini' || cookingMode === 'docked') &&
 		isActiveSession &&
@@ -88,6 +98,7 @@ export const MiniCookingBar = () => {
 					<Portal>
 						<motion.div
 							key='mini-cooking-bar'
+							data-docked-cook=''
 							initial={{ y: 100, opacity: 0 }}
 							animate={{ y: 0, opacity: 1 }}
 							exit={{ y: 100, opacity: 0 }}
@@ -97,6 +108,7 @@ export const MiniCookingBar = () => {
 								cookingMode === 'docked' && 'xl:hidden',
 							)}
 						>
+							<DockedConnectionStatus />
 							<div className='flex items-center gap-3 px-4 py-3'>
 								{/* Recipe Info */}
 								<button
@@ -109,7 +121,11 @@ export const MiniCookingBar = () => {
 									</div>
 									<div className='min-w-0 flex-1 text-left'>
 										<h4 className='truncate text-sm font-bold text-text-primary'>
-											{recipe.title}
+											{localizedRecipeTitle(
+												recipe.title,
+												locale,
+												recipe.description,
+											)}
 										</h4>
 										<p className='text-xs text-text-secondary'>
 											{t('stepOf', { current: currentStep, total: totalSteps })}

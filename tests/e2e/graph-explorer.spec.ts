@@ -36,7 +36,9 @@ async function captureLocalReplay(page: Page, target: Locator, name: string) {
 			fullPage: true,
 		})
 	} finally {
-		await page.evaluate(() => document.getElementById('member-local-replay-highlight')?.remove())
+		await page.evaluate(() =>
+			document.getElementById('member-local-replay-highlight')?.remove(),
+		)
 	}
 }
 
@@ -1061,9 +1063,13 @@ test('product graph walkthrough uses only local assets and pinned food responses
 	).toBeVisible()
 	await page.getByText('Nguồn của các hồ sơ này').click()
 	await expect(page.getByText(provenance.manifestSha256)).toBeVisible()
-	await captureLocalReplay(page, page.getByRole('img', {
-		name: 'Đồ thị tương tác gồm một Food và các liên kết Compound được ghi nhận',
-	}), 'product-graph')
+	await captureLocalReplay(
+		page,
+		page.getByRole('img', {
+			name: 'Đồ thị tương tác gồm một Food và các liên kết Compound được ghi nhận',
+		}),
+		'product-graph',
+	)
 	await page.waitForLoadState('networkidle')
 	expect(detailRequests).toContain('2')
 	expect(productRequests).toContain('GET /api/v1/knowledge/product/foods')
@@ -1109,9 +1115,13 @@ test('product graph renders a pinned local FooDB response replay', async ({
 	).toBeVisible()
 	await page.getByText('Nguồn của các hồ sơ này').click()
 	await expect(page.getByText(provenance.manifestSha256)).toBeVisible()
-	await captureLocalReplay(page, page.getByRole('img', {
-		name: 'Đồ thị tương tác gồm một Food và các liên kết Compound được ghi nhận',
-	}), 'foodb-replay')
+	await captureLocalReplay(
+		page,
+		page.getByRole('img', {
+			name: 'Đồ thị tương tác gồm một Food và các liên kết Compound được ghi nhận',
+		}),
+		'foodb-replay',
+	)
 	expect(detailRequests).toContain('667')
 	expect(blockedRequests).toEqual([])
 })

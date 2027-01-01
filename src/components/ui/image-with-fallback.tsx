@@ -61,14 +61,22 @@ export const ImageWithFallback = ({
 	fill,
 	...props
 }: ImageWithFallbackProps) => {
-	const [hasError, setHasError] = useState(false)
+	const [failure, setFailure] = useState<{
+		src: ImageProps['src']
+		stage: 'original' | 'failed'
+	} | null>(null)
 	const [isLoading, setIsLoading] = useState(true)
+	// A card can receive a new cover after its first request. Never carry an
+	// error from the previous source onto the replacement image.
+	const stage = failure?.src === src ? failure.stage : undefined
+	const hasError = stage === 'failed'
 
 	// Handle error - switch to fallback
 	const handleError = useCallback(() => {
-		setHasError(true)
+		// Try the supplied source directly once if the optimized delivery fails.
+		setFailure({ src, stage: stage === 'original' ? 'failed' : 'original' })
 		setIsLoading(false)
-	}, [])
+	}, [src, stage])
 
 	// Handle load complete
 	const handleLoad = useCallback(() => {
@@ -139,7 +147,7 @@ export const ImageWithFallback = ({
 
 	return (
 		<Image
-			src={imageDelivery.src}
+			src={stage === 'original' ? src : imageDelivery.src}
 			alt={alt}
 			width={width}
 			height={height}
@@ -147,7 +155,7 @@ export const ImageWithFallback = ({
 			className={cn(isLoading && 'animate-pulse bg-bg-elevated', className)}
 			onError={handleError}
 			onLoad={handleLoad}
-			unoptimized={imageDelivery.unoptimized}
+			unoptimized={stage === 'original' || imageDelivery.unoptimized}
 			{...props}
 		/>
 	)

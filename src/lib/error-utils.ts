@@ -24,6 +24,20 @@ export class ApiError extends Error {
 	}
 }
 
+export class AuthRefreshError extends Error {
+	constructor(
+		public readonly reason:
+			| 'EXPIRED'
+			| 'NETWORK'
+			| 'RETRY'
+			| 'CHANGED'
+			| 'UNKNOWN',
+	) {
+		super('Authentication refresh failed')
+		this.name = 'AuthRefreshError'
+	}
+}
+
 // ─── Status Code Fallbacks ──────────────────────────
 
 /** HTTP status → user-friendly message. */
@@ -55,6 +69,17 @@ export function getUserFriendlyMessage(
 	error: unknown,
 	messageMap?: Record<string, string>,
 ): string {
+	if (error instanceof AuthRefreshError) {
+		const messages = {
+			EXPIRED: 'Please sign in again to continue.',
+			NETWORK:
+				'Unable to refresh your session. Check your connection and try again.',
+			RETRY: 'Please try again shortly to refresh your session.',
+			CHANGED: 'Your sign-in session changed. Please try again.',
+			UNKNOWN: 'Unable to refresh your session. Please try again.',
+		}
+		return messages[error.reason]
+	}
 	if (!error || typeof error !== 'object')
 		return 'An unexpected error occurred.'
 

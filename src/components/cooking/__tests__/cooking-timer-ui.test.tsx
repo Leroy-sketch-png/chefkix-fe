@@ -19,11 +19,17 @@ const mockRoom = {
 	isConnected: false,
 }
 const mockSpeak = jest.fn()
+const mockRefresh = jest.fn()
+const mockSetLocale = jest.fn().mockResolvedValue('vi')
 let mockDoubleclap: (() => void) | undefined
 let mockLocale = 'en'
 
 jest.mock('next/navigation', () => ({
 	usePathname: () => '/cook-together/room',
+	useRouter: () => ({ refresh: mockRefresh }),
+}))
+jest.mock('@/i18n/set-locale', () => ({
+	setLocale: (...args: unknown[]) => mockSetLocale(...args),
 }))
 jest.mock('next-intl', () => ({
 	useLocale: () => mockLocale,
@@ -72,7 +78,7 @@ const originalUi = useUiStore.getState()
 const originalAuth = useAuthStore.getState()
 const startTimer = jest.fn().mockResolvedValue(undefined)
 const skipTimer = jest.fn().mockResolvedValue(undefined)
-const completeStep = jest.fn().mockResolvedValue(undefined)
+const completeStep = jest.fn().mockResolvedValue(true)
 const navigateToStep = jest.fn().mockResolvedValue(undefined)
 const completeCooking = jest.fn()
 
@@ -86,9 +92,17 @@ function setTimer(remaining: number) {
 
 beforeEach(() => {
 	jest.clearAllMocks()
+	useAuthStore.setState({
+		user: { userId: 'owner-a' } as never,
+		isAuthenticated: true,
+		isHydrated: true,
+		isLoading: false,
+		isLoggingOut: false,
+	})
 	mockLocale = 'en'
 	mockDoubleclap = undefined
 	useCookingStore.setState({
+		sessionOwnerId: 'owner-a',
 		session: {
 			sessionId: 'gyoza-session',
 			recipeId: 'gyoza',
@@ -264,6 +278,90 @@ it('renders a finished timer without completing or moving the cook, even on remo
 	expect(startTimer).toHaveBeenCalledWith(1)
 })
 
+it('keeps the monitoring return action available on narrow screens', async () => {
+	jest.spyOn(window, 'matchMedia').mockReturnValue({
+		matches: true,
+		media: '(max-width: 639px)',
+		onchange: null,
+		addListener: jest.fn(),
+		removeListener: jest.fn(),
+		addEventListener: jest.fn(),
+		removeEventListener: jest.fn(),
+		dispatchEvent: jest.fn(),
+	})
+	render(<CookingPlayer />)
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('MONITORING'),
+	)
+	const banner = screen.getByTestId('timer-monitoring-banner')
+	expect(banner).not.toHaveClass('hidden')
+	expect(banner).toHaveClass('flex')
+	fireEvent.click(screen.getByRole('button', { name: 'backToSteps' }))
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('ACTIVE'),
+	)
+	expect(useCookingStore.getState().session?.currentStep).toBe(1)
+	expect(completeStep).not.toHaveBeenCalled()
+	expect(navigateToStep).not.toHaveBeenCalled()
+})
+
+it('switches locale from inside the player without changing running timers', async () => {
+	useCookingStore.setState({
+		localTimers: new Map([
+			[1, { remaining: 60, initialDuration: 60, startedAt: 1000 }],
+			[2, { remaining: 90, initialDuration: 90, startedAt: 2000 }],
+		]),
+	})
+	const timers = useCookingStore.getState().localTimers
+	const view = render(<CookingPlayer />)
+	fireEvent.click(screen.getByRole('button', { name: 'tbSwitchToVietnamese' }))
+	await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1))
+	expect(mockSetLocale).toHaveBeenCalledWith('vi')
+	mockLocale = 'vi'
+	view.rerender(<CookingPlayer />)
+	expect(
+		screen.getByRole('button', { name: 'tbSwitchToEnglish' }),
+	).toBeInTheDocument()
+	expect(useCookingStore.getState().localTimers).toBe(timers)
+	expect(useCookingStore.getState().session?.currentStep).toBe(1)
+})
+
+it('returns to steps while a timer ticks but monitors a newly started second timer', async () => {
+	render(<CookingPlayer />)
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('MONITORING'),
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'backToSteps' }))
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('ACTIVE'),
+	)
+	act(() => {
+		useCookingStore.setState({
+			localTimers: new Map([
+				[1, { remaining: 59, initialDuration: 60, startedAt: 1000 }],
+			]),
+		})
+	})
+	expect(useCookingStore.getState().interactionMode).toBe('ACTIVE')
+	act(() => {
+		useCookingStore.setState({
+			localTimers: new Map([
+				[1, { remaining: 59, initialDuration: 60, startedAt: 1000 }],
+				[2, { remaining: 90, initialDuration: 90, startedAt: 2000 }],
+			]),
+		})
+	})
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('MONITORING'),
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'backToSteps' }))
+	await waitFor(() =>
+		expect(useCookingStore.getState().interactionMode).toBe('ACTIVE'),
+	)
+	expect(completeStep).not.toHaveBeenCalled()
+	expect(navigateToStep).not.toHaveBeenCalled()
+})
+
 function NotificationHarness() {
 	useTimerNotifications()
 	return null
@@ -315,6 +413,148 @@ it('only starts a timer or advances after the corresponding explicit dock action
 	await waitFor(() => expect(navigateToStep).toHaveBeenCalledWith('next'))
 	expect(completeStep).toHaveBeenCalledWith(1)
 	expect(startTimer).not.toHaveBeenCalled()
+})
+
+it('does not advance after explicit completion fails on a slow network', async () => {
+	useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
+	setTimer(0)
+	completeStep.mockResolvedValueOnce(false)
+	render(<CookingPanel />)
+
+	fireEvent.click(screen.getByRole('button', { name: 'cpNextStep' }))
+	await waitFor(() => expect(completeStep).toHaveBeenCalledWith(1))
+	expect(navigateToStep).not.toHaveBeenCalled()
+})
+
+it('restores an accepted current-step swap in the cold docked drawer and clears it after undo', () => {
+	const original =
+		'Whisk fresh lime juice, sesame oil, honey and salt in a small cup until blended.'
+	useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
+	useCookingStore.setState({
+		session: {
+			sessionId: 'salad-session',
+			recipeId: 'salad',
+			status: 'in_progress',
+			currentStep: 2,
+			completedSteps: [],
+			activeTimers: [],
+		} as never,
+		sessionOwnerId: 'owner-a',
+		recipe: {
+			id: 'salad',
+			title: 'Cucumber Lime Ribbon Salad',
+			fullIngredientList: [
+				{ name: 'fresh lime juice', quantity: '1', unit: 'tbsp' },
+			],
+			steps: [
+				{ stepNumber: 1, title: 'Prep', description: 'Wash the cucumber.' },
+				{ stepNumber: 2, title: 'Make the dressing', description: original },
+			],
+		} as never,
+		cookChoiceNotes: [
+			{
+				sessionId: 'salad-session',
+				recipeId: 'salad',
+				ownerId: 'owner-a',
+				stepNumber: 2,
+				originalIngredient: 'fresh lime juice',
+				substituteIngredient: 'vinegar',
+				screenedPantry: true,
+				screenedFromStepNumber: 2,
+			},
+		],
+		isInRoom: false,
+	})
+	const view = render(<CookingPanel />)
+
+	expect(
+		screen.getByText(
+			'Whisk vinegar, sesame oil, honey and salt in a small cup until blended.',
+		),
+	).toBeInTheDocument()
+	expect(screen.getByText('1 tbsp')).toBeInTheDocument()
+	expect(screen.queryByText(original)).toBeNull()
+
+	act(() =>
+		useCookingStore.setState({
+			session: {
+				...useCookingStore.getState().session!,
+				currentStep: 1,
+			} as never,
+		}),
+	)
+	view.rerender(<CookingPanel />)
+	expect(screen.getByText('Wash the cucumber.')).toBeInTheDocument()
+	expect(
+		screen.queryByText(
+			'Whisk vinegar, sesame oil, honey and salt in a small cup until blended.',
+		),
+	).toBeNull()
+
+	act(() => useCookingStore.setState({ cookChoiceNotes: [] }))
+	view.rerender(<CookingPanel />)
+	act(() =>
+		useCookingStore.setState({
+			session: {
+				...useCookingStore.getState().session!,
+				currentStep: 2,
+			} as never,
+		}),
+	)
+	view.rerender(<CookingPanel />)
+	expect(screen.getByText(original)).toBeInTheDocument()
+})
+
+it('keeps the applied recovery localized across minimize and locale changes', () => {
+	useUiStore.setState({ cookingMode: 'docked', isCookingPlayerOpen: false })
+	useCookingStore.setState({
+		recoveryOverlay: {
+			scope: 'gyoza-recovery',
+			overlay: {
+				instructions: {},
+				cues: { 0: 'Pause adding seasoning.' },
+			},
+			locales: {
+				en: {
+					instructions: {},
+					cues: { 0: 'Pause adding seasoning.' },
+				},
+				vi: {
+					instructions: {},
+					cues: { 0: 'Tạm dừng nêm thêm.' },
+				},
+			},
+			history: [{ overlay: { instructions: {}, cues: {} }, locales: {} }],
+		},
+	})
+	const view = render(<CookingPanel />)
+	expect(screen.getAllByText('Pause adding seasoning.').length).toBeGreaterThan(
+		0,
+	)
+	expect(screen.getByText('recoveryAdjustedStep')).toBeInTheDocument()
+	expect(
+		screen.getByRole('button', { name: 'recoveryRevert' }),
+	).toBeInTheDocument()
+	act(() => {
+		useUiStore.setState({ cookingMode: 'hidden' })
+		useUiStore.setState({ cookingMode: 'docked' })
+		mockLocale = 'vi'
+		view.rerender(<CookingPanel />)
+	})
+	expect(screen.getAllByText('Tạm dừng nêm thêm.').length).toBeGreaterThan(0)
+	expect(
+		screen.getByRole('button', { name: 'recoveryRevert' }),
+	).toBeInTheDocument()
+	fireEvent.click(screen.getByRole('button', { name: 'recoveryRevert' }))
+	expect(useCookingStore.getState().recoveryOverlay).toBeNull()
+})
+
+it('keeps the countdown in a non-scrolling row above recovered instructions', () => {
+	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
+	setTimer(60)
+	render(<CookingPlayer />)
+	expect(screen.getByTestId('active-timer-row')).toBeInTheDocument()
+	expect(screen.getByTestId('active-timer-row')).toHaveTextContent('01:00')
 })
 
 it.each([

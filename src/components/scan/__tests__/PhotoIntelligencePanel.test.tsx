@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/error-utils'
 
 jest.mock('next-intl', () => {
 	const translate = (key: string) => key
-	return { useTranslations: () => translate }
+	return { useLocale: () => 'en', useTranslations: () => translate }
 })
 
 jest.mock('@/services/photo-intelligence', () => ({
@@ -224,7 +224,7 @@ describe('PhotoIntelligencePanel', () => {
 		)
 
 		expect(await screen.findByRole('alert')).toHaveTextContent(
-			'Network error. Please check your connection.',
+			'Scan request failed.',
 		)
 		expect(
 			screen.getByRole('button', { name: 'scanRetryIngredientMatching' }),

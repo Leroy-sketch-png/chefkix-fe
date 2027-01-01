@@ -646,3 +646,93 @@ it('keeps unknown and no-eligible traversal statuses explicit and consistent', a
 		foods: [],
 	})
 })
+it('refuses duplicate compounds for Explorer composition as well as pairs', async () => {
+	const duplicate = { id: 'foodb:1.0:compound-id:10', name: 'Citric acid' }
+	jest
+		.mocked(api.get)
+		.mockResolvedValue(foodComposition('54', 'Lemon', [duplicate, duplicate]))
+	await expect(getProductFoodComposition('54')).rejects.toThrow(
+		'invalid source relation',
+	)
+})
+it.each(['', '   '])('refuses blank compound names %s', async name => {
+	jest
+		.mocked(api.get)
+		.mockResolvedValue(
+			foodComposition('54', 'Lemon', [
+				{ id: 'foodb:1.0:compound-id:10', name },
+			]),
+		)
+	await expect(getProductFoodComposition('54')).rejects.toThrow(
+		'invalid source relation',
+	)
+})
+it.each([NaN, Infinity, 1.5])(
+	'rejects a noninteger search limit %s without a request',
+	async limit => {
+		await expect(searchProductFoods('lemon', limit)).rejects.toThrow()
+		expect(api.get).not.toHaveBeenCalled()
+	},
+)
+it('refuses duplicated search identities and responses over the requested limit', async () => {
+	jest.mocked(api.get).mockResolvedValue({
+		data: {
+			data: {
+				provenance,
+				foods: [
+					{ foodId: '54', name: 'Lemon' },
+					{ foodId: '54', name: 'Other' },
+				],
+			},
+		},
+	})
+	await expect(searchProductFoods('lemon', 2)).rejects.toThrow('duplicate Food')
+	await expect(searchProductFoods('lemon', 1)).rejects.toThrow(
+		'search response is invalid',
+	)
+})
+it('retains source incompleteness on the exact pair, including zero returned overlap', async () => {
+	const original = foodComposition('54', 'Lemon', [
+		{ id: 'foodb:1.0:compound-id:10', name: 'Citric acid' },
+	])
+	original.data.data.filteredKnownRelationCount = 1
+	const candidate = foodComposition('53', 'Lime', [
+		{ id: 'foodb:1.0:compound-id:11', name: 'Other acid' },
+	])
+	jest
+		.mocked(api.get)
+		.mockResolvedValueOnce(original)
+		.mockResolvedValueOnce(candidate)
+	await expect(
+		getProductFoodPairEvidence(
+			{ status: 'resolved', originalFoodId: '54', candidateFoodId: '53' },
+			'Lemon',
+			'Lime',
+		),
+	).resolves.toMatchObject({
+		status: 'available',
+		sharedCompounds: [],
+		overlapMayBeIncomplete: true,
+	})
+})
+it.each([
+	{ sourceRelease: 'different release' },
+	{ sourceFoodJsonSha256: '0'.repeat(64) },
+])(
+	'withholds a pair with contradictory source identity metadata %s',
+	async metadata => {
+		await expect(
+			getProductFoodPairEvidence(
+				{
+					status: 'resolved',
+					originalFoodId: '54',
+					candidateFoodId: '53',
+					...metadata,
+				},
+				'Lemon',
+				'Lime',
+			),
+		).resolves.toMatchObject({ status: 'unavailable', sharedCompounds: [] })
+		expect(api.get).not.toHaveBeenCalled()
+	},
+)

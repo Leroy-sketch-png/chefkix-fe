@@ -2,7 +2,7 @@ import axios from 'axios'
 import { aiApi } from '@/lib/axios'
 import { getAllRecipes } from '@/services/recipe'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
-import { ApiError } from '@/lib/error-utils'
+import { ApiError, AuthRefreshError } from '@/lib/error-utils'
 import type { Recipe } from '@/lib/types/recipe'
 
 jest.mock('@/lib/axios', () => ({ aiApi: { post: jest.fn() } }))
@@ -42,6 +42,54 @@ const httpError = (status: number, code = 'REQUEST_REJECTED') =>
 
 describe('findRecipesFromIngredients stored-recipe fallback', () => {
 	beforeEach(() => jest.clearAllMocks())
+
+	it.each([
+		['EXPIRED', 401],
+		['CHANGED', 409],
+		['NETWORK', 503],
+	] as const)(
+		'keeps %s authentication failures distinct from missing HGAT',
+		async (reason, status) => {
+			jest
+				.mocked(aiApi.post)
+				.mockRejectedValueOnce(new AuthRefreshError(reason))
+			await expect(findRecipesFromIngredients(['rice'])).rejects.toMatchObject({
+				status,
+				code: 'AUTH_REFRESH_FAILED',
+			})
+			expect(getAllRecipes).not.toHaveBeenCalled()
+		},
+	)
+
+	it('starts at most three stored searches together and merges in input order', async () => {
+		jest.mocked(aiApi.post).mockRejectedValue(integrationPending())
+		const pending: Array<() => void> = []
+		jest.mocked(getAllRecipes).mockImplementation(
+			params =>
+				new Promise(resolve => {
+					pending.push(() =>
+						resolve({
+							success: true,
+							data: [recipe('shared', 'Shared', [{ name: params.query }])],
+							statusCode: 200,
+						}),
+					)
+				}),
+		)
+		const result = findRecipesFromIngredients(['Tofu', 'Kale', 'Rice', 'Salt'])
+		await Promise.resolve()
+		await Promise.resolve()
+		expect(getAllRecipes).toHaveBeenCalledTimes(3)
+		pending
+			.splice(0)
+			.reverse()
+			.forEach(resolve => resolve())
+		await new Promise(resolve => setTimeout(resolve, 0))
+		expect(getAllRecipes).toHaveBeenCalledTimes(4)
+		pending.splice(0).forEach(resolve => resolve())
+		const matches = await result
+		expect(matches.matches[0].matchedIngredients).toEqual(['Salt'])
+	})
 
 	it('uses exact normalized names, deterministic ranking, and withholds unusable metadata', async () => {
 		jest.mocked(aiApi.post).mockRejectedValue(integrationPending())

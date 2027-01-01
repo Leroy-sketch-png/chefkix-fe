@@ -1,4 +1,10 @@
 import { seedInstructionsVi } from './seed-instructions-vi'
+import { recoveryDisplayCopy } from './recovery-copy'
+import reviewedSeedStepsVi from '../seed-step-vi.json'
+import {
+	localizedRecipeStep,
+	localizedReviewedNote,
+} from '../recipe-localization'
 
 // Exact, reviewed phrases only. Unknown or edited instructions stay verbatim.
 const VI_TITLES: Readonly<Record<string, string>> = {
@@ -251,16 +257,61 @@ const VI_ACTIONS = new Map(
 	]),
 )
 
-export function localizedStepText(text: string, locale: string): string {
+export function localizedStepText(
+	text: string,
+	locale: string,
+	title?: string,
+	description?: string,
+): string {
 	if (locale.trim().toLowerCase().split(/[-_]/)[0] !== 'vi') return text
+	if (title && description != null) {
+		const reviewed = localizedRecipeStep(title, description, text, locale)
+		if (reviewed !== text) return reviewed
+		const note = localizedReviewedNote(text, locale, title, description)
+		if (note !== text) return note
+	}
+	const reviewed: Readonly<Record<string, string>> = reviewedSeedStepsVi
 	for (const phrases of [VI_TITLES, VI_STEPS, VI_GYOZA_TEXT]) {
 		if (Object.prototype.hasOwnProperty.call(phrases, text))
 			return phrases[text]
 	}
 	return (
 		VI_ACTIONS.get(text) ??
-		(Object.prototype.hasOwnProperty.call(seedInstructionsVi, text)
-			? seedInstructionsVi[text]
-			: text)
+		(Object.prototype.hasOwnProperty.call(reviewed, text)
+			? reviewed[text]
+			: Object.prototype.hasOwnProperty.call(seedInstructionsVi, text)
+				? seedInstructionsVi[text]
+				: text)
 	)
+}
+
+/** Localize only the unchanged source-step suffix of provider guidance. */
+export function localizedRecoveryInstruction(
+	instruction: string,
+	originalStep: string,
+	locale: string,
+): string {
+	return recoveryDisplayCopy(
+		localizeRecoveryInstruction(instruction, originalStep, locale),
+	)
+}
+
+function localizeRecoveryInstruction(
+	instruction: string,
+	originalStep: string,
+	locale: string,
+): string {
+	if (
+		locale.trim().toLowerCase().split(/[-_]/)[0] !== 'vi' ||
+		!instruction ||
+		!originalStep
+	)
+		return instruction
+	const localizedSource = localizedStepText(originalStep, locale)
+	if (localizedSource === originalStep) return instruction
+	const sourceIndex = instruction.indexOf(originalStep)
+	if (sourceIndex < 0) return instruction
+	return `${instruction.slice(0, sourceIndex)}${localizedSource}${instruction.slice(
+		sourceIndex + originalStep.length,
+	)}`
 }

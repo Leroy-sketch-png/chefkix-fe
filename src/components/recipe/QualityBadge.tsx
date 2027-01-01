@@ -113,6 +113,9 @@ const normalizeTier = (tier: string): QualityTier => {
 	}
 }
 
+export const qualityTierKey = (tier: string) =>
+	TIER_LABEL_KEYS[normalizeTier(tier)]
+
 const QualityBadgeComponent = ({
 	tier,
 	score,

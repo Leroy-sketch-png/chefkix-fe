@@ -10,6 +10,7 @@ import {
 import { API_ENDPOINTS } from '@/constants'
 import { logDevError } from '@/lib/dev-log'
 import type { AxiosError } from 'axios'
+import { reviewedRecipeSearchQuery } from '@/lib/recipe-localization'
 
 // ── Unified Search ──
 
@@ -31,7 +32,13 @@ export async function unifiedSearch(
 ): Promise<ApiResponse<UnifiedSearchResponse>> {
 	try {
 		const response = await api.get(API_ENDPOINTS.SEARCH.UNIFIED, {
-			params: { q, type, limit, page, ...filters },
+			params: {
+				q: type === 'recipes' ? reviewedRecipeSearchQuery(q) : q,
+				type,
+				limit,
+				page,
+				...filters,
+			},
 			paramsSerializer: { indexes: null },
 		})
 		return response.data
@@ -44,6 +51,16 @@ export async function unifiedSearch(
 	}
 }
 
+// The reviewed recipe query is independent of the all-category response.
+export function startInitialSearch(q: string) {
+	const all = unifiedSearch(q, 'all', 20)
+	const recipes =
+		reviewedRecipeSearchQuery(q) !== q
+			? unifiedSearch(q, 'recipes', 20).catch(() => null)
+			: null
+	return { all, recipes }
+}
+
 export async function autocompleteSearch(
 	q: string,
 	type: SearchType = 'all',
@@ -51,7 +68,11 @@ export async function autocompleteSearch(
 ): Promise<ApiResponse<UnifiedSearchResponse>> {
 	try {
 		const response = await api.get(API_ENDPOINTS.SEARCH.AUTOCOMPLETE, {
-			params: { q, type, limit },
+			params: {
+				q: type === 'recipes' ? reviewedRecipeSearchQuery(q) : q,
+				type,
+				limit,
+			},
 		})
 		return response.data
 	} catch (error) {

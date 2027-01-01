@@ -39,10 +39,10 @@ describe('PhotoRecipeMatches error recovery', () => {
 		)
 
 		expect(screen.getByRole('alert')).toHaveTextContent(
-			'scanMatchingRequiresSignIn',
+			'scanRequestError_signIn',
 		)
 		expect(
-			screen.getByRole('link', { name: 'scanSignInToMatch' }),
+			screen.getByRole('link', { name: 'scanRequestSignIn' }),
 		).toHaveAttribute('href', '/auth/sign-in?returnTo=%2Fscan')
 		expect(
 			screen.queryByRole('button', { name: 'scanRetryIngredientMatching' }),
@@ -61,7 +61,7 @@ describe('PhotoRecipeMatches error recovery', () => {
 		)
 
 		expect(screen.getByRole('alert')).toHaveTextContent(
-			'scanMatchingAccessDenied',
+			'scanRequestError_denied',
 		)
 		expect(screen.queryByRole('link')).not.toBeInTheDocument()
 		expect(
@@ -83,7 +83,7 @@ describe('PhotoRecipeMatches error recovery', () => {
 			)
 
 			const retry = screen.getByRole('button', {
-				name: 'scanRetryIngredientMatching',
+				name: 'scanRequestRetry',
 			})
 			fireEvent.click(retry)
 			expect(onRetry).toHaveBeenCalledTimes(1)

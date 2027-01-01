@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
-import { parseError, type ApiError } from '@/lib/error-utils'
+import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
+import type { ApiError } from '@/lib/error-utils'
+import { scanRequestError } from '@/lib/scan/request-error'
 import type { PhotoRecipeMatch } from '@/lib/types/photo-intelligence'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
 import { ALLERGEN_PROFILE_CHANGE_KEY } from '@/lib/allergen-profile-change'
@@ -12,6 +14,8 @@ import { PhotoIngredientGraphSubstitution } from './PhotoIngredientGraphSubstitu
 import { PhotoRecipeMatches } from './PhotoRecipeMatches'
 
 interface PhotoIntelligencePanelProps {
+	graphRequest?: string | null
+	onGraphRequestConsumed?: () => void
 	ingredients: string[]
 	confirmedScanIngredients?: string[]
 	inputSource: 'scan' | 'manual' | 'mixed'
@@ -19,11 +23,14 @@ interface PhotoIntelligencePanelProps {
 
 /** Sends only the ingredient list the user confirmed or entered to HGAT matching. */
 export function PhotoIntelligencePanel({
+	graphRequest,
+	onGraphRequestConsumed,
 	ingredients,
 	confirmedScanIngredients = [],
 	inputSource,
 }: PhotoIntelligencePanelProps) {
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	const [matches, setMatches] = useState<PhotoRecipeMatch[]>([])
 	const [matchSource, setMatchSource] = useState<
 		'backend' | 'stored-overlap' | null
@@ -33,14 +40,46 @@ export function PhotoIntelligencePanel({
 	const [loading, setLoading] = useState(false)
 	const [error, setError] = useState<ApiError | null>(null)
 	const [retryKey, setRetryKey] = useState(0)
+	const [resultContextKey, setResultContextKey] = useState<string | null>(null)
+	const [graphRequestPendingKey, setGraphRequestPendingKey] = useState<
+		string | null
+	>(null)
+	const settleGraphRequest = useCallback((requestKey: string) => {
+		setGraphRequestPendingKey(current =>
+			current === requestKey ? null : current,
+		)
+	}, [])
 	const loadingRef = useRef(false)
 	const [profileRevision, setProfileRevision] = useState(0)
 	const profileOwner = useAuthStore(state => state.user?.userId ?? null)
-	const profileFlags = useAuthStore(state => JSON.stringify(state.user?.allergenFlags ?? null))
+	const profileFlags = useAuthStore(state =>
+		JSON.stringify(state.user?.allergenFlags ?? null),
+	)
 	const authenticated = useAuthStore(state => state.isAuthenticated)
 	const loggingOut = useAuthStore(state => state.isLoggingOut)
 	// Invalidate graph results when the current session or its safety profile changes.
-	const profileContext = JSON.stringify([profileOwner, profileFlags, authenticated, loggingOut, profileRevision])
+	const profileContext = JSON.stringify([
+		profileOwner,
+		profileFlags,
+		authenticated,
+		loggingOut,
+		profileRevision,
+	])
+	const prioritizeGraph = Boolean(
+		graphRequest &&
+			onGraphRequestConsumed &&
+			ingredients.includes(graphRequest) &&
+			confirmedScanIngredients.includes(graphRequest),
+	)
+	const blockBackgroundMatching =
+		prioritizeGraph || graphRequestPendingKey !== null
+	const matchContextKey = JSON.stringify([
+		ingredients,
+		profileContext,
+		blockBackgroundMatching,
+		retryKey,
+	])
+	const hasCurrentResult = resultContextKey === matchContextKey
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
 			if (event.key === ALLERGEN_PROFILE_CHANGE_KEY)
@@ -51,6 +90,17 @@ export function PhotoIntelligencePanel({
 	}, [])
 
 	useEffect(() => {
+		// The explicit graph request takes priority over background recipe matching.
+		if (blockBackgroundMatching) {
+			loadingRef.current = false
+			setMatches([])
+			setMatchSource(null)
+			setWithheldRecipeCount(0)
+			setSearchTruncated(false)
+			setError(null)
+			setLoading(true)
+			return
+		}
 		if (ingredients.length === 0) {
 			loadingRef.current = false
 			setMatches([])
@@ -72,6 +122,7 @@ export function PhotoIntelligencePanel({
 		setError(null)
 		void findRecipesFromIngredients(ingredients, controller.signal)
 			.then(response => {
+				if (active) setResultContextKey(matchContextKey)
 				if (active) setMatches(response.matches)
 				if (active) setMatchSource(response.source)
 				if (active) setWithheldRecipeCount(response.withheldRecipeCount ?? 0)
@@ -79,11 +130,12 @@ export function PhotoIntelligencePanel({
 			})
 			.catch(matchError => {
 				if (active && !controller.signal.aborted) {
+					setResultContextKey(matchContextKey)
 					setMatches([])
 					setMatchSource(null)
 					setWithheldRecipeCount(0)
 					setSearchTruncated(false)
-					setError(parseError(matchError))
+					setError(scanRequestError(matchError))
 				}
 			})
 			.finally(() => {
@@ -97,7 +149,7 @@ export function PhotoIntelligencePanel({
 			controller.abort()
 			loadingRef.current = false
 		}
-	}, [ingredients, retryKey, t])
+	}, [blockBackgroundMatching, ingredients, matchContextKey, retryKey, t])
 
 	const retryMatching = () => {
 		if (loadingRef.current) return
@@ -134,7 +186,7 @@ export function PhotoIntelligencePanel({
 								key={ingredientIdentityKey(ingredient)}
 								className='rounded-full border border-border-subtle bg-bg-card px-2.5 py-1 text-xs text-text-primary'
 							>
-								{ingredient}
+								{scanIngredientDisplay(locale, ingredient)}
 							</li>
 						))}
 					</ul>
@@ -153,7 +205,7 @@ export function PhotoIntelligencePanel({
 										className='flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-bg-card px-3 py-2 text-sm text-text-primary'
 									>
 										<span className='flex min-w-0 flex-col [overflow-wrap:anywhere]'>
-											<span>{ingredient}</span>
+											<span>{scanIngredientDisplay(locale, ingredient)}</span>
 											<span className='text-[11px] text-text-muted'>
 												{photoIngredientKeys.has(
 													ingredientIdentityKey(ingredient),
@@ -163,8 +215,28 @@ export function PhotoIntelligencePanel({
 											</span>
 										</span>
 										<PhotoIngredientGraphSubstitution
-											recipeMatches={matches}
-								profileContext={profileContext}
+											recipeMatches={hasCurrentResult ? matches : []}
+											key={
+												photoIngredientKeys.has(
+													ingredientIdentityKey(ingredient),
+												)
+													? 'photo'
+													: 'manual'
+											}
+											consumeRequest={
+												ingredient === graphRequest &&
+												confirmedScanIngredients.includes(ingredient)
+													? (requestKey: string) => {
+															setGraphRequestPendingKey(requestKey)
+															onGraphRequestConsumed?.()
+														}
+													: undefined
+											}
+											onRequestSettled={settleGraphRequest}
+											profileContext={profileContext}
+											fromPhoto={photoIngredientKeys.has(
+												ingredientIdentityKey(ingredient),
+											)}
 											ingredientName={ingredient}
 											ingredients={ingredients}
 											profileRevision={profileRevision}
@@ -174,7 +246,7 @@ export function PhotoIntelligencePanel({
 							</ul>
 						</section>
 					)}
-					{!loading && !error && (
+					{hasCurrentResult && !loading && !error && (
 						<p className='mt-1 text-sm font-medium text-brand'>
 							{matchSource === 'stored-overlap'
 								? t('scanStoredOverlapResultsCount', {
@@ -190,22 +262,37 @@ export function PhotoIntelligencePanel({
 					{t(`scanRecipeInputSource${inputSource}`)}
 				</span>
 			</div>
-			{matchSource === 'stored-overlap' && (
-				<p className='mb-3 rounded-xl border border-border-subtle bg-bg-elevated p-3 text-xs text-text-secondary'>
-					{t('scanStoredOverlapDisclosure', {
-						withheld: withheldRecipeCount,
-					})}
-					{searchTruncated && (
-						<span className='mt-1 block font-medium'>
-							{t('scanStoredOverlapTruncated')}
-						</span>
-					)}
-				</p>
-			)}
+			{hasCurrentResult &&
+				matchSource === 'stored-overlap' &&
+				(matches.length > 0 || withheldRecipeCount > 0 || searchTruncated) && (
+					<div className='mb-3 rounded-xl border border-border-subtle bg-bg-elevated p-3 text-xs text-text-secondary'>
+						{matches.length > 0 && <p>{t('scanStoredOverlapSummary')}</p>}
+						{withheldRecipeCount > 0 && (
+							<p className='mt-1'>
+								{t('scanStoredOverlapExcluded', { count: withheldRecipeCount })}
+							</p>
+						)}
+						{searchTruncated && (
+							<p className='mt-1 font-medium'>
+								{t('scanStoredOverlapTruncated')}
+							</p>
+						)}
+						<details className='mt-2'>
+							<summary className='cursor-pointer font-medium text-text-primary'>
+								{t('scanStoredOverlapMethod')}
+							</summary>
+							<p className='mt-1'>
+								{t('scanStoredOverlapDisclosure', {
+									withheld: withheldRecipeCount,
+								})}
+							</p>
+						</details>
+					</div>
+				)}
 			<PhotoRecipeMatches
-				matches={matches}
-				loading={loading}
-				error={error}
+				matches={hasCurrentResult ? matches : []}
+				loading={loading || !hasCurrentResult}
+				error={hasCurrentResult ? error : null}
 				mode='ingredients'
 				source={matchSource ?? 'backend'}
 				searchTruncated={searchTruncated}

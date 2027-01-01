@@ -550,7 +550,7 @@ for (const locale of ['en', 'vi'] as const) {
 		})
 		await openHoney('2')
 		await active
-			.getByText(vi ? 'Không, tôi đã làm xong' : 'No, it’s already finished', {
+			.getByText(vi ? 'Đã xong bước này' : 'This step is finished', {
 				exact: true,
 			})
 			.click()

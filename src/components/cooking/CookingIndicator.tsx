@@ -2,23 +2,32 @@
 
 import { motion, AnimatePresence } from 'framer-motion'
 import { useCookingStore } from '@/store/cookingStore'
+import { useOwnedCookingView } from '@/hooks/useOwnedCookingView'
 import { useUiStore } from '@/store/uiStore'
 import { ChefHat, Timer, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { TRANSITION_SPRING } from '@/lib/motion'
-import { useTranslations } from 'next-intl'
+import { localizedRecipeTitle } from '@/lib/recipe-localization'
+import { useLocale, useTranslations } from 'next-intl'
 import { getDisplayCookingTimer } from '@/lib/cooking/timer-display'
 
 export const CookingIndicator = () => {
+	const locale = useLocale()
 	const t = useTranslations('cooking')
 	const { cookingMode, setCookingMode, openCookingPanel } = useUiStore()
-	const { session, recipe, localTimers, isPreviewMode } = useCookingStore()
+	const { session, sessionOwnerId, recipe, localTimers, isPreviewMode } =
+		useCookingStore()
+	const ownsView = useOwnedCookingView(sessionOwnerId, isPreviewMode)
 
 	// Only show when ACTIVE session exists (not completed/abandoned), not in expanded mode, not in preview
 	const isActiveSession =
 		session && session.status !== 'completed' && session.status !== 'abandoned'
 	const isVisible =
-		isActiveSession && recipe && cookingMode !== 'expanded' && !isPreviewMode
+		ownsView &&
+		isActiveSession &&
+		recipe &&
+		cookingMode !== 'expanded' &&
+		!isPreviewMode
 
 	// Timer ticking is now centralized in CookingTimerProvider
 
@@ -73,7 +82,7 @@ export const CookingIndicator = () => {
 
 				{/* Recipe name - hidden on small screens */}
 				<span className='hidden max-w-24 truncate md:inline'>
-					{recipe.title}
+					{localizedRecipeTitle(recipe.title, locale, recipe.description)}
 				</span>
 
 				{/* Step indicator */}

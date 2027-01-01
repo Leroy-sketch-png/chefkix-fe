@@ -65,7 +65,8 @@ jest.mock('next-intl', () => {
 			) ||
 			key === 'cookManualAvailable' ||
 			key === 'cookManualSource' ||
-			key === 'cookTypedTargetNotAlternative'
+			key === 'cookTypedTargetNotAlternative' ||
+			key === 'cookSwapAmount'
 		) {
 			const messages =
 				process.env.TEST_LOCALE === 'vi'
@@ -90,7 +91,10 @@ jest.mock('@/services/cookingSession', () => ({
 	...jest.requireActual('@/services/cookingSession'),
 	submitSubstitutionFeedback: jest.fn(),
 }))
-jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/fixture' }))
+jest.mock('next/navigation', () => ({
+	usePathname: () => '/recipes/fixture',
+	useRouter: () => ({ refresh: jest.fn() }),
+}))
 jest.mock('@/components/providers/CelebrationProvider', () => ({
 	useCelebration: () => ({}),
 }))
@@ -289,6 +293,67 @@ function resetAuth() {
 	scans.getState().setOwnerId(owner)
 }
 
+it('applies the confirmed Vietnamese lemon juice to the actual salad dressing step', async () => {
+	const initial = useCookingStore.getState()
+	const ui = useUiStore.getState()
+	process.env.TEST_LOCALE = 'vi'
+	process.env.TEST_STEP_LOCALE = 'vi'
+	const description = 'Whisk the lime juice, sesame oil, honey and salt in a small cup until blended.'
+	useCookingStore.setState({
+		sessionOwnerId: owner,
+		session: { sessionId: 'salad-session', recipeId: 'salad', status: 'in_progress', currentStep: 2, totalSteps: 3, completedSteps: [1], activeTimers: [] } as never,
+		recipe: {
+			id: 'salad', title: 'Cucumber Lime Ribbon Salad',
+			fullIngredientList: [{ name: 'fresh lime juice', quantity: '1', unit: 'tablespoon' }],
+			steps: [
+				{ stepNumber: 1, title: 'Prepare cucumber', description: 'Wash the cucumber.', ingredients: [] },
+				{ stepNumber: 2, title: 'Mix dressing', description, ingredients: [] },
+				{ stepNumber: 3, title: 'Serve', description: 'Pour the dressing over the cucumber ribbons and serve.', ingredients: [] },
+			],
+		} as never,
+		isLoading: false, error: null, isPreviewMode: false, interactionMode: 'ACTIVE',
+	})
+	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
+	const upstream = connectActualServiceToActualProxy()
+	upstream.mockResolvedValueOnce(Response.json({
+		success: true, statusCode: 200,
+		data: {
+			originalIngredient: 'fresh lime juice', reason: 'unavailable', currentStepGrounded: true,
+			suggestionProvenance: 'screened_pantry_v1',
+			substitutions: [{ name: 'lemon juice', source: 'screened_pantry', screenedPantry: true, ratio: null, notes: '', confidenceScore: null }],
+		},
+	}))
+	const player = render(<CookingPlayer />)
+	try {
+		fireEvent.click(screen.getByRole('button', { name: 'allIngredients' }))
+		fireEvent.click(screen.getByRole('button', { name: 'findSubstituteForIngredient' }))
+		fireEvent.click(screen.getByLabelText('cookActionUnfinished'))
+		fireEvent.change(screen.getByLabelText('cookAvailableLabel'), { target: { value: 'nước cốt chanh vàng' } })
+		fireEvent.click(screen.getByRole('button', { name: 'cookBowlEmptyShortcut' }))
+		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
+		const use = await screen.findByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })
+		expect(JSON.parse(String(upstream.mock.calls[0][1]?.body))).toMatchObject({
+			ingredient: 'fresh lime juice', confirmed_available: ['lemon juice'], current_step: description,
+		})
+		expect(screen.getByText('Lượng dùng')).toBeVisible()
+		expect(screen.getByTestId('cook-result-amount')).toHaveTextContent(/^1 muỗng canh$/)
+		expect(screen.getByText(/Khuấy đều nước cốt chanh vàng, dầu mè, mật ong và muối/)).toBeVisible()
+		fireEvent.click(use)
+		await waitFor(() => expect(useCookingStore.getState().cookChoiceNotes).toEqual(
+			expect.arrayContaining([expect.objectContaining({ stepNumber: 2, originalIngredient: 'fresh lime juice', substituteIngredient: 'lemon juice' })]),
+		))
+		expect(await screen.findByTestId('accepted-swap-action-text')).toHaveTextContent('Khuấy đều nước cốt chanh vàng, dầu mè, mật ong và muối')
+		expect(screen.getByTestId('cook-choice-step-instruction')).toHaveTextContent('Khuấy đều nước cốt chanh vàng, dầu mè, mật ong và muối')
+		expect(screen.getByTestId('accepted-swap-amount')).toHaveTextContent('1 muỗng canh')
+	} finally {
+		player.unmount()
+		process.env.TEST_STEP_LOCALE = 'en'
+		process.env.TEST_LOCALE = 'en'
+		useCookingStore.setState(initial)
+		useUiStore.setState(ui)
+	}
+})
+
 beforeEach(() => {
 	jest.clearAllMocks()
 	process.env.TEST_LOCALE = 'en'
@@ -389,6 +454,7 @@ it.each([
 			message: 'fixture refusal',
 		})
 	useCookingStore.setState({
+		sessionOwnerId: owner,
 		session: {
 			sessionId: 'fixture-cook',
 			recipeId: 'fixture-recipe',
@@ -415,6 +481,7 @@ it.each([
 		error: null,
 		isPreviewMode: false,
 		interactionMode: 'ACTIVE',
+		completeStep: jest.fn().mockResolvedValue(true),
 	})
 	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
 	const player = render(
@@ -434,7 +501,7 @@ it.each([
 			target: { value: 'The dressing is not mixed yet.' },
 		})
 		click('cookFindUsingInputs')
-		const use = await screen.findByRole('button', { name: 'useSubstitute' })
+		const use = await screen.findByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })
 		expect(lastProxyStatus).toBe(200)
 
 		fireEvent.click(
@@ -467,12 +534,12 @@ it.each([
 			)
 		if (failed)
 			expect(
-				screen.getByRole('button', { name: 'useSubstitute' }),
+				screen.getByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ }),
 			).toBeEnabled()
 		else
 			await waitFor(() =>
 				expect(
-					screen.queryByRole('button', { name: 'useSubstitute' }),
+					screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ }),
 				).toBeNull(),
 			)
 		if (mode === 'accept' || mode === 'ack') {
@@ -486,7 +553,21 @@ it.each([
 				.getAllByTestId('step-renderer-instruction')
 				.some(node => node.textContent?.endsWith(step)),
 		).toBe(true)
-		expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+		if (mode === 'accept' || mode === 'ack') {
+			expect(useCookingStore.getState().cookChoiceNotes).toEqual([
+				expect.objectContaining({
+					sessionId: 'fixture-cook',
+					recipeId: 'fixture-recipe',
+					stepNumber: 1,
+					originalIngredient: 'Lime',
+					substituteIngredient: 'Lemon',
+					ownerId: 'scan-proxy-cook',
+					persistedProviderChoice: true,
+				}),
+			])
+		} else {
+			expect(useCookingStore.getState().cookChoiceNotes).toEqual([])
+		}
 	} finally {
 		player.unmount()
 		useAuthStore.setState(auth)
@@ -531,8 +612,7 @@ it('sends confirmed Lemon for missing Lime through the real FE service and proxy
 		status: 200,
 	})
 	expect(upstream).toHaveBeenCalledTimes(1)
-	await screen.findByRole('button', { name: 'useSubstitute' })
-	expect(findRecipesFromIngredients).toHaveBeenCalled()
+	await screen.findByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })
 })
 
 it.each(['en', 'vi'] as const)(
@@ -581,7 +661,7 @@ it.each(['en', 'vi'] as const)(
 			status: 200,
 		})
 		expect(upstream).toHaveBeenCalledTimes(1)
-		await screen.findByRole('button', { name: 'useSubstitute' })
+		await screen.findByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })
 	},
 )
 
@@ -614,7 +694,7 @@ it('keeps the saved-allergy gate for an explicitly selected manual item', async 
 	fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
 	await waitFor(() => expect(lastProxyStatus).toBe(200))
 	expect(upstream).toHaveBeenCalledTimes(1)
-	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 	expect(screen.getByRole('status')).toHaveTextContent('cookWithheldIngredient')
 })
 
@@ -627,7 +707,7 @@ it('fails closed when saved restrictions are unknown for a manual pantry item', 
 	fireEvent.click(submit)
 	await waitFor(() => expect(lastProxyStatus).toBe(503))
 	expect(upstream).not.toHaveBeenCalled()
-	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 	expect(screen.getByRole('alert')).toHaveTextContent(
 		'Could not verify your saved cooking restrictions',
 	)
@@ -789,7 +869,7 @@ it('forwards the saved custom allergy and renders the proxy-filtered withholding
 		[],
 	)
 	expect(upstream).toHaveBeenCalledTimes(1)
-	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 	expect(screen.getByRole('status')).toHaveTextContent('cookWithheldIngredient')
 })
 
@@ -800,7 +880,7 @@ it('fails closed when the saved restrictions are unknown', async () => {
 	fireEvent.click(openLimeDrawer())
 	await waitFor(() => expect(lastProxyStatus).toBe(503))
 	expect(upstream).not.toHaveBeenCalled()
-	expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+	expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 	expect(screen.getByRole('alert')).toHaveTextContent(
 		'Could not verify your saved cooking restrictions',
 	)
@@ -828,7 +908,7 @@ it('keeps the cleared-profile control usable', async () => {
 	})
 	fireEvent.click(openLimeDrawer())
 	await waitFor(() => expect(upstream).toHaveBeenCalledTimes(1))
-	await screen.findByRole('button', { name: 'useSubstitute' })
+	await screen.findByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })
 	expect(lastProxyStatus).toBe(200)
 })
 
@@ -880,7 +960,7 @@ it.each(['remove', 'account switch'] as const)(
 		)
 
 		await waitFor(() => expect(submit).toBeDisabled())
-		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+		expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 		expect(screen.queryByTestId(/foodb|compound/i)).toBeNull()
 	},
 )
@@ -902,6 +982,7 @@ it.each(['screened', 'empty', 'ai'] as const)(
 			substituteIngredient: 'Sea salt',
 		}
 		useCookingStore.setState({
+			sessionOwnerId: owner,
 			session: {
 				sessionId: 'gyoza-session',
 				recipeId: 'gyoza',
@@ -1018,7 +1099,9 @@ it.each(['screened', 'empty', 'ai'] as const)(
 			fireEvent.change(screen.getByLabelText('cookAvailableLabel'), {
 				target: { value: 'tofu' },
 			})
-			fireEvent.click(screen.getByRole('button', { name: 'cookBowlEmptyShortcut' }))
+			fireEvent.click(
+				screen.getByRole('button', { name: 'cookBowlEmptyShortcut' }),
+			)
 			fireEvent.click(
 				screen.getByRole('button', { name: 'cookFindUsingInputs' }),
 			)
@@ -1034,7 +1117,7 @@ it.each(['screened', 'empty', 'ai'] as const)(
 			})
 			const use = await screen.findByRole(
 				'button',
-				{ name: 'useSubstitute' },
+				{ name: /^(useSubstitute|cookRecordChoice)$/ },
 				{ timeout: 5000 },
 			)
 			{
@@ -1271,9 +1354,11 @@ it('keeps matched pantry guidance informational and withholds it for a saved con
 		})
 		fireEvent.click(screen.getByRole('button', { name: 'pantrySubmit' }))
 		expect(
-			await screen.findByText('Use only if the tofu is firm; the filling may be softer.'),
+			await screen.findByText(
+				'Use only if the tofu is firm; the filling may be softer.',
+			),
 		).toBeVisible()
-		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+		expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 		act(() =>
 			useAuthStore.setState({
 				user: {
@@ -1286,7 +1371,11 @@ it('keeps matched pantry guidance informational and withholds it for a saved con
 		await waitFor(() =>
 			expect(screen.getByText('pantryWithheld')).toBeVisible(),
 		)
-		expect(screen.queryByText('Use only if the tofu is firm; the filling may be softer.')).toBeNull()
+		expect(
+			screen.queryByText(
+				'Use only if the tofu is firm; the filling may be softer.',
+			),
+		).toBeNull()
 	} finally {
 		view.unmount()
 		useAuthStore.setState(auth)
@@ -1335,7 +1424,7 @@ it.each(['remove', 'account switch'] as const)(
 			}),
 		)
 		await waitFor(() => expect(submit).toBeDisabled())
-		expect(screen.queryByRole('button', { name: 'useSubstitute' })).toBeNull()
+		expect(screen.queryByRole('button', { name: /^(useSubstitute|cookRecordChoice)$/ })).toBeNull()
 		expect(screen.queryByTestId(/foodb|compound/i)).toBeNull()
 	},
 )

@@ -7,21 +7,25 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Portal } from '@/components/ui/portal'
+import { LocaleSwitcher } from '@/components/layout/LocaleSwitcher'
 import { useUiStore } from '@/store/uiStore'
 import { logDevWarn } from '@/lib/dev-log'
 import { useCookingStore } from '@/store/cookingStore'
 import type {
 	CookChoiceAdjustment,
+	CookChoiceNote,
 	KitchenInteractionMode,
 	PendingCookChoice,
 } from '@/store/cookingStore'
 import { useAuthStore } from '@/store/authStore'
+import { useOwnedCookingView } from '@/hooks/useOwnedCookingView'
 import {
 	COOKING_TIMER_COMPLETED_EVENT,
 	type CookingTimerCompleted,
 } from '@/lib/cooking/timer-events'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
 import { useLocale, useTranslations } from 'next-intl'
+import { getTotalTime } from '@/lib/types/recipe'
 import { RoomParticipantsBar } from './RoomParticipantsBar'
 import { RoomReactionControl } from './RoomReactionControl'
 import { useCelebration } from '@/components/providers/CelebrationProvider'
@@ -68,7 +72,15 @@ import {
 	verifiedFillingSourceGuidance,
 } from '@/lib/cooking/cook-choice-adaptation'
 import { deriveSwapGuidance, swapGuidance } from '@/lib/cooking/swap-guidance'
-import { localizedStepText } from '@/lib/cooking/localized-step'
+import { stepIngredientMeasure } from '@/lib/cooking/step-ingredient-measure'
+import {
+	appliedRemainingInstructions,
+	reviewedCurrentCitrusInstruction,
+} from '@/lib/cooking/applied-remaining-instructions'
+import {
+	localizedRecoveryInstruction,
+	localizedStepText,
+} from '@/lib/cooking/localized-step'
 import {
 	collectRecoveryIngredients,
 	effectiveRecoveryInstruction,
@@ -84,24 +96,30 @@ import { IngredientCheck } from './IngredientCheck'
 import { SubstitutionButton } from '@/components/recipe/SubstitutionButton'
 import { CookingSubstitutionButton } from './CookingSubstitutionButton'
 import { CookStepRecoveryPanel } from './CookStepRecoveryPanel'
+import { TimerPauseControls } from './TimerPauseControls'
 import { useCookStepRecovery } from './useCookStepRecovery'
 import { adaptedDisplayInstruction, StepV2Renderer } from './StepV2Renderer'
 import { PendingCookChoicePrompt } from './PendingCookChoicePrompt'
 import { CreatorPreviewStepVariations } from './CreatorPreviewStepVariations'
 import { usePendingCookChoiceTargetStep } from './usePendingCookChoiceTargetStep'
 import type { StepRenderMode } from './StepV2Renderer'
+import {
+	localizedRecipeDifficulty,
+	localizedRecipeIngredient,
+	localizedRecipeTitle,
+	localizedRecipeUnit,
+} from '@/lib/recipe-localization'
 import { VoiceModeButton } from './VoiceModeButton'
 import { VoiceCommandToast } from './VoiceCommandToast'
 import { VoiceHelpOverlay } from './VoiceHelpOverlay'
 import { KitchenAudioControl } from './KitchenAudioControl'
 import { KitchenAudioChoiceDialog } from './KitchenAudioChoiceDialog'
-import { OfflineBanner } from './OfflineBanner'
+import { CookConnectionStatus } from './CookConnectionStatus'
 import { AiAssistPanel } from './AiAssistPanel'
 import { FullIngredientListDialog } from './FullIngredientListDialog'
 import { handleCookingPlayerKeyboardEvent } from './cookingPlayerKeyboard'
 import { AnimatedNumber } from '@/components/ui/animated-number'
 import { useVoiceMode } from '@/lib/voice'
-import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { useStepPhotos } from '@/hooks/useStepPhotos'
 import { canOfferStepPhotoPrompt } from '@/lib/step-photo-prompt'
@@ -256,13 +274,17 @@ const StepDots = ({
 const StepTimer = ({
 	seconds,
 	isRunning,
+	isPaused = false,
 	onToggle,
 	kitchenMode = false,
+	compact = false,
 }: {
 	seconds: number
 	isRunning: boolean
+	isPaused?: boolean
 	onToggle: () => void
 	kitchenMode?: boolean
+	compact?: boolean
 }) => {
 	const isUrgent = seconds <= 30 && seconds > 0
 	const isComplete = seconds === 0
@@ -279,7 +301,10 @@ const StepTimer = ({
 			aria-live='polite'
 			aria-label={`${t('cpTimerLabel')}: ${display}. ${isComplete ? t('cpTimerComplete') : isRunning ? t('cpTimerRunning') : t('cpTimerPaused')}`}
 			className={cn(
-				'relative mx-auto flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:flex-col sm:gap-2 sm:rounded-2xl sm:px-8 sm:py-4',
+				'relative mx-auto flex items-center justify-between gap-2 rounded-xl px-3 py-2',
+				!compact && 'sm:flex-col sm:gap-2 sm:rounded-2xl sm:px-8 sm:py-4',
+				compact &&
+					'w-full max-w-md sm:flex-row sm:gap-3 sm:rounded-xl sm:px-4 sm:py-2',
 				isComplete
 					? 'bg-success/15 text-success'
 					: isUrgent
@@ -299,7 +324,11 @@ const StepTimer = ({
 			<span
 				className={cn(
 					'relative z-10 font-semibold uppercase tracking-wider opacity-70',
-					kitchenMode ? 'text-xs sm:text-sm' : 'text-xs',
+					compact
+						? 'text-[10px] sm:text-xs'
+						: kitchenMode
+							? 'text-xs sm:text-sm'
+							: 'text-xs',
 				)}
 			>
 				{isComplete
@@ -318,13 +347,17 @@ const StepTimer = ({
 					aria-label={
 						isComplete
 							? t('timerRestart')
-							: isRunning
+							: isRunning || isPaused
 								? t('timerStop')
 								: t('timerStart')
 					}
 					className={cn(
 						'grid place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-brand/50',
-						kitchenMode ? 'size-12 sm:size-16' : 'size-11 sm:size-12',
+						compact
+							? 'size-9 sm:size-10'
+							: kitchenMode
+								? 'size-12 sm:size-16'
+								: 'size-11 sm:size-12',
 						isComplete
 							? 'bg-success text-white'
 							: isRunning
@@ -334,7 +367,7 @@ const StepTimer = ({
 				>
 					{isComplete ? (
 						<RotateCcw className='size-5' />
-					) : isRunning ? (
+					) : isRunning || isPaused ? (
 						<Square className='size-5' />
 					) : (
 						<Play className='ml-0.5 size-5' />
@@ -347,7 +380,11 @@ const StepTimer = ({
 					animate={{ scale: 1, opacity: 1 }}
 					className={cn(
 						'relative z-10 font-mono font-bold tabular-nums',
-						kitchenMode ? 'text-2xl sm:text-6xl' : 'text-2xl sm:text-4xl',
+						compact
+							? 'text-xl sm:text-2xl'
+							: kitchenMode
+								? 'text-2xl sm:text-6xl'
+								: 'text-2xl sm:text-4xl',
 					)}
 				>
 					{display}
@@ -580,6 +617,7 @@ export const CookingPlayer = () => {
 		participants,
 		isInRoom,
 	} = useCookingStore()
+	const ownsView = useOwnedCookingView(sessionOwnerId, isPreviewMode)
 
 	// Co-cooking WebSocket: send real-time events to room participants
 	// Room page handles incoming events; CookingPlayer only SENDS
@@ -621,7 +659,7 @@ export const CookingPlayer = () => {
 
 	// Warn users before leaving page during active cooking session (skip in preview)
 	const hasActiveSession =
-		session?.status === 'in_progress' && isOpen && !isPreviewMode
+		ownsView && session?.status === 'in_progress' && isOpen && !isPreviewMode
 	useBeforeUnloadWarning(hasActiveSession, t('beforeUnloadWarning'))
 
 	// Local UI state
@@ -713,8 +751,6 @@ export const CookingPlayer = () => {
 		}
 	}, [effectiveRenderMode, stepRenderMode, setStepRenderMode])
 
-	// Offline detection for cooking continuity
-	const { isOffline } = useOnlineStatus()
 	const { preferences: runtimePreferences, isReady: preferencesReady } =
 		useRuntimePreferences()
 
@@ -740,6 +776,19 @@ export const CookingPlayer = () => {
 
 	const currentAllergenFlags = useAuthStore(
 		state => state.user?.allergenFlags ?? EMPTY_ALLERGEN_FLAGS,
+	)
+	const isChoiceBlockedByCurrentProfile = useCallback(
+		(substituteIngredient: string) =>
+			resolveAllergenSafety(
+				{
+					name: substituteIngredient,
+					ratio: null,
+					notes: '',
+					confidenceScore: null,
+				},
+				currentAllergenFlags,
+			).status === 'blocked',
+		[currentAllergenFlags],
 	)
 	const currentCookChoiceNotes = useMemo(
 		() =>
@@ -852,7 +901,8 @@ export const CookingPlayer = () => {
 				fb.ownerId === currentUserId &&
 				fb.choice === 'accept' &&
 				appliesToCurrentStep &&
-				!!fb.substituteIngredient
+				!!fb.substituteIngredient &&
+				!isChoiceBlockedByCurrentProfile(fb.substituteIngredient)
 			)
 		})
 	}, [
@@ -861,15 +911,30 @@ export const CookingPlayer = () => {
 		step,
 		currentUserId,
 		fillingContinuationForFeedback,
+		isChoiceBlockedByCurrentProfile,
 	])
 	const activeStepCookChoiceNotes = useMemo(() => {
+		const hasLiveFeedback = (note: CookChoiceNote) =>
+			note.persistedProviderChoice === true &&
+			substitutionFeedbacks.some(
+				feedback =>
+					feedback.ownerId === currentUserId &&
+					feedback.sessionId === session?.sessionId &&
+					feedback.recipeId === recipe?.id &&
+					feedback.choice === 'accept' &&
+					!feedback.supersededByCookChoice &&
+					feedback.stepNumber === note.stepNumber &&
+					feedback.originalIngredient === note.originalIngredient &&
+					feedback.substituteIngredient === note.substituteIngredient,
+			)
 		const notes = currentCookChoiceNotes.filter(
-			note => note.stepNumber === currentStepNumber,
+			note => note.stepNumber === currentStepNumber && !hasLiveFeedback(note),
 		)
 		// Restore continuity from the accepted source even if an older session
 		// did not persist notes for the following wrap and pan steps.
 		for (const note of currentCookChoiceNotes) {
 			if (
+				hasLiveFeedback(note) ||
 				!note.screenedPantry ||
 				note.screenedFromStepNumber !== note.stepNumber ||
 				notes.some(
@@ -886,7 +951,15 @@ export const CookingPlayer = () => {
 			notes.push({ ...note, stepNumber: currentStepNumber })
 		}
 		return notes
-	}, [currentCookChoiceNotes, currentStepNumber, recipe?.steps])
+	}, [
+		currentCookChoiceNotes,
+		currentStepNumber,
+		recipe?.steps,
+		recipe?.id,
+		session?.sessionId,
+		substitutionFeedbacks,
+		currentUserId,
+	])
 	// Read-only guidance may be shown for a restored current step even if it
 	// was completed. Recording new choices and navigation retain their guards.
 	const guidanceForCurrentStep = useCallback(
@@ -963,12 +1036,19 @@ export const CookingPlayer = () => {
 						item.name.trim().toLowerCase() ===
 						originalIngredient.trim().toLowerCase(),
 				)
-				const measure =
+				const measureSource =
 					matchingIngredients.length === 1
 						? matchingIngredients[0]
 						: recipeMatches.length === 1
 							? recipeMatches[0]
-							: undefined
+							: null
+				const measure = measureSource
+					? stepIngredientMeasure(
+							measureSource,
+							recipe?.steps ?? [],
+							stepNumber,
+						)
+					: null
 				const input = {
 					original: originalIngredient,
 					candidate: substituteIngredient,
@@ -999,6 +1079,32 @@ export const CookingPlayer = () => {
 				locale,
 			)
 			if (fillingGuidance) return fillingGuidance
+			const recipeMatches = (recipe?.fullIngredientList ?? []).filter(
+				item =>
+					item.name.trim().toLowerCase() ===
+					originalIngredient.trim().toLowerCase(),
+			)
+			const measureSource =
+				matchingIngredients.length === 1
+					? matchingIngredients[0]
+					: recipeMatches.length === 1
+						? recipeMatches[0]
+						: null
+			const measure = measureSource
+				? stepIngredientMeasure(measureSource, recipe?.steps ?? [], stepNumber)
+				: null
+			if (measure) {
+				const reviewed = swapGuidance({
+					original: originalIngredient,
+					candidate: substituteIngredient,
+					step: step.description,
+					recipeTitle: recipe?.title ?? '',
+					amount: String(measure.quantity),
+					unit: measure.unit,
+					locale,
+				})
+				if (reviewed) return reviewed
+			}
 			if (matchingIngredients.length !== 1) return null
 			const ingredient = matchingIngredients[0]
 			return deriveSwapGuidance({
@@ -1125,7 +1231,21 @@ export const CookingPlayer = () => {
 	const recoveryContext = useMemo(() => {
 		const protectedIndices = new Set<number>()
 		const swaps = new Set<string>()
+		const hasLiveFeedbackForNote = (note: CookChoiceNote) =>
+			note.persistedProviderChoice === true &&
+			substitutionFeedbacks.some(
+				feedback =>
+					feedback.ownerId === currentUserId &&
+					feedback.sessionId === session?.sessionId &&
+					feedback.recipeId === recipe?.id &&
+					feedback.choice === 'accept' &&
+					!feedback.supersededByCookChoice &&
+					feedback.stepNumber === note.stepNumber &&
+					feedback.originalIngredient === note.originalIngredient &&
+					feedback.substituteIngredient === note.substituteIngredient,
+			)
 		for (const note of currentCookChoiceNotes) {
+			if (isChoiceBlockedByCurrentProfile(note.substituteIngredient)) continue
 			swaps.add(`${note.originalIngredient} -> ${note.substituteIngredient}`)
 		}
 		for (const feedback of substitutionFeedbacks) {
@@ -1135,7 +1255,8 @@ export const CookingPlayer = () => {
 				feedback.recipeId === recipe?.id &&
 				!feedback.supersededByCookChoice &&
 				feedback.choice === 'accept' &&
-				feedback.substituteIngredient
+				feedback.substituteIngredient &&
+				!isChoiceBlockedByCurrentProfile(feedback.substituteIngredient)
 			)
 				swaps.add(
 					`${feedback.originalIngredient} -> ${feedback.substituteIngredient}`,
@@ -1144,6 +1265,8 @@ export const CookingPlayer = () => {
 		const steps = (recipe?.steps ?? []).map((item, index) => {
 			const choices: { original: string; substitute: string }[] = []
 			for (const note of currentCookChoiceNotes) {
+				if (hasLiveFeedbackForNote(note)) continue
+				if (isChoiceBlockedByCurrentProfile(note.substituteIngredient)) continue
 				if (
 					note.stepNumber === item.stepNumber ||
 					choiceAppliesToLaterStep(
@@ -1174,7 +1297,8 @@ export const CookingPlayer = () => {
 					feedback.recipeId !== recipe?.id ||
 					feedback.supersededByCookChoice ||
 					feedback.choice !== 'accept' ||
-					!feedback.substituteIngredient
+					!feedback.substituteIngredient ||
+					isChoiceBlockedByCurrentProfile(feedback.substituteIngredient)
 				)
 					continue
 				if (
@@ -1222,6 +1346,7 @@ export const CookingPlayer = () => {
 		session?.sessionId,
 		recipe?.id,
 		fillingContinuationForFeedback,
+		isChoiceBlockedByCurrentProfile,
 	])
 	const recovery = useCookStepRecovery({
 		enabled:
@@ -1246,8 +1371,46 @@ export const CookingPlayer = () => {
 		locale,
 	})
 	const recoveryInstruction = recovery.instructions[currentStepNumber - 1]
+	const displayedRecoveryInstruction = recoveryInstruction
+		? localizedRecoveryInstruction(
+				recoveryInstruction,
+				step.description,
+				locale,
+			)
+		: null
+	const recoveryCue = recovery.cues[currentStepNumber - 1]
+	const displayedRecoveryCue = recoveryCue
+		? localizedRecoveryInstruction(recoveryCue, step.description, locale)
+		: null
+	const displayedActiveRecoveryInstruction =
+		displayedRecoveryInstruction ?? displayedRecoveryCue
+	// The recipe can own the amount even if the step only names the ingredient.
+	// Use the same allocation rules for the player, speech and swap preview.
+	const activeSwapMeasure = useMemo(() => {
+		if (!step || activeStepCookChoiceActions.length !== 1) return null
+		const name = activeStepCookChoiceActions[0].originalIngredient
+			.trim()
+			.toLowerCase()
+		const local = (step.ingredients ?? []).filter(
+			item => item.name.trim().toLowerCase() === name,
+		)
+		const matches = local.length
+			? local
+			: (recipe?.fullIngredientList ?? []).filter(
+					item => item.name.trim().toLowerCase() === name,
+				)
+		return matches.length === 1
+			? stepIngredientMeasure(matches[0], recipe?.steps ?? [], step.stepNumber)
+			: null
+	}, [
+		step,
+		activeStepCookChoiceActions,
+		recipe?.fullIngredientList,
+		recipe?.steps,
+	])
 	const activeGuidedInstruction = useMemo(() => {
-		if (recoveryInstruction) return recoveryInstruction
+		if (displayedActiveRecoveryInstruction)
+			return displayedActiveRecoveryInstruction
 		if (!step || activeStepCookChoiceActions.length !== 1) return null
 		const choice = activeStepCookChoiceActions[0]
 		if (
@@ -1259,15 +1422,62 @@ export const CookingPlayer = () => {
 			)
 		)
 			return null
+		if (choice.adaptedFromStepNumber != null) {
+			const amount = choice.inlineAction.amount
+			const instructions = appliedRemainingInstructions({
+				steps: recipe?.steps ?? [],
+				completedStepNumbers: completedSteps,
+				choice: {
+					sourceStepNumber: choice.adaptedFromStepNumber,
+					original: choice.originalIngredient,
+					substitute: choice.substituteIngredient,
+					amountsByStep: amount ? { [step.stepNumber]: amount } : undefined,
+				},
+				locale,
+				recipeTitle: recipe?.title,
+				recipeDescription: recipe?.description,
+			})
+			if (instructions[step.stepNumber]) return instructions[step.stepNumber]
+		}
 		return (
 			adaptedDisplayInstruction(
 				step.description,
 				locale,
 				choice.originalIngredient,
 				choice.substituteIngredient,
-			) ?? choice.inlineAction.action
+			) ??
+			reviewedCurrentCitrusInstruction(
+				localizedStepText(
+					step.description,
+					locale,
+					recipe?.title,
+					recipe?.description,
+				),
+				locale,
+				choice.originalIngredient,
+				choice.substituteIngredient,
+				activeSwapMeasure
+					? {
+							recipeTitle: recipe?.title ?? '',
+							step: step.description,
+							amount: String(activeSwapMeasure.quantity),
+							unit: activeSwapMeasure.unit,
+						}
+					: undefined,
+			) ??
+			choice.inlineAction.action
 		)
-	}, [step, activeStepCookChoiceActions, locale, recoveryInstruction])
+	}, [
+		step,
+		activeStepCookChoiceActions,
+		activeSwapMeasure,
+		locale,
+		displayedActiveRecoveryInstruction,
+		recipe?.steps,
+		recipe?.title,
+		recipe?.description,
+		completedSteps,
+	])
 	const cookChoiceNoteForStep = useCallback(
 		(stepNumber: number) => {
 			const targetStep = recipe?.steps?.find(
@@ -1513,7 +1723,14 @@ export const CookingPlayer = () => {
 		if (!step || !voice.hasTTS) return
 		const tipsText =
 			!activeGuidedInstruction && instructionDetail === 'detailed' && step.tips
-				? t('ttsTipPrefix', { tips: localizedStepText(step.tips, locale) })
+				? t('ttsTipPrefix', {
+						tips: localizedStepText(
+							step.tips,
+							locale,
+							recipe?.title,
+							recipe?.description,
+						),
+					})
 				: ''
 		const speech =
 			instructionDetail === 'condensed'
@@ -1521,13 +1738,23 @@ export const CookingPlayer = () => {
 						stepNumber: step.stepNumber,
 						instruction:
 							activeGuidedInstruction ??
-							localizedStepText(step.title || step.description, locale),
+							localizedStepText(
+								step.title || step.description,
+								locale,
+								recipe?.title,
+								recipe?.description,
+							),
 					})
 				: t('ttsStepDetailed', {
 						stepNumber: step.stepNumber,
 						instruction:
 							activeGuidedInstruction ??
-							localizedStepText(step.description, locale),
+							localizedStepText(
+								step.description,
+								locale,
+								recipe?.title,
+								recipe?.description,
+							),
 						tips: tipsText,
 					})
 		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
@@ -1542,6 +1769,8 @@ export const CookingPlayer = () => {
 		instructionDetail,
 		locale,
 		activeGuidedInstruction,
+		recipe?.title,
+		recipe?.description,
 		session?.sessionId,
 		t,
 		cookChoiceNoteForStep,
@@ -1586,17 +1815,35 @@ export const CookingPlayer = () => {
 
 		const tipsText =
 			!activeGuidedInstruction && instructionDetail === 'detailed' && step.tips
-				? t('ttsTipPrefix', { tips: localizedStepText(step.tips, locale) })
+				? t('ttsTipPrefix', {
+						tips: localizedStepText(
+							step.tips,
+							locale,
+							recipe?.title,
+							recipe?.description,
+						),
+					})
 				: ''
 		const announcement = t('ttsAnnouncement', {
 			stepNumber: step.stepNumber,
 			totalSteps,
 			title:
 				!activeGuidedInstruction && step.title
-					? localizedStepText(step.title, locale)
+					? localizedStepText(
+							step.title,
+							locale,
+							recipe?.title,
+							recipe?.description,
+						)
 					: '',
 			instruction:
-				activeGuidedInstruction ?? localizedStepText(step.description, locale),
+				activeGuidedInstruction ??
+				localizedStepText(
+					step.description,
+					locale,
+					recipe?.title,
+					recipe?.description,
+				),
 			tips: tipsText,
 		})
 		const choiceNote = cookChoiceNoteForStep(step.stepNumber)
@@ -1620,13 +1867,23 @@ export const CookingPlayer = () => {
 							stepNumber: step.stepNumber,
 							instruction:
 								activeGuidedInstruction ??
-								localizedStepText(step.title || step.description, locale),
+								localizedStepText(
+									step.title || step.description,
+									locale,
+									recipe?.title,
+									recipe?.description,
+								),
 						})
 					: t('ttsStepDetailed', {
 							stepNumber: step.stepNumber,
 							instruction:
 								activeGuidedInstruction ??
-								localizedStepText(step.description, locale),
+								localizedStepText(
+									step.description,
+									locale,
+									recipe?.title,
+									recipe?.description,
+								),
 							tips: tipsText,
 						})
 			void voice.speak(choiceNote ? `${choiceNote} ${speech}` : speech, {
@@ -1646,6 +1903,8 @@ export const CookingPlayer = () => {
 		activeGuidedInstruction,
 		session?.sessionId,
 		totalSteps,
+		recipe?.title,
+		recipe?.description,
 		t,
 		cookChoiceNoteForStep,
 	])
@@ -1669,18 +1928,28 @@ export const CookingPlayer = () => {
 	// Finished timers remain in the store, but no longer require monitoring.
 	// MESSY_HANDS takes priority — if user set messy hands, timer start does NOT override it.
 	const hasRunningTimers = Array.from(localTimers.values()).some(
-		timer => timer.remaining > 0,
+		timer => timer.remaining > 0 && !timer.paused,
 	)
 	const hasFinishedTimers = Array.from(localTimers.values()).some(
 		timer => timer.remaining === 0,
 	)
+	const runningTimerStarts = useRef(new Map<number, number>())
 	useEffect(() => {
-		if (hasRunningTimers && interactionMode === 'ACTIVE') {
+		const starts = new Map<number, number>()
+		let timerStarted = false
+		for (const [stepNumber, timer] of localTimers) {
+			if (timer.remaining <= 0 || timer.paused) continue
+			starts.set(stepNumber, timer.startedAt)
+			if (runningTimerStarts.current.get(stepNumber) !== timer.startedAt)
+				timerStarted = true
+		}
+		runningTimerStarts.current = starts
+		if (timerStarted && interactionMode === 'ACTIVE') {
 			setInteractionMode('MONITORING')
 		} else if (!hasRunningTimers && interactionMode === 'MONITORING') {
 			setInteractionMode('ACTIVE')
 		}
-	}, [hasRunningTimers, interactionMode, setInteractionMode])
+	}, [hasRunningTimers, interactionMode, localTimers, setInteractionMode])
 
 	// TRANSITION 3: Any → COMPLETION
 	// When the completion modal opens, reflect it in the interaction mode.
@@ -1811,7 +2080,8 @@ export const CookingPlayer = () => {
 			})
 
 			// Complete current step first
-			await completeStep(currentStepNumber)
+			const completed = await completeStep(currentStepNumber)
+			if (completed !== true) return
 			const current = useCookingStore.getState()
 			if (
 				current.session?.sessionId !== session.sessionId ||
@@ -2222,6 +2492,7 @@ export const CookingPlayer = () => {
 			if (
 				currentSessionIdRef.current !== sessionId ||
 				currentRecipeIdRef.current !== recipeId ||
+				!liveAuth.isAuthenticated ||
 				(liveAuth.user?.userId ?? null) !== currentUserId ||
 				(feedback.choice === 'accept' &&
 					feedback.substituteIngredient &&
@@ -2236,6 +2507,26 @@ export const CookingPlayer = () => {
 					).status === 'blocked')
 			)
 				return false
+
+			// Accepted signed/provider choices must survive a remount and a cold
+			// tab. The feedback POST is the server audit trail, but the player also
+			// needs the same cook-owned local note used by screened pantry choices
+			// to restore the adapted instruction without replaying AI.
+			let persistedAcceptedChoice = false
+			if (feedback.choice === 'accept' && feedback.substituteIngredient) {
+				persistedAcceptedChoice = recordCookChoiceNote({
+					sessionId,
+					recipeId,
+					stepNumber,
+					originalIngredient: feedback.originalIngredient,
+					substituteIngredient: feedback.substituteIngredient,
+					persistedProviderChoice: true,
+				})
+				if (!persistedAcceptedChoice) {
+					toast.error(t('substitutionFeedbackFailed'))
+					return false
+				}
+			}
 			setSubstitutionFeedbacks(previous => [
 				...previous.filter(
 					item =>
@@ -2251,14 +2542,6 @@ export const CookingPlayer = () => {
 					supersededByCookChoice: false,
 				},
 			])
-			if (feedback.choice === 'accept') {
-				removeCookChoiceNote({
-					sessionId,
-					recipeId,
-					stepNumber,
-					originalIngredient: feedback.originalIngredient,
-				})
-			}
 			if (feedbackAcknowledged) {
 				toast.success(t('substitutionRecorded'))
 			} else {
@@ -2277,7 +2560,6 @@ export const CookingPlayer = () => {
 			recipe?.id,
 			recipe?.steps,
 			recipe?.cuisineType,
-			removeCookChoiceNote,
 			recordCookChoiceNote,
 			currentUserId,
 			currentStepNumber,
@@ -2409,13 +2691,21 @@ export const CookingPlayer = () => {
 									note.stepNumber === selected.screenedFromStepNumber)),
 					)
 				: [{ stepNumber: currentStepNumber }]
-			for (const target of targets)
+			for (const target of targets) {
+				const targetNote = currentCookChoiceNotes.find(
+					note =>
+						note.stepNumber === target.stepNumber &&
+						note.originalIngredient === originalIngredient,
+				)
+				if (!targetNote) continue
 				removeCookChoiceNote({
 					sessionId: session.sessionId,
 					recipeId: recipe.id,
 					stepNumber: target.stepNumber,
 					originalIngredient,
+					substituteIngredient: targetNote.substituteIngredient,
 				})
+			}
 			setSubstitutionFeedbacks(previous =>
 				previous.map(feedback =>
 					feedback.stepNumber === currentStepNumber &&
@@ -2717,7 +3007,7 @@ export const CookingPlayer = () => {
 		stepPhotos,
 	])
 
-	if (!isOpen) return null
+	if (!isOpen || !ownsView) return null
 	// A successful completion may be handing its receipt to the share dialog
 	// while the timer provider clears the old session or starts a restore.
 	if (isCompletingSession && (!session || !recipe)) return null
@@ -2799,7 +3089,7 @@ export const CookingPlayer = () => {
 
 	// Get timer state for current step
 	const activeTimer = localTimers.get(currentStepNumber)
-	const timerRunning = (activeTimer?.remaining ?? 0) > 0
+	const timerRunning = (activeTimer?.remaining ?? 0) > 0 && !activeTimer?.paused
 	const timerRemaining = activeTimer?.remaining ?? step?.timerSeconds ?? 0
 	const fullIngredients = recipe.fullIngredientList ?? []
 	const hasFullIngredients = fullIngredients.length > 0
@@ -2811,6 +3101,7 @@ export const CookingPlayer = () => {
 				{isOpen && (
 					<motion.div
 						key='cooking-player-overlay'
+						data-expanded-cook=''
 						variants={OVERLAY_BACKDROP}
 						initial='hidden'
 						animate='visible'
@@ -2838,8 +3129,11 @@ export const CookingPlayer = () => {
 									</div>
 								)}
 
-								{/* Offline Mode Banner */}
-								<OfflineBanner isOffline={isOffline} variant='subtle' />
+								<CookConnectionStatus
+									pending={recovery.pending}
+									undo={recovery.undoPending}
+									retry={recovery.retryPending}
+								/>
 
 								{/* MESSY HANDS mode banner — voice is primary, big dismiss CTA */}
 								<AnimatePresence>
@@ -2899,7 +3193,7 @@ export const CookingPlayer = () => {
 											onClick={() => setShowAiAssist(true)}
 											whileHover={BUTTON_HOVER}
 											whileTap={BUTTON_TAP}
-											className='grid size-11 place-items-center rounded-full bg-white/25 p-0 text-sm font-semibold backdrop-blur-sm transition-colors hover:bg-white/40 focus-visible:ring-2 focus-visible:ring-brand/50 sm:flex sm:size-10 sm:gap-2 sm:px-4 sm:py-2'
+											className='grid size-11 place-items-center rounded-full bg-white/25 p-0 text-sm font-semibold backdrop-blur-sm transition-colors hover:bg-white/40 focus-visible:ring-2 focus-visible:ring-brand/50 sm:flex shrink-0 whitespace-nowrap sm:h-10 sm:w-auto sm:gap-2 sm:px-4 sm:py-2'
 											aria-label={t('aiAssist')}
 											title={t('aiAssist')}
 										>
@@ -3016,27 +3310,39 @@ export const CookingPlayer = () => {
 												: 'col-span-3 row-start-2 min-w-0 px-3 sm:col-auto sm:row-auto sm:px-0 sm:pt-8',
 										)}
 									>
-										<motion.h2
-											initial={{ opacity: 0, y: -10 }}
-											animate={{ opacity: 1, y: 0 }}
-											className={cn(
-												'line-clamp-2 min-w-0 break-words text-sm font-bold leading-tight sm:whitespace-normal sm:text-2xl md:text-3xl',
-												isPrepMode && 'text-lg sm:text-2xl',
-											)}
-										>
-											{localizedStepText(recipe.title, locale)}
-										</motion.h2>
+										<div className='flex items-center justify-center gap-2'>
+											<motion.h2
+												initial={{ opacity: 0, y: -10 }}
+												animate={{ opacity: 1, y: 0 }}
+												className={cn(
+													'line-clamp-2 min-w-0 break-words text-sm font-bold leading-tight sm:whitespace-normal sm:text-2xl md:text-3xl',
+													isPrepMode && 'text-lg sm:text-2xl',
+												)}
+											>
+												{localizedRecipeTitle(
+													recipe.title,
+													locale,
+													recipe.description,
+												)}
+											</motion.h2>
+											<LocaleSwitcher className='inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white hover:bg-white/30 focus-visible:ring-2 focus-visible:ring-white' />
+										</div>
 										<div className='mt-1 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs opacity-90 sm:mt-3 sm:flex sm:gap-x-4 sm:gap-y-2 sm:text-sm md:gap-x-6'>
 											<span className='hidden items-center gap-1.5 min-[420px]:flex'>
 												<User className='size-4' />{' '}
 												{recipe.author?.displayName ?? t('authorFallback')}
 											</span>
+											{getTotalTime(recipe) > 0 && (
+												<>
+													<span className='flex items-center gap-1.5'>
+														<Clock className='size-4' />{' '}
+														{getTotalTime(recipe)} {t('unitMin')}
+													</span>
+												</>
+											)}
 											<span className='flex items-center gap-1.5'>
-												<Clock className='size-4' />{' '}
-												{recipe.totalTimeMinutes ?? 0} {t('unitMin')}
-											</span>
-											<span className='flex items-center gap-1.5'>
-												<BarChart2 className='size-4' /> {recipe.difficulty}
+												<BarChart2 className='size-4' />{' '}
+												{localizedRecipeDifficulty(recipe.difficulty, locale)}
 											</span>
 										</div>
 
@@ -3150,6 +3456,23 @@ export const CookingPlayer = () => {
 								{/* Step Content - Animated */}
 								{/* MONITORING mode: dim content to emphasize timer, but keep interactive */}
 								<div className='relative flex min-h-0 flex-1 flex-col overflow-hidden'>
+									{interactionMode !== 'PREP' &&
+										step?.timerSeconds &&
+										step.timerSeconds > 0 && (
+											<div
+												data-testid='active-timer-row'
+												className='flex shrink-0 flex-wrap items-center gap-2 border-b border-border-subtle/60 bg-bg-card px-3 py-1.5 sm:px-6 sm:py-2'
+											>
+												<StepTimer
+													seconds={timerRemaining}
+													isRunning={timerRunning}
+													isPaused={!!activeTimer?.paused && timerRemaining > 0}
+													onToggle={handleTimerToggle}
+													compact
+												/>
+												<TimerPauseControls stepNumber={currentStepNumber} />
+											</div>
+										)}
 									{/* PREP mode overlay: show "Ready to cook?" over step 1 */}
 									<AnimatePresence>
 										{interactionMode === 'PREP' && (
@@ -3218,7 +3541,7 @@ export const CookingPlayer = () => {
 												animate={{ opacity: 1, y: 0 }}
 												exit={{ opacity: 0, y: -10 }}
 												transition={TRANSITION_SPRING}
-												className='relative mx-3 mb-2 mt-2 hidden flex-wrap items-center justify-between gap-2 rounded-2xl border border-streak/30 bg-streak/10 px-3 py-2 sm:mx-4 sm:mt-4 sm:flex sm:px-5 sm:py-3'
+												className='relative mx-3 mb-2 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-streak/30 bg-streak/10 px-3 py-2 sm:mx-4 sm:mt-4 sm:px-5 sm:py-3'
 												data-testid='timer-monitoring-banner'
 											>
 												<div className='flex items-center gap-2 text-streak'>
@@ -3235,7 +3558,7 @@ export const CookingPlayer = () => {
 														onClick={() => setInteractionMode('ACTIVE')}
 														whileHover={BUTTON_SUBTLE_HOVER}
 														whileTap={BUTTON_SUBTLE_TAP}
-														className='shrink-0 rounded-full bg-streak/20 px-3 py-1 text-xs font-semibold text-streak hover:bg-streak/30 focus-visible:ring-2 focus-visible:ring-brand/50'
+														className='min-h-11 shrink-0 rounded-full bg-streak/20 px-3 py-1 text-sm font-semibold text-streak hover:bg-streak/30 focus-visible:ring-2 focus-visible:ring-brand/50'
 													>
 														{t('backToSteps')}
 													</motion.button>
@@ -3286,7 +3609,12 @@ export const CookingPlayer = () => {
 																		pendingCookChoiceTargetStep,
 																)?.title
 																return title
-																	? localizedStepText(title, locale)
+																	? localizedStepText(
+																			title,
+																			locale,
+																			recipe?.title,
+																			recipe?.description,
+																		)
 																	: undefined
 															})()}
 															currentStepNumber={currentStepNumber}
@@ -3298,42 +3626,54 @@ export const CookingPlayer = () => {
 															}
 														/>
 													)}
-												{recovery.cues[currentStepNumber - 1] && (
-													<div
-														role='status'
-														className='mx-auto mb-3 max-w-2xl rounded-lg border border-border-subtle bg-bg-card p-3 text-text-primary'
-													>
-														<p className='text-sm font-semibold text-brand'>
-															{t('recoveryCurrentCue')}
+												{displayedActiveRecoveryInstruction && (
+													<details className='mx-auto mt-3 max-w-2xl text-sm text-text-secondary'>
+														<summary className='cursor-pointer font-medium text-brand'>
+															{t('originalRecipeInstruction')}
+														</summary>
+														<p>
+															{localizedStepText(
+																step.description,
+																locale,
+																recipe?.title,
+																recipe?.description,
+															)}
 														</p>
-														<p>{recovery.cues[currentStepNumber - 1]}</p>
-													</div>
+													</details>
 												)}
 												<StepV2Renderer
+													recipeTitle={recipe?.title}
+													recipeDescription={recipe?.description}
 													step={
-														recoveryInstruction
+														displayedActiveRecoveryInstruction
 															? {
 																	...step,
 																	stepNumber: step.stepNumber,
 																	title: t('recoveryAdjustedStep'),
-																	description: recoveryInstruction,
+																	// Recovery guidance is the active instruction. Keep the
+																	// original recipe details available below, but do not
+																	// stack stale goals, tips, or cues above the action.
+																	goal: undefined,
+																	microSteps: undefined,
+																	visualCues: undefined,
+																	commonMistake: undefined,
+																	chefTip: undefined,
+																	tips: undefined,
+																	description:
+																		displayedActiveRecoveryInstruction,
 																}
 															: step
 													}
-													mode={effectiveRenderMode}
+													mode={
+														displayedActiveRecoveryInstruction
+															? 'quick'
+															: effectiveRenderMode
+													}
 													totalSteps={totalSteps}
 													cookChoiceActions={activeStepCookChoiceActions}
+													swapMeasure={activeSwapMeasure}
 													onUndoCookChoice={handleUndoCookChoice}
-													timerComponent={
-														step.timerSeconds && step.timerSeconds > 0 ? (
-															<StepTimer
-																seconds={timerRemaining}
-																isRunning={timerRunning}
-																onToggle={handleTimerToggle}
-																kitchenMode={kitchenMode}
-															/>
-														) : undefined
-													}
+													timerComponent={undefined}
 													ingredientChecklistComponent={
 														step.ingredients && step.ingredients.length > 0 ? (
 															<div className='mx-auto w-full max-w-md rounded-2xl border border-border-subtle/80 bg-gradient-to-br from-bg-card via-bg-card to-bg-elevated/60 p-4 shadow-card'>
@@ -3355,6 +3695,17 @@ export const CookingPlayer = () => {
 																				className='group flex items-center gap-1'
 																			>
 																				<IngredientCheck
+																					displayName={localizedRecipeIngredient(
+																						recipe.title,
+																						recipe.description,
+																						ing.name,
+																						locale,
+																					)}
+																					displayUnit={localizedRecipeUnit(
+																						ing.unit ?? '',
+																						locale,
+																						ing.name,
+																					)}
 																					ingredient={{
 																						name: ing.name,
 																						quantity: ing.quantity ?? '',
@@ -3403,8 +3754,20 @@ export const CookingPlayer = () => {
 																						stepNumber={currentStepNumber}
 																						stepContext={step.description}
 																						stepTitle={step.title}
-																						stepQuantity={ing.quantity}
-																						stepUnit={ing.unit}
+																						stepQuantity={
+																							stepIngredientMeasure(
+																								ing,
+																								recipe.steps ?? [],
+																								currentStepNumber,
+																							)?.quantity
+																						}
+																						stepUnit={
+																							stepIngredientMeasure(
+																								ing,
+																								recipe.steps ?? [],
+																								currentStepNumber,
+																							)?.unit
+																						}
 																						activeStepNumber={currentStepNumber}
 																						activeStepContext={step.description}
 																						sessionId={session.sessionId}
@@ -3536,146 +3899,150 @@ export const CookingPlayer = () => {
 
 								{/* Navigation */}
 								{interactionMode !== 'PREP' && (
-									<div className='flex shrink-0 items-center justify-between gap-1 border-t border-border-subtle/60 bg-bg-card p-2 sm:gap-3 sm:p-4'>
-										<motion.button
-											type='button'
-											onClick={handlePrevStep}
-											disabled={currentStepNumber === 1 || isNavigating}
-											whileHover={
-												currentStepNumber > 1 && !isNavigating
-													? BUTTON_HOVER
-													: undefined
-											}
-											whileTap={
-												currentStepNumber > 1 && !isNavigating
-													? BUTTON_TAP
-													: undefined
-											}
-											className={cn(
-												'flex shrink-0 items-center justify-center gap-1 rounded-full font-bold transition-all focus-visible:ring-2 focus-visible:ring-brand/50 sm:gap-2',
-												kitchenMode || interactionMode === 'MESSY_HANDS'
-													? 'min-h-12 px-2 py-2 text-sm sm:min-h-16 sm:px-8 sm:py-4 sm:text-lg'
-													: 'min-h-11 px-2 py-2 text-sm sm:px-6 sm:py-3',
-												currentStepNumber === 1 || isNavigating
-													? 'cursor-not-allowed bg-border/50 text-text-muted'
-													: 'bg-border text-text-primary hover:bg-border-medium',
-											)}
-											title={t('previousStepShortcut')}
-										>
-											<ChevronLeft className='size-5' /> {t('back')}
-											<kbd className='ml-1 hidden rounded bg-black/10 px-1.5 py-0.5 text-xs font-normal md:inline'>
-												←
-											</kbd>
-										</motion.button>
-
-										<div className='flex min-w-0 items-center justify-center gap-0.5 sm:gap-2'>
-											<VoiceModeButton
-												voice={voice}
-												className={
-													kitchenMode ? 'size-11 sm:size-14' : 'size-11'
+									<div className='shrink-0 border-t border-border-subtle/60 bg-bg-card'>
+										<div className='flex shrink-0 items-center justify-between gap-1 p-2 sm:gap-3 sm:p-4'>
+											<motion.button
+												type='button'
+												onClick={handlePrevStep}
+												disabled={currentStepNumber === 1 || isNavigating}
+												whileHover={
+													currentStepNumber > 1 && !isNavigating
+														? BUTTON_HOVER
+														: undefined
 												}
-											/>
-											{recoveryInstruction && (
-												<details className='mx-auto mt-3 max-w-2xl text-sm text-text-secondary'>
-													<summary className='cursor-pointer font-medium text-brand'>
-														{t('originalRecipeInstruction')}
-													</summary>
-													<p>{localizedStepText(step.description, locale)}</p>
-												</details>
+												whileTap={
+													currentStepNumber > 1 && !isNavigating
+														? BUTTON_TAP
+														: undefined
+												}
+												className={cn(
+													'flex shrink-0 items-center justify-center gap-1 rounded-full font-bold transition-all focus-visible:ring-2 focus-visible:ring-brand/50 sm:gap-2',
+													kitchenMode || interactionMode === 'MESSY_HANDS'
+														? 'min-h-12 px-2 py-2 text-sm sm:min-h-16 sm:px-8 sm:py-4 sm:text-lg'
+														: 'min-h-11 px-2 py-2 text-sm sm:px-6 sm:py-3',
+													currentStepNumber === 1 || isNavigating
+														? 'cursor-not-allowed bg-border/50 text-text-muted'
+														: 'bg-border text-text-primary hover:bg-border-medium',
+												)}
+												aria-keyshortcuts='ArrowLeft'
+												title={t('previousStepShortcut')}
+											>
+												<ChevronLeft className='size-5' /> {t('back')}
+											</motion.button>
+
+											<div className='flex min-w-0 items-center justify-center gap-0.5 sm:gap-2'>
+												<VoiceModeButton
+													voice={voice}
+													className={
+														kitchenMode ? 'size-11 sm:size-14' : 'size-11'
+													}
+												/>
+												<KitchenAudioControl
+													className={
+														kitchenMode ? 'size-11 sm:size-14' : 'size-11'
+													}
+												/>
+
+												{/* Messy Hands toggle (Kitchen Protocol: Task 8) */}
+												<motion.button
+													type='button'
+													onClick={() =>
+														setInteractionMode(
+															interactionMode === 'MESSY_HANDS'
+																? 'ACTIVE'
+																: 'MESSY_HANDS',
+														)
+													}
+													whileHover={ICON_BUTTON_HOVER}
+													whileTap={ICON_BUTTON_TAP}
+													title={
+														interactionMode === 'MESSY_HANDS'
+															? t('titleCleanHands')
+															: t('titleMessyHands')
+													}
+													aria-label={
+														interactionMode === 'MESSY_HANDS'
+															? t('titleCleanHands')
+															: t('titleMessyHands')
+													}
+													className={cn(
+														'grid place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-brand/50',
+														kitchenMode ? 'size-11 sm:size-14' : 'size-10',
+														interactionMode === 'MESSY_HANDS'
+															? 'bg-warning/30 text-warning ring-2 ring-warning/50'
+															: 'bg-bg-elevated text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+													)}
+												>
+													<Hand className={kitchenMode ? 'size-7' : 'size-5'} />
+												</motion.button>
+											</div>
+
+											<motion.button
+												type='button'
+												onClick={handleNextStep}
+												disabled={isNavigating}
+												whileHover={isNavigating ? undefined : BUTTON_HOVER}
+												whileTap={isNavigating ? undefined : BUTTON_TAP}
+												className={cn(
+													'flex shrink-0 items-center justify-center gap-1 rounded-full bg-brand font-bold text-white shadow-warm transition-opacity focus-visible:ring-2 focus-visible:ring-brand/50 sm:gap-2',
+													kitchenMode || interactionMode === 'MESSY_HANDS'
+														? 'min-h-12 px-2 py-2 text-sm sm:min-h-16 sm:px-10 sm:py-4 sm:text-lg'
+														: 'min-h-11 px-2 py-2 text-sm sm:px-8 sm:py-3',
+													isNavigating && 'cursor-wait opacity-80',
+												)}
+												title={
+													currentStepNumber === totalSteps
+														? t('titleCompleteRecipe')
+														: t('titleNextStep')
+												}
+											>
+												{isNavigating ? (
+													<>
+														<Loader2 className='size-5 animate-spin' />
+														{t('processing')}
+													</>
+												) : currentStepNumber === totalSteps ? (
+													<>
+														<Trophy className='size-5' /> {t('complete')}
+													</>
+												) : (
+													<>
+														{t('nextStep')}
+														<ChevronRight className='size-5' />
+													</>
+												)}
+											</motion.button>
+										</div>
+										{recovery.rejected &&
+											!recovery.pending &&
+											!recovery.hasRecovery && (
+												<p role='alert' className='px-4 py-2'>
+													{t('recoveryRejected')}
+												</p>
 											)}
-											{recovery.request &&
-												session?.status === 'in_progress' &&
-												(recovery.canRequest || recovery.hasRecovery) && (
+										{recovery.request &&
+											!recovery.undoPending &&
+											session?.status === 'in_progress' &&
+											(recovery.canRequest ||
+												recovery.hasRecovery ||
+												recovery.profileBlocked) && (
+												<div className='px-2 pb-3 sm:px-4'>
 													<CookStepRecoveryPanel
 														key={`${recovery.scope}:${currentStepNumber}`}
 														request={recovery.request}
 														snapshotRequest={recovery.snapshotRequest}
 														protectedIndices={recoveryContext.protectedIndices}
 														isCurrent={recovery.isCurrent}
+														verifyProfile={recovery.verifyProfile}
 														onApply={recovery.onApply}
 														onRevert={recovery.onRevert}
 														hasRecovery={recovery.hasRecovery}
 														canRequest={recovery.canRequest}
+														profileBlocked={recovery.profileBlocked}
+														locale={locale}
 													/>
-												)}
-											<KitchenAudioControl
-												className={
-													kitchenMode ? 'size-11 sm:size-14' : 'size-11'
-												}
-											/>
-
-											{/* Messy Hands toggle (Kitchen Protocol: Task 8) */}
-											<motion.button
-												type='button'
-												onClick={() =>
-													setInteractionMode(
-														interactionMode === 'MESSY_HANDS'
-															? 'ACTIVE'
-															: 'MESSY_HANDS',
-													)
-												}
-												whileHover={ICON_BUTTON_HOVER}
-												whileTap={ICON_BUTTON_TAP}
-												title={
-													interactionMode === 'MESSY_HANDS'
-														? t('titleCleanHands')
-														: t('titleMessyHands')
-												}
-												aria-label={
-													interactionMode === 'MESSY_HANDS'
-														? t('titleCleanHands')
-														: t('titleMessyHands')
-												}
-												className={cn(
-													'grid place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-brand/50',
-													kitchenMode ? 'size-11 sm:size-14' : 'size-10',
-													interactionMode === 'MESSY_HANDS'
-														? 'bg-warning/30 text-warning ring-2 ring-warning/50'
-														: 'bg-bg-elevated text-text-secondary hover:bg-bg-hover hover:text-text-primary',
-												)}
-											>
-												<Hand className={kitchenMode ? 'size-7' : 'size-5'} />
-											</motion.button>
-										</div>
-
-										<motion.button
-											type='button'
-											onClick={handleNextStep}
-											disabled={isNavigating}
-											whileHover={isNavigating ? undefined : BUTTON_HOVER}
-											whileTap={isNavigating ? undefined : BUTTON_TAP}
-											className={cn(
-												'flex shrink-0 items-center justify-center gap-1 rounded-full bg-brand font-bold text-white shadow-warm transition-opacity focus-visible:ring-2 focus-visible:ring-brand/50 sm:gap-2',
-												kitchenMode || interactionMode === 'MESSY_HANDS'
-													? 'min-h-12 px-2 py-2 text-sm sm:min-h-16 sm:px-10 sm:py-4 sm:text-lg'
-													: 'min-h-11 px-2 py-2 text-sm sm:px-8 sm:py-3',
-												isNavigating && 'cursor-wait opacity-80',
+												</div>
 											)}
-											title={
-												currentStepNumber === totalSteps
-													? t('titleCompleteRecipe')
-													: t('titleNextStep')
-											}
-										>
-											{isNavigating ? (
-												<>
-													<Loader2 className='size-5 animate-spin' />
-													{t('processing')}
-												</>
-											) : currentStepNumber === totalSteps ? (
-												<>
-													<Trophy className='size-5' /> {t('complete')}
-												</>
-											) : (
-												<>
-													{t('nextStep')}
-													<kbd className='ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-xs font-normal md:inline'>
-														→
-													</kbd>
-													<ChevronRight className='size-5' />
-												</>
-											)}
-										</motion.button>
 									</div>
 								)}
 							</motion.div>
@@ -3757,6 +4124,7 @@ export const CookingPlayer = () => {
 				onOpenChange={setShowIngredientList}
 				ingredients={fullIngredients}
 				recipeTitle={recipe.title}
+				recipeDescription={recipe.description}
 				sessionId={session?.sessionId}
 				stepNumber={currentStepNumber}
 				steps={recipe.steps ?? []}

@@ -38,6 +38,9 @@ describe('CookingTimerProvider restore ownership', () => {
 		useUiStore.setState({ cookingMode: 'hidden', isCookingPlayerOpen: false })
 		useAuthStore.setState({
 			isAuthenticated: true,
+			isHydrated: true,
+			isLoading: false,
+			isLoggingOut: false,
 			user: { userId: 'owner-a' } as never,
 		})
 	})
@@ -147,5 +150,100 @@ describe('CookingTimerProvider restore ownership', () => {
 			expect(useUiStore.getState().cookingMode).toBe('docked'),
 		)
 		expect(resume).not.toHaveBeenCalled()
+	})
+
+	it('waits for auth hydration and reopens after a same-session update during restore', async () => {
+		let finish!: (value: boolean) => void
+		const resume = jest.fn(
+			() =>
+				new Promise<boolean>(resolve => {
+					finish = resolve
+				}),
+		)
+		useAuthStore.setState({
+			isHydrated: false,
+			isLoading: true,
+			isAuthenticated: false,
+			user: null,
+		})
+		useCookingStore.setState({
+			session: { sessionId: 's', recipeId: 'r' } as never,
+			sessionOwnerId: 'owner-a',
+			recipe: null,
+			resumeExistingSession: resume,
+		})
+		render(<CookingTimerProvider />)
+		expect(resume).not.toHaveBeenCalled()
+		expect(useCookingStore.getState().session?.sessionId).toBe('s')
+		act(() =>
+			useAuthStore.setState({
+				isHydrated: true,
+				isLoading: false,
+				isAuthenticated: true,
+				user: { userId: 'owner-a' } as never,
+			}),
+		)
+		await waitFor(() => expect(resume).toHaveBeenCalledTimes(1))
+		await act(async () => {
+			useCookingStore.setState({
+				session: {
+					sessionId: 's',
+					recipeId: 'r',
+					status: 'in_progress',
+					currentStep: 2,
+				} as never,
+				recipe: { id: 'r' } as never,
+			})
+			finish(true)
+		})
+		expect(useUiStore.getState().cookingMode).not.toBe('hidden')
+		expect(resume).toHaveBeenCalledTimes(1)
+	})
+
+	it('restores a paused cook to the mini bar without undoing a deliberate minimize', () => {
+		useCookingStore.setState({
+			session: { sessionId: 's', recipeId: 'r', status: 'paused' } as never,
+			sessionOwnerId: 'owner-a',
+			recipe: { id: 'r' } as never,
+		})
+		render(<CookingTimerProvider />)
+		expect(useUiStore.getState().cookingMode).toBe('mini')
+		act(() =>
+			useCookingStore.setState({
+				session: {
+					sessionId: 's',
+					recipeId: 'r',
+					status: 'paused',
+					currentStep: 2,
+				} as never,
+			}),
+		)
+		expect(useUiStore.getState().cookingMode).toBe('mini')
+	})
+
+	it('does not clear a newly started cook when an older restore returns false', async () => {
+		let finish!: (value: boolean) => void
+		useCookingStore.setState({
+			resumeExistingSession: () =>
+				new Promise<boolean>(resolve => {
+					finish = resolve
+				}),
+		})
+		render(<CookingTimerProvider />)
+		act(() =>
+			useCookingStore.setState({
+				session: {
+					sessionId: 'new',
+					recipeId: 'r',
+					status: 'in_progress',
+				} as never,
+				sessionOwnerId: 'owner-a',
+				recipe: { id: 'r' } as never,
+			}),
+		)
+		await act(async () => {
+			finish(false)
+		})
+		expect(useCookingStore.getState().session?.sessionId).toBe('new')
 	})
 })

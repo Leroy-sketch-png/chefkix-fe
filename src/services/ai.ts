@@ -653,9 +653,12 @@ export interface CookStepRecoveryRequest {
 	timer_remaining_seconds?: number | null
 	applied_swaps?: string[]
 	mistake: string
+	intent_only?: boolean
+	action_mode?: boolean
 }
 
 export type CookStepRecoveryResponse =
+	| { status: 'operation'; operation: unknown }
 	| {
 			status: 'proposed'
 			proposal: {

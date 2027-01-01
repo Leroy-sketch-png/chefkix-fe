@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
 import {
 	AlertTriangle,
 	Camera,
@@ -27,10 +28,13 @@ import {
 	chooseSingleIngredient,
 	reviewableIngredientNames,
 	SINGLE_SCAN_DETECTOR_THRESHOLD,
+	VERIFIED_INGREDIENT_ID,
 } from '@/lib/single-ingredient-scan'
 import {
 	detectIngredients,
 	IngredientDetectionUnavailableError,
+	IngredientDetectionPermanentError,
+	IngredientScanImageTooLargeError,
 } from '@/services/ingredient-detection'
 import { MAX_SCAN_INGREDIENT_NAME_LENGTH } from '@/store/scanIngredientDraftStore'
 import type {
@@ -39,6 +43,8 @@ import type {
 } from '@/lib/types/ingredient-detection'
 import { IngredientDetectionOverlay } from './IngredientDetectionOverlay'
 import { useAuthStore } from '@/store/authStore'
+import { m02Timing } from '@/lib/scan/m02-timing'
+import { matchingYoloEvidence } from '@/lib/ingredient-detection-evidence'
 type CameraStatus = 'idle' | 'requesting' | 'ready' | 'denied' | 'unsupported'
 type CameraFacingMode = 'environment' | 'user'
 
@@ -46,6 +52,8 @@ interface IngredientScannerProps {
 	className?: string
 	confirmedIngredients?: string[]
 	disableAdditionalConfirmations?: boolean
+	onConfirmAndShow?: (name: string) => void
+	onConfirmedScanIngredient?: (name: string) => void
 	onConfirmedIngredientsChange?: (ingredients: string[]) => void
 	canPrefillManualEntry?: boolean
 	onRequestManualEntry?: (suggestedName?: string) => void
@@ -71,15 +79,44 @@ const stopStreamTracks = (stream: MediaStream) => {
 	stream.getTracks().forEach(track => track.stop())
 }
 
+const scanDisplayIdentityKey = (value: string) =>
+	value.trim().replace(/\s+/gu, ' ').toLowerCase()
+
+const dedupeDisplayedDetections = (detections: IngredientDetection[]) => {
+	const representatives = new Map<string, IngredientDetection>()
+
+	for (const detection of detections) {
+		const key = scanDisplayIdentityKey(detection.name)
+		const existing = representatives.get(key)
+		const evidence = matchingYoloEvidence(detection)
+		const existingEvidence = existing
+			? matchingYoloEvidence(existing)
+			: undefined
+		if (
+			!existing ||
+			(Boolean(evidence) && !existingEvidence) ||
+			(Boolean(evidence) === Boolean(existingEvidence) &&
+				detection.confidence > existing.confidence)
+		) {
+			representatives.set(key, detection)
+		}
+	}
+
+	return [...representatives.values()]
+}
+
 export function IngredientScanner({
 	className,
 	confirmedIngredients,
 	disableAdditionalConfirmations = false,
+	onConfirmAndShow,
+	onConfirmedScanIngredient,
 	onConfirmedIngredientsChange,
 	canPrefillManualEntry = true,
 	onRequestManualEntry,
 }: IngredientScannerProps) {
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
 	const isAuthHydrated = useAuthStore(state => state.isHydrated)
 	const isAuthLoading = useAuthStore(state => state.isLoading)
@@ -102,6 +139,9 @@ export function IngredientScanner({
 	const [confidenceThreshold, setConfidenceThreshold] = useState<number>(0.2)
 	const [singleIngredientMode, setSingleIngredientMode] = useState(false)
 	const [lastImageBlob, setLastImageBlob] = useState<Blob | null>(null)
+	const [settledImageBlob, setSettledImageBlob] = useState<Blob | null>(null)
+	const [retryAvailable, setRetryAvailable] = useState(false)
+	const [manualRecoveryAvailable, setManualRecoveryAvailable] = useState(true)
 	const [isScanning, setIsScanning] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const [applyScoreThreshold, setApplyScoreThreshold] = useState(true)
@@ -126,11 +166,15 @@ export function IngredientScanner({
 			const candidate = chooseSingleIngredient(detections)
 			return candidate ? [candidate] : []
 		}
-		return applyScoreThreshold
-			? detections.filter(
+		const ordinary = detections.filter(
+			detection => detection.id !== VERIFIED_INGREDIENT_ID,
+		)
+		const visible = applyScoreThreshold
+			? ordinary.filter(
 					detection => detection.confidence >= confidenceThreshold,
 				)
-			: detections
+			: ordinary
+		return dedupeDisplayedDetections(visible)
 	}, [
 		detections,
 		applyScoreThreshold,
@@ -157,6 +201,16 @@ export function IngredientScanner({
 
 	useEffect(() => {
 		const previousNames = previousConfirmedNamesRef.current
+		for (const name of previousNames ?? []) {
+			if (
+				!confirmedNames.some(
+					current =>
+						ingredientIdentityKey(current) === ingredientIdentityKey(name),
+				)
+			) {
+				m02Timing.unconfirm(name)
+			}
+		}
 		previousConfirmedNamesRef.current = confirmedNames
 		if (
 			previousNames === null ||
@@ -167,6 +221,13 @@ export function IngredientScanner({
 		}
 		onConfirmedIngredientsChange?.(confirmedNames)
 	}, [confirmedNames, onConfirmedIngredientsChange])
+
+	// The review controls have committed to the DOM at this point.
+	useEffect(() => {
+		if (isScanning || !imageUrl) return
+		if (displayedDetections.length) m02Timing.ready()
+		else m02Timing.cancel()
+	}, [singleIngredientMode, isScanning, imageUrl, displayedDetections])
 
 	useEffect(() => {
 		if (confirmedIngredients === undefined) return
@@ -239,6 +300,11 @@ export function IngredientScanner({
 		setEditingDetectionId(null)
 		setCorrectionDraft('')
 		setCorrectionError(null)
+		// Applying a correction explicitly confirms the corrected ingredient.
+		m02Timing.confirm(correctedName)
+		if (singleIngredientMode && onConfirmAndShow) {
+			onConfirmAndShow(correctedName)
+		}
 	}
 
 	const clearCameraTimeout = useCallback(() => {
@@ -370,6 +436,7 @@ export function IngredientScanner({
 		setCameraStatus('idle')
 		setImageUrl(null)
 		setLastImageBlob(null)
+		setSettledImageBlob(null)
 		setDetections([])
 		setConfirmedDetectionIds([])
 		setCorrectionsByDetectionId({})
@@ -377,6 +444,8 @@ export function IngredientScanner({
 		setCorrectionDraft('')
 		setCorrectionError(null)
 		setTelemetry(null)
+		setRetryAvailable(false)
+		setManualRecoveryAvailable(true)
 		setIsScanning(false)
 		setError(null)
 	}, [
@@ -393,23 +462,35 @@ export function IngredientScanner({
 	}, [imageUrl])
 
 	const scanImage = useCallback(
-		async (image: Blob, threshold = confidenceThreshold) => {
+		async (
+			image: Blob,
+			threshold = confidenceThreshold,
+			requestedSingleIngredient = singleIngredientMode,
+			preserveParentConfirmedIngredients = false,
+		) => {
 			if (!canScan) return
-			onConfirmedIngredientsChange?.([])
+			m02Timing.begin()
+			if (!preserveParentConfirmedIngredients)
+				onConfirmedIngredientsChange?.([])
 			detectionAbortRef.current?.abort()
 			const controller = new AbortController()
 			detectionAbortRef.current = controller
 			setError(null)
 			setDetections([])
+			setSettledImageBlob(null)
 			setConfirmedDetectionIds([])
 			setCorrectionsByDetectionId({})
 			setEditingDetectionId(null)
 			setCorrectionDraft('')
 			setCorrectionError(null)
 			setTelemetry(null)
+			setRetryAvailable(false)
+			setManualRecoveryAvailable(true)
 			setDevice('unknown')
 			setLastImageBlob(image)
-			setImageUrl(URL.createObjectURL(image))
+			// Large originals compete with upload preparation for image decoding.
+			const deferPreview = image.size >= 1024 * 1024
+			setImageUrl(deferPreview ? null : URL.createObjectURL(image))
 			setIsScanning(true)
 			stopCamera()
 			setCameraStatus('idle')
@@ -418,10 +499,20 @@ export function IngredientScanner({
 				const result = await detectIngredients(
 					image,
 					controller.signal,
-					singleIngredientMode ? SINGLE_SCAN_DETECTOR_THRESHOLD : threshold,
+					requestedSingleIngredient
+						? SINGLE_SCAN_DETECTOR_THRESHOLD
+						: threshold,
+					requestedSingleIngredient,
+					deferPreview
+						? prepared => {
+								if (!controller.signal.aborted)
+									setImageUrl(URL.createObjectURL(prepared))
+							}
+						: undefined,
 				)
 				if (controller.signal.aborted) return
 				setDetections(result.detections)
+				setSettledImageBlob(image)
 				setConfirmedDetectionIds([])
 				if (result.speed) {
 					setTelemetry(result.speed)
@@ -429,18 +520,29 @@ export function IngredientScanner({
 				if (result.device) {
 					setDevice(result.device)
 				}
-				if (!singleIngredientMode)
+				setRetryAvailable(false)
+				setManualRecoveryAvailable(true)
+				if (!requestedSingleIngredient)
 					toast.success(
 						t('scanFoundResults', { count: result.detections.length }),
 					)
 			} catch (scanError) {
 				if (!controller.signal.aborted) {
+					const permanentError =
+						scanError instanceof IngredientDetectionPermanentError
+					setRetryAvailable(
+						!permanentError &&
+							!(scanError instanceof IngredientScanImageTooLargeError),
+					)
+					setManualRecoveryAvailable(!permanentError)
 					setError(
-						scanError instanceof IngredientDetectionUnavailableError
-							? t('scanDetectionUnavailableManual')
-							: scanError instanceof Error && scanError.message
-								? scanError.message
-								: t('scanDetectionUnavailable'),
+						scanError instanceof IngredientScanImageTooLargeError
+							? t('scanFoodPhotoTooLarge')
+							: scanError instanceof IngredientDetectionUnavailableError
+								? t('scanDetectionUnavailableManual')
+								: scanError instanceof Error && scanError.message
+									? scanError.message
+									: t('scanDetectionUnavailable'),
 					)
 				}
 			} finally {
@@ -459,6 +561,27 @@ export function IngredientScanner({
 			t,
 		],
 	)
+
+	const recheckAsSingleIngredient = useCallback(() => {
+		if (
+			singleIngredientMode ||
+			!settledImageBlob ||
+			isScanning ||
+			editingDetectionId !== null ||
+			detectionAbortRef.current ||
+			confirmedDetectionIds.length > 0
+		)
+			return
+		setSingleIngredientMode(true)
+		void scanImage(settledImageBlob, SINGLE_SCAN_DETECTOR_THRESHOLD, true, true)
+	}, [
+		confirmedDetectionIds.length,
+		isScanning,
+		settledImageBlob,
+		editingDetectionId,
+		scanImage,
+		singleIngredientMode,
+	])
 
 	const handleThresholdChange = (newThreshold: number) => {
 		setConfidenceThreshold(newThreshold)
@@ -504,6 +627,7 @@ export function IngredientScanner({
 	)
 
 	const clearScan = () => {
+		m02Timing.cancel()
 		onConfirmedIngredientsChange?.([])
 		setImageUrl(null)
 		setDetections([])
@@ -514,12 +638,27 @@ export function IngredientScanner({
 		setCorrectionError(null)
 		setTelemetry(null)
 		setLastImageBlob(null)
+		setSettledImageBlob(null)
+		setRetryAvailable(false)
+		setManualRecoveryAvailable(true)
 		setError(null)
 	}
 
 	const resetScan = () => {
 		clearScan()
-		void startCamera()
+		stopCamera()
+		setCameraStatus('idle')
+	}
+
+	const retryLastScan = () => {
+		if (
+			!lastImageBlob ||
+			!retryAvailable ||
+			isScanning ||
+			detectionAbortRef.current
+		)
+			return
+		void scanImage(lastImageBlob)
 	}
 
 	const showCamera = !imageUrl && cameraStatus === 'ready' && hasVideoFrame
@@ -641,11 +780,37 @@ export function IngredientScanner({
 
 			{error && (
 				<div
-					className='flex min-w-0 items-start gap-3 rounded-2xl border border-warning/20 bg-warning/8 p-3 text-sm text-warning-vivid'
+					className='flex min-w-0 flex-wrap items-start gap-3 rounded-2xl border border-warning/20 bg-warning/8 p-3 text-sm text-warning-vivid'
 					role='alert'
 				>
 					<AlertTriangle className='mt-0.5 size-4 shrink-0' />
-					<span className='min-w-0 [overflow-wrap:anywhere]'>{error}</span>
+					<div className='min-w-0 flex-1 [overflow-wrap:anywhere]'>
+						<span>{error}</span>
+						{(retryAvailable ||
+							(manualRecoveryAvailable && onRequestManualEntry)) && (
+							<div className='mt-3 flex flex-wrap gap-2'>
+								{retryAvailable && lastImageBlob && (
+									<button
+										type='button'
+										disabled={isScanning}
+										onClick={retryLastScan}
+										className='min-h-10 rounded-lg border border-warning/40 px-3 py-2 font-semibold text-warning-vivid hover:bg-warning/10 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning/50'
+									>
+										{t('scanRetryPhoto')}
+									</button>
+								)}
+								{manualRecoveryAvailable && onRequestManualEntry && (
+									<button
+										type='button'
+										onClick={() => onRequestManualEntry()}
+										className='min-h-10 rounded-lg px-3 py-2 font-semibold text-warning-vivid underline underline-offset-2 hover:bg-warning/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning/50'
+									>
+										{t('scanEnterIngredientManually')}
+									</button>
+								)}
+							</div>
+						)}
+					</div>
 				</div>
 			)}
 
@@ -735,7 +900,9 @@ export function IngredientScanner({
 										</button>
 									))}
 								</div>
-								{!canPrefillManualEntry && <p>{t('scanReviewFinishManualEntry')}</p>}
+								{!canPrefillManualEntry && (
+									<p>{t('scanReviewFinishManualEntry')}</p>
+								)}
 							</div>
 						)}
 						{onRequestManualEntry && (
@@ -749,11 +916,13 @@ export function IngredientScanner({
 						)}
 					</div>
 				)}
-			{imageUrl &&
-				!isScanning &&
+			{!isScanning &&
+				detections.length > 0 &&
 				(singleIngredientMode
 					? displayedDetections.length > 0
-					: detections.length > 0) && (
+					: detections.some(
+							detection => detection.id !== VERIFIED_INGREDIENT_ID,
+						)) && (
 					<div className='space-y-4 rounded-2xl border border-success/20 bg-success/5 p-4'>
 						<div className='flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-success'>
 							<div className='flex items-center gap-2'>
@@ -772,6 +941,30 @@ export function IngredientScanner({
 									</strong>
 								</span>
 							</div>
+							{!singleIngredientMode &&
+								confirmedDetectionIds.length === 0 &&
+								(settledImageBlob ? (
+									<button
+										type='button'
+										disabled={isScanning || editingDetectionId !== null}
+										onClick={recheckAsSingleIngredient}
+										className='inline-flex min-h-10 items-center gap-2 rounded-lg border border-brand/30 px-3 py-2 text-xs font-semibold text-brand hover:bg-brand/10 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+									>
+										<RotateCcw className='size-3.5' />
+										{t('scanRecheckAsSingleIngredient')}
+									</button>
+								) : (
+									<div className='flex flex-wrap items-center gap-2 text-xs font-medium text-text-secondary'>
+										<span>{t('scanRecheckUnavailable')}</span>
+										<button
+											type='button'
+											onClick={() => fileInputRef.current?.click()}
+											className='min-h-10 rounded-lg border border-brand/30 px-3 py-2 text-brand hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50'
+										>
+											{t('scanUploadPhoto')}
+										</button>
+									</div>
+								))}
 							{telemetry && (
 								<div
 									data-testid='telemetry-strip'
@@ -833,6 +1026,9 @@ export function IngredientScanner({
 										)
 									})
 								const selectedName = correctedName ?? detection.name
+								const yoloEvidence = correctedName
+									? undefined
+									: matchingYoloEvidence(detection)
 
 								return (
 									<div
@@ -840,6 +1036,31 @@ export function IngredientScanner({
 										className='w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-sm shadow-sm'
 									>
 										<div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
+											{singleIngredientMode &&
+												onConfirmAndShow &&
+												!selected && (
+													<button
+														type='button'
+														disabled={
+															disableAdditionalConfirmations || isEditing
+														}
+														className='min-h-11 rounded-lg bg-brand px-3 py-2 font-semibold text-white disabled:opacity-50'
+														onClick={() => {
+															m02Timing.confirm(selectedName)
+															setConfirmedDetectionIds([detection.id])
+															onConfirmAndShow(
+																selectedName.trim().replace(/\s+/g, ' '),
+															)
+														}}
+													>
+														{t('scanConfirmGraph', {
+															ingredient: scanIngredientDisplay(
+																locale,
+																selectedName,
+															),
+														})}
+													</button>
+												)}
 											<label className='inline-flex items-center gap-2'>
 												<input
 													type='checkbox'
@@ -848,28 +1069,65 @@ export function IngredientScanner({
 													})}
 													checked={selected}
 													disabled={!selected && disableAdditionalConfirmations}
-													onChange={event =>
+													onChange={event => {
+														const checked = event.target.checked
+														if (checked) m02Timing.confirm(selectedName)
+														if (checked)
+															onConfirmedScanIngredient?.(selectedName)
+														else m02Timing.unconfirm(selectedName)
 														setConfirmedDetectionIds(ids =>
-															event.target.checked
+															checked
 																? [...ids, detection.id]
 																: ids.filter(id => id !== detection.id),
 														)
-													}
+													}}
 												/>
 												<span className='font-semibold text-text-primary'>
-													{selectedName}
+													{scanIngredientDisplay(locale, selectedName)}
 												</span>
 											</label>
 											<span className='text-xs text-text-muted'>
-												{t('scanModelDetection', {
-													ingredient: detection.name,
-												})}
+												{detection.method === 'local_vision_guard'
+													? t('scanVisionGuardDetection')
+													: detection.id === VERIFIED_INGREDIENT_ID
+														? t('scanVerifiedIngredientReview')
+														: detection.method === 'grain_evidence' ||
+															  detection.id === 'dry-grain-evidence'
+															? t('scanDryGrain')
+															: detection.method === 'yolo'
+																? t('scanYoloDetection', {
+																		ingredient: detection.name,
+																	})
+																: t('scanModelDetection', {
+																		ingredient: detection.name,
+																	})}
 											</span>
-											<span className='text-xs text-text-muted'>
-												{t('scanModelScore', {
-													score: detection.confidence.toFixed(2),
-												})}
-											</span>
+											{yoloEvidence && (
+												<span className='text-xs text-text-muted'>
+													{t('scanYoloBoxEvidence', {
+														score: yoloEvidence.confidence.toFixed(2),
+													})}
+												</span>
+											)}
+											{!correctedName &&
+												detection.method === 'local_vision_guard' &&
+												!yoloEvidence && (
+													<span className='text-xs text-text-muted'>
+														{t('scanNoYoloBoxEvidence')}
+													</span>
+												)}
+											{detection.id !== VERIFIED_INGREDIENT_ID && (
+												<span className='text-xs text-text-muted'>
+													{t(
+														detection.id === 'dry-grain-evidence'
+															? 'scanGrainScore'
+															: 'scanModelScore',
+														{
+															score: detection.confidence.toFixed(2),
+														},
+													)}
+												</span>
+											)}
 											<Link
 												href={`/explore/graph?q=${encodeURIComponent(cleanIngredientQuery(selectedName))}`}
 												className='inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline'

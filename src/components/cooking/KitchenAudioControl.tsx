@@ -5,10 +5,13 @@ import { motion } from 'framer-motion'
 import { ICON_BUTTON_TAP } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { useKitchenAudio } from '@/lib/voice'
+import { useTranslations } from 'next-intl'
 
 export function KitchenAudioControl({ className }: { className?: string }) {
 	const audio = useKitchenAudio()
 	const enabled = audio.preferences.spokenGuidanceEnabled
+	const t = useTranslations('cooking')
+	const label = enabled ? t('muteGuidance') : t('resumeGuidance')
 
 	return (
 		<motion.button
@@ -22,8 +25,8 @@ export function KitchenAudioControl({ className }: { className?: string }) {
 					: 'bg-bg-elevated text-text-secondary hover:bg-bg-card hover:text-text-primary',
 				className,
 			)}
-			title={enabled ? 'Mute spoken guidance' : 'Resume spoken guidance'}
-			aria-label={enabled ? 'Mute spoken guidance' : 'Resume spoken guidance'}
+			title={label}
+			aria-label={label}
 			aria-pressed={enabled}
 		>
 			{enabled ? (

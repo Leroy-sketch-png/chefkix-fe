@@ -143,6 +143,11 @@ export function PhotoGraphPairEvidence({
 					)}
 					{evidence?.status === 'available' && (
 						<>
+							{evidence.overlapMayBeIncomplete && (
+								<p role='status'>
+									{t('scanSubstitutionPairEvidenceIncomplete')}
+								</p>
+							)}
 							<p>
 								{t('scanSubstitutionPairEvidenceSharedCount', {
 									count: evidence.sharedCompounds.length,

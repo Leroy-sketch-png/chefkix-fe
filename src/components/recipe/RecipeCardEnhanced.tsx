@@ -1,7 +1,11 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import {
+	localizedRecipeDescription,
+	localizedRecipeTitle,
+} from '@/lib/recipe-localization'
 import { ImageWithFallback as Image } from '@/components/ui/image-with-fallback'
 import { ErrorBoundary } from '@/components/providers/ErrorBoundary'
 import {
@@ -1148,15 +1152,33 @@ const RecipeCardEnhancedContent = (props: RecipeCardEnhancedProps) => {
 	}
 }
 
-export const RecipeCardEnhanced = (props: RecipeCardEnhancedProps) => (
-	<ErrorBoundary
-		fallbackRender={({ error, onReset }) => (
-			<RecipeCardErrorFallback error={error} onReset={onReset} />
-		)}
-	>
-		<RecipeCardEnhancedContent {...props} />
-	</ErrorBoundary>
-)
+export const RecipeCardEnhanced = (props: RecipeCardEnhancedProps) => {
+	const locale = useLocale()
+	const description = 'description' in props ? props.description : undefined
+	// Translate reviewed source text only. IDs, callbacks and request data remain
+	// the original values; a same-title user recipe is not a seed match.
+	const displayProps =
+		description == null
+			? props
+			: {
+					...props,
+					title: localizedRecipeTitle(props.title, locale, description),
+					description: localizedRecipeDescription(
+						props.title,
+						description,
+						locale,
+					),
+				}
+	return (
+		<ErrorBoundary
+			fallbackRender={({ error, onReset }) => (
+				<RecipeCardErrorFallback error={error} onReset={onReset} />
+			)}
+		>
+			<RecipeCardEnhancedContent {...displayProps} />
+		</ErrorBoundary>
+	)
+}
 
 // Export individual variants for direct use
 export { FeedCard, GridCard, FeaturedCard, CookedCard, MiniCard }

@@ -43,6 +43,7 @@ export const CookingTimerProvider = () => {
 	} = useCookingStore()
 	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
 	const authLoading = useAuthStore(state => state.isLoading)
+	const authHydrated = useAuthStore(state => state.isHydrated)
 	const isLoggingOut = useAuthStore(state => state.isLoggingOut)
 	const userId = useAuthStore(state => state.user?.userId ?? null)
 	const { openCookingPanel, setCookingMode } = useUiStore()
@@ -58,19 +59,18 @@ export const CookingTimerProvider = () => {
 		!isPreviewMode && session?.status === 'in_progress' && !!session?.recipeId
 	useBeforeUnloadWarning(hasActiveSession, t('cpBeforeUnloadWarning'))
 
-	// Sync with backend on mount — catch "ninja sessions" that exist on BE but not in FE store
-	// This handles: cleared localStorage, different browser, out-of-sync state
-	// ALSO handles: partial session from localStorage (only has sessionId/recipeId, missing status)
+	// Authentication and persisted cooking state hydrate independently. Never
+	// interpret the initial auth state as a logout or restore under that state.
 	useEffect(() => {
-		// Wait for a concrete owner before restoring an owner-scoped session.
-		if (!isAuthenticated || !userId) {
+		if (!authHydrated || authLoading) return
+		if (!isAuthenticated || !userId || isLoggingOut) {
 			syncedUserIdRef.current = null
-			if (!authLoading && !isPreviewMode && sessionOwnerId) {
+			if (!isPreviewMode && sessionOwnerId) {
 				useCookingStore.getState().clearSession()
 			}
 			return
 		}
-		if (isLoggingOut || (sessionOwnerId && sessionOwnerId !== userId)) {
+		if (sessionOwnerId && sessionOwnerId !== userId) {
 			syncedUserIdRef.current = null
 			if (!isPreviewMode) useCookingStore.getState().clearSession()
 			return
@@ -91,41 +91,36 @@ export const CookingTimerProvider = () => {
 
 		// Check if session is COMPLETE (has status AND has recipeId) vs PARTIAL
 		// A partial session means localStorage was restored but we need full data from backend
-		const isCompleteActiveSession =
-			session && session.status === 'in_progress' && session.recipeId // Must have recipeId to be valid
-
-		// A locale/navigation reload can preserve the hydrated session while resetting
-		// the UI store to hidden. Re-open the existing session without another API
-		// resume call; explicit close/minimize resolves to mini, never hidden, for an
-		// active session.
-		if (isCompleteActiveSession && sessionOwnerId === userId) {
-			if (useUiStore.getState().cookingMode === 'hidden') {
-				const isDesktop = window.innerWidth >= 1280
-				if (isDesktop) openCookingPanel()
-				else setCookingMode('mini')
-			}
+		const state = useCookingStore.getState()
+		if (
+			state.sessionOwnerId === userId &&
+			state.session &&
+			['in_progress', 'paused'].includes(state.session.status) &&
+			state.recipe?.id === state.session.recipeId
+		) {
 			return
 		}
 		if (syncedUserIdRef.current === userId) return
 
 		syncedUserIdRef.current = userId
-
-		let cancelled = false
 		const restoreSession = async () => {
-			if (cancelled) return
-
+			const before = useAuthStore.getState()
+			if (
+				!before.isAuthenticated ||
+				before.isLoggingOut ||
+				before.user?.userId !== userId
+			)
+				return
 			const resumed = await resumeExistingSession()
-			if (cancelled) return
-
+			const auth = useAuthStore.getState()
+			if (
+				!auth.isAuthenticated ||
+				auth.isLoggingOut ||
+				auth.user?.userId !== userId
+			)
+				return
 			if (resumed) {
 				toast.dismiss('cooking-session-restoration')
-				// Auto-show cooking UI: docked panel on desktop, mini bar on mobile
-				const isDesktop = window.innerWidth >= 1280
-				if (isDesktop) {
-					openCookingPanel() // Shows CookingPanel in right sidebar
-				} else {
-					setCookingMode('mini') // Shows MiniCookingBar at bottom
-				}
 				return
 			}
 
@@ -142,29 +137,105 @@ export const CookingTimerProvider = () => {
 				return
 			}
 
-			if (session) {
-				// A successful empty response authoritatively invalidates stale local state.
-				currentState.clearSession()
-			}
+			// Only the store may clear on an authoritative empty response. A false
+			// result can also mean that a newer session superseded this request.
 		}
 
 		void restoreSession()
-
-		return () => {
-			cancelled = true
-		}
 	}, [
 		isAuthenticated,
+		authHydrated,
 		authLoading,
 		isLoggingOut,
 		userId,
-		session,
+		session?.sessionId,
+		session?.status,
 		sessionOwnerId,
 		isPreviewMode,
 		resumeExistingSession,
 		openCookingPanel,
 		setCookingMode,
 		t,
+	])
+
+	// Reconcile visibility from the *current* owned, fully loaded session, not
+	// the closure that started the request. Preserve explicit minimize/close.
+	const recipe = useCookingStore(state => state.recipe)
+	useEffect(() => {
+		if (
+			!authHydrated ||
+			authLoading ||
+			!isAuthenticated ||
+			!userId ||
+			isLoggingOut ||
+			isPreviewMode ||
+			sessionOwnerId !== userId ||
+			!session ||
+			recipe?.id !== session.recipeId ||
+			!['in_progress', 'paused'].includes(session.status) ||
+			useUiStore.getState().cookingMode !== 'hidden'
+		)
+			return
+		if (session.status === 'in_progress' && window.innerWidth >= 1280)
+			openCookingPanel()
+		else setCookingMode('mini')
+	}, [
+		authHydrated,
+		authLoading,
+		isAuthenticated,
+		userId,
+		isLoggingOut,
+		isPreviewMode,
+		sessionOwnerId,
+		session,
+		recipe,
+		openCookingPanel,
+		setCookingMode,
+	])
+
+	useEffect(() => {
+		if (
+			!authHydrated ||
+			authLoading ||
+			!isAuthenticated ||
+			!userId ||
+			isLoggingOut ||
+			isPreviewMode ||
+			sessionOwnerId !== userId ||
+			!session?.sessionId
+		)
+			return
+		const reconnect = () => {
+			const state = useCookingStore.getState()
+			const auth = useAuthStore.getState()
+			if (
+				!auth.isHydrated ||
+				auth.isLoading ||
+				!auth.isAuthenticated ||
+				auth.isLoggingOut ||
+				auth.user?.userId !== userId ||
+				state.session?.sessionId !== session.sessionId ||
+				state.isLoading ||
+				state.isPreviewMode ||
+				state.sessionOwnerId !== userId ||
+				(state.session.status &&
+					!['in_progress', 'paused'].includes(state.session.status))
+			)
+				return
+			void resumeExistingSession()
+		}
+		window.addEventListener('online', reconnect)
+		return () => window.removeEventListener('online', reconnect)
+	}, [
+		authHydrated,
+		authLoading,
+		isAuthenticated,
+		userId,
+		isLoggingOut,
+		isPreviewMode,
+		sessionOwnerId,
+		session?.sessionId,
+		resumeExistingSession,
 	])
 
 	const hasRunningTimers = Array.from(localTimers.values()).some(
@@ -184,7 +255,12 @@ export const CookingTimerProvider = () => {
 		if (!hasRunningTimers) return
 		if (
 			!isPreviewMode &&
-			(!isAuthenticated || isLoggingOut || !userId || sessionOwnerId !== userId)
+			(!authHydrated ||
+				authLoading ||
+				!isAuthenticated ||
+				isLoggingOut ||
+				!userId ||
+				sessionOwnerId !== userId)
 		)
 			return
 
@@ -196,6 +272,8 @@ export const CookingTimerProvider = () => {
 		recipeId,
 		hasRunningTimers,
 		isPreviewMode,
+		authHydrated,
+		authLoading,
 		isAuthenticated,
 		isLoggingOut,
 		userId,

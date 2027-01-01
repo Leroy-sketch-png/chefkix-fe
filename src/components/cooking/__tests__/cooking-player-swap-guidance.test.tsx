@@ -7,7 +7,10 @@ import { useUiStore } from '@/store/uiStore'
 const mockShowImmediateRewards = jest.fn()
 const mockVoiceOptions = jest.fn()
 
-jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1' }))
+jest.mock('next/navigation', () => ({
+	usePathname: () => '/recipes/recipe-1',
+	useRouter: () => ({ refresh: jest.fn() }),
+}))
 jest.mock('next-intl', () => ({
 	useLocale: () => 'en',
 	useTranslations: () => (key: string, values?: Record<string, string>) => {
@@ -86,9 +89,9 @@ jest.mock('@/services/cookingSession', () => ({
 	}),
 }))
 jest.mock('../StepV2Renderer', () => ({
-	adaptedDisplayInstruction: jest.requireActual<typeof import('../StepV2Renderer')>(
-		'../StepV2Renderer',
-	).adaptedDisplayInstruction,
+	adaptedDisplayInstruction:
+		jest.requireActual<typeof import('../StepV2Renderer')>('../StepV2Renderer')
+			.adaptedDisplayInstruction,
 	StepV2Renderer: ({
 		ingredientChecklistComponent,
 		cookChoiceActions = [],
@@ -174,8 +177,12 @@ it('routes a session-backed active-step shortcut through the smart swap contract
 	useAuthStore.setState({
 		user: { userId: 'owner-1', allergenFlags: [] } as never,
 		isAuthenticated: true,
+		isHydrated: true,
+		isLoading: false,
+		isLoggingOut: false,
 	})
 	useCookingStore.setState({
+		sessionOwnerId: 'owner-1',
 		session: {
 			sessionId: 'session-1',
 			recipeId: 'recipe-1',
@@ -214,6 +221,39 @@ it('routes a session-backed active-step shortcut through the smart swap contract
 			expect(screen.getByTestId('accepted-swap-action')).toHaveTextContent(
 				'1 cupAdd the coconut oil as the recipe fat at this baking step.',
 			),
+		)
+		const persisted = JSON.parse(
+			localStorage.getItem('chefkix-cooking-session') || '{}',
+		) as { state?: { cookChoiceNotes?: unknown[] } }
+		expect(persisted.state?.cookChoiceNotes).toEqual([
+			expect.objectContaining({
+				sessionId: 'session-1',
+				recipeId: 'recipe-1',
+				stepNumber: 1,
+				originalIngredient: 'butter',
+				substituteIngredient: 'coconut oil',
+				ownerId: 'owner-1',
+			}),
+		])
+		const restored = useCookingStore.persist.getOptions().merge?.(
+			{
+				session: {
+					sessionId: 'session-1',
+					recipeId: 'recipe-1',
+				},
+				recipe: useCookingStore.getState().recipe,
+				cookChoiceNotes: persisted.state?.cookChoiceNotes,
+				localTimers: [],
+			},
+			useCookingStore.getState(),
+		)
+		expect(restored?.cookChoiceNotes).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					originalIngredient: 'butter',
+					substituteIngredient: 'coconut oil',
+				}),
+			]),
 		)
 		const voiceOptions = mockVoiceOptions.mock.lastCall?.[0] as {
 			getStepNote: (step: number) => string | undefined

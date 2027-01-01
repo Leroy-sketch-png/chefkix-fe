@@ -271,7 +271,7 @@ export function useVoiceMode(
 				}
 
 				case 'COMPLETE_STEP':
-					await completeStep(currentStep)
+					if ((await completeStep(currentStep)) !== true) break
 					setLastEvent({
 						type: 'command',
 						message: t('voiceStepCompleted', { step: currentStep }),

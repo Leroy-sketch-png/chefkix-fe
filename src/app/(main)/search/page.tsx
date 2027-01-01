@@ -1,5 +1,5 @@
 'use client'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 
 import {
 	useState,
@@ -54,6 +54,7 @@ import {
 import {
 	autocompleteSearch,
 	getTrendingSearches,
+	startInitialSearch,
 	unifiedSearch,
 } from '@/services/search'
 import { toggleFollow } from '@/services/social'
@@ -80,6 +81,10 @@ import {
 	isPositiveSocialMetric,
 } from '@/lib/positive-social-proof'
 import { getSearchSuggestionLabels } from '@/lib/search-suggestions'
+import {
+	localizedRecipeDifficulty,
+	localizedRecipeTitle,
+} from '@/lib/recipe-localization'
 import {
 	hasMoreSearchResults,
 	mergeUniqueSearchResults,
@@ -169,6 +174,10 @@ function SearchResultImage({
 }
 
 const RecipeResultCard = ({ recipe }: { recipe: RecipeSearchResult }) => {
+	const locale = useLocale()
+	const displayTitle = recipe.description
+		? localizedRecipeTitle(recipe.title, locale, recipe.description)
+		: recipe.title
 	const [saved, setSaved] = useState(recipe.isSaved)
 	const { requireAuth } = useAuthActionGuard()
 	const t = useTranslations('search')
@@ -213,7 +222,7 @@ const RecipeResultCard = ({ recipe }: { recipe: RecipeSearchResult }) => {
 				<div className='relative h-44 w-full overflow-hidden'>
 					<SearchResultImage
 						src={recipe.imageUrl || '/placeholder-recipe.svg'}
-						alt={recipe.title}
+						alt={displayTitle}
 						fill
 						sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
 						className='object-cover transition-transform duration-300 group-hover:scale-105'
@@ -222,7 +231,7 @@ const RecipeResultCard = ({ recipe }: { recipe: RecipeSearchResult }) => {
 				<div className='p-4'>
 					<div className='mb-3 flex items-start justify-between gap-2'>
 						<h4 className='flex-1 text-base font-bold leading-snug text-text-primary'>
-							{recipe.title}
+							{displayTitle}
 						</h4>
 						<motion.button
 							type='button'
@@ -267,7 +276,9 @@ const RecipeResultCard = ({ recipe }: { recipe: RecipeSearchResult }) => {
 							{recipe.difficulty !== undefined && (
 								<div className='flex items-center gap-1 text-text-secondary'>
 									<Flame className='size-3.5' />
-									<span className='text-caption'>{recipe.difficulty}</span>
+									<span className='text-caption'>
+										{localizedRecipeDifficulty(recipe.difficulty, locale)}
+									</span>
 								</div>
 							)}
 						</div>
@@ -650,21 +661,29 @@ function SearchContent() {
 			addRecentSearch(query)
 			setRecentSearches(getRecentSearches())
 			try {
-				const res = await unifiedSearch(query, 'all', 20)
+				const requests = startInitialSearch(query)
+				const res = await requests.all
 				if (cancelled) return
 
 				if (res.success && res.data) {
+					// Keep people and posts on the original query; only reviewed
+					// recipe queries need the separate transliterated search.
+					const recipeResponse = requests.recipes ? await requests.recipes : res
+					if (cancelled) return
+					const recipeResults =
+						recipeResponse?.success && recipeResponse.data?.recipes
+							? recipeResponse.data.recipes
+							: res.data.recipes
 					const recipes =
-						res.data.recipes?.hits?.map(h =>
-							toRecipeSearchResult(h.document),
-						) ?? []
+						recipeResults?.hits?.map(h => toRecipeSearchResult(h.document)) ??
+						[]
 					const people =
 						res.data.users?.hits?.map(h => transformUserDoc(h.document)) ?? []
 					const posts =
 						res.data.posts?.hits?.map(h => toPostSearchResult(h.document)) ?? []
 					setResults({ recipes, people, posts })
 					const counts = {
-						recipes: res.data.recipes?.found ?? recipes.length,
+						recipes: recipeResults?.found ?? recipes.length,
 						people: res.data.users?.found ?? people.length,
 						posts: res.data.posts?.found ?? posts.length,
 					}

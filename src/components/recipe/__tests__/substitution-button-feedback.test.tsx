@@ -11,6 +11,7 @@ import {
 const mockedRequireAuth = jest.fn(() => true)
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations: () => (key: string, values?: { ingredient?: string }) =>
 		values?.ingredient ? `${key}:${values.ingredient}` : key,
 }))
@@ -208,9 +209,18 @@ describe('SubstitutionButton feedback evidence', () => {
 				'Vegetable Oil',
 			]),
 		)
-		expect(
-			await screen.findByText(/foodb:1\.0:food-id:667.*foodb:1\.0:food-id:973/),
-		).toBeInTheDocument()
+		for (const summary of await screen.findAllByText('compoundComparisonTitle')) {
+			fireEvent.click(summary)
+		}
+		await waitFor(() =>
+			expect(
+				[...document.querySelectorAll('p')].some(
+					p =>
+						p.textContent?.includes('foodb:1.0:food-id:667') &&
+						p.textContent.includes('foodb:1.0:food-id:973'),
+				),
+			).toBe(true),
+		)
 		expect(
 			await screen.findByText('pairIdentityUnresolved'),
 		).toBeInTheDocument()
@@ -225,6 +235,7 @@ describe('SubstitutionButton feedback evidence', () => {
 		fireEvent.click(
 			screen.getByRole('button', { name: 'findSubstituteFor:Butter' }),
 		)
+		fireEvent.click((await screen.findAllByText('compoundComparisonTitle'))[0])
 
 		expect(
 			await screen.findByText('pairEvidenceUnavailable'),

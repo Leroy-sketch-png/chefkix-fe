@@ -3,6 +3,7 @@
  */
 
 import { api } from '@/lib/axios'
+import { isRecoveryMutation } from './offlineInterceptor'
 import { logDevError } from '@/lib/dev-log'
 import {
 	getQueuedRequests,
@@ -31,6 +32,11 @@ export async function syncQueuedRequests(): Promise<SyncResult> {
 
 	for (const request of requests) {
 		try {
+			// Legacy entries have no verified owner binding. Never replay them.
+			if (isRecoveryMutation(request.url)) {
+				await removeQueuedRequest(request.id)
+				continue
+			}
 			await replayRequest(request)
 			await removeQueuedRequest(request.id)
 			success++

@@ -167,7 +167,10 @@ describe('ingredient detection endpoint', () => {
 
 	const scanRequest = (signal?: AbortSignal) => {
 		const body = new FormData()
-		body.append('image', new File(['image'], 'scan.jpg', { type: 'image/jpeg' }))
+		body.append(
+			'image',
+			new File(['image'], 'scan.jpg', { type: 'image/jpeg' }),
+		)
 		return new Request('http://localhost/api/ingredient-detection', {
 			method: 'POST',
 			body,
@@ -177,8 +180,10 @@ describe('ingredient detection endpoint', () => {
 	}
 
 	it('retries one connection failure using the same deadline and image', async () => {
-		process.env.INGREDIENT_DETECTION_BACKEND_URL = 'http://detector.test/v1/scan'
-		const fetchMock = jest.spyOn(global, 'fetch')
+		process.env.INGREDIENT_DETECTION_BACKEND_URL =
+			'http://detector.test/v1/scan'
+		const fetchMock = jest
+			.spyOn(global, 'fetch')
 			.mockRejectedValueOnce(new TypeError('fetch failed'))
 			.mockResolvedValueOnce({
 				ok: true,
@@ -196,22 +201,51 @@ describe('ingredient detection endpoint', () => {
 	})
 
 	it.each(['http', 'other-error', 'aborted', 'repeated'])(
-		'limits connection retries for %s', async failure => {
-			process.env.INGREDIENT_DETECTION_BACKEND_URL = 'http://detector.test/v1/scan'
+		'limits connection retries for %s',
+		async failure => {
+			process.env.INGREDIENT_DETECTION_BACKEND_URL =
+				'http://detector.test/v1/scan'
 			const controller = new AbortController()
 			if (failure === 'aborted') controller.abort()
 			const fetchMock = jest.spyOn(global, 'fetch')
 			if (failure === 'http') {
 				fetchMock.mockResolvedValue({
-					ok: false, status: 503, json: async () => ({}),
+					ok: false,
+					status: 503,
+					json: async () => ({}),
 				} as Response)
 			} else {
-				fetchMock.mockRejectedValue(failure === 'other-error'
-					? new Error('unexpected failure') : new TypeError('fetch failed'))
+				fetchMock.mockRejectedValue(
+					failure === 'other-error'
+						? new Error('unexpected failure')
+						: new TypeError('fetch failed'),
+				)
 			}
 			const response = await POST(scanRequest(controller.signal))
 			expect(response.status).toBe(failure === 'http' ? 503 : 502)
 			expect(fetchMock).toHaveBeenCalledTimes(failure === 'repeated' ? 2 : 1)
+		},
+	)
+
+	it.each(['true', 'false', 'untrusted'])(
+		'only forwards explicit single mode: %s',
+		async mode => {
+			process.env.INGREDIENT_DETECTION_BACKEND_URL =
+				'http://detector.test/v1/scan'
+			const upstream = jest
+				.spyOn(global, 'fetch')
+				.mockResolvedValue({ ok: false, status: 503 } as Response)
+			const body = await scanRequest().formData()
+			await POST(
+				new Request(
+					'http://localhost/api/ingredient-detection?single_ingredient=' + mode,
+					{ method: 'POST', body },
+				),
+			)
+			expect(upstream.mock.calls[0][0]).toBe(
+				'http://detector.test/v1/scan' +
+					(mode === 'true' ? '?single_ingredient=true' : ''),
+			)
 		},
 	)
 
@@ -248,7 +282,19 @@ describe('ingredient detection endpoint', () => {
 			ok: true,
 			status: 200,
 			json: async () => ({
-				detections: [],
+				detections: [
+					{
+						id: 'verified-ingredient',
+						name: 'carrot',
+						method: 'local_vision_guard',
+						detectorEvidence: {
+							method: 'yolo',
+							name: 'carrot',
+							confidence: 0.8,
+							boundingBox: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
+						},
+					},
+				],
 				meta: {
 					source: 'mock',
 					device: 'cpu',
@@ -270,14 +316,28 @@ describe('ingredient detection endpoint', () => {
 				headers: { Authorization: 'Bearer user-token' },
 			}),
 		)
-		expect((await response.json()).meta).toEqual({
+		const payload = await response.json()
+		expect(payload.data.detections).toEqual([
+			{
+				id: 'verified-ingredient',
+				name: 'carrot',
+				method: 'local_vision_guard',
+				detectorEvidence: {
+					method: 'yolo',
+					name: 'carrot',
+					confidence: 0.8,
+					boundingBox: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
+				},
+			},
+		])
+		expect(payload.meta).toEqual({
 			source: 'real',
 			device: 'cpu',
 			model: 'fixture-model',
 		})
 	})
 
-	it('forwards only the four validated timing fields', async () => {
+	it('forwards only validated base and optional vision timing fields', async () => {
 		process.env.INGREDIENT_DETECTION_BACKEND_URL =
 			'http://detector.test/v1/scan'
 		jest.spyOn(global, 'fetch').mockResolvedValue({
@@ -291,6 +351,10 @@ describe('ingredient detection endpoint', () => {
 						inference_ms: 2,
 						postprocess_ms: 3,
 						total_ms: 6,
+						vision_reference_ms: 0,
+						vision_proposal_ms: 4.5,
+						vision_evidence_ms: -1,
+						vision_confirmation_ms: '5',
 						unrelated: 'private-provider-detail',
 					},
 				},
@@ -315,6 +379,8 @@ describe('ingredient detection endpoint', () => {
 				inference_ms: 2,
 				postprocess_ms: 3,
 				total_ms: 6,
+				vision_reference_ms: 0,
+				vision_proposal_ms: 4.5,
 			},
 		})
 	})

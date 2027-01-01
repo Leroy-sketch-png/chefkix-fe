@@ -228,3 +228,16 @@ it('aborts and hides the old pair result when the pair changes in flight', async
 		screen.queryByText('Citric acid · foodb:1.0:compound-id:10'),
 	).not.toBeInTheDocument()
 })
+it('shows an incomplete-export warning on the photo pair card', async () => {
+	getPairEvidence.mockResolvedValue({
+		...availableEvidence,
+		overlapMayBeIncomplete: true,
+	})
+	renderEvidence(identity)
+	fireEvent.click(
+		screen.getByRole('button', { name: 'scanSubstitutionPairEvidenceOpen' }),
+	)
+	expect(
+		await screen.findByText('scanSubstitutionPairEvidenceIncomplete'),
+	).toBeVisible()
+})

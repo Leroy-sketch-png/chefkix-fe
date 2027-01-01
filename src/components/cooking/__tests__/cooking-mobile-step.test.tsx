@@ -35,6 +35,30 @@ beforeEach(() => {
 })
 afterEach(() => jest.restoreAllMocks())
 
+it.each(['full', 'quick', 'kitchen'] as const)(
+	'keeps the adapted salad instruction singular in %s mode', mode => {
+	mockLocale = 'vi'
+	jest.spyOn(window, 'matchMedia').mockImplementation(query => ({
+		matches: false, media: query, onchange: null,
+		addListener: jest.fn(), removeListener: jest.fn(),
+		addEventListener: jest.fn(), removeEventListener: jest.fn(), dispatchEvent: jest.fn(),
+	}))
+	const original = 'Khuấy nước cốt chanh xanh, dầu mè, mật ong và muối trong một cốc nhỏ đến khi hòa đều.'
+	const adjusted = original.replace('chanh xanh', 'chanh vàng')
+	const undo = jest.fn()
+	render(<StepV2Renderer step={{ stepNumber: 2, title: original, description: original }}
+		mode={mode} totalSteps={3} onUndoCookChoice={undo} cookChoiceActions={[{
+			originalIngredient: 'fresh lime juice', substituteIngredient: 'lemon juice', cookOwned: true,
+			inlineAction: { amount: '1 muỗng canh', action: adjusted, change: 'Hương vị sẽ khác.' },
+		}]} />)
+	expect(screen.getAllByText(adjusted)).toHaveLength(1)
+	expect(screen.getByTestId('accepted-swap-amount')).toHaveTextContent('1 muỗng canh')
+	expect(screen.queryByRole('heading', { name: original })).toBeNull()
+	expect(screen.getByTestId('step-renderer-instruction')).not.toBeVisible()
+	fireEvent.click(screen.getByRole('button', { name: 'undoCookChoice' }))
+	expect(undo).toHaveBeenCalledWith('fresh lime juice')
+})
+
 it.each([
 	[
 		'en',
@@ -167,7 +191,7 @@ it('uses the screened action for other jobs without rewriting the original', () 
 		/>,
 	)
 	expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
-		'Whisk the lemon juice into the dressing.',
+		'Whisk lemon juice into the dressing.',
 	)
 	expect(screen.getByTestId('accepted-swap-change')).toHaveTextContent(
 		'The flavor will be different.',

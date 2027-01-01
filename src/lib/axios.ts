@@ -28,6 +28,7 @@ import {
 	waitForRefresh,
 } from '@/lib/tokenManager'
 import messages from '../../messages/en.json'
+import { AuthRefreshError } from '@/lib/error-utils'
 
 /** Static lookup for axios error translations (non-component context) */
 type ScalarCommonMessageKey = {
@@ -92,7 +93,7 @@ aiApi.interceptors.request.use(async config => {
 	if (token && (isTokenExpired(token) || shouldRefreshToken(token))) {
 		const ownerId = initialAuth.user?.userId ?? null
 		if (!isSessionActive(ownerId, accessToken)) {
-			throw new Error('Authentication session changed during token refresh')
+			throw new AuthRefreshError('CHANGED')
 		}
 		const refreshed = await refreshAccessToken(
 			newToken => {
@@ -106,12 +107,11 @@ aiApi.interceptors.request.use(async config => {
 			},
 		)
 		const current = useAuthStore.getState()
-		if (
-			!refreshed.success ||
-			!refreshed.token ||
-			!isSessionActive(ownerId, refreshed.token)
-		) {
-			throw new Error('Authentication session changed during token refresh')
+		if (!refreshed.success || !refreshed.token) {
+			throw new AuthRefreshError(refreshed.error ?? 'RETRY')
+		}
+		if (!isSessionActive(ownerId, refreshed.token)) {
+			throw new AuthRefreshError('CHANGED')
 		}
 		token = current.accessToken
 	}

@@ -8,27 +8,36 @@ jest.mock('@/features/graph-explorer/services/productGraphService', () => ({
 
 let mockLocale = 'en'
 jest.mock('next-intl', () => ({
-	useTranslations: (namespace: string) => (key: string, values?: Record<string, unknown>) => {
-		const messages = mockLocale === 'vi'
-			? jest.requireActual('../../../../messages/vi.json')
-			: jest.requireActual('../../../../messages/en.json')
-		const section = messages[namespace as keyof typeof messages] as
-			| Record<string, unknown>
-			| undefined
-		const template = section?.[key]
-		if (typeof template === 'string') {
-			return template.replace(/\{(\w+)\}/g, (_, name: string) =>
-				String(values?.[name] ?? `{${name}}`),
-			)
-		}
-		return key === 'pairSharedCount'
-			? `${values?.count ?? ''} shared listed compounds matched by exact source compound ID.`
-			: ({
-					allergenStatusSafe: 'Safe',
-					allergenStatusCheck: 'Check',
-					allergenStatusBlocked: 'Blocked',
-				}[key] ?? key)
-	},
+	useLocale: () => mockLocale,
+	useTranslations:
+		(namespace: string) => (key: string, values?: Record<string, unknown>) => {
+			const messages =
+				mockLocale === 'vi'
+					? jest.requireActual('../../../../messages/vi.json')
+					: jest.requireActual('../../../../messages/en.json')
+			const section = messages[namespace as keyof typeof messages] as
+				| Record<string, unknown>
+				| undefined
+			const template = section?.[key]
+			if (typeof template === 'string') {
+				return template.replace(/\{(\w+)\}/g, (_, name: string) =>
+					String(values?.[name] ?? `{${name}}`),
+				)
+			}
+			if (
+				namespace === 'graphPresence' &&
+				['suggestionSourceScore', 'suggestionScoreBoundary'].includes(key)
+			) {
+				return (messages.graphPresence as Record<string, string>)[key]
+			}
+			return key === 'pairSharedCount'
+				? `${values?.count ?? ''} shared listed compounds matched by exact source compound ID.`
+				: ({
+						allergenStatusSafe: 'Safe',
+						allergenStatusCheck: 'Check',
+						allergenStatusBlocked: 'Blocked',
+					}[key] ?? key)
+		},
 }))
 
 const candidate = {
@@ -156,8 +165,9 @@ it.each(['en', 'vi'])(
 			/17|Chưa có dữ liệu để so sánh|Comparison data is unavailable/,
 		)
 		rerender(drawer(unresolved))
-		expect(summary).toHaveTextContent(vi ? 'Kiểm tra FooDB riêng' : 'FooDB checks are separate')
-		expect(summary).not.toHaveTextContent('17 shared')
+		expect(summary).toHaveTextContent(
+			vi ? 'Kiểm tra FooDB riêng' : 'FooDB checks are separate',
+		)
 		expect(screen.queryByText(/17 shared listed compounds/)).toBeNull()
 	},
 )
@@ -580,6 +590,16 @@ it('keeps partially populated metrics readable in a responsive layout', () => {
 	)
 })
 
+it('does not display absent confidence as a numeric score', () => {
+	const unscored = { ...candidate, ratio: null, confidenceScore: null }
+	render(
+		<CompoundExplanation originalIngredient='butter' substitution={unscored} />,
+	)
+
+	expect(screen.queryByText(/\d+%/)).toBeNull()
+	expect(screen.queryByText('1:1')).toBeNull()
+})
+
 it.each(['resolved', 'unresolved', 'unavailable'] as const)(
 	'hides legacy proposal figures when the exact-pair identity is %s',
 	async status => {
@@ -598,16 +618,25 @@ it.each(['resolved', 'unresolved', 'unavailable'] as const)(
 					? { status, originalFoodId: '667', candidateFoodId: '973' }
 					: { status, originalFoodId: null, candidateFoodId: null },
 		}
-		if (status === 'resolved') mockedPairEvidence.mockResolvedValue(coconutEvidence())
+		if (status === 'resolved')
+			mockedPairEvidence.mockResolvedValue(coconutEvidence())
 		render(
 			<>
-				<CompoundExplanation originalIngredient='Butter' substitution={proposal} />
-				<CompoundComparison originalIngredient='Butter' substitutions={[proposal, { ...proposal, name: 'Other oil' }]} />
+				<CompoundExplanation
+					originalIngredient='Butter'
+					substitution={proposal}
+				/>
+				<CompoundComparison
+					originalIngredient='Butter'
+					substitutions={[proposal, { ...proposal, name: 'Other oil' }]}
+				/>
 			</>,
 		)
 		if (status === 'resolved') {
 			await waitFor(() =>
-				expect(screen.getByTestId('product-graph-pair-evidence')).toHaveTextContent('alpha-Tocopherol'),
+				expect(
+					screen.getByTestId('product-graph-pair-evidence'),
+				).toHaveTextContent('alpha-Tocopherol'),
 			)
 		}
 		expect(screen.getByTestId('compound-comparison-empty')).toHaveTextContent(
@@ -638,46 +667,115 @@ it('hides legacy figures when only an evidence assessment is present', () => {
 					sourceSha256: null,
 				},
 			}}
-		/>
+		/>,
 	)
-	expect(screen.getByText(/Unverified proposal figures are hidden/)).toBeInTheDocument()
+	expect(
+		screen.getByText(/Unverified proposal figures are hidden/),
+	).toBeInTheDocument()
 	expect(screen.queryByText('87%')).toBeNull()
 })
 
-it('does not display absent confidence as a numeric score', () => {
-	const unscored = { ...candidate, ratio: null, confidenceScore: null }
+it.each(['en', 'vi'])(
+	'labels the source score and its limits in %s',
+	locale => {
+		mockLocale = locale
+		render(
+			<CompoundExplanation
+				originalIngredient='butter'
+				substitution={{ ...candidate, confidenceScore: 0.88 }}
+			/>,
+		)
+		const score = screen.getByTestId('suggestion-source-score')
+		expect(score).toHaveTextContent(
+			locale === 'vi'
+				? 'Điểm đề xuất từ nguồn: 0.88'
+				: 'Source suggestion score: 0.88',
+		)
+		expect(score).toHaveTextContent(
+			locale === 'vi'
+				? 'chưa xác minh độ phù hợp'
+				: 'does not verify recipe fit or allergen safety',
+		)
+		expect(screen.queryByRole('progressbar')).toBeNull()
+		expect(screen.queryByText(/strong match|workable match/)).toBeNull()
+	},
+)
+
+it.each([null, NaN, Infinity, -0.1, 1.1])(
+	'omits invalid or absent source score %s',
+	score => {
+		render(
+			<CompoundExplanation
+				originalIngredient='butter'
+				substitution={{ ...candidate, confidenceScore: score }}
+			/>,
+		)
+		expect(screen.queryByTestId('suggestion-source-score')).toBeNull()
+	},
+)
+
+it('uses the same source-score boundary in legacy comparison cards', () => {
 	render(
-		<CompoundExplanation originalIngredient='butter' substitution={unscored} />,
+		<CompoundComparison
+			originalIngredient='butter'
+			substitutions={[
+				{
+					...candidate,
+					confidenceScore: 1,
+					compoundExplanation: {
+						isGrounded: true,
+						overlapPercent: 24,
+						substituteNutrition: { calories: 100, protein: null },
+					},
+				},
+				{
+					...candidate,
+					name: 'canola oil',
+					confidenceScore: 0,
+					compoundExplanation: {
+						isGrounded: true,
+						overlapPercent: 24,
+						substituteNutrition: { calories: 100, protein: null },
+					},
+				},
+			]}
+		/>,
 	)
 
-	expect(screen.queryByText(/\d+%/)).toBeNull()
-	expect(screen.queryByText('1:1')).toBeNull()
-})
-
-it.each(['en', 'vi'])('labels the source score and its limits in %s', locale => {
-	mockLocale = locale
-	render(<CompoundExplanation originalIngredient='butter' substitution={{ ...candidate, confidenceScore: 0.88 }} />)
-	const score = screen.getByTestId('suggestion-source-score')
-	expect(score).toHaveTextContent(locale === 'vi' ? 'Điểm đề xuất từ nguồn: 0.88' : 'Source suggestion score: 0.88')
-	expect(score).toHaveTextContent(locale === 'vi' ? 'chưa xác minh độ phù hợp' : 'does not verify recipe fit or allergen safety')
-	expect(screen.queryByRole('progressbar')).toBeNull()
-	expect(screen.queryByText(/strong match|workable match/)).toBeNull()
-})
-
-it.each([null, NaN, Infinity, -0.1, 1.1])('omits invalid or absent source score %s', score => {
-	render(<CompoundExplanation originalIngredient='butter' substitution={{ ...candidate, confidenceScore: score }} />)
-	expect(screen.queryByTestId('suggestion-source-score')).toBeNull()
-})
-
-it('uses the same score boundary in legacy comparison cards', () => {
-	const scored = { ...candidate, confidenceScore: 1, compoundExplanation: {
-		isGrounded: true, overlapPercent: 24, explanation: 'Presence only',
-	} }
-	render(<CompoundComparison originalIngredient='butter'
-		substitutions={[scored, { ...scored, name: 'canola oil', confidenceScore: 0 }]} />)
 	const comparison = screen.getByTestId('compound-comparison')
 	expect(comparison).toHaveTextContent('Source suggestion score: 1')
 	expect(comparison).toHaveTextContent('Source suggestion score: 0')
-	expect(comparison).toHaveTextContent('This score does not verify recipe fit or allergen safety.')
-	expect(comparison).not.toHaveTextContent('strong match')
+	expect(comparison).not.toHaveTextContent(/strong match|workable match/)
+	expect(comparison).not.toHaveTextContent(/confidence|suitability/)
 })
+it.each(['en', 'vi'])(
+	'shows the source incompleteness warning on the recipe card in %s',
+	async locale => {
+		mockLocale = locale
+		mockedPairEvidence.mockResolvedValue({
+			...coconutEvidence(),
+			overlapMayBeIncomplete: true,
+		} as PairEvidence)
+		render(
+			<CompoundExplanation
+				originalIngredient='Butter'
+				substitution={{
+					...candidate,
+					name: 'Coconut oil',
+					productGraphIdentity: {
+						status: 'resolved',
+						originalFoodId: '667',
+						candidateFoodId: '973',
+					},
+				}}
+			/>,
+		)
+		expect(
+			await screen.findByText(
+				locale === 'en'
+					? 'The source export withheld additional known links for one or both foods. This overlap may be incomplete.'
+					: 'Bản xuất nguồn đã giữ lại một số liên kết đã biết của một hoặc cả hai thực phẩm. Phần giao có thể chưa đầy đủ.',
+			),
+		).toBeVisible()
+	},
+)

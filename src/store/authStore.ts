@@ -1,4 +1,5 @@
 import { User } from '@/lib/types'
+import { discardPending } from '@/lib/cooking/pending-recovery'
 import { create } from 'zustand'
 import {
 	createJSONStorage,
@@ -8,6 +9,7 @@ import {
 import { logDevError, logDevWarn } from '@/lib/dev-log'
 import { useStepPhotoStore } from '@/lib/step-photo-store'
 import { useScanIngredientDraftStore } from '@/store/scanIngredientDraftStore'
+import { clearAcceptedCookChoicesForOwner } from '@/lib/cooking/accepted-choice-storage'
 
 /**
  * IMPORTANT: This store does NOT import axios to avoid circular dependency.
@@ -144,6 +146,7 @@ export const useAuthStore = create<AuthState>()(
 			},
 
 			beginLogout: () => {
+				discardPending()
 				set({ isLoggingOut: true })
 				void import('./notificationStore').then(({ useNotificationStore }) => {
 					useNotificationStore.getState().stopPolling()
@@ -163,6 +166,8 @@ export const useAuthStore = create<AuthState>()(
 				}
 				const previousUserId = get().user?.userId ?? null
 				if (previousUserId && previousUserId !== user.userId) {
+					discardPending()
+					clearAcceptedCookChoicesForOwner(previousUserId)
 					useStepPhotoStore.getState().clearAllPhotos()
 					useScanIngredientDraftStore.getState().clear()
 				}
@@ -184,6 +189,8 @@ export const useAuthStore = create<AuthState>()(
 			 * checks for accessToken on every request and won't attach if null.
 			 */
 			logout: () => {
+				clearAcceptedCookChoicesForOwner(get().user?.userId)
+				discardPending()
 				useStepPhotoStore.getState().clearAllPhotos()
 				useScanIngredientDraftStore.getState().clear()
 				// Stop notification polling to prevent memory leaks

@@ -95,6 +95,9 @@ async function proxyToRealDetector(request: Request, image: File) {
 		)
 	}
 	const targetUrl = new URL(endpoint)
+	if (requestUrl.searchParams.get('single_ingredient') === 'true') {
+		targetUrl.searchParams.set('single_ingredient', 'true')
+	}
 	if (confidenceThreshold) {
 		targetUrl.searchParams.set('confidence_threshold', confidenceThreshold)
 	}
@@ -105,16 +108,19 @@ async function proxyToRealDetector(request: Request, image: File) {
 
 	try {
 		const apiKey = process.env.AI_SERVICE_API_KEY?.trim()
-		const upstreamResponse = await fetchDetectorWithConnectionRetry(targetUrl.toString(), {
-			method: 'POST',
-			body,
-			headers: {
-				Accept: 'application/json',
-				...(apiKey ? { 'X-AI-Service-Key': apiKey } : {}),
+		const upstreamResponse = await fetchDetectorWithConnectionRetry(
+			targetUrl.toString(),
+			{
+				method: 'POST',
+				body,
+				headers: {
+					Accept: 'application/json',
+					...(apiKey ? { 'X-AI-Service-Key': apiKey } : {}),
+				},
+				cache: 'no-store',
+				signal,
 			},
-			cache: 'no-store',
-			signal,
-		})
+		)
 		const upstreamPayload = await upstreamResponse.json().catch(() => null)
 
 		if (!upstreamResponse.ok) {
@@ -149,17 +155,24 @@ async function proxyToRealDetector(request: Request, image: File) {
 				? (rawMeta as Record<string, unknown>)
 				: {}
 		const speed = upstreamMeta.speed
+		const baseSpeedKeys = [
+			'preprocess_ms',
+			'inference_ms',
+			'postprocess_ms',
+			'total_ms',
+		]
+		const visionSpeedKeys = [
+			'vision_reference_ms',
+			'vision_proposal_ms',
+			'vision_evidence_ms',
+			'vision_confirmation_ms',
+		]
+		const isValidDuration = (key: string) => {
+			const value = (speed as Record<string, unknown>)[key]
+			return typeof value === 'number' && Number.isFinite(value) && value >= 0
+		}
 		const validSpeed =
-			speed &&
-			typeof speed === 'object' &&
-			['preprocess_ms', 'inference_ms', 'postprocess_ms', 'total_ms'].every(
-				key => {
-					const value = (speed as Record<string, unknown>)[key]
-					return (
-						typeof value === 'number' && Number.isFinite(value) && value >= 0
-					)
-				},
-			)
+			speed && typeof speed === 'object' && baseSpeedKeys.every(isValidDuration)
 
 		return NextResponse.json(
 			{
@@ -177,10 +190,8 @@ async function proxyToRealDetector(request: Request, image: File) {
 						? {
 								speed: Object.fromEntries(
 									[
-										'preprocess_ms',
-										'inference_ms',
-										'postprocess_ms',
-										'total_ms',
+										...baseSpeedKeys,
+										...visionSpeedKeys.filter(isValidDuration),
 									].map(key => [key, (speed as Record<string, unknown>)[key]]),
 								),
 							}

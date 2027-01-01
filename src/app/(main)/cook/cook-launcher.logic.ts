@@ -6,5 +6,8 @@ export interface CookSessionLike {
 export function hasActiveCookSession(
 	session?: CookSessionLike | null,
 ): boolean {
-	return session?.status === 'in_progress' && Boolean(session.recipeId)
+	return (
+		(session?.status === 'in_progress' || session?.status === 'paused') &&
+		Boolean(session.recipeId)
+	)
 }

@@ -9,7 +9,10 @@ import { useUiStore } from '@/store/uiStore'
 
 const mockShowImmediateRewards = jest.fn()
 
-jest.mock('next/navigation', () => ({ usePathname: () => '/recipes/recipe-1' }))
+jest.mock('next/navigation', () => ({
+	usePathname: () => '/recipes/recipe-1',
+	useRouter: () => ({ refresh: jest.fn() }),
+}))
 jest.mock('next-intl', () => ({
 	useLocale: () => 'en',
 	useTranslations: () => (key: string) => key,
@@ -51,6 +54,7 @@ jest.mock('../SessionRatingForm', () => ({
 it('does not render stale ingredients when the share transition clears a completing cook', async () => {
 	const originalCooking = useCookingStore.getState()
 	const originalUi = useUiStore.getState()
+	const originalAuth = useAuthStore.getState()
 	let finish!: (value: null) => void
 	const completeCooking = jest.fn(
 		() =>
@@ -58,7 +62,15 @@ it('does not render stale ingredients when the share transition clears a complet
 				finish = resolve
 			}),
 	)
+	useAuthStore.setState({
+		user: { userId: 'owner-a' } as never,
+		isAuthenticated: true,
+		isHydrated: true,
+		isLoading: false,
+		isLoggingOut: false,
+	})
 	useCookingStore.setState({
+		sessionOwnerId: 'owner-a',
 		session: {
 			sessionId: 'cook-1',
 			recipeId: 'recipe-1',
@@ -78,7 +90,7 @@ it('does not render stale ingredients when the share transition clears a complet
 		error: null,
 		isPreviewMode: false,
 		interactionMode: 'ACTIVE',
-		completeStep: jest.fn().mockResolvedValue(undefined),
+		completeStep: jest.fn().mockResolvedValue(true),
 		completeCooking,
 	})
 	useUiStore.setState({ cookingMode: 'expanded', isCookingPlayerOpen: true })
@@ -96,6 +108,7 @@ it('does not render stale ingredients when the share transition clears a complet
 		view.unmount()
 		useCookingStore.setState(originalCooking)
 		useUiStore.setState(originalUi)
+		useAuthStore.setState(originalAuth)
 		await act(async () => finish?.(null))
 	}
 })
@@ -140,10 +153,13 @@ it.each([
 		useAuthStore.setState({
 			user: { userId: 'owner-a', statistics: { completionCount: 4 } } as never,
 			isAuthenticated: true,
+			isHydrated: true,
+			isLoading: false,
 			isLoggingOut: false,
 			accessToken: 'offline-a',
 		})
 		useCookingStore.setState({
+			sessionOwnerId: 'owner-a',
 			session: {
 				sessionId: 'cook-1',
 				recipeId: 'recipe-1',
@@ -163,7 +179,7 @@ it.each([
 			error: null,
 			isPreviewMode: false,
 			interactionMode: 'ACTIVE',
-			completeStep: jest.fn().mockResolvedValue(undefined),
+			completeStep: jest.fn().mockResolvedValue(true),
 			completeCooking: finish,
 			resumeExistingSession: jest.fn().mockResolvedValue(false),
 		})

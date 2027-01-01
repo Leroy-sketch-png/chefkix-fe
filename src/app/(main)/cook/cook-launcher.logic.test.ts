@@ -1,6 +1,13 @@
 import { hasActiveCookSession } from './cook-launcher.logic'
 
 describe('hasActiveCookSession', () => {
+	it('returns to a paused cook without starting another session', () => {
+		expect(hasActiveCookSession({ status: 'paused', recipeId: 'r-1' })).toBe(
+			true,
+		)
+		expect(hasActiveCookSession({ status: 'paused', recipeId: '' })).toBe(false)
+	})
+
 	it('returns true when session is in progress and has recipe id', () => {
 		expect(
 			hasActiveCookSession({ status: 'in_progress', recipeId: 'r-1' }),

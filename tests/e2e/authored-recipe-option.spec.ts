@@ -258,7 +258,9 @@ for (const locale of ['en', 'vi'] as const) {
 		await page.getByRole('tab', { name: '2' }).click()
 		await expect(
 			page.getByText(
-				'Less water than usual (for starchier water). Cook to 1 min under al dente.',
+				locale === 'vi'
+					? 'Dùng ít nước hơn bình thường để nước có nhiều tinh bột. Luộc mì ít hơn độ al dente 1 phút.'
+					: 'Less water than usual (for starchier water). Cook to 1 min under al dente.',
 				{ exact: true },
 			),
 		).toBeVisible()

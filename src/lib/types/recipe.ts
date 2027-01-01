@@ -50,7 +50,13 @@ export interface Ingredient {
 export interface IngredientIdentity {
 	catalogId: string
 	catalogVersion: string
-	resolution: 'canonical' | 'graph_alias_only' | 'form_variant' | 'native_exact' | 'ambiguous' | 'unknown'
+	resolution:
+		| 'canonical'
+		| 'graph_alias_only'
+		| 'form_variant'
+		| 'native_exact'
+		| 'ambiguous'
+		| 'unknown'
 	nativeGraphNodeId?: string | null
 	chefkixIdentityId?: string | null
 	foodbFoodId?: string | null
@@ -414,9 +420,11 @@ export function getTotalTime(recipe: {
 	prepTimeMinutes?: number
 	cookTimeMinutes?: number
 }): number {
+	const minutes = (value?: number) =>
+		value && Number.isFinite(value) && value > 0 ? value : 0
 	return (
-		recipe.totalTimeMinutes ??
-		(recipe.prepTimeMinutes ?? 0) + (recipe.cookTimeMinutes ?? 0)
+		minutes(recipe.totalTimeMinutes) ||
+		minutes(recipe.prepTimeMinutes) + minutes(recipe.cookTimeMinutes)
 	)
 }
 

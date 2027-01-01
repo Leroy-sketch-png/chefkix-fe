@@ -72,6 +72,8 @@ interface RecipeIngredientChecklistItemProps {
 	onToggle: () => void
 	buyLink?: string
 	recipeTitle: string
+	displayName?: string
+	displayUnit?: string
 	recipeIngredients?: string[]
 	onBuy: () => void
 	selectedSavedUse?: string | null
@@ -86,6 +88,8 @@ export function RecipeIngredientChecklistItem({
 	onToggle,
 	buyLink,
 	recipeTitle,
+	displayName,
+	displayUnit,
 	recipeIngredients,
 	onBuy,
 	selectedSavedUse = null,
@@ -162,6 +166,8 @@ export function RecipeIngredientChecklistItem({
 			>
 				<IngredientCheck
 					ingredient={ingredient}
+					displayName={displayName}
+					displayUnit={displayUnit}
 					isChecked={isChecked}
 					onToggle={onToggle}
 					className='min-w-0 flex-1 items-start bg-transparent hover:bg-transparent lg:w-full lg:flex-none'
@@ -171,9 +177,9 @@ export function RecipeIngredientChecklistItem({
 							data-testid='ingredient-amount'
 							className='inline-block whitespace-nowrap font-semibold text-text-primary'
 						>
-							{ingredient.quantity} {ingredient.unit}
+							{ingredient.quantity} {displayUnit ?? ingredient.unit}
 						</span>{' '}
-						{ingredient.name}
+						{displayName ?? ingredient.name}
 					</span>
 				</IngredientCheck>
 

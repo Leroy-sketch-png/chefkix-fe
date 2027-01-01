@@ -1,0 +1,112 @@
+{
+  "recipes": [
+    {
+      "title": "Vietnamese caramel pork and eggs",
+      "titleVi": "Thịt kho trứng",
+      "description": "Pork belly and boiled eggs simmered in savory caramel sauce.",
+      "descriptionVi": "Ba chỉ heo và trứng luộc kho trong nước màu mặn ngọt.",
+      "ingredients": [
+        {
+          "name": "Pork belly",
+          "nameVi": "Ba chỉ heo"
+        },
+        {
+          "name": "Sugar",
+          "nameVi": "Đường"
+        },
+        {
+          "name": "Fish sauce",
+          "nameVi": "Nước mắm"
+        },
+        {
+          "name": "Water",
+          "nameVi": "Nước"
+        },
+        {
+          "name": "Shallot",
+          "nameVi": "Hành tím"
+        },
+        {
+          "name": "Oil",
+          "nameVi": "Dầu ăn"
+        },
+        {
+          "name": "Eggs",
+          "nameVi": "Trứng gà"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Season",
+          "titleVi": "Ướp thịt",
+          "description": "Cut pork into 3 cm pieces. Mix with minced shallot and fish sauce. Boil the eggs until firm, cool and peel.",
+          "descriptionVi": "Cắt thịt miếng 3 cm. Trộn với hành tím băm và nước mắm. Luộc trứng chín, làm nguội và bóc vỏ."
+        },
+        {
+          "title": "Caramel",
+          "titleVi": "Thắng đường",
+          "description": "Heat oil and sugar in a heavy pan until amber. Carefully add a little of the measured water to stop browning, keeping clear of splashes.",
+          "descriptionVi": "Đun dầu với đường trong nồi dày đến màu hổ phách. Cẩn thận thêm ít nước đã đong để ngừng lên màu, tránh nước bắn."
+        },
+        {
+          "title": "Braise",
+          "titleVi": "Kho thịt",
+          "description": "Add pork and remaining water. Simmer partly covered for 40–50 minutes until tender. Add peeled eggs for the last 15 minutes, turning in the sauce.",
+          "descriptionVi": "Cho thịt và nước còn lại vào. Kho hé nắp 40–50 phút đến khi mềm. Thêm trứng đã bóc vỏ trong 15 phút cuối, trở trứng cho ngấm sốt."
+        }
+      ]
+    },
+    {
+      "title": "Vietnamese banana coconut tapioca",
+      "titleVi": "Chè chuối bột báng",
+      "description": "Bananas and small tapioca pearls in coconut milk.",
+      "descriptionVi": "Chuối và bột báng nấu với nước cốt dừa.",
+      "ingredients": [
+        {
+          "name": "Ripe bananas",
+          "nameVi": "Chuối chín"
+        },
+        {
+          "name": "Small tapioca pearls",
+          "nameVi": "Bột báng nhỏ"
+        },
+        {
+          "name": "Coconut milk",
+          "nameVi": "Nước cốt dừa"
+        },
+        {
+          "name": "Water",
+          "nameVi": "Nước"
+        },
+        {
+          "name": "Sugar",
+          "nameVi": "Đường"
+        },
+        {
+          "name": "Salt",
+          "nameVi": "Muối"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Soak",
+          "titleVi": "Ngâm bột",
+          "description": "Soak tapioca pearls in part of the measured water for 10 minutes. Slice peeled bananas into 2 cm pieces.",
+          "descriptionVi": "Ngâm bột báng trong một phần nước đã đong 10 phút. Bóc chuối, cắt miếng 2 cm."
+        },
+        {
+          "title": "Cook",
+          "titleVi": "Nấu bột",
+          "description": "Simmer pearls with their soaking water and remaining water until mostly translucent, stirring gently. Add coconut milk, sugar and salt.",
+          "descriptionVi": "Nấu bột cùng nước ngâm và phần nước còn lại đến gần trong, khuấy nhẹ. Thêm nước cốt dừa, đường và muối."
+        },
+        {
+          "title": "Finish",
+          "titleVi": "Nấu chuối",
+          "description": "Add bananas and simmer gently for 5–8 minutes until tender and pearls are translucent. Serve warm or chilled.",
+          "descriptionVi": "Cho chuối vào nấu nhỏ lửa 5–8 phút đến khi mềm và bột trong. Dùng nóng hoặc lạnh."
+        }
+      ]
+    }
+  ]
+}

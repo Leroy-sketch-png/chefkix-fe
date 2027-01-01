@@ -14,7 +14,7 @@ import { useAuthStore } from '@/store/authStore'
 jest.mock('next-intl', () => {
 	const translate = (key: string, values?: Record<string, string>) =>
 		values ? key.replace('{ingredient}', values.ingredient ?? '') : key
-	return { useTranslations: () => translate }
+	return { useLocale: () => 'en', useTranslations: () => translate }
 })
 
 jest.mock('@/services/photo-intelligence', () => ({
@@ -28,10 +28,16 @@ jest.mock('@/services/photo-intelligence', () => ({
 jest.mock('@/components/scan/PhotoIngredientGraphSubstitution', () => ({
 	PhotoIngredientGraphSubstitution: ({
 		ingredientName,
+		consumeRequest,
 	}: {
 		ingredientName: string
+		consumeRequest?: (requestKey: string) => void
 	}) => (
-		<button type='button' aria-label={`findGraphSubstitutions:${ingredientName}`} />
+		<button
+			type='button'
+			aria-label={`findGraphSubstitutions:${ingredientName}`}
+			data-auto-request={consumeRequest ? ingredientName : undefined}
+		/>
 	),
 }))
 
@@ -40,22 +46,47 @@ jest.mock('@/components/scan/IngredientScanner', () => {
 	return {
 		IngredientScanner: ({
 			onConfirmedIngredientsChange,
+			onConfirmedScanIngredient,
 			onRequestManualEntry,
 			canPrefillManualEntry,
 		}: {
 			onConfirmedIngredientsChange: (ingredients: string[]) => void
+			onConfirmedScanIngredient?: (name: string) => void
 			onRequestManualEntry: (name?: string) => void
 			canPrefillManualEntry: boolean
 		}) =>
-			React.createElement(React.Fragment, null,
-				React.createElement('button', {
-					type: 'button',
-					onClick: () => onConfirmedIngredientsChange(['Tofu', 'Carrot', 'tofu']),
-				}, 'Use confirmed scan ingredients'),
-				React.createElement('button', {
-					type: 'button', disabled: !canPrefillManualEntry,
-					onClick: () => onRequestManualEntry('carrot'),
-				}, 'Review carrot'),
+			React.createElement(
+				React.Fragment,
+				null,
+				React.createElement(
+					'button',
+					{
+						type: 'button',
+						onClick: () =>
+							onConfirmedIngredientsChange(['Tofu', 'Carrot', 'tofu']),
+					},
+					'Use confirmed scan ingredients',
+				),
+				React.createElement(
+					'button',
+					{
+						type: 'button',
+						onClick: () => {
+							onConfirmedIngredientsChange(['Tofu'])
+							onConfirmedScanIngredient?.('Tofu')
+						},
+					},
+					'Use one confirmed scan ingredient',
+				),
+				React.createElement(
+					'button',
+					{
+						type: 'button',
+						disabled: !canPrefillManualEntry,
+						onClick: () => onRequestManualEntry('carrot'),
+					},
+					'Review carrot',
+				),
 			),
 	}
 })
@@ -77,15 +108,21 @@ describe('ScanIngredientWorkspace', () => {
 			fireEvent.change(input, { target: { value: 'private ingredient' } })
 			act(() => useAuthStore.setState({ user: { userId: 'second' } as never }))
 			expect(screen.getByLabelText('scanManualIngredientLabel')).toHaveValue('')
-			expect(screen.getByRole('button', { name: 'scanAddIngredient' })).toBeDisabled()
+			expect(
+				screen.getByRole('button', { name: 'scanAddIngredient' }),
+			).toBeDisabled()
 			act(() => useAuthStore.setState({ user: { userId: 'first' } as never }))
 			expect(screen.getByLabelText('scanManualIngredientLabel')).toHaveValue('')
 			fireEvent.click(screen.getByRole('button', { name: 'Review carrot' }))
 			act(() => useAuthStore.setState({ isLoggingOut: true }))
-			expect(screen.queryByLabelText('scanManualIngredientLabel')).not.toBeInTheDocument()
+			expect(
+				screen.queryByLabelText('scanManualIngredientLabel'),
+			).not.toBeInTheDocument()
 			act(() => useAuthStore.setState({ user: null, isLoggingOut: false }))
 			expect(screen.getByLabelText('scanManualIngredientLabel')).toHaveValue('')
-			expect(useScanIngredientDraftStore.getState().manualIngredients).toEqual([])
+			expect(useScanIngredientDraftStore.getState().manualIngredients).toEqual(
+				[],
+			)
 		} finally {
 			act(() => useAuthStore.setState(previousAuth))
 		}
@@ -153,6 +190,21 @@ describe('ScanIngredientWorkspace', () => {
 		await screen.findByText('scanYouHaveIngredientsFor')
 	})
 
+	it('confirms available ingredients without automatically requesting alternatives', async () => {
+		render(<ScanIngredientWorkspace />)
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'Use one confirmed scan ingredient',
+			}),
+		)
+
+		await screen.findByText('scanYouHaveIngredientsFor')
+		expect(
+			screen.getByRole('button', { name: 'findGraphSubstitutions:Tofu' }),
+		).not.toHaveAttribute('data-auto-request')
+	})
+
 	it('prefills an editable manual draft without adding a scan or searching', async () => {
 		render(<ScanIngredientWorkspace />)
 		const input = screen.getByLabelText('scanManualIngredientLabel')
@@ -160,14 +212,21 @@ describe('ScanIngredientWorkspace', () => {
 		expect(input).toHaveFocus()
 		expect(input).toHaveValue('carrot')
 		expect(useScanIngredientDraftStore.getState().manualIngredients).toEqual([])
-		expect(useScanIngredientDraftStore.getState().confirmedScanIngredients).toEqual([])
+		expect(
+			useScanIngredientDraftStore.getState().confirmedScanIngredients,
+		).toEqual([])
 		expect(screen.getByRole('button', { name: 'Review carrot' })).toBeDisabled()
 		fireEvent.change(input, { target: { value: 'parsnip' } })
 		fireEvent.click(screen.getByRole('button', { name: 'scanAddIngredient' }))
-		await waitFor(() => expect(findRecipesFromIngredients).toHaveBeenLastCalledWith(
-			['parsnip'], expect.any(AbortSignal),
-		))
-		expect(useScanIngredientDraftStore.getState().confirmedScanIngredients).toEqual([])
+		await waitFor(() =>
+			expect(findRecipesFromIngredients).toHaveBeenLastCalledWith(
+				['parsnip'],
+				expect.any(AbortSignal),
+			),
+		)
+		expect(
+			useScanIngredientDraftStore.getState().confirmedScanIngredients,
+		).toEqual([])
 	})
 
 	it('passes one canonically normalized identity while retaining the selected spelling', async () => {

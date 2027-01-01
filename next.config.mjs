@@ -3,9 +3,9 @@ import createNextIntlPlugin from 'next-intl/plugin'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
-const { createLocalPreviewBeforeFilesRewrites } = require(
-	'./scripts/local-preview-rewrites.cjs',
-)
+const {
+	createLocalPreviewBeforeFilesRewrites,
+} = require('./scripts/local-preview-rewrites.cjs')
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 const isDemoBuild = process.env.NEXT_PUBLIC_CHEFKIX_DEMO_PROFILE === '1'
@@ -86,6 +86,9 @@ export default withPWA({
 	dest: 'public',
 	disable: process.env.NODE_ENV === 'development' || isDemoBuild,
 	register: true,
+	// Reconnect in place: the cooking session and pending operations have
+	// their own online handlers. A reload here triggers the active cook guard.
+	reloadOnOnline: false,
 	skipWaiting: true,
 	runtimeCaching: [
 		{

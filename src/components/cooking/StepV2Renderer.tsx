@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useState } from 'react'
+import { createContext, memo, useContext, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -18,6 +18,7 @@ import {
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { hasBatterLiquidConflict } from '@/lib/cooking/batter-liquid-conflict'
+import { reviewedCurrentCitrusInstruction } from '@/lib/cooking/applied-remaining-instructions'
 import { localizedStepText } from '@/lib/cooking/localized-step'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { TRANSITION_SMOOTH } from '@/lib/motion'
@@ -53,6 +54,9 @@ export type StepRenderMode = 'full' | 'quick' | 'kitchen'
 
 interface StepV2RendererProps {
 	step: Step
+	recipeTitle?: string
+	recipeDescription?: string
+	swapMeasure?: { quantity: number | string; unit: string } | null
 	mode: StepRenderMode
 	totalSteps: number
 	cookChoiceActions?: Array<{
@@ -84,6 +88,61 @@ interface StepV2RendererProps {
 	className?: string
 }
 
+const RecipeTextContext = createContext<{
+	swapMeasure?: StepV2RendererProps['swapMeasure']
+	title?: string
+	description?: string
+}>({})
+function useRecipeStepText() {
+	const { title, description } = useContext(RecipeTextContext)
+	return (text: string, locale: string) =>
+		localizedStepText(text, locale, title, description)
+}
+
+// Only replace the visible recipe heading when we can render the complete,
+// reviewed instruction. The original remains available in the disclosure.
+function useReviewedCurrentInstruction(
+	step: Step,
+	choices: StepV2RendererProps['cookChoiceActions'],
+) {
+	const locale = useLocale()
+	const localize = useRecipeStepText()
+	const { title, swapMeasure } = useContext(RecipeTextContext)
+	const choice = choices?.length === 1 ? choices[0] : null
+	if (
+		!choice ||
+		hasBatterLiquidConflict(
+			choice.originalIngredient,
+			choice.substituteIngredient,
+			step.description,
+		)
+	)
+		return null
+	const normalizeIngredient = (value: string) =>
+		value
+			.normalize('NFC')
+			.trim()
+			.replace(/^fresh\s+/iu, '')
+			.toLowerCase()
+	const ingredient = swapMeasure !== undefined ? swapMeasure : step.ingredients?.find(
+		item =>
+			normalizeIngredient(item.name) ===
+			normalizeIngredient(choice.originalIngredient),
+	)
+	return reviewedCurrentCitrusInstruction(
+		localize(step.description, locale),
+		locale,
+		choice.originalIngredient,
+		choice.substituteIngredient,
+		{
+			recipeTitle: title ?? '',
+			step: step.description,
+			amount: String(ingredient?.quantity ?? ''),
+			unit: ingredient?.unit ?? '',
+		},
+	)
+}
+
 const StepInstruction = ({
 	step,
 	cookChoiceActions = [],
@@ -96,9 +155,71 @@ const StepInstruction = ({
 	className: string
 }) => {
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
 	const t = useTranslations('cooking')
+	const reviewedInstruction = useReviewedCurrentInstruction(
+		step,
+		cookChoiceActions,
+	)
 	const continuation =
 		cookChoiceActions.length === 1 ? cookChoiceActions[0] : null
+	if (reviewedInstruction && continuation) {
+		return (
+			<div className='space-y-2' data-testid='cook-choice-step-instruction'>
+				<p className={className} data-testid='accepted-swap-action-text'>
+					{reviewedInstruction}
+				</p>
+				{continuation.inlineAction?.amount && (
+					<p
+						className='text-sm font-semibold text-text-primary'
+						data-testid='accepted-swap-amount'
+					>
+						{continuation.inlineAction.amount}
+					</p>
+				)}
+				{continuation.inlineAction?.change && (
+					<p
+						className='text-sm text-text-primary'
+						data-testid='accepted-swap-change'
+					>
+						{continuation.inlineAction.change}
+					</p>
+				)}
+				{continuation.adjustment && !continuation.inlineAction && (
+					<CookChoiceAdjustmentSummary
+						adjustment={continuation.adjustment}
+						showTimerDisclosure={continuation.cookOwned}
+					/>
+				)}
+				{continuation.inlineAction?.action &&
+					continuation.inlineAction.action !== reviewedInstruction && (
+						<p
+							className='text-sm text-text-secondary'
+							data-testid='accepted-swap-action-detail'
+						>
+							{continuation.inlineAction.action}
+						</p>
+					)}
+				{continuation.cookOwned && onUndoCookChoice && (
+					<button
+						type='button'
+						className='min-h-9 text-sm font-medium text-brand underline underline-offset-2'
+						onClick={() => onUndoCookChoice(continuation.originalIngredient)}
+					>
+						{t('undoCookChoice')}
+					</button>
+				)}
+				<details className='text-sm text-text-secondary'>
+					<summary className='min-h-11 cursor-pointer py-2 font-medium text-brand'>
+						{t('originalRecipeInstruction')}
+					</summary>
+					<p data-testid='step-renderer-instruction'>
+						{localizedStepText(step.description, locale)}
+					</p>
+				</details>
+			</div>
+		)
+	}
 	if (continuation?.inlineAction?.continuation) {
 		return (
 			<div className='space-y-2'>
@@ -217,7 +338,12 @@ const StepInstruction = ({
 							</div>
 						)}
 						<p className={cn(className, 'font-semibold')}>
-							{adapted ??
+							{adapted ?? (choice.inlineAction
+								? reviewedCurrentCitrusInstruction(
+									localizedStepText(step.description, locale), locale,
+									choice.originalIngredient, choice.substituteIngredient,
+								)
+								: null) ??
 								t(
 									choice.inlineAction
 										? 'cookChoiceGuidedInstruction'
@@ -260,7 +386,10 @@ const StepInstruction = ({
 									className='text-sm text-text-secondary'
 									data-testid='accepted-swap-action-text'
 								>
-									{choice.inlineAction.action}
+									{reviewedCurrentCitrusInstruction(
+										localizedStepText(step.description, locale), locale,
+										choice.originalIngredient, choice.substituteIngredient,
+									) ?? choice.inlineAction.action}
 								</p>
 							</div>
 						)}
@@ -343,6 +472,7 @@ const StepMedia = ({
 	className?: string
 }) => {
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
 	const [videoFailed, setVideoFailed] = useState(false)
 	const [imageFailed, setImageFailed] = useState(false)
 	const showVideo = Boolean(step.videoUrl && !videoFailed)
@@ -354,7 +484,7 @@ const StepMedia = ({
 		<div
 			data-testid='step-media-frame'
 			className={cn(
-				'relative mx-auto aspect-video w-full max-w-2xl overflow-hidden rounded-2xl shadow-warm',
+				'relative mx-auto aspect-video max-h-[min(24dvh,12rem)] w-full max-w-2xl overflow-hidden rounded-2xl shadow-warm',
 				className,
 			)}
 		>
@@ -482,32 +612,29 @@ const FullModeRenderer = ({
 }) => {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
 	const hasEnrichments = hasV2Fields(step)
+	const reviewedInstruction = useReviewedCurrentInstruction(step, cookChoiceActions)
 
 	return (
 		<div className='space-y-4'>
-			<StepMedia
-				key={`${step.videoUrl ?? ''}:${step.imageUrl ?? ''}`}
-				step={step}
-				controls
-				className='mb-4'
-			/>
-
 			{/* Step Title */}
-			<h3 className='text-center text-xl font-bold text-text-primary md:text-2xl'>
-				{t('step', { stepNum: step.stepNumber })}:{' '}
-				{localizedStepText(step.title || step.description, locale)}
+			<h3 className='break-words text-xl font-bold leading-snug text-text-primary md:text-2xl'>
+				{t('step', { stepNum: step.stepNumber })}
+				{!reviewedInstruction && step.title && step.title !== step.description && (
+					<>: {localizedStepText(step.title, locale)}</>
+				)}
 			</h3>
 
 			{/* Goal (V2) - prominent display */}
-			{step.goal && (
-				<div className='mx-auto flex max-w-lg items-start gap-3 rounded-xl border border-brand/20 bg-brand/5 p-4'>
+			{!reviewedInstruction && step.goal && (
+				<div className='flex items-start gap-3 rounded-xl border border-brand/20 bg-brand/5 p-3'>
 					<Target className='mt-0.5 size-5 shrink-0 text-brand' />
 					<div>
 						<p className='text-xs font-semibold uppercase tracking-wide text-brand'>
 							{t('stepGoalLabel')}
 						</p>
-						<p className='text-text-primary'>
+						<p className='break-words leading-relaxed text-text-primary'>
 							{localizedStepText(step.goal, locale)}
 						</p>
 					</div>
@@ -519,80 +646,97 @@ const FullModeRenderer = ({
 				step={step}
 				cookChoiceActions={cookChoiceActions}
 				onUndoCookChoice={onUndoCookChoice}
-				className='text-center text-lg leading-relaxed text-text-secondary md:text-xl'
+				className='max-w-[72ch] break-words text-lg font-medium leading-relaxed text-text-primary md:text-xl'
+			/>
+			<StepMedia
+				key={`${step.videoUrl ?? ''}:${step.imageUrl ?? ''}`}
+				step={step}
+				controls
 			/>
 
 			{/* Micro-Steps (V2) */}
-			{step.microSteps && step.microSteps.length > 0 && (
-				<div className='mx-auto max-w-md rounded-xl border border-border-subtle bg-bg-card p-4'>
-					<div className='mb-3 flex items-center gap-2'>
-						<ListChecks className='size-4 text-text-muted' />
-						<span className='text-sm font-semibold text-text-primary'>
-							{t('stepByStepLabel')}
-						</span>
+			{!reviewedInstruction && step.microSteps && step.microSteps.length > 0 && (
+					<div className='rounded-xl border border-border-subtle bg-bg-card p-3'>
+						<div className='mb-3 flex items-center gap-2'>
+							<ListChecks className='size-4 text-text-muted' />
+							<span className='text-sm font-semibold text-text-primary'>
+								{t('stepByStepLabel')}
+							</span>
+						</div>
+						<ol className='space-y-2'>
+							{step.microSteps.map((microStep, idx) => (
+								<li
+									key={idx}
+									className='flex items-start gap-3 text-sm text-text-secondary'
+								>
+									<span className='flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand'>
+										{idx + 1}
+									</span>
+									<span className='break-words leading-relaxed'>
+										{localizedStepText(microStep, locale)}
+									</span>
+								</li>
+							))}
+						</ol>
 					</div>
-					<ol className='space-y-2'>
-						{step.microSteps.map((microStep, idx) => (
-							<li
-								key={idx}
-								className='flex items-start gap-3 text-sm text-text-secondary'
-							>
-								<span className='flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand'>
-									{idx + 1}
-								</span>
-								<span>{localizedStepText(microStep, locale)}</span>
-							</li>
-						))}
-					</ol>
-				</div>
-			)}
+				)}
 
-			{/* Timer */}
-			{timerComponent && <div className='mb-4'>{timerComponent}</div>}
+			{/* Keep timing and doneness cues together, wrapping in narrow panels. */}
+			{(timerComponent ||
+				step.visualCues ||
+				step.commonMistake ||
+				step.chefTip ||
+				step.tips) && (
+				<div className='flex flex-wrap items-start gap-3'>
+					{timerComponent && (
+						<div className='min-w-0 flex-1 basis-64'>{timerComponent}</div>
+					)}
 
-			{/* Visual Cues (V2) */}
-			{step.visualCues && (
-				<div className='mx-auto flex max-w-md items-start gap-3 rounded-xl border border-success/30 bg-success/5 p-4'>
-					<Eye className='mt-0.5 size-5 shrink-0 text-success' />
-					<div>
-						<p className='text-xs font-semibold uppercase tracking-wide text-success'>
-							{t('lookForLabel')}
-						</p>
-						<p className='text-success'>
-							{localizedStepText(step.visualCues, locale)}
-						</p>
-					</div>
-				</div>
-			)}
+					{/* Visual Cues (V2) */}
+					{step.visualCues && (
+						<div className='flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-xl border border-success/30 bg-success/5 p-3'>
+							<Eye className='mt-0.5 size-5 shrink-0 text-success' />
+							<div>
+								<p className='text-xs font-semibold uppercase tracking-wide text-success'>
+									{t('lookForLabel')}
+								</p>
+								<p className='break-words leading-relaxed text-success'>
+									{localizedStepText(step.visualCues, locale)}
+								</p>
+							</div>
+						</div>
+					)}
 
-			{/* Common Mistake (V2) */}
-			{step.commonMistake && (
-				<div className='mx-auto flex max-w-md items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4'>
-					<AlertTriangle className='mt-0.5 size-5 shrink-0 text-warning' />
-					<div>
-						<p className='text-xs font-semibold uppercase tracking-wide text-warning-vivid'>
-							{t('avoidMistakeLabel')}
-						</p>
-						<p className='text-warning-vivid'>
-							{localizedStepText(step.commonMistake, locale)}
-						</p>
-					</div>
-				</div>
-			)}
+					{/* Common Mistake (V2) */}
+					{step.commonMistake && (
+						<div className='flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-3'>
+							<AlertTriangle className='mt-0.5 size-5 shrink-0 text-warning' />
+							<div>
+								<p className='text-xs font-semibold uppercase tracking-wide text-warning-vivid'>
+									{t('avoidMistakeLabel')}
+								</p>
+								<p className='break-words leading-relaxed text-warning-vivid'>
+									{localizedStepText(step.commonMistake, locale)}
+								</p>
+							</div>
+						</div>
+					)}
 
-			{/* Chef Tip / Tips */}
-			{(step.chefTip || step.tips) && (
-				<div className='mx-auto flex max-w-md items-start gap-3 rounded-xl bg-bonus/10 p-4'>
-					<span className='text-lg'>💡</span>
-					<p className='text-bonus'>
-						{localizedStepText(step.chefTip || step.tips || '', locale)}
-					</p>
+					{/* Chef Tip / Tips */}
+					{(step.chefTip || step.tips) && (
+						<div className='flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-xl bg-bonus/10 p-3'>
+							<Lightbulb className='mt-0.5 size-5 shrink-0 text-bonus' />
+							<p className='break-words leading-relaxed text-bonus'>
+								{localizedStepText(step.chefTip || step.tips || '', locale)}
+							</p>
+						</div>
+					)}
 				</div>
 			)}
 
 			{/* Collapsible enrichments */}
 			{hasEnrichments && (
-				<div className='mx-auto max-w-md space-y-2'>
+				<div className='space-y-2'>
 					{/* Technique Explanation */}
 					{step.techniqueExplanation && (
 						<CollapsibleSection
@@ -654,6 +798,8 @@ const QuickModeRenderer = ({
 }) => {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
+	const reviewedInstruction = useReviewedCurrentInstruction(step, cookChoiceActions)
 	return (
 		<div className='space-y-4'>
 			{/* Compact header */}
@@ -661,9 +807,9 @@ const QuickModeRenderer = ({
 				<span className='text-xs font-semibold uppercase tracking-wide text-text-muted'>
 					{t('step', { stepNum: step.stepNumber })}
 				</span>
-				<h3 className='text-lg font-bold text-text-primary'>
-					{localizedStepText(step.title || step.description, locale)}
-				</h3>
+				{!reviewedInstruction && <h3 className='text-lg font-bold text-text-primary'>
+						{localizedStepText(step.title || step.description, locale)}
+				</h3>}
 			</div>
 
 			{/* Action line only */}
@@ -703,27 +849,23 @@ const KitchenModeRenderer = ({
 }) => {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
+	const reviewedInstruction = useReviewedCurrentInstruction(step, cookChoiceActions)
 	const { preferences, isReady: preferencesReady } = useRuntimePreferences()
 	return (
 		<div className='space-y-3 sm:space-y-6'>
-			<StepMedia
-				key={`${step.videoUrl ?? ''}:${step.imageUrl ?? ''}`}
-				step={step}
-				autoPlay={preferencesReady && preferences.autoPlayVideos}
-			/>
-
 			{/* Keep progress and the cooking action as separate, readable values. */}
 			<div className='text-center'>
 				<p className='text-sm font-semibold text-text-muted sm:text-base'>
 					{t('cpStep', { current: step.stepNumber, total: totalSteps })}
 				</p>
-				<h2 className='mt-1 font-display text-2xl font-bold text-brand sm:text-3xl md:text-4xl'>
-					{localizedStepText(step.title || step.description, locale)}
-				</h2>
+				{!reviewedInstruction && <h2 className='mt-1 font-display text-2xl font-bold text-brand sm:text-3xl md:text-4xl'>
+						{localizedStepText(step.title || step.description, locale)}
+				</h2>}
 			</div>
 
 			{/* Goal if available - very prominent */}
-			{step.goal && (
+			{!reviewedInstruction && step.goal && (
 				<div className='rounded-2xl bg-brand/10 p-6 text-center'>
 					<p className='text-2xl font-semibold text-brand md:text-3xl'>
 						{localizedStepText(step.goal, locale)}
@@ -737,6 +879,11 @@ const KitchenModeRenderer = ({
 				cookChoiceActions={cookChoiceActions}
 				onUndoCookChoice={onUndoCookChoice}
 				className='text-center text-xl font-medium leading-snug text-text-primary sm:text-2xl sm:leading-relaxed md:text-3xl'
+			/>
+			<StepMedia
+				key={`${step.videoUrl ?? ''}:${step.imageUrl ?? ''}`}
+				step={step}
+				autoPlay={preferencesReady && preferences.autoPlayVideos}
 			/>
 
 			{/* Timer - extra large */}
@@ -835,6 +982,8 @@ const CompactModeRenderer = ({
 }: Omit<StepV2RendererProps, 'mode' | 'totalSteps' | 'className'>) => {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
+	const localizedStepText = useRecipeStepText()
+	const reviewedInstruction = useReviewedCurrentInstruction(step, cookChoiceActions)
 	const choice = cookChoiceActions.length === 1 ? cookChoiceActions[0] : null
 	const guided =
 		choice?.inlineAction &&
@@ -870,18 +1019,18 @@ const CompactModeRenderer = ({
 	return (
 		<div className='space-y-3 text-left' data-testid='compact-cooking-step'>
 			{timerComponent}
-			{title && !titleMentionsOriginal && title !== original && (
-				<h2 className='text-lg font-bold leading-snug text-text-primary'>
-					{title}
-				</h2>
-			)}
+			{title && !reviewedInstruction && !titleMentionsOriginal && title !== original && (
+					<h2 className='text-lg font-bold leading-snug text-text-primary'>
+						{title}
+					</h2>
+				)}
 			{guided?.inlineAction ? (
 				<div className='space-y-2' data-testid='cook-choice-step-instruction'>
 					<p
 						className='text-lg font-semibold leading-snug text-text-primary'
 						data-testid='accepted-swap-action-text'
 					>
-						{adapted ?? guided.inlineAction.action}
+						{reviewedInstruction ?? adapted ?? guided.inlineAction.action}
 					</p>
 					{guided.inlineAction.amount && (
 						<p
@@ -1049,7 +1198,17 @@ const StepV2RendererComponent = ({
 	)
 }
 
-export const StepV2Renderer = memo(StepV2RendererComponent)
+export const StepV2Renderer = memo(function StepV2Renderer(
+	props: StepV2RendererProps,
+) {
+	return (
+		<RecipeTextContext.Provider
+			value={{ title: props.recipeTitle, description: props.recipeDescription, swapMeasure: props.swapMeasure }}
+		>
+			<StepV2RendererComponent {...props} />
+		</RecipeTextContext.Provider>
+	)
+})
 
 // Utility to check if V2 rendering is beneficial
 export function shouldUseV2Renderer(step: Step): boolean {

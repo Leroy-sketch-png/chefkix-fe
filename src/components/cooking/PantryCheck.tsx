@@ -20,9 +20,14 @@ type GuidanceContext = {
 }
 type Props = Omit<PantryRequest, 'diet' | 'actionState'> & {
 	guidanceContext?: GuidanceContext
+	active?: boolean
 }
 
-export function PantryCheck({ guidanceContext, ...inputs }: Props) {
+export function PantryCheck({
+	guidanceContext,
+	active = true,
+	...inputs
+}: Props) {
 	const [diet, setDiet] = useState<PantryDiet | ''>('')
 	const t = useTranslations('cooking')
 	return (
@@ -30,11 +35,14 @@ export function PantryCheck({ guidanceContext, ...inputs }: Props) {
 			<label className='block font-semibold'>
 				{t('pantryWho')}
 				<select
+					aria-label={t('pantryWho')}
 					className='mt-1 min-h-12 w-full rounded-md border border-border bg-bg-card px-2 font-normal'
 					value={diet}
+					disabled={!active}
 					onChange={e => setDiet(e.target.value as PantryDiet | '')}
 				>
 					<option value=''>{t('pantrySkip')}</option>
+					<option value='none'>{t('pantryNoAdditional')}</option>
 					<option value='vegetarian'>{t('pantryVegetarian')}</option>
 					<option value='vegan'>{t('pantryVegan')}</option>
 					<option value='no_pork'>{t('pantryAvoidPork')}</option>
@@ -47,6 +55,7 @@ export function PantryCheck({ guidanceContext, ...inputs }: Props) {
 					key={JSON.stringify([diet, inputs.available])}
 					request={{ ...inputs, diet, actionState: 'unfinished' }}
 					guidanceContext={guidanceContext}
+					active={active}
 				/>
 			)}
 		</div>
@@ -57,9 +66,11 @@ export function PantryCheck({ guidanceContext, ...inputs }: Props) {
 function PantryAction({
 	request,
 	guidanceContext,
+	active,
 }: {
 	request: PantryRequest
 	guidanceContext?: GuidanceContext
+	active: boolean
 }) {
 	const t = useTranslations('cooking')
 	const locale = useLocale()
@@ -88,8 +99,15 @@ function PantryAction({
 			: null
 	const pending = useRef<AbortController | null>(null)
 	useLayoutEffect(() => () => pending.current?.abort(), [])
+	useLayoutEffect(() => {
+		if (!active) {
+			pending.current?.abort()
+			pending.current = null
+			setResult(current => (current === 'pending' ? null : current))
+		}
+	}, [active])
 	async function run() {
-		if (!request.available.length || pending.current) return
+		if (!active || !request.available.length || pending.current) return
 		const controller = new AbortController()
 		pending.current = controller
 		setResult('pending')
@@ -99,7 +117,7 @@ function PantryAction({
 		} catch {
 			if (!controller.signal.aborted) setResult({ status: 'unavailable' })
 		} finally {
-			pending.current = null
+			if (pending.current === controller) pending.current = null
 		}
 	}
 	return (
@@ -107,6 +125,7 @@ function PantryAction({
 			<button
 				type='button'
 				disabled={
+					!active ||
 					!request.available.length ||
 					request.available.length > 30 ||
 					result === 'pending'

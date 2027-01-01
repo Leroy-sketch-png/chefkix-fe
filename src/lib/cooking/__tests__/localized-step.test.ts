@@ -1,4 +1,7 @@
-import { localizedStepText } from '../localized-step'
+import {
+	localizedRecoveryInstruction,
+	localizedStepText,
+} from '../localized-step'
 
 // Exact titles and step labels from the authored seed, independent of the map.
 const recipeTitles =
@@ -41,6 +44,15 @@ Crispy noodle topping|Shape|Cook|Make miso glaze|Broil|Mix dough|Rise|Shape and 
 		.map(text => text.trim())
 
 describe('localizedStepText', () => {
+	it('keeps edited text and English unchanged while translating reviewed instructions', () => {
+		const source =
+			'Finely chop cabbage, salt and squeeze out water. Mix with pork, garlic, ginger, soy, sesame oil.'
+		expect(localizedStepText(source, 'en')).toBe(source)
+		expect(localizedStepText(source, 'vi')).toContain('dầu mè')
+		expect(localizedStepText(source + ' Edited.', 'vi')).toBe(
+			source + ' Edited.',
+		)
+	})
 	it('covers every authored recipe and step title in Vietnamese', () => {
 		expect(recipeTitles).toHaveLength(44)
 		for (const text of [...recipeTitles, ...stepTitles]) {
@@ -98,5 +110,21 @@ describe('localizedStepText', () => {
 			expect(localizedStepText(text, 'vi')).toBe(text)
 		}
 		expect(localizedStepText('Prepare filling', 'fr')).toBe('Prepare filling')
+	})
+
+	it('localizes only an exact authored suffix in recovery guidance', () => {
+		const source =
+			'Place 1 tsp filling on wrapper. Wet edges, fold and pleat. Make 5-7 pleats on one side.'
+		const guidance = `Use the adjusted filling. ${source}`
+		expect(localizedRecoveryInstruction(guidance, source, 'vi')).toBe(
+			'Use the adjusted filling. Cho 1 thìa cà phê nhân lên vỏ bánh. Làm ướt mép, gấp và xếp 5-7 nếp ở một bên.',
+		)
+		expect(
+			localizedRecoveryInstruction(
+				'Use the adjusted filling. An edited step with no source suffix.',
+				source,
+				'vi',
+			),
+		).toBe('Use the adjusted filling. An edited step with no source suffix.')
 	})
 })

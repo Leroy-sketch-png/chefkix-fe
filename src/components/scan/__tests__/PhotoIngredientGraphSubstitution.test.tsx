@@ -2,11 +2,17 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PhotoIngredientGraphSubstitution } from '../PhotoIngredientGraphSubstitution'
 import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
 import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
+import { ApiError } from '@/lib/error-utils'
 
 jest.mock('next-intl', () => ({
 	useLocale: () => 'en',
-	useTranslations: () => (key: string, values?: { ingredient?: string }) =>
-		values?.ingredient ? `${key}:${values.ingredient}` : key,
+	useTranslations:
+		() => (key: string, values?: { ingredient?: string; count?: number }) =>
+			values?.ingredient
+				? `${key}:${values.ingredient}`
+				: values?.count !== undefined
+					? `${key}:${values.count}`
+					: key,
 }))
 
 jest.mock('@/services/photo-substitution', () => ({
@@ -61,17 +67,11 @@ it('filters only authored cooking-use tags and keeps unclassified links reviewab
 	const select = await screen.findByRole('combobox', {
 		name: 'scanSubstitutionUseLabel',
 	})
-	expect(screen.getByText('Ghee', { selector: 'li > p' })).toBeInTheDocument()
+	expect(screen.getByText('Ghee', {selector:'p'})).toBeInTheDocument()
 	fireEvent.change(select, { target: { value: 'BAKING' } })
-	expect(
-		screen.getByText('Coconut oil', { selector: 'li > p' }),
-	).toBeInTheDocument()
-	expect(
-		screen.queryByText('Olive oil', { selector: 'li > p' }),
-	).not.toBeInTheDocument()
-	expect(
-		screen.queryByText('Ghee', { selector: 'li > p' }),
-	).not.toBeInTheDocument()
+	expect(screen.getByText('Coconut oil', {selector:'p'})).toBeInTheDocument()
+	expect(screen.queryByText('Olive oil', {selector:'p'})).not.toBeInTheDocument()
+	expect(screen.queryByText('Ghee', {selector:'p'})).not.toBeInTheDocument()
 	expect(screen.getByText('scanSubstitutionUseCounts')).toHaveAttribute(
 		'role',
 		'status',
@@ -79,7 +79,7 @@ it('filters only authored cooking-use tags and keeps unclassified links reviewab
 	fireEvent.change(select, { target: { value: 'SAUTEING' } })
 	expect(screen.getByText('scanSubstitutionUseNoMatch')).toBeInTheDocument()
 	fireEvent.change(select, { target: { value: '' } })
-	expect(screen.getByText('Ghee', { selector: 'li > p' })).toBeInTheDocument()
+	expect(screen.getByText('Ghee', {selector:'p'})).toBeInTheDocument()
 	fireEvent.change(select, { target: { value: 'ROASTING' } })
 	fireEvent.click(toggle)
 	fireEvent.click(toggle)
@@ -132,6 +132,55 @@ const deferred = <T,>() => {
 	})
 	return { promise, resolve, reject }
 }
+
+it('retries only the current confirmed context and ignores a superseded retry', async () => {
+	const pending = deferred<PhotoSubstitutionResult>()
+	const lookup = jest.mocked(findIngredientGraphSubstitutions)
+	lookup
+		.mockRejectedValueOnce(new ApiError('internal graph detail', 503))
+		.mockReturnValueOnce(pending.promise)
+	const { rerender } = render(
+		<PhotoIngredientGraphSubstitution
+			ingredientName='rice'
+			ingredients={['rice']}
+			allergenConstraints={['soy']}
+			profileRevision={1}
+		/>,
+	)
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'scanFindGraphSubstitutionsForIngredient:rice',
+		}),
+	)
+	expect(await screen.findByRole('alert')).toHaveTextContent(
+		'scanRequestError_unavailable',
+	)
+	expect(screen.queryByText('internal graph detail')).not.toBeInTheDocument()
+	const retry = screen.getByRole('button', { name: 'scanRequestRetry' })
+	fireEvent.click(retry)
+	fireEvent.click(retry)
+	expect(lookup).toHaveBeenCalledTimes(2)
+	expect(lookup.mock.calls[1].slice(0, 3)).toEqual([
+		'rice',
+		['rice'],
+		{ allergenConstraints: ['soy'] },
+	])
+	const signal = lookup.mock.calls[1][3]
+	rerender(
+		<PhotoIngredientGraphSubstitution
+			ingredientName='lemon'
+			ingredients={['lemon']}
+			allergenConstraints={['milk']}
+			profileRevision={2}
+		/>,
+	)
+	expect(signal?.aborted).toBe(true)
+	await act(async () =>
+		pending.resolve(recommendation('rice', 'stale alternative')),
+	)
+	expect(screen.queryByText('stale alternative')).not.toBeInTheDocument()
+	expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
 
 it('queries only the confirmed scan list and renders mapped IDs beside graph candidates', async () => {
 	jest.mocked(findIngredientGraphSubstitutions).mockResolvedValue({
@@ -207,7 +256,7 @@ it('uses an empty allergy list when no allergy profile is provided', async () =>
 			name: 'scanFindGraphSubstitutionsForIngredient:lemon',
 		}),
 	)
-	await screen.findByText('lime', { selector: 'li > p' })
+	await screen.findByText('lime', {selector:'p'})
 	expect(findIngredientGraphSubstitutions).toHaveBeenCalledWith(
 		'lemon',
 		['lemon', 'butter'],
@@ -235,9 +284,42 @@ it.each([
 				name: 'scanFindGraphSubstitutionsForIngredient:lemon',
 			}),
 		)
-		expect(await screen.findByText(message)).toBeInTheDocument()
+		expect(await screen.findByText(new RegExp(message))).toBeInTheDocument()
 	},
 )
+
+it('reports visible, missing-evidence and conflicting options separately', async () => {
+	jest.mocked(findIngredientGraphSubstitutions).mockResolvedValue({
+		...recommendation('rice', 'tofu'),
+		withheldCount: 2,
+		blockedCount: 1,
+	})
+	render(
+		<PhotoIngredientGraphSubstitution
+			ingredientName='rice'
+			ingredients={['rice']}
+		/>,
+	)
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'scanFindGraphSubstitutionsForIngredient:rice',
+		}),
+	)
+	expect(
+		await screen.findByText(/scanSubstitutionVisibleCount:1/),
+	).toBeInTheDocument()
+	expect(
+		screen.getByText('scanSubstitutionAllergenEvidenceMissing:2'),
+	).toBeInTheDocument()
+	expect(
+		screen.getByText('scanSubstitutionConflictBlocked:1'),
+	).toBeInTheDocument()
+	expect(screen.getByText('tofu', {selector:'p'})).toBeInTheDocument()
+	const details = screen
+		.getByText('scanSubstitutionSourceDetails')
+		.closest('details')
+	expect(details).not.toHaveAttribute('open')
+})
 
 it('names the dish when the graph reports that the source is outside it', async () => {
 	jest
@@ -265,7 +347,7 @@ it('shows the service error and clears loading after a failed lookup', async () 
 		}),
 	)
 	expect(await screen.findByRole('alert')).toHaveTextContent(
-		'Graph temporarily unavailable',
+		'scanRequestError_unavailable',
 	)
 	expect(screen.queryByText('scanSubstitutionWorking')).not.toBeInTheDocument()
 })
@@ -281,7 +363,7 @@ it('uses the fallback message for an unknown lookup error', async () => {
 		}),
 	)
 	expect(await screen.findByRole('alert')).toHaveTextContent(
-		'scanSubstitutionUnavailable',
+		'scanRequestError_unavailable',
 	)
 })
 
@@ -329,14 +411,12 @@ it.each(graphContextChanges)(
 				name: 'scanFindGraphSubstitutionsForIngredient:lemon',
 			}),
 		)
-		await screen.findByText('lime', { selector: 'li > p' })
+		await screen.findByText('lime', {selector:'p'})
 
 		const nextContext = changeContext(initialGraphContext)
 		rerender(<PhotoIngredientGraphSubstitution {...nextContext} />)
 
-		expect(
-			screen.queryByText('lime', { selector: 'li > p' }),
-		).not.toBeInTheDocument()
+		expect(screen.queryByText('lime', {selector:'p'})).not.toBeInTheDocument()
 		expect(
 			screen.getByRole('button', {
 				name: `scanFindGraphSubstitutionsForIngredient:${nextContext.ingredientName}`,

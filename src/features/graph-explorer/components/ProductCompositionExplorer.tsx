@@ -758,14 +758,14 @@ function SingleFoodGraphTab({
 											<span className='font-semibold text-text-primary'>
 												{result.name}
 											</span>
-							{result.matchedAlias && (
-								<span className='text-2xs text-text-muted'>
-									{t('translatedLookup', {
-										typed: result.matchedAlias.typedLabel,
-										canonical: result.matchedAlias.canonicalQuery,
-									})}
-								</span>
-							)}
+											{result.matchedAlias && (
+												<span className='text-2xs text-text-muted'>
+													{t('translatedLookup', {
+														typed: result.matchedAlias.typedLabel,
+														canonical: result.matchedAlias.canonicalQuery,
+													})}
+												</span>
+											)}
 											<span className='text-xs text-text-muted'>
 												{t('chooseFood')}
 											</span>

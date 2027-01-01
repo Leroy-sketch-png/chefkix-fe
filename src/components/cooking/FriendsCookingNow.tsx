@@ -170,7 +170,7 @@ export function FriendsCookingNow({
 						<p className='mt-1 text-xs text-text-secondary'>
 							{t('friendsCookingEmptyDesc')}
 						</p>
-						<div className='mt-3 flex gap-2'>
+						<div className='mt-3 flex flex-wrap gap-2'>
 							<Link
 								href='/community'
 								className='inline-flex items-center rounded-xl border border-border-subtle bg-bg-card px-3 py-1.5 text-xs font-semibold text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary'

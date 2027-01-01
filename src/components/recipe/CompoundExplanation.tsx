@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Beaker, Check, Scale, Search, Sparkles } from 'lucide-react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { PATHS } from '@/constants'
 import type { Substitution } from '@/services/ai'
@@ -13,6 +13,7 @@ import {
 } from '@/features/graph-explorer/services/productGraphService'
 import { AllergenSafetyIndicator } from './AllergenSafetyIndicator'
 import { resolveAllergenSafety } from '@/lib/allergen-safety'
+import { getOptionScienceCopy } from './option-science-copy'
 import {
 	getCompoundExplanation,
 	type NutritionProfile,
@@ -62,7 +63,10 @@ const matchesEvidencePair = (
 
 // The source score has no verified interpretation as recipe fit or safety.
 const suggestionScore = (score: number | null | undefined): string | null =>
-	typeof score === 'number' && Number.isFinite(score) && score >= 0 && score <= 1
+	typeof score === 'number' &&
+	Number.isFinite(score) &&
+	score >= 0 &&
+	score <= 1
 		? String(score)
 		: null
 
@@ -93,7 +97,9 @@ const SourceBadge = ({ source, isMock, isGrounded }: SourceBadgeProps) => {
 					: source === 'llm'
 						? t('sourceLlmSuggested')
 						: t('sourceUnverified')}
-			{isMock && <span className='font-normal opacity-75'>· {t('demoBadge')}</span>}
+			{isMock && (
+				<span className='font-normal opacity-75'>· {t('demoBadge')}</span>
+			)}
 		</span>
 	)
 }
@@ -103,6 +109,7 @@ const SourcePairEvidence = ({
 	substitution,
 }: CompoundExplanationProps) => {
 	const t = useTranslations('graphPresence')
+	const copy = getOptionScienceCopy(useLocale())
 	const identity = substitution.productGraphIdentity
 	const identityStatus = identity?.status
 	const identityOriginalFoodId = identity?.originalFoodId
@@ -195,16 +202,29 @@ const SourcePairEvidence = ({
 			data-testid='product-graph-pair-evidence'
 		>
 			<p className='font-semibold text-text-primary'>{t('pairCheckTitle')}</p>
+			<p>{copy.intro}</p>
 			{!evidence ? (
 				<p>{t('pairCheckLoading')}</p>
 			) : evidence.status === 'unresolved' ? (
-				<p>{t('pairIdentityUnresolved')}</p>
+				<>
+					<p>{t('pairIdentityUnresolved')}</p>
+					<p>{copy.unknown}</p>
+				</>
 			) : evidence.status === 'ambiguous' ? (
-				<p>{t('pairIdentityAmbiguous')}</p>
+				<>
+					<p>{t('pairIdentityAmbiguous')}</p>
+					<p>{copy.unknown}</p>
+				</>
 			) : evidence.status === 'unavailable' ? (
-				<p>{t('pairEvidenceUnavailable')}</p>
+				<>
+					<p>{t('pairEvidenceUnavailable')}</p>
+					<p>{copy.unknown}</p>
+				</>
 			) : evidence.status === 'available' ? (
 				<>
+					{evidence.overlapMayBeIncomplete && (
+						<p role='status'>{t('pairOverlapIncomplete')}</p>
+					)}
 					<p>
 						{evidence.originalName} · foodb:1.0:food-id:
 						{evidence.originalFoodId}
@@ -224,6 +244,9 @@ const SourcePairEvidence = ({
 									count: evidence.sharedCompounds.length,
 								})
 							: t('pairNoShared')}
+					</p>
+					<p>
+						{evidence.sharedCompounds.length > 0 ? copy.presence : copy.empty}
 					</p>
 					{evidence.sharedCompounds.length > 0 && (
 						<details>
@@ -251,10 +274,30 @@ const SourcePairEvidence = ({
 						{evidence.provenance.manifestSha256}
 					</details>
 					<p>{t('pairPresenceBoundary')}</p>
+					<p>{copy.nutritionUnknown}</p>
 				</>
 			) : null}
 		</section>
 	)
+}
+
+// The option already lives in a native disclosure in the substitution UI.
+// Observe that disclosure rather than fetching for every unopened option.
+const OnDemandPairEvidence = (props: CompoundExplanationProps) => {
+	const anchor = useRef<HTMLDivElement>(null)
+	const [open, setOpen] = useState(false)
+	useEffect(() => {
+		const disclosure = anchor.current?.closest('details')
+		if (!disclosure) {
+			setOpen(true)
+			return
+		}
+		const sync = () => setOpen(disclosure.open)
+		sync()
+		disclosure.addEventListener('toggle', sync)
+		return () => disclosure.removeEventListener('toggle', sync)
+	}, [])
+	return <div ref={anchor}>{open && <SourcePairEvidence {...props} />}</div>
 }
 
 const SuggestionScore = ({ score }: { score: number }) => {
@@ -262,8 +305,13 @@ const SuggestionScore = ({ score }: { score: number }) => {
 	const value = suggestionScore(score)
 	if (value === null) return null
 	return (
-		<div className='space-y-1 text-2xs text-text-secondary' data-testid='suggestion-source-score'>
-			<p className='font-semibold'>{t('suggestionSourceScore')}: {value}</p>
+		<div
+			className='space-y-1 text-2xs text-text-secondary'
+			data-testid='suggestion-source-score'
+		>
+			<p className='font-semibold'>
+				{t('suggestionSourceScore')}: {value}
+			</p>
 			<p>{t('suggestionScoreBoundary')}</p>
 		</div>
 	)
@@ -273,18 +321,20 @@ const OverlapBar = ({ overlapPercent }: { overlapPercent: number | null }) => {
 	const t = useTranslations('graphPresence')
 	if (overlapPercent === null)
 		return (
-			<p className='text-xs text-text-muted'>{t('compoundOverlapUnavailable')}</p>
+			<p className='text-xs text-text-muted'>
+				{t('compoundOverlapUnavailable')}
+			</p>
 		)
 	const shared = Math.round(Math.max(0, Math.min(100, overlapPercent)))
 	return (
 		<div className='space-y-2' data-testid='compound-overlap'>
 			<div className='flex items-center justify-between text-xs'>
-					<span className='font-medium text-text-secondary'>
-						{t('compoundPresenceOverlap')}
+				<span className='font-medium text-text-secondary'>
+					{t('compoundPresenceOverlap')}
 				</span>
-					<span className='font-bold text-brand'>
-						{t('sharedPercent', { percent: shared })}
-					</span>
+				<span className='font-bold text-brand'>
+					{t('sharedPercent', { percent: shared })}
+				</span>
 			</div>
 			<div
 				className='flex h-3 overflow-hidden rounded-full bg-violet-400/25'
@@ -294,12 +344,12 @@ const OverlapBar = ({ overlapPercent }: { overlapPercent: number | null }) => {
 			</div>
 			<div className='flex justify-between text-2xs text-text-muted'>
 				<span className='inline-flex items-center gap-1'>
-						<span className='size-2 rounded-full bg-brand' />
-						{t('sharedCompoundsLabel')}
+					<span className='size-2 rounded-full bg-brand' />
+					{t('sharedCompoundsLabel')}
 				</span>
 				<span className='inline-flex items-center gap-1'>
-						<span className='size-2 rounded-full bg-violet-400/50' />
-						{t('uniqueProfileLabel')}
+					<span className='size-2 rounded-full bg-violet-400/50' />
+					{t('uniqueProfileLabel')}
 				</span>
 			</div>
 		</div>
@@ -314,6 +364,7 @@ const NutritionComparison = ({
 	substitute: NutritionProfile
 }) => {
 	const t = useTranslations('graphPresence')
+	const copy = getOptionScienceCopy(useLocale())
 	const rows: Array<[string, keyof NutritionProfile, string]> = [
 		[t('calories'), 'calories', 'kcal'],
 		[t('fat'), 'fat', 'g'],
@@ -321,13 +372,20 @@ const NutritionComparison = ({
 	]
 	return (
 		<div className='space-y-2' data-testid='nutrition-comparison'>
+			<p className='text-2xs text-text-muted'>
+				{rows.some(
+					([, key]) => original[key] !== null || substitute[key] !== null,
+				)
+					? copy.nutrition
+					: copy.nutritionUnknown}
+			</p>
 			<div className='flex items-center justify-between'>
-					<span className='text-xs font-medium text-text-secondary'>
-						{t('nutritionPer100g')}
+				<span className='text-xs font-medium text-text-secondary'>
+					{t('nutritionPer100g')}
 				</span>
-					<span className='text-2xs text-text-muted'>
-						{t('originalToSubstitute')}
-					</span>
+				<span className='text-2xs text-text-muted'>
+					{t('originalToSubstitute')}
+				</span>
 			</div>
 			<div className='grid grid-cols-3 gap-1.5'>
 				{rows.map(([label, key, unit]) => (
@@ -356,9 +414,8 @@ function hasPairLookup({ productGraphIdentity: identity }: Substitution) {
 	)
 }
 
-// The proposal payload can contain legacy compound figures. Once the
-// exact-pair contract is present, only the independently fetched pair check
-// may present compound evidence for this proposal.
+// Legacy compound figures are not independently grounded when the newer
+// exact-pair contract is present. Do not present them as suitability evidence.
 const usesExactPairContract = (substitution: Substitution) =>
 	Boolean(substitution.productGraphIdentity || substitution.evidenceAssessment)
 
@@ -367,6 +424,8 @@ export const CompoundExplanation = ({
 	substitution,
 }: CompoundExplanationProps) => {
 	const t = useTranslations('graphPresence')
+	const copy = getOptionScienceCopy(useLocale())
+	const unavailable = t('unavailable')
 	const exactPairContract = usesExactPairContract(substitution)
 	const insight = exactPairContract
 		? null
@@ -435,7 +494,7 @@ export const CompoundExplanation = ({
 					)}
 				</div>
 			)}
-			<SourcePairEvidence
+			<OnDemandPairEvidence
 				originalIngredient={originalIngredient}
 				substitution={substitution}
 			/>
@@ -445,27 +504,29 @@ export const CompoundExplanation = ({
 			)}
 
 			{hasExactFoodPair ? null : exactPairContract ? (
-				<p className='text-2xs text-text-muted'>{t('pairUnverifiedMetricsHidden')}</p>
+				<p className='text-2xs text-text-muted'>
+					{t('pairUnverifiedMetricsHidden')}
+				</p>
 			) : insight ? (
 				<>
 					<p className='text-xs leading-relaxed text-text-secondary'>
-											{insight.explanation}
+						{copy.boundary}
 					</p>
 					{insight.sourceAuthority && (
 						<p className='text-2xs text-text-muted'>
-												{t('sourceLabel', { source: insight.sourceAuthority })}
+							{t('sourceLabel', { source: insight.sourceAuthority })}
 						</p>
 					)}
 					{insight.sourceSha256 && (
 						<details className='break-all text-2xs text-text-muted'>
-												<summary>{t('evidenceFingerprint')}</summary>
+							<summary>{t('evidenceFingerprint')}</summary>
 							{insight.sourceSha256}
 						</details>
 					)}
 					<OverlapBar overlapPercent={insight.overlapPercent} />
 					<div className='space-y-2'>
 						<p className='text-xs font-medium text-text-secondary'>
-							Shared compounds
+							{t('sharedCompoundsLabel')}
 						</p>
 						<div className='flex flex-wrap gap-1.5'>
 							{insight.sharedCompounds.length > 0 ? (
@@ -480,7 +541,7 @@ export const CompoundExplanation = ({
 								))
 							) : (
 								<span className='text-2xs text-text-muted'>
-													{t('namedCompoundsPending')}
+									{t('namedCompoundsPending')}
 								</span>
 							)}
 						</div>
@@ -490,14 +551,14 @@ export const CompoundExplanation = ({
 						substitute={insight.substituteNutrition}
 					/>
 					<p className='text-2xs text-text-muted'>
-												{t('presenceBoundaryShort')}
+						{t('presenceBoundaryShort')}
 					</p>
 				</>
 			) : (
 				<div className='rounded-lg border border-dashed border-border-subtle bg-bg-elevated/40 p-2.5 text-2xs leading-relaxed text-text-muted'>
-											{(insight?.source ?? substitution.source) === 'knowledge_graph'
-												? t('graphEdgeCaveat')
-												: t('chemistryPending')}
+					{(insight?.source ?? substitution.source) === 'knowledge_graph'
+						? t('graphEdgeCaveat')
+						: t('chemistryPending')}
 				</div>
 			)}
 			<Link
@@ -550,7 +611,6 @@ export const CompoundComparison = ({
 }: CompoundComparisonProps) => {
 	const t = useTranslations('recipe')
 	const graphT = useTranslations('graphPresence')
-	const evidenceText = graphT
 	const rows = substitutions.map(substitution => ({
 		substitution,
 		insight: usesExactPairContract(substitution)
@@ -599,19 +659,26 @@ export const CompoundComparison = ({
 								</span>
 								{suggestionScore(substitution.confidenceScore) !== null && (
 									<span className='text-2xs text-text-secondary'>
-										{evidenceText('suggestionSourceScore')}: {suggestionScore(substitution.confidenceScore)}
+										{graphT('suggestionSourceScore')}:{' '}
+										{suggestionScore(substitution.confidenceScore)}
 									</span>
 								)}
 							</div>
 							<div className='grid grid-cols-1 gap-1 sm:grid-cols-3'>
 								<ComparisonMetric
 									label={graphT('compoundPresenceOverlap')}
-									value={formatNutrition(insight?.overlapPercent, graphT('unavailable'))}
+									value={formatNutrition(
+										insight?.overlapPercent,
+										graphT('unavailable'),
+									)}
 									unavailableLabel={graphT('unavailable')}
 								/>
 								<ComparisonMetric
 									label={graphT('calories')}
-									value={formatNutrition(insight?.substituteNutrition.calories, graphT('unavailable'))}
+									value={formatNutrition(
+										insight?.substituteNutrition.calories,
+										graphT('unavailable'),
+									)}
 									unit=''
 									unavailableLabel={graphT('unavailable')}
 								/>
@@ -619,16 +686,16 @@ export const CompoundComparison = ({
 									label={graphT('protein')}
 									value={
 										insight
-											? formatNutrition(insight.substituteNutrition.protein, graphT('unavailable'))
+											? formatNutrition(
+													insight.substituteNutrition.protein,
+													graphT('unavailable'),
+												)
 											: '—'
 									}
 									unit='g'
 									unavailableLabel={graphT('unavailable')}
 								/>
 							</div>
-							{suggestionScore(substitution.confidenceScore) !== null && (
-								<p className='text-2xs text-text-muted'>{evidenceText('suggestionScoreBoundary')}</p>
-							)}
 							<AllergenSafetyIndicator
 								safety={resolveAllergenSafety(substitution, allergenFlags)}
 								compact

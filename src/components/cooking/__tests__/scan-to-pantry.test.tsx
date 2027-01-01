@@ -190,9 +190,9 @@ it('offers only the confirmed scan after navigation, preserving the missing targ
 		true,
 		'Salad',
 	)
-	await screen.findByRole('button', { name: copy.useSubstitute })
+	await screen.findByRole('button', { name: /^(Use this substitute|Record this choice)$/ })
 	act(() => scans.getState().clearSelection(owner))
-	expect(screen.queryByRole('button', { name: copy.useSubstitute })).toBeNull()
+	expect(screen.queryByRole('button', { name: /^(Use this substitute|Record this choice)$/ })).toBeNull()
 	expect(submit).toBeDisabled()
 })
 

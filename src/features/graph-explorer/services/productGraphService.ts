@@ -89,20 +89,34 @@ function candidate(value: unknown): ProductFoodCandidate {
 export async function searchProductFoods(query: string, limit = 10) {
 	const { typedLabel, canonicalQuery } = translatedLookup(query)
 	const term = canonicalQuery ?? typedLabel
-	if (!term || term.length > 120 || limit < 1 || limit > 20) {
+	if (
+		!term ||
+		term.length > 120 ||
+		!Number.isSafeInteger(limit) ||
+		limit < 1 ||
+		limit > 20
+	) {
 		throw new Error('Enter a food name to search the source graph.')
 	}
 	const response = await api.get(`${API_PREFIX}/knowledge/product/foods`, {
 		params: { q: term, limit },
 	})
 	const payload = unwrap(response.data)
-	if (!isRecord(payload) || !Array.isArray(payload.foods)) {
+	if (
+		!isRecord(payload) ||
+		!Array.isArray(payload.foods) ||
+		payload.foods.length > limit
+	) {
 		throw new Error('The product graph search response is invalid.')
 	}
+	const seenIds = new Set<string>()
 	return {
 		provenance: provenance(payload.provenance),
 		foods: payload.foods.map(value => {
 			const result = candidate(value)
+			if (seenIds.has(result.foodId))
+				throw new Error('The product graph returned a duplicate Food identity.')
+			seenIds.add(result.foodId)
 			return canonicalQuery
 				? { ...result, matchedAlias: { typedLabel, canonicalQuery } }
 				: result
@@ -213,6 +227,7 @@ export async function getProductFoodComposition(
 			typeof food.id !== 'string' ||
 			!FOOD_NODE_ID.test(food.id) ||
 			typeof food.name !== 'string' ||
+			!food.name.trim() ||
 			food.type !== 'Food')
 	) {
 		throw new Error('The product graph returned an invalid Food node.')
@@ -226,12 +241,15 @@ export async function getProductFoodComposition(
 			'The product graph returned a different Food ID than requested.',
 		)
 	}
+	const compoundIds = new Set<string>()
 	const compounds = payload.compounds.map(item => {
 		if (
 			!isRecord(item) ||
 			typeof item.id !== 'string' ||
 			!COMPOUND_NODE_ID.test(item.id) ||
 			typeof item.name !== 'string' ||
+			!item.name.trim() ||
+			compoundIds.has(item.id) ||
 			item.predicate !== 'has_compound' ||
 			item.presence !== 'PRESENT' ||
 			typeof item.contentRowSupport !== 'number' ||
@@ -244,6 +262,7 @@ export async function getProductFoodComposition(
 		) {
 			throw new Error('The product graph returned an invalid source relation.')
 		}
+		compoundIds.add(item.id)
 		return item as unknown as ProductFoodCompositionResponse['compounds'][number]
 	})
 	if (
@@ -285,6 +304,7 @@ export type ProductFoodPairEvidence =
 			candidateCompoundCount: number
 			provenance: ProductGraphProvenance
 			sharedCompounds: Array<{ id: string; name: string }>
+			overlapMayBeIncomplete?: boolean
 	  }
 
 const unavailablePair = (
@@ -332,6 +352,13 @@ export async function getProductFoodPairEvidence(
 	) {
 		return unavailablePair('unavailable', originalFoodId, candidateFoodId)
 	}
+	if (
+		(identity.sourceRelease !== undefined &&
+			identity.sourceRelease !== EXPECTED_FOOD_CROSSWALK_RELEASE) ||
+		(identity.sourceFoodJsonSha256 !== undefined &&
+			identity.sourceFoodJsonSha256 !== EXPECTED_FOOD_CROSSWALK_SHA256)
+	)
+		return unavailablePair('unavailable', originalFoodId, candidateFoodId)
 	if (signal?.aborted) {
 		return unavailablePair('unavailable', originalFoodId, candidateFoodId)
 	}
@@ -395,6 +422,10 @@ export async function getProductFoodPairEvidence(
 			candidateCompoundCount: candidate.compounds.length,
 			provenance: original.provenance,
 			sharedCompounds,
+			...((original.filteredKnownRelationCount > 0 ||
+				candidate.filteredKnownRelationCount > 0) && {
+				overlapMayBeIncomplete: true,
+			}),
 		}
 	} catch {
 		return unavailablePair('unavailable', originalFoodId, candidateFoodId)

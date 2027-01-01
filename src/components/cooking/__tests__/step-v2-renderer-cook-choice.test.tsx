@@ -1,3 +1,4 @@
+import { stepIngredientMeasure } from '@/lib/cooking/step-ingredient-measure'
 import { render, screen, within } from '@testing-library/react'
 import { StepV2Renderer, type StepRenderMode } from '../StepV2Renderer'
 import { IngredientCheck } from '../IngredientCheck'
@@ -38,6 +39,26 @@ describe('StepV2Renderer cook choice guidance', () => {
 	beforeEach(() => {
 		mockLocale = 'en'
 	})
+
+	it.each(['full', 'kitchen'] as const)(
+		'prioritizes the instruction above bounded step media in %s mode',
+		mode => {
+			render(
+				<StepV2Renderer
+					step={{ ...step, imageUrl: '/step.jpg' }}
+					mode={mode}
+					totalSteps={2}
+				/>,
+			)
+			const instruction = screen.getByTestId('step-renderer-instruction')
+			const media = screen.getByTestId('step-media-frame')
+			expect(
+				instruction.compareDocumentPosition(media) &
+					Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy()
+			expect(media.className).toContain('max-h-[min(24dvh,12rem)]')
+		},
+	)
 
 	it('localizes screened tofu and pork in the Vietnamese step and accessible checklist only', () => {
 		mockLocale = 'vi'
@@ -236,6 +257,102 @@ describe('StepV2Renderer cook choice guidance', () => {
 			screen.getByText('Warm butter in a skillet over medium heat.'),
 		).toBeTruthy()
 		expect(screen.queryByTestId('cook-choice-step-instruction')).toBeNull()
+	})
+
+	it.each(['full', 'quick', 'kitchen'] as const)(
+		'uses a recipe-only measure for the Vietnamese applied instruction in %s',
+		mode => {
+			mockLocale = 'vi'
+			const dressing = {
+				stepNumber: 2,
+				title: '',
+				description:
+					'Whisk the lime juice, sesame oil, honey and salt in a small cup until blended.',
+			}
+			const lime = { name: 'fresh lime juice', quantity: 1, unit: 'tablespoon' }
+			render(
+				<StepV2Renderer
+					recipeTitle='Cucumber Lime Ribbon Salad'
+					recipeDescription='A crisp cucumber salad with a light lime and sesame dressing. Staging QA recipe with an AI-generated illustration.'
+					step={dressing}
+					swapMeasure={stepIngredientMeasure(lime, [dressing], 2)}
+					mode={mode}
+					totalSteps={3}
+					cookChoiceActions={[
+						{
+							originalIngredient: lime.name,
+							substituteIngredient: 'vinegar',
+							cookOwned: true,
+							inlineAction: {
+								amount: '1 muỗng canh',
+								change: 'Không có mùi thơm của chanh.',
+								action: 'Khuấy từng ít một.',
+							},
+						},
+					]}
+				/>,
+			)
+			expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
+				'Khuấy giấm ăn, dầu mè, mật ong và muối',
+			)
+			expect(screen.getByTestId('accepted-swap-amount')).toHaveTextContent(
+				'1 muỗng canh',
+			)
+			expect(
+				screen.queryByRole('heading', { name: /Khuấy nước cốt chanh/ }),
+			).toBeNull()
+		},
+	)
+
+	it('promotes an applied citrus adjustment into the active step instruction', () => {
+		const onUndoCookChoice = jest.fn()
+		const original =
+			'Whisk fresh lime juice, sesame oil, honey and salt in a small cup until blended.'
+		render(
+			<StepV2Renderer
+				recipeTitle='Cucumber Lime Ribbon Salad'
+				step={{
+					stepNumber: 2,
+					title: 'Make the dressing',
+					description: original,
+					ingredients: [
+						{ name: 'fresh lime juice', quantity: '1', unit: 'tbsp' },
+					],
+				}}
+				mode='full'
+				totalSteps={3}
+				onUndoCookChoice={onUndoCookChoice}
+				cookChoiceActions={[
+					{
+						originalIngredient: 'fresh lime juice',
+						substituteIngredient: 'vinegar',
+						cookOwned: true,
+						adjustment: {
+							amount: { status: 'adjusted', value: '1 tablespoon' },
+							method: {
+								status: 'adjusted',
+								value:
+									'Mild vinegar is sharper and less citrusy than the juice.',
+							},
+							timing: { status: 'unchanged' },
+						},
+					},
+				]}
+			/>,
+		)
+
+		const instruction = screen.getByTestId('cook-choice-step-instruction')
+		expect(screen.getByTestId('accepted-swap-action-text')).toHaveTextContent(
+			'Whisk vinegar, sesame oil, honey',
+		)
+		expect(instruction).toHaveTextContent('1 tablespoon')
+		expect(instruction).toHaveTextContent(
+			'Mild vinegar is sharper and less citrusy than the juice.',
+		)
+		expect(instruction).not.toHaveTextContent('Your note')
+		expect(screen.getByText(original)).toBeInTheDocument()
+		screen.getByRole('button', { name: 'Undo my step choice' }).click()
+		expect(onUndoCookChoice).toHaveBeenCalledWith('fresh lime juice')
 	})
 
 	it('shows the accepted authored method beside, not in place of, the original step', () => {

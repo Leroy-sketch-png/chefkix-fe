@@ -503,6 +503,40 @@ async function proxyAiRequest(
 		if (
 			typeof submission === 'object' &&
 			submission !== null &&
+			((submission as Record<string, unknown>).discovery_mode ===
+				'recipe_grounded' ||
+				(submission as Record<string, unknown>).discoveryMode ===
+					'recipe_grounded')
+		) {
+			const restrictions = await readConfirmedPantryRestrictions(
+				request.headers.get('authorization'),
+				backendUrl,
+				savedAllergenFlags,
+			)
+			if (!restrictions) {
+				return jsonFailure(
+					'Could not verify your saved cooking restrictions. Try again before requesting a swap.',
+					503,
+				)
+			}
+			const submissionRecord = submission as Record<string, unknown>
+			const dietaryTags = Array.isArray(submissionRecord.dietary_tags)
+				? submissionRecord.dietary_tags.filter(
+						(value): value is string => typeof value === 'string',
+					)
+				: []
+			requestBody = JSON.stringify({
+				...submissionRecord,
+				allergen_flags: restrictions.allergenFlags,
+				dietary_tags: [
+					...new Set([...dietaryTags, ...restrictions.dietaryRestrictions]),
+				],
+			})
+			usesSavedAllergenFlags = true
+		}
+		if (
+			typeof submission === 'object' &&
+			submission !== null &&
 			'ingredient_action_state' in submission &&
 			submission.ingredient_action_state === 'fully_added'
 		) {

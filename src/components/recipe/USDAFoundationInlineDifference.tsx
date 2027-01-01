@@ -29,6 +29,15 @@ type Props = {
 	candidateIngredient: string
 	context?: string
 	ingredientAmount?: string
+	showFoodbEvidence?: boolean
+}
+
+type AppliedReference = {
+	pair: UsdaFoundationPair
+	originalReference: string
+	candidateReference: string
+	originalSelection?: UsdaReferenceSelection
+	candidateSelection?: UsdaReferenceSelection
 }
 
 type FoundationLabel = { fdcId: number; description: string }
@@ -44,7 +53,7 @@ function hasExactLabel(value: string, context?: string) {
 	const normalized = value.trim().toLocaleLowerCase('en-US')
 	const hasDirectLabel =
 		labels.some(
-			label => label.description.toLocaleLowerCase('en-US') === normalized,
+			label => label.description.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-US') === normalized,
 		) || reversibleInversionLabels.has(normalized)
 	if (hasDirectLabel || canResolveUsdaReference(value, context)) return true
 	return normalized === 'garlic' && hasMeasuredRawGarlicContext(context)
@@ -90,6 +99,19 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 	const additionalRows = pair.rows.filter(
 		row => !headlineNutrients.has(String(row.first.nutrientId)),
 	)
+	const summaryRows = [
+		['1008', '2048', '2047'],
+		['1004'],
+	].flatMap(ids => {
+		const row = ids
+			.map(id => pair.rows.find(item => String(item.first.nutrientId) === id))
+			.find(item => item && [item.first, item.second].every(value =>
+				['reported', 'reportedZero'].includes(nutrientDisplayState(value)),
+			))
+		return row ? [row] : []
+	})
+	const compactAmount = (value: UsdaFoundationPair['rows'][number]['first']) =>
+		formatFoundationAmount(value).replace(/\b(G|MG|KCAL)\b/gu, unit => unit.toLowerCase())
 	const formatDelta = (row: UsdaFoundationPair['rows'][number]) => {
 		const delta = usdaNutrientDelta(row.first, row.second)
 		if (delta === null) return null
@@ -126,9 +148,27 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 			className='mt-3 space-y-2'
 			data-testid='usda-foundation-inline-difference'
 		>
-			<p className='text-xs text-text-muted'>
-				{t('referenceBasis', { basis: pair.first.basis })}
+			<p className='font-medium text-text-secondary'>
+				{t('compactBasis', { basis: pair.first.basis })}
 			</p>
+			{summaryRows.length > 0 ? (
+				<div className='space-y-1' data-testid='usda-compact-summary'>
+					{summaryRows.map(row => (
+						<div key={row.first.nutrientId} className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
+							<span className='text-text-secondary'>{t(`nutrients.${row.first.nutrientId}`)}</span>
+							<span className='font-semibold tabular-nums text-text-primary'>
+								{compactAmount(row.first)} → {compactAmount(row.second)}
+							</span>
+						</div>
+					))}
+				</div>
+			) : <p className='text-text-muted'>{t('compactUnavailable')}</p>}
+			<details className='border-t border-border-subtle pt-2'>
+				<summary className='cursor-pointer font-medium text-text-secondary'>{t('compactDetails')}</summary>
+				<div className='mt-2 space-y-2'>
+					<p className='text-xs text-text-muted'>
+						{t('referenceBasis', { basis: pair.first.basis })}
+					</p>
 			<div className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 text-xs font-semibold text-text-primary'>
 				<span>{pair.first.description}</span>
 				<span aria-hidden='true'>↔</span>
@@ -177,19 +217,28 @@ function PairRows({ pair }: { pair: UsdaFoundationPair }) {
 					))}
 				</div>
 			</details>
+				</div>
+			</details>
 		</div>
 	)
 }
 
-export function USDAFoundationInlineDifference({
+export function USDAFoundationInlineDifference(props: Props) {
+	return <FoundationReference key={JSON.stringify(props)} {...props} />
+}
+
+function FoundationReference({
 	originalIngredient,
 	candidateIngredient,
 	context,
 	ingredientAmount,
+	showFoodbEvidence = true,
 }: Props) {
 	const t = useTranslations('usdaFoundation')
 	const [index, setIndex] = useState<UsdaFoundationIndex | null>(null)
 	const [open, setOpen] = useState(false)
+	const [editingReference, setEditingReference] = useState(true)
+	const [appliedReference, setAppliedReference] = useState<AppliedReference | null>(null)
 	const [loading, setLoading] = useState(false)
 	const [loadError, setLoadError] = useState(false)
 	const [originalReference, setOriginalReference] = useState(originalIngredient)
@@ -232,6 +281,9 @@ export function USDAFoundationInlineDifference({
 	}, [exactPairPossible])
 
 	useEffect(() => {
+		setEditingReference(true)
+		setAppliedReference(null)
+		setOpen(false)
 		setOriginalReference(originalIngredient)
 		setCandidateReference(candidateIngredient)
 		setOriginalSelection(undefined)
@@ -262,6 +314,13 @@ export function USDAFoundationInlineDifference({
 				)
 			: null
 
+	const automaticPair = useMemo(() => {
+		if (!index || !exactPairPossible) return null
+		const first = resolveUsdaReference(index.foods, originalIngredient, sourceContext).food
+		const second = resolveUsdaReference(index.foods, candidateIngredient).food
+		return first && second ? compareResolvedUsdaFoods(first, second) : null
+	}, [index, exactPairPossible, originalIngredient, candidateIngredient, sourceContext])
+
 	const filteredFoods = (query: string) => {
 		const normalized = query.trim().toLocaleLowerCase('en-US')
 		return (index?.foods ?? []).filter(
@@ -271,7 +330,7 @@ export function USDAFoundationInlineDifference({
 		)
 	}
 
-	const renderReferencePicker = () => (
+	const renderReferenceControls = () => (
 		<div className='mt-3 space-y-3 rounded-lg border border-border-subtle bg-bg-elevated/40 p-3'>
 			<p className='text-xs text-text-secondary'>{t('referenceWarning')}</p>
 			<div className='grid gap-3 sm:grid-cols-2'>
@@ -446,20 +505,59 @@ export function USDAFoundationInlineDifference({
 						<option key={food.fdcId} value={food.description} />
 					))}
 			</datalist>
-			{pair ? (
-				<PairRows pair={pair} />
-			) : (
-				<p className='text-xs text-text-muted'>{t('noComparablePair')}</p>
-			)}
 		</div>
+	)
+
+	const applyReference = () => {
+		if (!pair) return
+		setAppliedReference({
+			pair, originalReference, candidateReference, originalSelection, candidateSelection,
+		})
+		setEditingReference(false)
+	}
+
+	const cancelReference = () => {
+		setOriginalReference(appliedReference?.originalReference ?? originalIngredient)
+		setCandidateReference(appliedReference?.candidateReference ?? candidateIngredient)
+		setOriginalSelection(appliedReference?.originalSelection)
+		setCandidateSelection(appliedReference?.candidateSelection)
+		setEditingReference(!appliedReference)
+		if (!appliedReference) setOpen(false)
+	}
+
+	const renderReferencePicker = () => (
+		<>
+			{appliedReference && <PairRows pair={appliedReference.pair} />}
+			{editingReference ? (
+				<div>
+					{renderReferenceControls()}
+					<div className='mt-3 flex flex-wrap gap-2'>
+						<button type='button' disabled={!pair} onClick={applyReference}
+							className='min-h-10 rounded-lg bg-brand px-3 font-semibold text-white disabled:opacity-50'>
+							{t('applyReference')}
+						</button>
+						<button type='button' onClick={cancelReference}
+							className='min-h-10 rounded-lg border border-border px-3 font-medium'>
+							{t('cancelReference')}
+						</button>
+					</div>
+					{!pair && <p className='mt-2 text-xs text-text-muted'>{t('noComparablePair')}</p>}
+				</div>
+			) : (
+				<button type='button' onClick={() => setEditingReference(true)}
+					className='mt-2 min-h-10 rounded-lg border border-border px-3 font-medium text-text-secondary'>
+					{t('compactChangeForm')}
+				</button>
+			)}
+		</>
 	)
 
 	return (
 		<div className='mt-2 rounded-lg border border-border-subtle bg-bg-card/50 p-2 text-xs'>
-			{exactPairPossible && pair ? (
+			{automaticPair ? (
 				<>
 					<p className='font-semibold text-text-primary'>{t('inlineTitle')}</p>
-					<PairRows pair={pair} />
+					<PairRows pair={automaticPair} />
 				</>
 			) : (
 				<details
@@ -480,10 +578,12 @@ export function USDAFoundationInlineDifference({
 					{index && renderReferencePicker()}
 				</details>
 			)}
-			<FoodbFormEvidence
-				originalIngredient={originalIngredient}
-				candidateIngredient={candidateIngredient}
-			/>
+			{showFoodbEvidence && (
+				<FoodbFormEvidence
+					originalIngredient={originalIngredient}
+					candidateIngredient={candidateIngredient}
+				/>
+			)}
 			<IngredientCompletionProfiles
 				originalIngredient={originalReference}
 				candidateIngredient={candidateReference}

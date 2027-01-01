@@ -19,6 +19,10 @@ import { ScanRecipeStep, type ScanRecipeChoice } from './ScanRecipeStep'
 import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
 import { DishRecipeLookup } from './DishRecipeLookup'
 import { useAuthStore } from '@/store/authStore'
+import type { ApiError } from '@/lib/error-utils'
+import { scanRequestError } from '@/lib/scan/request-error'
+import { ScanRequestError } from './ScanRequestError'
+import { ALLERGEN_PROFILE_CHANGE_KEY } from '@/lib/allergen-profile-change'
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
@@ -30,6 +34,20 @@ export function DishPhotoRetrievalPanel() {
 
 function DishPhotoSession() {
 	const t = useTranslations('cooking')
+	const authProfile = useAuthStore(state =>
+		JSON.stringify([
+			state.user?.userId,
+			state.user?.allergenFlags ?? null,
+			state.isAuthenticated,
+			state.isLoggingOut,
+		]),
+	)
+	const [profileRevision, setProfileRevision] = useState(0)
+	const profileKey = JSON.stringify([authProfile, profileRevision])
+	const currentProfileRef = useRef(profileKey)
+	currentProfileRef.current = profileKey
+	const requestProfileRef = useRef(profileKey)
+	const hasCurrentProfile = requestProfileRef.current === profileKey
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const analysisAbortRef = useRef<AbortController | null>(null)
 	const substitutionAbortRef = useRef<AbortController | null>(null)
@@ -40,7 +58,7 @@ function DishPhotoSession() {
 	const [error, setError] = useState<string | null>(null)
 	const [substitutionPrompt, setSubstitutionPrompt] = useState('')
 	const [substitutionLoading, setSubstitutionLoading] = useState(false)
-	const [substitutionError, setSubstitutionError] = useState<string | null>(
+	const [substitutionError, setSubstitutionError] = useState<ApiError | null>(
 		null,
 	)
 	const [substitutionIntent, setSubstitutionIntent] =
@@ -55,6 +73,24 @@ function DishPhotoSession() {
 		},
 		[],
 	)
+	useEffect(() => {
+		const onStorage = (event: StorageEvent) => {
+			if (event.key === ALLERGEN_PROFILE_CHANGE_KEY)
+				setProfileRevision(revision => revision + 1)
+		}
+		window.addEventListener('storage', onStorage)
+		return () => window.removeEventListener('storage', onStorage)
+	}, [])
+	useEffect(() => {
+		if (requestProfileRef.current === profileKey) return
+		substitutionAbortRef.current?.abort()
+		substitutionAbortRef.current = null
+		requestProfileRef.current = profileKey
+		setSubstitutionLoading(false)
+		setSubstitutionError(null)
+		setSubstitutionIntent(null)
+		setSubstitutionResult(null)
+	}, [profileKey])
 
 	const handlePhoto = async (file: File) => {
 		analysisAbortRef.current?.abort()
@@ -110,13 +146,19 @@ function DishPhotoSession() {
 		substitutionAbortRef.current?.abort()
 		const controller = new AbortController()
 		substitutionAbortRef.current = controller
+		const requestProfile = profileKey
+		requestProfileRef.current = requestProfile
 		setSubstitutionLoading(true)
 		setSubstitutionError(null)
 		setSubstitutionIntent(null)
 		setSubstitutionResult(null)
 		try {
 			const intent = await parseSubstitutionIntent(prompt, controller.signal)
-			if (controller.signal.aborted) return
+			if (
+				controller.signal.aborted ||
+				currentProfileRef.current !== requestProfile
+			)
+				return
 			setSubstitutionIntent(intent)
 			if (intent.needsClarification || !intent.ingredientToReplace) return
 
@@ -125,15 +167,61 @@ function DishPhotoSession() {
 				intent,
 				controller.signal,
 			)
-			if (!controller.signal.aborted) setSubstitutionResult(result)
+			if (
+				!controller.signal.aborted &&
+				currentProfileRef.current === requestProfile
+			)
+				setSubstitutionResult(result)
 		} catch (requestError) {
-			if (!controller.signal.aborted) {
-				setSubstitutionError(
-					requestError instanceof Error
-						? requestError.message
-						: t('scanSubstitutionUnavailable'),
-				)
+			if (
+				!controller.signal.aborted &&
+				currentProfileRef.current === requestProfile
+			) {
+				setSubstitutionError(scanRequestError(requestError))
 			}
+		} finally {
+			if (substitutionAbortRef.current === controller) {
+				substitutionAbortRef.current = null
+				if (!controller.signal.aborted) setSubstitutionLoading(false)
+			}
+		}
+	}
+
+	// Retry only the read-only graph lookup with the already parsed intent.
+	// Do not upload the photo or ask the intent model again.
+	const retrySubstitutionLookup = async () => {
+		if (
+			!analysis ||
+			analysis.status !== 'identified' ||
+			!substitutionIntent?.ingredientToReplace ||
+			substitutionIntent.needsClarification ||
+			substitutionAbortRef.current
+		)
+			return
+		const controller = new AbortController()
+		substitutionAbortRef.current = controller
+		const requestProfile = profileKey
+		requestProfileRef.current = requestProfile
+		setSubstitutionLoading(true)
+		setSubstitutionError(null)
+		setSubstitutionResult(null)
+		try {
+			const result = await findPhotoDishSubstitutions(
+				analysis,
+				substitutionIntent,
+				controller.signal,
+			)
+			if (
+				!controller.signal.aborted &&
+				currentProfileRef.current === requestProfile
+			)
+				setSubstitutionResult(result)
+		} catch (error) {
+			if (
+				!controller.signal.aborted &&
+				currentProfileRef.current === requestProfile
+			)
+				setSubstitutionError(scanRequestError(error))
 		} finally {
 			if (substitutionAbortRef.current === controller) {
 				substitutionAbortRef.current = null
@@ -274,7 +362,11 @@ function DishPhotoSession() {
 					</div>
 
 					{analysis.status !== 'not_food' && (
-						<DishRecipeLookup onMatches={setRecipeMatches} initialName={analysis.status === 'identified' ? analysis.dishName : null} />
+						<DishRecipeLookup onMatches={setRecipeMatches}
+							initialName={
+								analysis.status === 'identified' ? analysis.dishName : null
+							}
+						/>
 					)}
 
 					{analysis.ingredients.length > 0 ? (
@@ -376,7 +468,15 @@ function DishPhotoSession() {
 								<textarea
 									id='dish-substitution-prompt'
 									value={substitutionPrompt}
-									onChange={event => setSubstitutionPrompt(event.target.value)}
+									onChange={event => {
+										substitutionAbortRef.current?.abort()
+										substitutionAbortRef.current = null
+										setSubstitutionLoading(false)
+										setSubstitutionPrompt(event.target.value)
+										setSubstitutionError(null)
+										setSubstitutionIntent(null)
+										setSubstitutionResult(null)
+									}}
 									maxLength={500}
 									placeholder={t('scanSubstitutionPromptPlaceholder')}
 									rows={3}
@@ -399,15 +499,17 @@ function DishPhotoSession() {
 							</form>
 						)}
 
-						{substitutionError && (
-							<p
-								className='mt-3 min-w-0 rounded-xl border border-warning/20 bg-warning/8 p-3 text-sm text-warning-vivid [overflow-wrap:anywhere]'
-								role='alert'
-							>
-								{substitutionError}
-							</p>
+						{hasCurrentProfile && substitutionError && (
+							<ScanRequestError
+								error={substitutionError}
+								onRetry={
+									substitutionIntent?.ingredientToReplace
+										? () => void retrySubstitutionLookup()
+										: undefined
+								}
+							/>
 						)}
-						{substitutionIntent?.needsClarification && (
+						{hasCurrentProfile && substitutionIntent?.needsClarification && (
 							<p
 								className='mt-3 rounded-xl border border-border-subtle bg-bg-card p-3 text-sm text-text-secondary'
 								role='status'
@@ -415,7 +517,7 @@ function DishPhotoSession() {
 								{t('scanSubstitutionAskIngredient')}
 							</p>
 						)}
-						{substitutionResult && (
+						{hasCurrentProfile && substitutionResult && (
 							<div className='mt-3 space-y-3' aria-live='polite'>
 								{substitutionStatusMessage(substitutionResult) && (
 									<p

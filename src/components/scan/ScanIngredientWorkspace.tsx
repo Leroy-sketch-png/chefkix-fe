@@ -8,10 +8,11 @@ import {
 	useState,
 	type FormEvent,
 } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Search } from 'lucide-react'
 import { ingredientIdentityKey } from '@/lib/ingredient-identity'
+import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
 import { useAuthStore } from '@/store/authStore'
 import {
 	MAX_SCAN_INGREDIENTS,
@@ -33,7 +34,11 @@ export function ScanIngredientWorkspace() {
 	)
 }
 
-function ScanIngredientWorkspaceContent({ ownerId }: { ownerId: string | null }) {
+function ScanIngredientWorkspaceContent({
+	ownerId,
+}: {
+	ownerId: string | null
+}) {
 	const [manualDraft, setManualDraft] = useState('')
 	const manualInputRef = useRef<HTMLInputElement>(null)
 	const setOwnerId = useScanIngredientDraftStore(state => state.setOwnerId)
@@ -61,10 +66,12 @@ function ScanIngredientWorkspaceContent({ ownerId }: { ownerId: string | null })
 		state.ownerId === ownerId ? state.manualIngredients : EMPTY_INGREDIENTS,
 	)
 	const t = useTranslations('cooking')
+	const locale = useLocale()
 	useEffect(() => setOwnerId(ownerId), [ownerId, setOwnerId])
 	const handleConfirmedIngredientsChange = useCallback(
-		(ingredients: string[]) =>
-			setConfirmedScanIngredients(ownerId, ingredients),
+		(ingredients: string[]) => {
+			setConfirmedScanIngredients(ownerId, ingredients)
+		},
 		[ownerId, setConfirmedScanIngredients],
 	)
 	const ingredients = useMemo(() => {
@@ -100,10 +107,14 @@ function ScanIngredientWorkspaceContent({ ownerId }: { ownerId: string | null })
 				disableAdditionalConfirmations={
 					ingredients.length >= MAX_SCAN_INGREDIENTS
 				}
+				onConfirmAndShow={name => {
+					handleConfirmedIngredientsChange([name])
+				}}
 				onConfirmedIngredientsChange={handleConfirmedIngredientsChange}
 				canPrefillManualEntry={!manualDraft.trim()}
 				onRequestManualEntry={suggestedName => {
-					if (suggestedName && !manualDraft.trim()) setManualDraft(suggestedName)
+					if (suggestedName && !manualDraft.trim())
+						setManualDraft(suggestedName)
 					manualInputRef.current?.focus()
 				}}
 			/>
@@ -122,7 +133,7 @@ function ScanIngredientWorkspaceContent({ ownerId }: { ownerId: string | null })
 								className='inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-border-subtle bg-bg-card px-3 py-1 text-sm text-text-primary'
 							>
 								<span className='min-w-0 [overflow-wrap:anywhere]'>
-									{ingredient}
+									{scanIngredientDisplay(locale, ingredient)}
 								</span>
 								<button
 									type='button'
@@ -180,7 +191,7 @@ function ScanIngredientWorkspaceContent({ ownerId }: { ownerId: string | null })
 								className='inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-border-subtle bg-bg-card px-3 py-1 text-sm text-text-primary'
 							>
 								<span className='min-w-0 [overflow-wrap:anywhere]'>
-									{ingredient}
+									{scanIngredientDisplay(locale, ingredient)}
 								</span>
 								<button
 									type='button'

@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 interface AllergenSafetyIndicatorProps {
 	safety: AllergenSafetyResult
 	compact?: boolean
+	labelPrefix?: string
 }
 
 const STATUS_STYLES = {
@@ -29,12 +30,15 @@ const STATUS_STYLES = {
 export function AllergenSafetyIndicator({
 	safety,
 	compact = false,
+	labelPrefix,
 }: AllergenSafetyIndicatorProps) {
 	const t = useTranslations('cooking')
 	const style = STATUS_STYLES[safety.status]
 	const Icon = style.icon
 	const localizedReason = safety.reasonCode
-		? t(`allergenReason${safety.reasonCode[0].toUpperCase()}${safety.reasonCode.slice(1)}`)
+		? t(
+				`allergenReason${safety.reasonCode[0].toUpperCase()}${safety.reasonCode.slice(1)}`,
+			)
 		: safety.reason
 	const label = t(
 		`allergenStatus${safety.status[0].toUpperCase()}${safety.status.slice(1)}`,
@@ -56,7 +60,7 @@ export function AllergenSafetyIndicator({
 				/>
 				<div className='min-w-0'>
 					<p className={cn('font-semibold', compact ? 'text-2xs' : 'text-xs')}>
-						{label}
+						{labelPrefix ? `${labelPrefix}: ${label}` : label}
 					</p>
 					{!compact && (
 						<p className='mt-0.5 text-2xs leading-relaxed opacity-85'>

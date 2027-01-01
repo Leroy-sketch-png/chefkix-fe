@@ -32,6 +32,7 @@ const NAMES = [
 	['lime', 'chanh xanh'],
 	['lemon juice', 'nước cốt chanh vàng'],
 	['lime juice', 'nước cốt chanh xanh'],
+	['fresh lime juice', 'nước cốt chanh xanh tươi'],
 	['peanut butter', 'bơ đậu phộng'],
 	['sunflower seed butter', 'bơ hạt hướng dương'],
 	['mayonnaise', 'sốt mayonnaise'],
@@ -54,6 +55,27 @@ const NAMES = [
 	['(undiluted) evaporated milk', 'sữa cô đặc không đường (chưa pha loãng)'],
 ] as const
 
+// Display-only labels remain clarification hints in pantry parsing. They are
+// translated in UI copy without becoming confirmed ingredient identities.
+const DISPLAY_ONLY = [
+	['extra virgin olive oil', 'dầu ô liu nguyên chất (extra virgin)'],
+	['extra-virgin olive oil', 'dầu ô liu nguyên chất (extra virgin)'],
+	['cooking oil', 'dầu ăn'],
+	['vinegar', 'giấm'],
+	['sesame oil', 'dầu mè'],
+	['canola oil', 'dầu cải canola'],
+	['peanut oil', 'dầu đậu phộng'],
+	['sunflower oil', 'dầu hướng dương'],
+	['avocado oil', 'dầu bơ'],
+	['balsamic vinegar', 'giấm balsamic'],
+	['rice vinegar', 'giấm gạo'],
+	['apple cider vinegar', 'giấm táo'],
+	['white wine vinegar', 'giấm rượu vang trắng'],
+	['red wine vinegar', 'giấm rượu vang đỏ'],
+] as const
+
+const DISPLAY_NAMES = [...NAMES, ...DISPLAY_ONLY]
+
 const normalize = (value: string) =>
 	value.normalize('NFC').trim().toLowerCase().replace(/\s+/gu, ' ')
 
@@ -65,10 +87,31 @@ export function cookingIngredientDisplay(
 	const language = locale.toLowerCase().split('-')[0]
 	if (language !== 'en' && language !== 'vi') return value
 	const name = normalize(value)
-	const pair = NAMES.find(
+	const pair = DISPLAY_NAMES.find(
 		([en, vi]) => normalize(en) === name || normalize(vi) === name,
 	)
 	if (!pair) return value
 	if (language === 'vi') return pair[1]
 	return normalize(pair[0]) === name ? value : pair[0]
+}
+
+/** Return only maintained ingredient identities occurring as complete words. */
+export function cookingIngredientSourceNames(value: string): string[] {
+	if (typeof value !== 'string' || !value.trim()) return []
+	const normalized = value.normalize('NFC')
+	const found: string[] = []
+	for (const [en, vi] of NAMES) {
+		if (
+			[en, vi].some(alias => {
+				const escaped = alias.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')
+				return new RegExp(
+					`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`,
+					'iu',
+				).test(normalized)
+			})
+		) {
+			found.push(en)
+		}
+	}
+	return [...new Set(found)]
 }

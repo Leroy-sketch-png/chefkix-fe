@@ -19,12 +19,23 @@ const lookup = (data: unknown, diet = request.diet) => {
 	jest.mocked(api.post).mockResolvedValueOnce({ data: { success: true, data } })
 	return checkPantry({ ...request, diet }, new AbortController().signal)
 }
-it.each(['vegetarian', 'vegan', 'no_pork'] as const)(
+it.each(['none', 'vegetarian', 'vegan', 'no_pork'] as const)(
 	'withholds a conflicting response for %s',
 	async diet => {
 		expect(await lookup(match, diet)).toEqual({ status: 'withheld' })
 	},
 )
+it('sends none as a separate choice and accepts a non-conflicting catalog response', async () => {
+	expect(await lookup({ ...match, changesVegetarian: false }, 'none')).toEqual({
+		...match,
+		changesVegetarian: false,
+	})
+	expect(jest.mocked(api.post)).toHaveBeenLastCalledWith(
+		expect.any(String),
+		{ ...request, diet: 'none' },
+		expect.objectContaining({ signal: expect.any(AbortSignal) }),
+	)
+})
 it.each(['withheld', 'no_match', 'unavailable'])(
 	'discards candidate details for %s',
 	async status => {

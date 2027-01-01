@@ -10,6 +10,8 @@ import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 
 interface IngredientCheckProps {
 	ingredient: { name: string; quantity: string; unit: string }
+	displayName?: string
+	displayUnit?: string
 	isChecked: boolean
 	onToggle: () => void
 	children?: ReactNode
@@ -26,12 +28,16 @@ interface IngredientCheckProps {
  */
 export const IngredientCheck = ({
 	ingredient,
+	displayName,
+	displayUnit,
 	isChecked,
 	onToggle,
 	children,
 	className,
 }: IngredientCheckProps) => {
-	const name = cookingIngredientDisplay(useLocale(), ingredient.name)
+	const locale = useLocale()
+	const name = displayName ?? cookingIngredientDisplay(locale, ingredient.name)
+	const unit = displayUnit ?? ingredient.unit
 	return (
 		<label
 			className={cn(
@@ -48,7 +54,7 @@ export const IngredientCheck = ({
 				checked={isChecked}
 				onChange={onToggle}
 				className='sr-only'
-				aria-label={`${ingredient.quantity} ${ingredient.unit} ${name}`}
+				aria-label={`${ingredient.quantity} ${unit} ${name}`}
 			/>
 			{/* Custom checkbox visual */}
 			<motion.div
@@ -75,7 +81,7 @@ export const IngredientCheck = ({
 			</motion.div>
 
 			<span className='min-w-0 flex-1 text-sm font-medium'>
-				{children ?? `${ingredient.quantity} ${ingredient.unit} ${name}`}
+				{children ?? `${ingredient.quantity} ${unit} ${name}`}
 			</span>
 		</label>
 	)
