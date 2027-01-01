@@ -355,6 +355,7 @@ export interface ResearchGraphEvidenceResponseV1
 export interface ResearchGraphEvidenceResponseV2
 	extends Omit<ResearchGraphEvidenceResponseBase, 'calibration'> {
 	contractVersion: 'graph-evidence-v2'
+	declaredGroupEvidenceMissing?: boolean
 	calibration: ResearchGraphEvidenceResponseBase['calibration'] & {
 		/** JSON null represents an unavailable or infinite/vacuous cutoff. */
 		cutoff: number | null

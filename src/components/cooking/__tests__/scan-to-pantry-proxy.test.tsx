@@ -19,6 +19,7 @@ import { detectIngredients } from '@/services/ingredient-detection'
 import { findRecipesFromIngredients } from '@/services/photo-intelligence'
 import { getCookingPreferences } from '@/services/settings'
 import { aiApi } from '@/lib/axios'
+import { stubPolicyEndpoint } from '@/components/recipe/test-fixtures/policy-endpoint'
 import { useAuthStore } from '@/store/authStore'
 import { useScanIngredientDraftStore as scans } from '@/store/scanIngredientDraftStore'
 import { DEFAULT_COOKING_PREFERENCES } from '@/lib/types/settings'
@@ -355,6 +356,7 @@ it('applies the confirmed Vietnamese lemon juice to the actual salad dressing st
 })
 
 beforeEach(() => {
+	stubPolicyEndpoint(['lemon', 'lemon juice', 'tofu', 'firm tofu'])
 	jest.clearAllMocks()
 	process.env.TEST_LOCALE = 'en'
 	lastProxyStatus = null

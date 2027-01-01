@@ -1,11 +1,14 @@
+import { scanIngredientDisplay } from '@/lib/scan/ingredient-display'
 import type { IngredientDetection } from '@/lib/types/ingredient-detection'
 import { matchingYoloEvidence } from '@/lib/ingredient-detection-evidence'
 
 interface IngredientDetectionOverlayProps {
+	locale?: string
 	detections: IngredientDetection[]
 }
 
 export function IngredientDetectionOverlay({
+	locale = 'en',
 	detections,
 }: IngredientDetectionOverlayProps) {
 	return (
@@ -48,7 +51,7 @@ export function IngredientDetectionOverlay({
 							transform: 'translateY(-100%)',
 						}}
 					>
-						{detection.name}
+						{scanIngredientDisplay(locale, detection.name)}
 					</span>
 				)
 			})}

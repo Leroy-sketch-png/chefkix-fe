@@ -36,7 +36,7 @@ async function main() {
     const account=process.env.MAPPING_QA_USER??'chef_minh'
     result.account=account
     await page.getByTestId('signin-username').fill(account)
-    await page.getByTestId('signin-password').fill('test123')
+    await page.getByTestId('signin-password').fill(process.env.CHEFKIX_DEMO_PASSWORD)
     const auth=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/auth/login'&&r.request().method()==='POST')
     await page.getByTestId('signin-submit').click()
     assert.equal((await auth).status(),200)

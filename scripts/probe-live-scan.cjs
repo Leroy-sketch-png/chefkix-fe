@@ -13,7 +13,7 @@ async function main() {
     page.on('pageerror', e => errors.push(e.message))
     await page.goto('http://localhost:3300/auth/sign-in', {waitUntil: 'domcontentloaded', timeout: 60000})
     await page.getByTestId('signin-username').fill('testuser')
-    await page.getByTestId('signin-password').fill('test123')
+    await page.getByTestId('signin-password').fill(process.env.CHEFKIX_DEMO_PASSWORD)
     const login = page.waitForResponse(r => new URL(r.url()).pathname === '/api/v1/auth/login' && r.request().method() === 'POST')
     await page.getByTestId('signin-submit').click()
     if ((await login).status() !== 200) throw new Error('real_login_failed')

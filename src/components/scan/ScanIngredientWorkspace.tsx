@@ -40,6 +40,7 @@ function ScanIngredientWorkspaceContent({
 	ownerId: string | null
 }) {
 	const [manualDraft, setManualDraft] = useState('')
+	const [swapRequest, setSwapRequest] = useState<string | null>(null)
 	const manualInputRef = useRef<HTMLInputElement>(null)
 	const setOwnerId = useScanIngredientDraftStore(state => state.setOwnerId)
 	const setConfirmedScanIngredients = useScanIngredientDraftStore(
@@ -70,6 +71,9 @@ function ScanIngredientWorkspaceContent({
 	useEffect(() => setOwnerId(ownerId), [ownerId, setOwnerId])
 	const handleConfirmedIngredientsChange = useCallback(
 		(ingredients: string[]) => {
+			setSwapRequest(current =>
+				current && ingredients.includes(current) ? current : null,
+			)
 			setConfirmedScanIngredients(ownerId, ingredients)
 		},
 		[ownerId, setConfirmedScanIngredients],
@@ -109,6 +113,10 @@ function ScanIngredientWorkspaceContent({
 				}
 				onConfirmAndShow={name => {
 					handleConfirmedIngredientsChange([name])
+				}}
+				onConfirmForSwap={name => {
+					handleConfirmedIngredientsChange([name])
+					setSwapRequest(name)
 				}}
 				onConfirmedIngredientsChange={handleConfirmedIngredientsChange}
 				canPrefillManualEntry={!manualDraft.trim()}
@@ -233,6 +241,8 @@ function ScanIngredientWorkspaceContent({
 				</Link>
 			)}
 			<PhotoIntelligencePanel
+				graphRequest={swapRequest}
+				onGraphRequestConsumed={() => setSwapRequest(null)}
 				ingredients={ingredients}
 				confirmedScanIngredients={scannedIngredients}
 				inputSource={inputSource}

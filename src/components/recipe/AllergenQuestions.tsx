@@ -58,4 +58,3 @@ export function AllergenQuestions({ review, submit }: {
 		</div>
 	</div>
 }
-

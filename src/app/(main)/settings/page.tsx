@@ -1869,7 +1869,12 @@ export default function SettingsPage() {
 											<span className='min-w-0 text-sm font-medium leading-5 text-warning-vivid'>
 												{t('allergyWarning', {
 													allergies: settings.cooking.allergies
-														.map(allergenLabel)
+														.map(flag =>
+															flag.startsWith('custom:') ||
+															!t.has(`allergenPicker.${flag}`)
+																? allergenLabel(flag)
+																: t(`allergenPicker.${flag}`),
+														)
 														.join(', '),
 												})}
 											</span>

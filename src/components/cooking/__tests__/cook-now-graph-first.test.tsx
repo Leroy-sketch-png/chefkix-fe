@@ -50,6 +50,8 @@ function assessment(decision = 'allow_bounded') {
 	return {
 		assessmentVersion: 'chefkix-allergen-assessment-v2',
 		decision,
+        graphRevision: 'reviewed-test-graph',
+        selectionPolicy: { mode: decision === 'allow_bounded' ? 'eligible' : 'locked', reason: 'test' },
 		presentGroups: [],
 		uncertainGroups: [],
 		requestedGroups: ['milk'],
@@ -261,7 +263,7 @@ it('does not bypass a failed graph or profile check by calling AI', async () => 
 	expect(suggestCookContext).not.toHaveBeenCalled()
 })
 
-it('shows unknown ingredients in yellow and keeps selection available when source guidance is missing', async () => {
+it('shows unknown ingredients in yellow and preserves backend locks when source guidance is missing', async () => {
 	results['unidentified baking blend'] = {
 		...policy('unidentified baking blend', 'unknown'),
 		guidance: {
@@ -295,7 +297,7 @@ it('shows unknown ingredients in yellow and keeps selection available when sourc
 	expect(
 		screen.getByText(/Hệ thống chưa rõ đầy đủ thành phần dị ứng/),
 	).toBeVisible()
-	expect(screen.getByRole('button', { name: /Dùng / })).toBeEnabled()
+	expect(screen.getByRole('button', { name: /Không thể chọn/ })).toBeDisabled()
 })
 
 it('reads the bound recipe measure before asking the cook to enter an amount', async () => {

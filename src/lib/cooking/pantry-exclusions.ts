@@ -60,9 +60,22 @@ export function isExplicitlyExcluded(name: string, context: string): boolean {
 	if (typeof name !== 'string' || typeof context !== 'string') return false
 	const aliases = aliasesFor(name)
 	if (!aliases.length) return false
+	// Vietnamese "chanh" alone covers both citrus options. A named variety
+	// still excludes only that variety, never its sibling.
+	const citrus = aliases.some(alias =>
+		/^(?:fresh )?(?:lemon|lime)(?: juice)?$/.test(fold(alias.value)),
+	)
 	for (const clause of fold(context).split(CLAUSE_BREAK)) {
 		if (!clause || !EXCLUSION_CUE.test(fold(clause))) continue
 		const foldedClause = fold(clause)
+		if (citrus) {
+			const bare =
+				/\bchanh(?=\s+(?:roi|nua|luon|mat|nha|thoi|va|voi)\b|$)/u.exec(
+					foldedClause,
+				)
+			if (bare && EXCLUSION_BEFORE.test(foldedClause.slice(0, bare.index)))
+				return true
+		}
 		for (const alias of aliases) {
 			const match = wholeAlias(foldedClause, alias.value)
 			if (!match || match.index == null) continue

@@ -23,7 +23,7 @@ async function signedIn(browser,user){
  page.on('pageerror',error=>receipt.pageErrors.push(error.message))
  await page.goto(base+'/auth/sign-in',{waitUntil:'domcontentloaded'})
  await page.getByTestId('signin-username').fill(user)
- await page.getByTestId('signin-password').fill('test123')
+ await page.getByTestId('signin-password').fill(process.env.CHEFKIX_DEMO_PASSWORD)
  const auth=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/auth/login'&&r.request().method()==='POST')
  await page.getByTestId('signin-submit').click()
  const response=await auth;assert.equal(response.status(),200)

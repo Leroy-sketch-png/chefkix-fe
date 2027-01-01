@@ -38,4 +38,3 @@ describe('saved ingredient graph lookups', () => {
 		expect(await getSubstitutions(key)).toMatchObject({ success: false, statusCode: 503, data: [] })
 	})
 })
-

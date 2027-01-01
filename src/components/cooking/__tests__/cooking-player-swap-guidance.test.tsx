@@ -256,7 +256,7 @@ it('routes a session-backed active-step shortcut through the smart swap contract
 			]),
 		)
 		const voiceOptions = mockVoiceOptions.mock.lastCall?.[0] as {
-			getStepNote: (step: number) => string | undefined
+			getStepNote: (step: number, adapted?: boolean) => string | undefined
 		}
 		const spoken = voiceOptions.getStepNote(1)
 		expect(spoken).toContain('Use coconut oil instead of butter.')
@@ -265,6 +265,11 @@ it('routes a session-backed active-step shortcut through the smart swap contract
 			'The original recipe instruction follows unchanged.',
 		)
 		expect(spoken).not.toMatch(/no swap amount or method/i)
+		const adapted = voiceOptions.getStepNote(1, true)
+		expect(adapted).toContain('Use coconut oil instead of butter.')
+		expect(adapted).not.toContain(
+			'The original recipe instruction follows unchanged.',
+		)
 	} finally {
 		view.unmount()
 		useCookingStore.setState(originalCooking)

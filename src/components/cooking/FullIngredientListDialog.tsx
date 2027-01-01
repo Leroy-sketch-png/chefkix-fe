@@ -23,6 +23,7 @@ import { CookChoiceAdjustmentSummary } from './CookChoiceAdjustmentSummary'
 import { cookingIngredientDisplay } from '@/lib/cooking/ingredient-display'
 import {
 	localizedRecipeIngredient,
+	localizedRecipeTitle,
 	localizedRecipeUnit,
 } from '@/lib/recipe-localization'
 import { getSavedUseIngredientDisplay } from '@/lib/saved-use-source-translation'
@@ -54,6 +55,7 @@ interface FullIngredientListDialogProps {
 		substituteIngredient: string,
 		stepNumber: number,
 		savedUseContext?: string,
+		verifySelection?: () => Promise<boolean>,
 	) => boolean
 }
 
@@ -96,7 +98,11 @@ export function FullIngredientListDialog({
 							<DialogDescription className='mt-1'>
 								{t('allIngredientsFor', {
 									count: ingredients.length,
-									recipe: recipeTitle,
+									recipe: localizedRecipeTitle(
+										recipeTitle,
+										locale,
+										recipeDescription,
+									),
 								})}
 							</DialogDescription>
 							{stepNumber != null && (
@@ -296,7 +302,9 @@ export function FullIngredientListDialog({
 															{t('stepLabel', {
 																stepNumber: candidate.stepNumber,
 															})}
-															: {candidate.title}
+															{candidate.title?.trim()
+																? `: ${candidate.title}`
+																: ''}
 														</option>
 													))}
 												</select>
@@ -370,13 +378,14 @@ export function FullIngredientListDialog({
 												}
 												onUserChoice={
 													onUserChoice
-														? (substitute, savedUseContext) => {
+														? (substitute, savedUseContext, verifySelection) => {
 																const queued = savedUseContext
 																	? onUserChoice(
 																			ingredient.name,
 																			substitute,
 																			targetStep.stepNumber,
 																			savedUseContext,
+																			...(verifySelection ? [verifySelection] as const : []),
 																		)
 																	: onUserChoice(
 																			ingredient.name,

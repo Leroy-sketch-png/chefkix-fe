@@ -1,0 +1,21 @@
+﻿Ca,Món,Bước,Nguyên liệu gốc,Ứng viên tự động bị chặn / chờ / qua,Xếp hạng,Thẻ gợi ý,Tên nhập riêng,Kết quả kiểm tra tên theo từng bước
+01,Korean Fried Chicken,5,Honey,0 / 0 / 2,429,—,Maple syrup,Qua có giới hạn
+02,Korean Fried Chicken,5,Soy sauce,1 / 2 / 0,429,—,Tamari,Chặn · Đậu nành
+03,Overnight Oats,1,Milk,0 / 3 / 0,429,—,oat milk,Chờ xác minh → Chặn · Sữa
+04,Overnight Oats,1,Greek yogurt,1 / 1 / 0,429,—,Sour cream,Chặn · Sữa
+05,Banana Bread,2,Butter,1 / 0 / 2,429,Dầu dừa,Ghee,Chặn · Sữa
+06,Banana Bread,2,Eggs,0 / 2 / 3,429,—,eggplant,Qua có giới hạn
+07,Banana Bread,3,Flour,0 / 1 / 2,429,Bột dừa,Almond flour,Qua có giới hạn
+08,Bibimbap,4,Gochujang,1 / 0 / 0,Lọc trước xếp hạng,—,Sriracha + miso (2:1),Chặn · Đậu nành
+09,Bibimbap,1,Spinach,0 / 0 / 2,429,—,tahini + soy sauce,"Chặn · Mè, Đậu nành"
+10,Pad Thai,2,Fish sauce,2 / 1 / 0,429,—,Soy sauce + pinch salt,Chặn · Đậu nành
+11,Pad Thai,3,Shrimp,0 / 0 / 1,429,—,Scallops,Qua có giới hạn
+12,Peri-Peri Chicken,2,Chicken,1 / 0 / 1,429,—,tofu,Chặn · Đậu nành
+13,Peri-Peri Chicken,1,Garlic,0 / 1 / 2,429,—,hummus,Chờ → chặn mè → đặt lại → chờ → qua
+14,Peri-Peri Chicken,1,Olive oil,0 / 1 / 1,429,—,sesame oil,Chặn · Mè
+15,Greek Moussaka,3,Milk,0 / 3 / 0,429,—,coconut milk,Chờ xác minh
+16,Garlic Fried Rice,1,Garlic,0 / 1 / 2,429,—,garlic paste,Chờ xác minh → Chặn · Sữa
+17,Garlic Fried Rice,2,Soy sauce,1 / 2 / 0,429,—,coconut aminos,Chờ xác minh
+18,Dumplings (Jiaozi),2,Ginger,0 / 0 / 2,429,—,Ground ginger,Qua có giới hạn
+19,Butter Chicken,3,Butter,1 / 0 / 2,Mô hình từ chối,—,sodium caseinate,Chặn · Sữa
+20,Butter Chicken,3,Heavy cream,1 / 2 / 0,429,—,mayonnaise,Chặn · Trứng

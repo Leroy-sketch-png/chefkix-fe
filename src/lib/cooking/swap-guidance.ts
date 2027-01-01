@@ -24,6 +24,8 @@ const SOURCES = {
 		'https://www.thekitchn.com/short-on-limes-try-these-substitutes-202782',
 	lemonToLime:
 		'https://www.thekitchn.com/the-8-best-lemon-substitutes-23023167',
+	plantMilk:
+		'https://www.foodallergy.org/sites/default/files/2025-06/Substitutes%20for%20Common%20Food%20Allergens%201%201.pdf',
 	vinegarColdDressing:
 		'https://www.ottawapublichealth.ca/en/Public-Health-Topics/resources/Documents/salad_dressing_en.pdf',
 } as const
@@ -288,10 +290,76 @@ export function deriveSwapGuidance({
 		recipeTitle,
 		dressingJob,
 	)
+	const hasMilkSauceJob =
+		hasAny(normalizedStep, [
+			'bechamel',
+			'béchamel',
+			'white sauce',
+			'sốt bechamel',
+			'sốt béchamel',
+			'warm milk',
+			'sữa ấm',
+		]) || hasAny(normalize(recipeTitle ?? ''), ['moussaka', 'bechamel', 'béchamel'])
 
 	const amountFor = (replacementAmount?: string) =>
 		replacementAmount ??
 		formatAmount(parsedQuantity, parsedUnit, normalizedUnit, language)
+
+	// Preserve the graph's equal edible weight, not the original cooking time.
+	if (
+		['chicken breast', 'ức gà'].includes(originalName) &&
+		['chicken thigh', 'đùi gà'].includes(replacementName) &&
+		parsedUnit?.kind === 'mass' &&
+		hasAny(normalizedStep, ['grill', 'nướng']) &&
+		!hasAny(normalizedStep, ['cooked chicken', 'đã chín', 'reheat', 'hâm lại'])
+	) {
+		const amount = amountFor()
+		if (!amount) return null
+		return {
+			amount,
+			change: language === 'vi'
+				? 'Thịt đùi mềm và béo hơn ức gà. Thời gian nướng tùy độ dày.'
+				: 'Thigh meat is richer and juicier. Grilling time depends on thickness.',
+			action: language === 'vi'
+				? `Ướp ${amount} thịt đùi gà lọc xương theo công thức. Nướng đến khi phần dày nhất đạt 74°C.`
+				: `Season ${amount} of boneless chicken thigh as directed. Grill until the thickest part reaches 165°F (74°C).`,
+			source: 'https://www.foodsafety.gov/food-safety-charts/meat-poultry-charts',
+		}
+	}
+
+	// FARE's reviewed milk-substitute guidance supports plant-milk peers for a
+	// measured milk step. Keep the amount tied to the step's own quantity; do
+	// not invent a conversion or imply gluten/allergen clearance. The saved
+	// allergen policy still decides whether a candidate may be shown or used.
+	if (
+		exactIngredient(originalName, 'milk') &&
+		['soy milk', 'rice milk', 'oat milk'].includes(replacementName) &&
+		hasMilkSauceJob
+	) {
+		const amount = amountFor()
+		if (!amount) return null
+		const replacementLabel: string =
+			language === 'vi'
+				? ({
+					'soy milk': 'sữa đậu nành',
+					'rice milk': 'sữa gạo',
+					'oat milk': 'sữa yến mạch',
+				} as Record<string, string>)[replacementName]
+				: replacementName
+		return language === 'en'
+			? {
+					amount,
+					change: `Use ${amount} of ${replacementLabel} in place of milk; the sauce's thickness and flavor may differ. Check the product label—this is not proof of gluten-free or allergen-free status.`,
+					action: `Add the ${replacementLabel} gradually at the milk step and whisk until the sauce thickens.`,
+					source: SOURCES.plantMilk,
+				}
+			: {
+					amount,
+					change: `Dùng ${amount} ${replacementLabel} thay cho sữa; độ đặc và hương vị của sốt có thể khác. Hãy kiểm tra nhãn sản phẩm—điều này không chứng minh sản phẩm không chứa gluten hay dị nguyên.`,
+					action: `Cho ${replacementLabel} từ từ ở bước thêm sữa và khuấy đến khi sốt đặc lại.`,
+					source: SOURCES.plantMilk,
+			}
+	}
 
 	if (
 		exactIngredient(originalName, 'butter') &&

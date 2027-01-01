@@ -97,7 +97,7 @@ function isEmbeddedGeneric(text: string, name: string): boolean {
 			)
 		const afterAllowed =
 			!after ||
-			/^(?:and|or|và|hoặc|với|,|;|\.|\?|!|rồi|nhé|nha|vẫn còn|still)/iu.test(
+			/^(?:and|or|và|hoặc|với|ăn\s+với|only|just|thôi|,|;|\.|\?|!|rồi|nhé|nha|vẫn còn|still)/iu.test(
 				after,
 			)
 		return !beforeAllowed || !afterAllowed

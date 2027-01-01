@@ -68,4 +68,3 @@ export function CheckIngredientAllergens(context: CheckContext) {
 		</details>
 	)
 }
-

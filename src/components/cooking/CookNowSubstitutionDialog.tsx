@@ -32,6 +32,8 @@ import {
 import { BackendAllergenAssessmentView } from '@/components/recipe/BackendAllergenAssessment'
 import { IngredientQuestions } from '@/components/recipe/IngredientQuestions'
 import { SubstitutionNutrition } from '@/components/recipe/SubstitutionNutrition'
+import { manualReview } from '@/components/recipe/SwapMap'
+import { confirmedPantryName } from '@/lib/cooking/confirmed-pantry-names'
 import { getExplicitStepChoice } from '@/lib/explicit-recipe-option'
 import type { CookingSubstitutionButtonProps } from './CookingSubstitutionButton'
 
@@ -100,7 +102,7 @@ export function CookNowSubstitutionDialog(
 		setSaving(false)
 		setError('')
 		void Promise.all([
-			getSubstitutions(props.ingredientName),
+			getSubstitutions(confirmedPantryName(props.ingredientName) ?? cookingIngredientDisplay('en', props.ingredientName)),
 			getCookingPreferences(),
 		])
 			.then(([response, preferences]) => {
@@ -204,7 +206,8 @@ export function CookNowSubstitutionDialog(
 	const graphUsable = graph.some(
 		item =>
 			currentPolicies[item.name]?.allergenAssessment.decision ===
-				'allow_bounded' && validForStep(item.name),
+				'allow_bounded' &&
+            currentPolicies[item.name]?.allergenAssessment.selectionPolicy?.mode === 'eligible' && validForStep(item.name),
 	)
 	const checking = graphState === 'loading' || policies.loading
 	const aiDisabled =
@@ -266,8 +269,11 @@ export function CookNowSubstitutionDialog(
 			saving ||
 			!canChoose ||
 			!known ||
-			known.decision === 'blocked' ||
-			option.ai?.policy.allergenAssessment.decision === 'blocked' ||
+			known.selectionPolicy?.mode === 'locked' ||
+            (known.decision === 'unknown' && (!manualReview(known) || !props.onUserChoice)) ||
+            known.decision === 'blocked' ||
+			option.ai?.policy.allergenAssessment.selectionPolicy?.mode === 'locked' ||
+            option.ai?.policy.allergenAssessment.decision === 'blocked' ||
 			!validForStep(option.name)
 		)
 			return
@@ -275,6 +281,17 @@ export function CookNowSubstitutionDialog(
 		setSaving(true)
 		setError('')
 		try {
+            if (known.decision === 'unknown') {
+                // Only a backend-bound manual choice may be queued; revalidate again when applied.
+                // An AI mixture needs full component evidence, not a manual check of its title alone.
+                if (option.ai || !props.onUserChoice || !await policies.recheck(option.name, manualReview)) return
+                if (generation !== sequence.current) return
+                const recorded = props.onUserChoice(option.name,
+                    vi ? 'Tự chọn · Chưa xác minh dị ứng' : 'Manual choice · Allergens unverified',
+                    policies.manualCheckForSave(option.name))
+                if (recorded) { setOpen(false); props.onReturnToStep?.() }
+                return
+            }
 			// Read the saved profile again immediately before accepting, including every AI mixture component.
 			const candidates = [
 				...new Set([option.name, ...(option.ai?.aiGuidance.components ?? [])]),
@@ -305,7 +322,7 @@ export function CookNowSubstitutionDialog(
 								isBackendAllergenAssessment(row.allergenAssessment),
 						).length === 1,
 				) ||
-				rows.some(row => row.allergenAssessment.decision === 'blocked')
+				rows.some(row => row.allergenAssessment.decision !== 'allow_bounded' || row.allergenAssessment.selectionPolicy?.mode !== 'eligible')
 			) {
 				setError(
 					vi
@@ -479,7 +496,12 @@ export function CookNowSubstitutionDialog(
 								!assessment ||
 								assessment.decision === 'unknown' ||
 								option.ai?.policy.allergenAssessment.decision === 'unknown'
-							const expanded = selected === option.name
+                            const selectionLocked = !assessment ||
+                                (assessment.decision === 'allow_bounded'
+                                    ? assessment.selectionPolicy?.mode !== 'eligible'
+                                    : !manualReview(assessment) || !props.onUserChoice || !!option.ai) ||
+                                option.ai?.policy.allergenAssessment.selectionPolicy?.mode === 'locked'
+                            const expanded = selected === option.name
 							return (
 								<article
 									key={option.name}
@@ -581,7 +603,7 @@ export function CookNowSubstitutionDialog(
 											<button
 												type='button'
 												disabled={
-													blocked ||
+													blocked || selectionLocked ||
 													!assessment ||
 													state.loading ||
 													state.unavailable ||
@@ -595,7 +617,7 @@ export function CookNowSubstitutionDialog(
 													? vi
 														? 'Đang kiểm tra và lưu…'
 														: 'Checking and saving…'
-													: blocked
+													: blocked || selectionLocked
 														? vi
 															? 'Không thể chọn'
 															: 'Cannot select'

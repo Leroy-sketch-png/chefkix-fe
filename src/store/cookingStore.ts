@@ -130,6 +130,8 @@ export type CookChoiceAdjustment = {
 
 /** In-memory handoff from a saved recipe note to an explicit cooking-step choice. */
 export type PendingCookChoice = {
+	/** Only in memory. Recheck the original evidence with the server at apply time. */
+	verifySelection?: () => Promise<boolean>
 	recipeId: string
 	originalIngredient: string
 	substituteIngredient: string

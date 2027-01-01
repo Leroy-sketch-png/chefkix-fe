@@ -4,6 +4,8 @@ const NAMES = [
 	['pork mince', 'thịt heo xay'],
 	['ground beef', 'thịt bò xay'],
 	['ground chicken', 'thịt gà xay'],
+	['chicken breast', 'ức gà'],
+	['chicken thigh', 'đùi gà'],
 	['tofu', 'đậu phụ'],
 	['firm tofu', 'đậu phụ cứng'],
 	['silken tofu', 'đậu phụ non'],
@@ -24,6 +26,9 @@ const NAMES = [
 	['egg', 'trứng'],
 	['eggs', 'trứng'],
 	['milk', 'sữa'],
+	['soy milk', 'sữa đậu nành'],
+	['rice milk', 'sữa gạo'],
+	['oat milk', 'sữa yến mạch'],
 	['coconut milk', 'nước cốt dừa'],
 	['flour', 'bột mì'],
 	['sugar', 'đường'],
@@ -74,7 +79,30 @@ const DISPLAY_ONLY = [
 	['red wine vinegar', 'giấm rượu vang đỏ'],
 ] as const
 
+// These display-only names are also safe, complete pantry identities when a
+// cook states them in a positive clause. Keep this allowlist narrow: generic
+// labels such as "dầu ăn" still require clarification rather than becoming a
+// confirmed identity.
+const PANTRY_IDENTITIES = new Set([
+	'vinegar',
+	'sesame oil',
+	'soy milk',
+	'rice milk',
+	'oat milk',
+])
+
 const DISPLAY_NAMES = [...NAMES, ...DISPLAY_ONLY]
+
+/** Translate only the bound ingredient names in a Vietnamese policy sentence. */
+export function localizePolicyMethod(method: string, names: string[]) {
+	return names.reduce((text, name) => {
+		const key = name.trim()
+		const label = cookingIngredientDisplay('vi', key)
+		if (!key || key === label) return text
+		const literal = key.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+		return text.replace(new RegExp(`(?<![\\p{L}\\p{N}_])${literal}(?![\\p{L}\\p{N}_])`, 'giu'), () => label)
+	}, method)
+}
 
 const normalize = (value: string) =>
 	value.normalize('NFC').trim().toLowerCase().replace(/\s+/gu, ' ')
@@ -100,7 +128,9 @@ export function cookingIngredientSourceNames(value: string): string[] {
 	if (typeof value !== 'string' || !value.trim()) return []
 	const normalized = value.normalize('NFC')
 	const found: string[] = []
-	for (const [en, vi] of NAMES) {
+	for (const [en, vi] of [...NAMES, ...DISPLAY_ONLY]) {
+		if (!PANTRY_IDENTITIES.has(en) && !NAMES.some(([name]) => name === en))
+			continue
 		if (
 			[en, vi].some(alias => {
 				const escaped = alias.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')

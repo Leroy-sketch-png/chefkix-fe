@@ -28,7 +28,7 @@ async function main(){
       page.on('request',r=>{if(new URL(r.url()).pathname==='/api/photo-intelligence/photo-substitutions')row.graphRequests++})
       await page.goto('http://localhost:3300/auth/sign-in',{waitUntil:'domcontentloaded'})
       await page.getByTestId('signin-username').fill('chef_minh')
-      await page.getByTestId('signin-password').fill('test123')
+      await page.getByTestId('signin-password').fill(process.env.CHEFKIX_DEMO_PASSWORD)
       await page.getByTestId('signin-submit').click()
       await page.waitForURL(u=>!u.pathname.includes('sign-in'),{timeout:45000})
       await page.goto('http://localhost:3300/scan',{waitUntil:'domcontentloaded'})

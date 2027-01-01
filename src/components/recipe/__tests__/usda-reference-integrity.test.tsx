@@ -101,23 +101,21 @@ it('preserves the actual negative carbohydrate source value with an explanation 
 		within(row as HTMLElement).queryByText(/candidate − source/),
 	).not.toBeInTheDocument()
 })
-it('withholds comparison for an existing reference with no selected nutrients', async () => {
-	render(
-		<USDAFoundationInlineDifference
-			originalIngredient='Cream, heavy'
-			candidateIngredient='Oil, olive, extra virgin'
-		/>,
-	)
-	fireEvent.click(screen.getByText('Compare explicit USDA reference forms'))
-	await screen.findByLabelText('Source reference form')
-	expect(
-		screen.queryByTestId('usda-foundation-inline-difference'),
-	).not.toBeInTheDocument()
-	expect(
-		screen.getByText(
-			/These source records have no comparable selected nutrients/,
-		),
-	).toBeVisible()
+it('preserves source values and labels the missing side when a reference has no selected nutrients', async () => {
+    render(
+        <USDAFoundationInlineDifference
+            originalIngredient='Cream, heavy'
+            candidateIngredient='Oil, olive, extra virgin'
+        />,
+    )
+    const panel = await screen.findByTestId('usda-foundation-inline-difference')
+    for (const label of ['Calories', 'Protein', 'Carbohydrate', 'Fat']) {
+        const row = within(panel).getByText(label).closest('div.grid')!
+        expect(row.firstElementChild).not.toHaveTextContent('No value in this reference record')
+        expect(row.lastElementChild).toHaveTextContent('No value in this reference record')
+        expect(within(row as HTMLElement).queryByText(/candidate − source/)).toBeNull()
+    }
+    expect(within(panel).getByText('Source reference values; not totals for this recipe or serving.')).toBeVisible()
 })
 it.each(['Snow crab, legs only, frozen', 'Pasta, dry, whole grain, spaghetti'])(
 	'handles insignificant source-description whitespace for automatic reference %s',

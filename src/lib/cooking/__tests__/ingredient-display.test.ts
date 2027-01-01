@@ -1,6 +1,10 @@
-import { cookingIngredientDisplay } from '../ingredient-display'
+import { cookingIngredientDisplay, localizePolicyMethod } from '../ingredient-display'
 
 describe('cooking ingredient display', () => {
+	it('preserves endpoints and does not translate parts of unrelated words', () => {
+		expect(localizePolicyMethod('Nấu chicken thigh đến 74°C; tofuX.', ['Chicken thigh', 'tofu']))
+			.toBe('Nấu đùi gà đến 74°C; tofuX.')
+	})
 	it('localizes exact names without changing unknown or qualified forms', () => {
 		expect(cookingIngredientDisplay('vi-VN', ' Ground pork ')).toBe(
 			'thịt heo xay',
@@ -15,6 +19,9 @@ describe('cooking ingredient display', () => {
 
 	it.each([
 		['fresh lime juice', 'nước cốt chanh xanh tươi'],
+		['soy milk', 'sữa đậu nành'],
+		['rice milk', 'sữa gạo'],
+		['oat milk', 'sữa yến mạch'],
 		['sesame oil', 'dầu mè'],
 		['cooking oil', 'dầu ăn'],
 		['vinegar', 'giấm'],

@@ -80,9 +80,13 @@ const requestGraph = async (name: string) => {
 	)
 }
 
+import { stubPolicyEndpoint } from '@/components/recipe/test-fixtures/policy-endpoint'
 describe('scan correction through the ingredient workspace', () => {
+	let restore: () => void
 	beforeEach(() => {
+		restore = stubPolicyEndpoint(['parsnip', 'lime', 'supported fixture'])
 		useAuthStore.setState({
+			user: { userId: 'scan-owner', allergenFlags: [] } as NonNullable<ReturnType<typeof useAuthStore.getState>['user']>,
 			isAuthenticated: true,
 			isHydrated: true,
 			isLoading: false,
@@ -108,7 +112,34 @@ describe('scan correction through the ingredient workspace', () => {
 	})
 
 	afterEach(() => {
+		restore()
 		Reflect.set(globalThis, '__scanTestLocale', 'en')
+	})
+
+	it('requests alternatives only on explicit combined confirmation for one multi-mode result', async () => {
+		const graph = jest.mocked(findIngredientGraphSubstitutions)
+		graph.mockImplementationOnce(() => new Promise(() => {}))
+		render(<ScanIngredientWorkspace />, { reactStrictMode: true })
+		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+			target: {
+				files: [new File(['fixture'], 'carrot.jpg', { type: 'image/jpeg' })],
+			},
+		})
+		const show = await screen.findByRole('button', {
+			name: 'Confirm carrot and see alternatives',
+		})
+		expect(graph).not.toHaveBeenCalled()
+		fireEvent.click(show)
+		await waitFor(() => expect(graph).toHaveBeenCalledTimes(1))
+		expect(graph.mock.calls[0].slice(0, 3)).toEqual([
+			'carrot',
+			['carrot'],
+			{ allergenConstraints: [] },
+		])
+		const signal = graph.mock.calls[0][3]
+		fireEvent.click(screen.getByRole('button', { name: 'Scan another' }))
+		await waitFor(() => expect(signal?.aborted).toBe(true))
+		expect(graph).toHaveBeenCalledTimes(1)
 	})
 
 	it('requires an explicit graph request after confirmation and cancels on reset', async () => {
@@ -641,6 +672,8 @@ describe('scan correction through the ingredient workspace', () => {
 			expect(graph).not.toHaveBeenCalled()
 			await requestGraph('butter')
 			expect(await screen.findByText('Supported fixture')).toBeInTheDocument()
+			fireEvent.click(screen.getByTestId('swap-node'))
+			fireEvent.click(screen.getByText('Context and nutrition'))
 			expect(screen.queryByText('Ghee')).not.toBeInTheDocument()
 			expect(screen.queryByText('Coconut oil')).not.toBeInTheDocument()
 			expect(

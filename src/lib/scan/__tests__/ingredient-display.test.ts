@@ -1,4 +1,19 @@
-import { scanIngredientDisplay } from '../ingredient-display'
+import {
+	scanIngredientDisplay,
+	scanContextDisplay,
+} from '../ingredient-display'
+
+it('localizes scan names and graph notes without rewriting unknown forms', () => {
+	expect(scanIngredientDisplay('vi-VN', 'Chicken')).toBe('Thịt gà')
+	expect(scanIngredientDisplay('en', 'chicken')).toBe('chicken')
+	expect(
+		scanContextDisplay('vi', 'higher protein, similar cooking method'),
+	).toBe('Hàm lượng đạm cao hơn, cách nấu tương tự.')
+	expect(scanContextDisplay('vi', 'new source note')).toBeNull()
+	expect(scanContextDisplay('en', 'low-carb alternative')).toBe(
+		'low-carb alternative',
+	)
+})
 
 it('localizes only known complete names for display', () => {
 	expect(scanIngredientDisplay('vi-VN', 'rice')).toBe('Gạo hoặc cơm')

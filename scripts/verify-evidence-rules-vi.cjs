@@ -6,11 +6,12 @@ const path=require('node:path')
 const root=path.resolve(__dirname,'../..')
 const out=path.join(root,'output',process.env.CHEFKIX_AUDIT_RUN || 'evidence-rules-v3')
 const privateOut=path.join(root,'.local-demo-20261231/private',process.env.CHEFKIX_AUDIT_RUN || 'evidence-rules-v3')
-const messages=JSON.parse(fs.readFileSync(path.join(root,'.local-demo-20261231/chefkix-fe/messages/vi.json'),'utf8')).cooking
+const messages=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../messages/vi.json'),'utf8')).cooking
 const base='http://localhost:3300'
 const label=(key,name)=>messages[key].replaceAll('{ingredient}',name)
 const receipt={pageErrors:[]}
 async function signedIn(browser,user){
+ assert.ok(process.env.CHEFKIX_DEMO_PASSWORD,'Missing CHEFKIX_DEMO_PASSWORD for local demo login')
  const context=await browser.newContext({serviceWorkers:'allow',viewport:{width:1440,height:1000}})
  await context.addCookies([{name:'NEXT_LOCALE',value:'vi',url:base}])
  const page=await context.newPage();page.setDefaultTimeout(25000)
@@ -19,7 +20,7 @@ async function signedIn(browser,user){
  page.on('pageerror',error=>receipt.pageErrors.push(error.message))
  await page.goto(base+'/auth/sign-in',{waitUntil:'domcontentloaded'})
  await page.getByTestId('signin-username').fill(user)
- await page.getByTestId('signin-password').fill('test123')
+ await page.getByTestId('signin-password').fill(process.env.CHEFKIX_DEMO_PASSWORD)
  const auth=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/auth/login'&&r.request().method()==='POST')
  await page.getByTestId('signin-submit').click()
  const response=await auth;assert.equal(response.status(),200)
@@ -79,4 +80,5 @@ async function main(){
   console.log('Vietnamese cards verified. Milk/ghee in Scan and recipe-sourced Banana Bread step in Cook Now.')
  }finally{await browser.close()}
 }
-main().catch(e=>{console.error(e.stack||e.message);process.exitCode=1})
+module.exports={signedIn,chromium,expect,assert,base,messages,out,receipt}
+if(require.main===module)main().catch(e=>{console.error(e.stack||e.message);process.exitCode=1})
