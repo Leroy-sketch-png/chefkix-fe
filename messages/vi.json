@@ -1,4 +1,37 @@
 {
+	"settings": {
+		"allergies": "Dị ứng",
+		"allergiesDesc": "Chọn thành phần cần tránh khi thay nguyên liệu.",
+		"allergyWarning": "Cần tránh: {allergies}. Kiểm tra nhãn trước khi dùng.",
+		"allergenPicker": {
+			"title": "Hồ sơ dị ứng",
+			"intro": "ChefKix dùng hồ sơ này để lọc gợi ý thay thế. Hãy kiểm tra thêm nhãn sản phẩm.",
+			"eu": "14 nhóm dị ứng theo EU",
+			"pick": "Chọn các thành phần bạn cần tránh.",
+			"us": "9 nhóm dị ứng theo FDA",
+			"linked": "Chọn ở một danh sách sẽ cập nhật cả hai.",
+			"other": "Thành phần khác",
+			"addHint": "Thêm thành phần chưa có trong hai danh sách trên.",
+			"example": "Ví dụ: kiwi",
+			"add": "Thêm",
+			"remove": "Bỏ {name}",
+			"celery": "Cần tây",
+			"cereals_gluten": "Ngũ cốc chứa gluten",
+			"crustaceans": "Giáp xác",
+			"eggs": "Trứng",
+			"fish": "Cá",
+			"lupin": "Đậu lupin",
+			"milk": "Sữa",
+			"molluscs": "Động vật thân mềm",
+			"mustard": "Mù tạt",
+			"peanuts": "Đậu phộng",
+			"sesame": "Mè",
+			"soybeans": "Đậu nành",
+			"sulphites": "Sulfit",
+			"tree_nuts": "Hạt cây",
+			"wheat": "Lúa mì / ngũ cốc chứa gluten"
+		}
+	},
 	"challenge": {
 		"dailyChallenge": "Thử thách hằng ngày",
 		"bonus": "thưởng",

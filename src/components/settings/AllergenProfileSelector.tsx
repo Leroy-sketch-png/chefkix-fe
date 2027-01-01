@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/i18n/hooks'
 import { useState } from 'react'
 import { Plus, ShieldCheck, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -30,6 +31,7 @@ export function AllergenProfileSelector({
 	onChange,
 	disabled = false,
 }: AllergenProfileSelectorProps) {
+	const t = useTranslations('settings.allergenPicker')
 	const [customAllergen, setCustomAllergen] = useState('')
 	const customFlags = selected.filter(flag => flag.startsWith('custom:'))
 
@@ -64,7 +66,12 @@ export function AllergenProfileSelector({
 							disabled && 'cursor-not-allowed opacity-50',
 						)}
 					>
-						{option.label}
+						{t(
+							option.value === 'cereals_gluten' &&
+								options === FDA_TOP_9_ALLERGENS
+								? 'wheat'
+								: option.value,
+						)}
 					</button>
 				)
 			})}
@@ -76,12 +83,8 @@ export function AllergenProfileSelector({
 			<div className='flex items-start gap-3 rounded-2xl border border-success/20 bg-success/5 p-4'>
 				<ShieldCheck className='mt-0.5 size-5 shrink-0 text-success' />
 				<div>
-					<p className='font-medium text-text-primary'>Safety profile</p>
-					<p className='mt-1 text-sm text-text-secondary'>
-						These preferences are sent with substitution requests so unsafe
-						suggestions can be filtered before you see them. Always verify
-						product labels.
-					</p>
+					<p className='font-medium text-text-primary'>{t('title')}</p>
+					<p className='mt-1 text-sm text-text-secondary'>{t('intro')}</p>
 				</div>
 			</div>
 
@@ -91,11 +94,9 @@ export function AllergenProfileSelector({
 						id='eu-allergens-heading'
 						className='font-medium text-text-primary'
 					>
-						EU 14 allergens
+						{t('eu')}
 					</h3>
-					<p className='text-sm text-text-secondary'>
-						Select every allergen you need to avoid.
-					</p>
+					<p className='text-sm text-text-secondary'>{t('pick')}</p>
 				</div>
 				{renderOptions(EU14_ALLERGENS)}
 			</section>
@@ -106,11 +107,9 @@ export function AllergenProfileSelector({
 						id='fda-allergens-heading'
 						className='font-medium text-text-primary'
 					>
-						FDA Top 9
+						{t('us')}
 					</h3>
-					<p className='text-sm text-text-secondary'>
-						Overlapping choices stay linked to the same profile flag.
-					</p>
+					<p className='text-sm text-text-secondary'>{t('linked')}</p>
 				</div>
 				{renderOptions(FDA_TOP_9_ALLERGENS)}
 			</section>
@@ -121,18 +120,16 @@ export function AllergenProfileSelector({
 						id='custom-allergens-heading'
 						className='font-medium text-text-primary'
 					>
-						Other / custom
+						{t('other')}
 					</h3>
-					<p className='text-sm text-text-secondary'>
-						Add an allergen that is not in the standard lists.
-					</p>
+					<p className='text-sm text-text-secondary'>{t('addHint')}</p>
 				</div>
 				<div className='flex gap-2'>
 					<Input
 						value={customAllergen}
 						disabled={disabled}
 						maxLength={100}
-						placeholder='e.g. kiwi'
+						placeholder={t('example')}
 						onChange={event => setCustomAllergen(event.target.value)}
 						onKeyDown={event => {
 							if (event.key === 'Enter') {
@@ -147,7 +144,7 @@ export function AllergenProfileSelector({
 						disabled={disabled || !customAllergen.trim()}
 						onClick={addCustomAllergen}
 					>
-						<Plus className='mr-2 size-4' /> Add
+						<Plus className='mr-2 size-4' /> {t('add')}
 					</Button>
 				</div>
 				{customFlags.length > 0 && (
@@ -160,7 +157,7 @@ export function AllergenProfileSelector({
 								{allergenLabel(flag)}
 								<button
 									type='button'
-									aria-label={`Remove ${allergenLabel(flag)}`}
+									aria-label={t('remove', { name: allergenLabel(flag) })}
 									disabled={disabled}
 									onClick={() =>
 										onChange(selected.filter(value => value !== flag))
