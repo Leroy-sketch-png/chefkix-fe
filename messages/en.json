@@ -2214,6 +2214,7 @@
 		"cookWithheldWhipping": "Even a little oil or butter can make egg whites hard to whip. If you’re out of egg whites, choose a recipe that doesn’t need whipped whites.",
 		"cookWithheldStep": "I couldn’t match a swap to this step. Check the step and update what’s already in the bowl or pan before trying again.",
 		"cookWithheldAmount": "The suggested amount wasn’t supported. Don’t guess the ratio. Check a tested recipe that uses the alternative before adding it.",
+		"cookWithheldAllergy": "No swap suggested. Ingredients may conflict with your allergy profile or lack enough information to check. Read the label and try another ingredient.",
 		"cookWithheldIngredient": "No swap passed the ingredient checks. Check the exact ingredient names and try another option you have.",
 		"pantryWho": "Dietary requirements for this check",
 		"pantryNoAdditional": "No additional requirements",

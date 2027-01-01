@@ -1493,6 +1493,7 @@
 		"cookWithheldWhipping": "Dính dầu hoặc bơ thì lòng trắng trứng khó đánh bông. Nếu hết lòng trắng, hãy chọn công thức không cần đánh bông lòng trắng.",
 		"cookWithheldStep": "Chưa tìm được cách thay phù hợp với bước này. Hãy kiểm tra lại bước đang làm và cập nhật những gì đã cho vào tô hoặc chảo rồi thử lại.",
 		"cookWithheldAmount": "Chưa có căn cứ cho lượng thay thế được đề xuất. Đừng đoán tỉ lệ. Trước khi cho vào, hãy xem một công thức đã được thử với nguyên liệu thay thế đó.",
+		"cookWithheldAllergy": "Chưa thể gợi ý thay thế. Nguyên liệu có thể xung đột với hồ sơ dị ứng hoặc thiếu thông tin để đối chiếu. Hãy kiểm tra nhãn và thử nguyên liệu khác.",
 		"cookWithheldIngredient": "Không có phương án nào vượt qua bước kiểm tra nguyên liệu. Hãy kiểm tra lại tên nguyên liệu và thử một lựa chọn khác bạn đang có.",
 		"pantryWho": "Yêu cầu ăn uống cho lượt kiểm tra này",
 		"pantryNoAdditional": "Không có yêu cầu bổ sung",
