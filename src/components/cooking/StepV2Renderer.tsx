@@ -129,7 +129,7 @@ function useReviewedCurrentInstruction(
 			normalizeIngredient(item.name) ===
 			normalizeIngredient(choice.originalIngredient),
 	)
-	return reviewedCurrentCitrusInstruction(
+	const reviewed = reviewedCurrentCitrusInstruction(
 		localize(step.description, locale),
 		locale,
 		choice.originalIngredient,
@@ -141,6 +141,13 @@ function useReviewedCurrentInstruction(
 			unit: ingredient?.unit ?? '',
 		},
 	)
+	// Restored choices can have measured guidance even when the prose omits the ingredient.
+	if (reviewed) return reviewed
+	const action = choice.inlineAction
+	return choice.cookOwned && !choice.adjustment && !action?.continuation &&
+		action?.amount && action.change && !action.verifiedFilling
+		? action.action
+		: null
 }
 
 const StepInstruction = ({
