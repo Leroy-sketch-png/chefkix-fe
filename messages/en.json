@@ -2549,7 +2549,8 @@
 		"storeSessionNotFound": "Session not found",
 		"scanSubstitutionPairEvidenceIncomplete": "The source export withheld additional known links for one or both foods. This overlap may be incomplete.",
 		"muteGuidance": "Mute spoken guidance",
-		"resumeGuidance": "Resume spoken guidance"
+		"resumeGuidance": "Resume spoken guidance",
+		"cookWithheldAllergy": "No swap suggested. Ingredients may conflict with your allergy profile or lack enough information to check. Read the label and try another ingredient."
 	},
 	"gamification": {
 		"xpEarned": "{amount} XP earned!",
@@ -6253,7 +6254,7 @@
 		"expand": "Expand",
 		"challengeStreak": "Challenge Streak",
 		"daysCompact": "{days}d",
-		"hoursMinutes": "{hours}h {mins}m",
+		"hoursMinutes": "{hours, plural, =0 {{mins, plural, =0 {Under 1 min} other {#m}}} other {#h{mins, plural, =0 {} other { #m}}}}",
 		"daysCount": "{count, plural, one {# day} other {# days}}",
 		"completedOverlay": "Completed",
 		"dailyChallengeTitle": "Daily Challenge",

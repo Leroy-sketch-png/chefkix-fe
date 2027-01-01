@@ -88,7 +88,11 @@ import {
 } from '@/components/recipe/RecipeAuthorByline'
 import { RecipeAllergenBanner } from '@/components/recipe/RecipeAllergenBanner'
 import { RecipeStepPreviewHeader } from '@/components/recipe/RecipeStepPreviewHeader'
-import { QualityBadge, qualityTierKey } from '@/components/recipe/QualityBadge'
+import {
+	QualityBadge,
+	qualityTierKey,
+	hasConsistentQuality,
+} from '@/components/recipe/QualityBadge'
 import { Portal } from '@/components/ui/portal'
 import {
 	remixRecipe,
@@ -1244,55 +1248,61 @@ function RecipeDetailContent() {
 								</motion.span>
 
 								{/* Recipe Quality Score */}
-								{recipe.qualityTier && (
-									<motion.span variants={staggerItem}>
-										<TooltipProvider delayDuration={100}>
-											<Tooltip>
-												<TooltipTrigger asChild>
-													<span className='cursor-help'>
-														<QualityBadge
-															tier={recipe.qualityTier}
-															score={recipe.qualityScore}
-															size='md'
-															showLabel
-															showScore
-															animate={false}
-														/>
-													</span>
-												</TooltipTrigger>
-												<TooltipContent className='max-w-xs p-3'>
-													<div className='space-y-1 text-sm'>
-														<p className='font-semibold text-text-primary'>
-															{t('recipeQuality', {
-																tier: tRecipe(
-																	qualityTierKey(recipe.qualityTier),
-																),
-															})}
-														</p>
-														<p className='text-text-secondary'>
-															{tRecipe(
-																`${qualityTierKey(recipe.qualityTier)}Desc`,
-															)}
-														</p>
-														{recipe.qualityScore != null && (
-															<div className='flex items-center gap-2'>
-																<div className='h-1.5 flex-1 overflow-hidden rounded-full bg-border'>
-																	<div
-																		className='h-full rounded-full bg-brand transition-all'
-																		style={{ width: `${recipe.qualityScore}%` }}
-																	/>
+								{recipe.qualityTier &&
+									hasConsistentQuality(
+										recipe.qualityTier,
+										recipe.qualityScore,
+									) && (
+										<motion.span variants={staggerItem}>
+											<TooltipProvider delayDuration={100}>
+												<Tooltip>
+													<TooltipTrigger asChild>
+														<span className='cursor-help'>
+															<QualityBadge
+																tier={recipe.qualityTier}
+																score={recipe.qualityScore}
+																size='md'
+																showLabel
+																showScore
+																animate={false}
+															/>
+														</span>
+													</TooltipTrigger>
+													<TooltipContent className='max-w-xs p-3'>
+														<div className='space-y-1 text-sm'>
+															<p className='font-semibold text-text-primary'>
+																{t('recipeQuality', {
+																	tier: tRecipe(
+																		qualityTierKey(recipe.qualityTier),
+																	),
+																})}
+															</p>
+															<p className='text-text-secondary'>
+																{tRecipe(
+																	`${qualityTierKey(recipe.qualityTier)}Desc`,
+																)}
+															</p>
+															{recipe.qualityScore != null && (
+																<div className='flex items-center gap-2'>
+																	<div className='h-1.5 flex-1 overflow-hidden rounded-full bg-border'>
+																		<div
+																			className='h-full rounded-full bg-brand transition-all'
+																			style={{
+																				width: `${recipe.qualityScore}%`,
+																			}}
+																		/>
+																	</div>
+																	<span className='text-xs font-bold tabular-nums text-text-muted'>
+																		{recipe.qualityScore}/100
+																	</span>
 																</div>
-																<span className='text-xs font-bold tabular-nums text-text-muted'>
-																	{recipe.qualityScore}/100
-																</span>
-															</div>
-														)}
-													</div>
-												</TooltipContent>
-											</Tooltip>
-										</TooltipProvider>
-									</motion.span>
-								)}
+															)}
+														</div>
+													</TooltipContent>
+												</Tooltip>
+											</TooltipProvider>
+										</motion.span>
+									)}
 
 								{/* Views */}
 								<motion.span

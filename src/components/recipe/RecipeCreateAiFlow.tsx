@@ -49,6 +49,7 @@ import {
 } from '@/lib/motion'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
+import { hasConsistentQuality, qualityTierKey } from './QualityBadge'
 import { logDevError, logDevWarn } from '@/lib/dev-log'
 
 // ── Hooks ───────────────────────────────────────────────────────────
@@ -721,7 +722,11 @@ export const RecipeCreateAiFlow = ({
 						createResponse.success,
 					)
 
-					if (!createResponse.success || typeof createResponse.data?.id !== 'string' || !createResponse.data.id.trim()) {
+					if (
+						!createResponse.success ||
+						typeof createResponse.data?.id !== 'string' ||
+						!createResponse.data.id.trim()
+					) {
 						toast.error(t('aiFlowDraftCreateFailed'))
 						setIsSaving(false)
 						return
@@ -1114,7 +1119,11 @@ export const RecipeCreateAiFlow = ({
 						createResponse.success,
 					)
 
-					if (!createResponse.success || typeof createResponse.data?.id !== 'string' || !createResponse.data.id.trim()) {
+					if (
+						!createResponse.success ||
+						typeof createResponse.data?.id !== 'string' ||
+						!createResponse.data.id.trim()
+					) {
 						toast.error(t('aiFlowSaveRecipeFailed'), {
 							description: t('aiFlowCouldNotCreateDraft'),
 						})
@@ -1254,14 +1263,20 @@ export const RecipeCreateAiFlow = ({
 
 					triggerRecipeCompleteConfetti()
 
-					const qualityMsg = publishData?.qualityTier
-						? t('aiFlowQuality', {
-								tier: publishData.qualityTier,
-								score: publishData.qualityScore
-									? ` (${publishData.qualityScore}/100)`
-									: '',
-							})
-						: ''
+					const qualityMsg =
+						publishData?.qualityTier &&
+						hasConsistentQuality(
+							publishData.qualityTier,
+							publishData.qualityScore,
+						)
+							? t('aiFlowQuality', {
+									tier: t(qualityTierKey(publishData.qualityTier)),
+									score:
+										publishData.qualityScore != null
+											? ` (${publishData.qualityScore}/100)`
+											: '',
+								})
+							: ''
 					toast.success(t('aiFlowRecipePublished'), {
 						description: t('aiFlowPublishedDesc', {
 							title: finalRecipe.title,

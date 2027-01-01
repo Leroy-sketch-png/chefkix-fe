@@ -1347,8 +1347,8 @@ describe('CookingSubstitutionButton engineering contract', () => {
 			screen.getByRole('button', {
 				name:
 					'findSubstituteForIngredient:' +
-					(mockCookingLocale === 'vi' && ingredient === 'sugar'
-						? 'đường'
+					(mockCookingLocale === 'vi'
+						? ({ sugar: 'đường', butter: 'bơ' }[ingredient] ?? ingredient)
 						: ingredient),
 			}),
 		)
@@ -1596,6 +1596,29 @@ describe('CookingSubstitutionButton engineering contract', () => {
 	)
 
 	const conflict = 'source_defined_technique_conflict'
+	it.each(['en', 'vi'])(
+		'explains missing allergy evidence in %s',
+		async locale => {
+			mockCookingLocale = locale
+			mockCookingAllergenFlags = ['soy']
+			const messages = (
+				locale === 'vi'
+					? jest.requireActual('../../../../messages/vi.json')
+					: jest.requireActual('../../../../messages/en.json')
+			).cooking
+			const response = withheld(['bounded_ingredient_policy'], 'butter')
+			response.data.substitutions = []
+			mockedSuggest.mockResolvedValueOnce(response)
+			fireEvent.click(
+				openWhipping('Mix butter into the filling.', 'seasoning mix', 'butter'),
+			)
+			await screen.findByText(messages.cookWithheldAllergy)
+			expect(
+				screen.queryByRole('button', { name: substitutionActionName }),
+			).toBeNull()
+			expect(screen.queryByText(messages.cookWithheldIngredient)).toBeNull()
+		},
+	)
 	it.each(['en', 'vi'])(
 		'shows only the latest grounded withholding guidance in %s',
 		async locale => {

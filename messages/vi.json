@@ -10,7 +10,7 @@
 		"expired": "Đã hết hạn",
 		"daysCount": "{count} ngày",
 		"daysCompact": "{days} ngày",
-		"hoursMinutes": "{hours} giờ {mins} phút",
+		"hoursMinutes": "{hours, plural, =0 {{mins, plural, =0 {Dưới 1 phút} other {# phút}}} other {# giờ{mins, plural, =0 {} other { # phút}}}}",
 		"dailyCompact": "Hằng ngày: {title}",
 		"xpBonus": "Thưởng {n} XP"
 	},
@@ -580,7 +580,17 @@
 		"tierNeedsWork": "Cần bổ sung",
 		"tierNeedsWorkDesc": "Một số bước cần mô tả chi tiết hơn.",
 		"tierDraft": "Bản nháp",
-		"tierDraftDesc": "Công thức còn ít thông tin hướng dẫn."
+		"tierDraftDesc": "Công thức còn ít thông tin hướng dẫn.",
+		"communityActivity": "Hoạt động cộng đồng",
+		"personCookedThis": "{count, plural, other {người đã nấu món này}}",
+		"postShared": "{count, plural, other {bài chia sẻ}}",
+		"avgRating": "đánh giá trung bình",
+		"cookerFallback": "Người nấu",
+		"chefFallback": "Đầu bếp",
+		"cookedTimeAgo": "Đã nấu {time}",
+		"someoneFallback": "Một thành viên",
+		"andOthers": "và {count} người khác",
+		"cookedThis": "đã nấu món này"
 	},
 	"recipeDetail": {
 		"photoCredits": "Nguồn ảnh và giấy phép",
@@ -1831,7 +1841,8 @@
 		"previewAbandonDesc": "Bản xem thử sẽ kết thúc. Tiến độ nấu và XP sẽ không được lưu.",
 		"scanSubstitutionPairEvidenceIncomplete": "Bản xuất nguồn đã giữ lại một số liên kết đã biết của một hoặc cả hai thực phẩm. Phần giao có thể chưa đầy đủ.",
 		"muteGuidance": "Tắt giọng đọc hướng dẫn",
-		"resumeGuidance": "Bật giọng đọc hướng dẫn"
+		"resumeGuidance": "Bật giọng đọc hướng dẫn",
+		"cookWithheldAllergy": "Chưa thể gợi ý thay thế. Nguyên liệu có thể xung đột với hồ sơ dị ứng hoặc thiếu thông tin để đối chiếu. Hãy kiểm tra nhãn và thử nguyên liệu khác."
 	},
 	"usdaFoundation": {
 		"completionTitle": "Hồ sơ cụ thể cho sản phẩm, công thức và chế biến",

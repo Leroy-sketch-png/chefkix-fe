@@ -181,6 +181,7 @@ function withheldMessage(
 	reasons: string[] | undefined,
 	ingredient: string,
 	step: string | undefined,
+	hasAllergyProfile: boolean,
 ) {
 	if (!step || !Array.isArray(reasons) || reasons.length !== 1)
 		return 'substitutionWithheld'
@@ -190,7 +191,9 @@ function withheldMessage(
 		case 'unsupported_quantitative_guidance':
 			return 'cookWithheldAmount'
 		case 'bounded_ingredient_policy':
-			return 'cookWithheldIngredient'
+			return hasAllergyProfile
+				? 'cookWithheldAllergy'
+				: 'cookWithheldIngredient'
 		case 'source_defined_technique_conflict':
 			if (
 				/^egg whites?$/i.test(ingredient.trim()) &&
@@ -1405,6 +1408,7 @@ export function CookingSubstitutionButton({
 									response.data.suggestionWithheldReasons,
 									requestIdentity.ingredientName,
 									confirmed ? currentStep : undefined,
+									Boolean(user?.allergenFlags?.length),
 								),
 					)
 					setSubstitutions([])
