@@ -34,7 +34,8 @@ function GraphProvenanceFooter({ evidence }: SubstitutionEvidencePanelProps) {
 	const t = useTranslations('recipe')
 	const provenance =
 		(evidence.contractVersion === 'graph-evidence-v1' ||
-			evidence.contractVersion === 'graph-evidence-v2') && evidence.graphProvenance
+			evidence.contractVersion === 'graph-evidence-v2') &&
+		evidence.graphProvenance
 
 	if (!provenance) return null
 
@@ -78,6 +79,10 @@ export function SubstitutionEvidencePanel({
 		)
 	}
 
+	const groupNotice = evidence.contractVersion === 'graph-evidence-v2' &&
+		evidence.declaredGroupEvidenceMissing === true && (
+			<p className='text-sm text-text-primary'>{t('researchGroupMissing')}</p>
+		)
 	if (evidence.disposition === 'abstain') {
 		const reasons = evidence.abstentionReasons.map(reason =>
 			translateAbstentionReason(t, reason),
@@ -90,6 +95,7 @@ export function SubstitutionEvidencePanel({
 				<p className='text-sm font-medium text-text-primary'>
 					{t('researchRecommendationsWithheld')}
 				</p>
+				{groupNotice}
 				<ul className='mt-1 list-disc space-y-1 pl-5 text-xs text-text-muted'>
 					{reasons.map((reason, index) => (
 						<li key={`${evidence.abstentionReasons[index]}-${index}`}>
@@ -110,6 +116,7 @@ export function SubstitutionEvidencePanel({
 	return (
 		<div className='space-y-2' aria-label={t('researchEvidenceResults')}>
 			<p className='text-xs text-text-muted'>{t('researchEvidenceBoundary')}</p>
+			{groupNotice}
 			<ul className='max-h-64 space-y-2 overflow-y-auto'>
 				{evidence.candidates.map(candidate => (
 					<li

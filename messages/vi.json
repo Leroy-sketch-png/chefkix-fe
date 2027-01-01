@@ -488,6 +488,11 @@
 		"rfApply": "Áp dụng bộ lọc"
 	},
 	"recipe": {
+		"researchGroupMissing": "Một số lựa chọn đã bị loại vì thiếu thông tin về nhóm dị ứng bạn đã khai báo. Hãy kiểm tra nhãn và thông tin về tiếp xúc chéo.",
+		"researchGraphManifestHashLabel": "Mã SHA-256 của tệp kê khai đồ thị",
+		"researchGraphSourceSplitLabel": "Tập dữ liệu nguồn",
+		"researchRecommendationsWithheld": "Không đề xuất thay thế",
+		"researchNoCandidatesAfterFilter": "Không còn lựa chọn nào sau khi lọc.",
 		"communityActivity": "Hoạt động cộng đồng",
 		"personCookedThis": "{count, plural, other {người đã nấu món này}}",
 		"postShared": "{count, plural, other {bài chia sẻ}}",
