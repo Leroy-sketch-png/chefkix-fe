@@ -111,6 +111,32 @@ describe('scan correction through the ingredient workspace', () => {
 		Reflect.set(globalThis, '__scanTestLocale', 'en')
 	})
 
+	it('requests alternatives only on explicit combined confirmation for one multi-mode result', async () => {
+		const graph = jest.mocked(findIngredientGraphSubstitutions)
+		graph.mockImplementationOnce(() => new Promise(() => {}))
+		render(<ScanIngredientWorkspace />, { reactStrictMode: true })
+		fireEvent.change(screen.getByTestId('ingredient-scanner-file-input'), {
+			target: {
+				files: [new File(['fixture'], 'carrot.jpg', { type: 'image/jpeg' })],
+			},
+		})
+		const show = await screen.findByRole('button', {
+			name: 'Confirm carrot and see alternatives',
+		})
+		expect(graph).not.toHaveBeenCalled()
+		fireEvent.click(show)
+		await waitFor(() => expect(graph).toHaveBeenCalledTimes(1))
+		expect(graph.mock.calls[0].slice(0, 3)).toEqual([
+			'carrot',
+			['carrot'],
+			{ allergenConstraints: [] },
+		])
+		const signal = graph.mock.calls[0][3]
+		fireEvent.click(screen.getByRole('button', { name: 'Scan another' }))
+		await waitFor(() => expect(signal?.aborted).toBe(true))
+		expect(graph).toHaveBeenCalledTimes(1)
+	})
+
 	it('requires an explicit graph request after confirmation and cancels on reset', async () => {
 		const graph = jest.mocked(findIngredientGraphSubstitutions)
 		graph.mockImplementationOnce(() => new Promise(() => {}))

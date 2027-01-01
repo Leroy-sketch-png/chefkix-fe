@@ -1945,6 +1945,7 @@
 		"scanClearIngredients": "Clear ingredients",
 		"scanRemoveIngredient": "Remove {ingredient}",
 		"scanConfirmGraph": "Confirm {ingredient} is available",
+		"scanConfirmForSwap": "Confirm {ingredient} and see alternatives",
 		"scanUseDetection": "Use {ingredient} in recipe search",
 		"scanModelDetection": "Model detected: {ingredient}",
 		"scanYoloDetection": "YOLO suggested: {ingredient}",

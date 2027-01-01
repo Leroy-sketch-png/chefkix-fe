@@ -53,6 +53,7 @@ interface IngredientScannerProps {
 	confirmedIngredients?: string[]
 	disableAdditionalConfirmations?: boolean
 	onConfirmAndShow?: (name: string) => void
+	onConfirmForSwap?: (name: string) => void
 	onConfirmedScanIngredient?: (name: string) => void
 	onConfirmedIngredientsChange?: (ingredients: string[]) => void
 	canPrefillManualEntry?: boolean
@@ -110,6 +111,7 @@ export function IngredientScanner({
 	confirmedIngredients,
 	disableAdditionalConfirmations = false,
 	onConfirmAndShow,
+	onConfirmForSwap,
 	onConfirmedScanIngredient,
 	onConfirmedIngredientsChange,
 	canPrefillManualEntry = true,
@@ -1036,6 +1038,33 @@ export function IngredientScanner({
 										className='w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-sm shadow-sm'
 									>
 										<div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
+											{!singleIngredientMode &&
+												displayedDetections.length === 1 &&
+												!selected &&
+												!confirmedDetectionIds.length &&
+												onConfirmForSwap && (
+													<button
+														type='button'
+														disabled={
+															disableAdditionalConfirmations || isEditing
+														}
+														className='min-h-11 rounded-lg border border-border px-3 py-2 font-semibold text-text-primary hover:bg-bg-hover disabled:opacity-50'
+														onClick={() => {
+															m02Timing.confirm(selectedName)
+															setConfirmedDetectionIds([detection.id])
+															onConfirmForSwap(
+																selectedName.trim().replace(/\s+/g, ' '),
+															)
+														}}
+													>
+														{t('scanConfirmForSwap', {
+															ingredient: scanIngredientDisplay(
+																locale,
+																selectedName,
+															),
+														})}
+													</button>
+												)}
 											{singleIngredientMode &&
 												onConfirmAndShow &&
 												!selected && (

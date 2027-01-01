@@ -1210,6 +1210,7 @@
 		"scanUseCamera": "Mở camera",
 		"scanUseCorrectedName": "Dùng tên đã sửa",
 		"scanConfirmGraph": "Xác nhận đang có {ingredient}",
+		"scanConfirmForSwap": "Xác nhận {ingredient} và xem cách thay",
 		"scanUseDetection": "Dùng {ingredient} để tìm công thức",
 		"scanUploadPhoto": "Tải ảnh lên",
 		"scanRetryPhoto": "Thử lại ảnh này",
