@@ -1261,8 +1261,8 @@ export function ProductCompositionExplorer({
 
 	const hasUnknownLinks = Boolean(
 		comparison &&
-			(comparison.first.filteredKnownRelationCount > 0 ||
-				comparison.second.filteredKnownRelationCount > 0),
+		(comparison.first.filteredKnownRelationCount > 0 ||
+			comparison.second.filteredKnownRelationCount > 0),
 	)
 	const visibleProvenance =
 		activeTab === 'graph'

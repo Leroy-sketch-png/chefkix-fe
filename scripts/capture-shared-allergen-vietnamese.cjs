@@ -1,0 +1,36 @@
+const {chromium,expect}=require('@playwright/test')
+const fs=require('node:fs')
+const path=require('node:path')
+const root=path.resolve(__dirname,'../..')
+const out=path.join(root,'output/allergen-shared-ui-20270101')
+const vi=JSON.parse(fs.readFileSync(path.join(root,'.local-demo-20261231/chefkix-fe/messages/vi.json'),'utf8')).cooking
+async function main(){
+ const browser=await chromium.launch({channel:'msedge',headless:true})
+ try{
+  const context=await browser.newContext({serviceWorkers:'allow',viewport:{width:1280,height:1000}})
+  await context.addCookies([{name:'NEXT_LOCALE',value:'vi',url:'http://localhost:3300'}])
+  const page=await context.newPage();page.setDefaultTimeout(25000)
+  await page.goto('http://localhost:3300/auth/sign-in',{waitUntil:'domcontentloaded'})
+  await page.getByTestId('signin-username').fill('chef_minh')
+  await page.getByTestId('signin-password').fill(process.env.CHEFKIX_DEMO_PASSWORD)
+  await page.getByTestId('signin-submit').click()
+  await page.waitForURL(url=>!url.pathname.includes('sign-in'),{timeout:45000})
+  await page.goto('http://localhost:3300/scan',{waitUntil:'domcontentloaded'})
+  await page.locator('#manual-ingredient').fill('butter');await page.locator('#manual-ingredient').press('Enter')
+  const prefix=vi.scanFindGraphSubstitutionsForIngredient.split('{ingredient}')[0]
+  const buttons=page.locator('button[aria-label]')
+  await buttons.filter({hasText:''}).first().waitFor()
+  const labels=await buttons.evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-label')))
+  const target=labels.find(label=>label?.startsWith(prefix))
+  if(!target)throw new Error('Vietnamese graph action was not found')
+  await page.getByRole('button',{name:target,exact:true}).click()
+  const panel=page.getByTestId('scan-graph-results')
+  const ghee=panel.locator('li').filter({has:page.getByTestId('allergen-present-groups')}).filter({hasText:/ghee/i}).first()
+  await expect(ghee.getByTestId('allergen-present-groups')).toHaveText('Sữa',{timeout:45000})
+  const assessment=ghee.getByTestId('backend-allergen-assessment')
+  await assessment.screenshot({path:path.join(out,'the-di-ung-ghee-tieng-viet.png')})
+  fs.writeFileSync(path.join(out,'vietnamese-ui.json'),JSON.stringify({passed:true,presentGroups:await ghee.getByTestId('allergen-present-groups').innerText(),profileComparison:await ghee.getByTestId('allergen-profile-match').innerText(),groupRows:await assessment.locator('[data-group-id]').count(),completedAtUtc:new Date().toISOString()},null,2)+'\n')
+ }finally{await browser.close()}
+ console.log('Vietnamese live card: Sữa and sourced profile comparison verified.')
+}
+main().catch(error=>{console.error(error.stack||error.message);process.exitCode=1})

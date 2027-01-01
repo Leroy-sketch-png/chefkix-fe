@@ -26,12 +26,16 @@ export type CookDiscoverySubstitution = Substitution & {
 	candidateId?: string
 }
 
+export type SwapHint={role:'aromatic'|'garnish';tspPerClove?:number}
 export type CookDiscoveryResponse = {
+ culinaryHints?:Record<string,SwapHint>
 	originalIngredient: string
 	reason: string
 	substitutions: CookDiscoverySubstitution[]
 	discoveryMode?: 'recipe_grounded'
-	discoveryDisposition?: 'ranked' | 'clarify' | 'abstain'
+	discoveryDisposition?: 'ranked' | 'clarify' | 'abstain' | 'graph_reference'
+	discoveryFallbackReason?: string
+	graphRevision?: string
 	discoveryAvailability?: 'not_verified'
 	discoveryStepProvided?: boolean
 	discoveryClarification?: string
@@ -78,12 +82,30 @@ export async function discoverCookSwap(
 					ingredient_action_state: request.ingredientActionState,
 				}),
 			},
+			{
+				headers: { 'X-ChefKix-Cook-Graph-Fallback': 'v1' },
+				timeout: 12000,
+			},
 		)
 		return response.data
 	} catch (error) {
-		return handleDirectAiError<CookDiscoveryResponse>(
+		// Preserve an actual HTTP failure even if the upstream envelope has no statusCode.
+		const transport = error as {
+			response?: { status?: number }
+			code?: string
+		} | null
+		const failure = handleDirectAiError<CookDiscoveryResponse>(
 			error,
 			'Cook discovery is unavailable right now. Keep the original ingredient or try again later.',
 		)
+		return {
+			...failure,
+			success: false,
+			statusCode:
+				transport?.response?.status ??
+				(['ECONNABORTED', 'ETIMEDOUT'].includes(transport?.code ?? '')
+					? 504
+					: failure.statusCode),
+		}
 	}
 }

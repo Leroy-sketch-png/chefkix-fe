@@ -1,0 +1,53 @@
+﻿Ca,Món,Thay cho,Ứng viên,Quyết định trước,Quyết định sau,Khớp hồ sơ,Nút bị khóa,Vị trí,Mã lý do,Phiên bản dữ liệu
+01,Korean Fried Chicken,Honey,Agave nectar,allow_bounded,allow_bounded,,0,Lựa chọn khác,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+01,Korean Fried Chicken,Honey,Maple syrup,allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+02,Korean Fried Chicken,Soy sauce,Coconut aminos,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+02,Korean Fried Chicken,Soy sauce,Tamari,blocked,blocked,soybeans,1,Không thể chọn,legacy_positive_source_conflict,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+02,Korean Fried Chicken,Soy sauce,liquid aminos,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+03,Overnight Oats,Milk,almond milk,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+03,Overnight Oats,Milk,coconut milk,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+03,Overnight Oats,Milk,oat milk,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+04,Overnight Oats,Greek yogurt,Coconut yogurt,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+04,Overnight Oats,Greek yogurt,Sour cream,blocked,blocked,milk,1,Không thể chọn,legacy_positive_source_conflict,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+05,Banana Bread,Butter,Coconut oil,allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+05,Banana Bread,Butter,Ghee,blocked,blocked,milk,1,Không thể chọn,legacy_positive_source_conflict,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+05,Banana Bread,Butter,olive oil,allow_bounded,allow_bounded,,0,Lựa chọn khác,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+06,Banana Bread,Eggs,Aquafaba (3 tbsp),unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+06,Banana Bread,Eggs,Flax egg (1 tbsp ground flax + 3 tbsp water),allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+06,Banana Bread,Eggs,applesauce,allow_bounded,allow_bounded,,0,Lựa chọn khác,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+06,Banana Bread,Eggs,chia eggs,unknown,unknown,,1,Không thể chọn,legacy_name_requires_product_or_family_evidence,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+06,Banana Bread,Eggs,flax eggs,allow_bounded,allow_bounded,,0,Lựa chọn khác,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+07,Banana Bread,Flour,Almond flour,allow_bounded,allow_bounded,,0,Lựa chọn khác,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+07,Banana Bread,Flour,Gluten-free flour blend,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+07,Banana Bread,Flour,coconut flour,allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+08,Bibimbap,Gochujang,Sriracha + miso (2:1),blocked,blocked,soybeans,1,Không thể chọn,legacy_positive_source_conflict,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+09,Bibimbap,Spinach,Kale,allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+09,Bibimbap,Spinach,Swiss chard,allow_bounded,allow_bounded,,0,Lựa chọn khác,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+10,Pad Thai,Fish sauce,Soy sauce + pinch salt,blocked,blocked,soybeans,1,Không thể chọn,legacy_positive_source_conflict,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+10,Pad Thai,Fish sauce,Worcestershire sauce,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+10,Pad Thai,Fish sauce,soy sauce + lime,blocked,blocked,soybeans,1,Không thể chọn,legacy_positive_source_conflict,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+11,Pad Thai,Shrimp,Scallops,allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+12,Peri-Peri Chicken,Chicken,tofu,blocked,blocked,soybeans,1,Không thể chọn,legacy_positive_source_conflict,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+12,Peri-Peri Chicken,Chicken,turkey,allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+13,Peri-Peri Chicken,Garlic,Garlic powder,allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+13,Peri-Peri Chicken,Garlic,Shallot,allow_bounded,allow_bounded,,0,Lựa chọn khác,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+13,Peri-Peri Chicken,Garlic,garlic paste,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+14,Peri-Peri Chicken,Olive oil,Avocado oil,allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+14,Peri-Peri Chicken,Olive oil,vegetable oil,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+15,Greek Moussaka,Milk,almond milk,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+15,Greek Moussaka,Milk,coconut milk,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+15,Greek Moussaka,Milk,oat milk,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+16,Garlic Fried Rice,Garlic,Garlic powder,allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+16,Garlic Fried Rice,Garlic,Shallot,allow_bounded,allow_bounded,,0,Lựa chọn khác,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+16,Garlic Fried Rice,Garlic,garlic paste,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+17,Garlic Fried Rice,Soy sauce,Coconut aminos,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+17,Garlic Fried Rice,Soy sauce,Tamari,blocked,blocked,soybeans,1,Không thể chọn,legacy_positive_source_conflict,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+17,Garlic Fried Rice,Soy sauce,liquid aminos,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+18,Dumplings (Jiaozi),Ginger,Galangal,allow_bounded,allow_bounded,,0,Lựa chọn khác,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+18,Dumplings (Jiaozi),Ginger,Ground ginger,allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+19,Butter Chicken,Butter,Coconut oil,allow_bounded,allow_bounded,,0,Thẻ đầu,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+19,Butter Chicken,Butter,Ghee,blocked,blocked,milk,1,Không thể chọn,legacy_positive_source_conflict,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+19,Butter Chicken,Butter,olive oil,allow_bounded,allow_bounded,,0,Lựa chọn khác,ingredient_sources_screened,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+20,Butter Chicken,Heavy cream,Coconut cream,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+20,Butter Chicken,Heavy cream,cashew cream,unknown,unknown,,1,Không thể chọn,product_formulation_required,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232
+20,Butter Chicken,Heavy cream,greek yogurt,blocked,blocked,milk,1,Không thể chọn,legacy_positive_source_conflict,0e3cfc6a48ba8d9bac92a5fcc4f66d6d781d7291edf358b00a0565cf611b5232

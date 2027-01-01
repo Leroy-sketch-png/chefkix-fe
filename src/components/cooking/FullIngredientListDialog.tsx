@@ -55,6 +55,7 @@ interface FullIngredientListDialogProps {
 		substituteIngredient: string,
 		stepNumber: number,
 		savedUseContext?: string,
+		verifySelection?: () => Promise<boolean>,
 	) => boolean
 }
 
@@ -377,13 +378,14 @@ export function FullIngredientListDialog({
 												}
 												onUserChoice={
 													onUserChoice
-														? (substitute, savedUseContext) => {
+														? (substitute, savedUseContext, verifySelection) => {
 																const queued = savedUseContext
 																	? onUserChoice(
 																			ingredient.name,
 																			substitute,
 																			targetStep.stepNumber,
 																			savedUseContext,
+																			...(verifySelection ? [verifySelection] as const : []),
 																		)
 																	: onUserChoice(
 																			ingredient.name,

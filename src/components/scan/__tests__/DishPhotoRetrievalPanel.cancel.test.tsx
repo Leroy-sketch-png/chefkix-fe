@@ -12,6 +12,7 @@ import type {
 } from '@/lib/types/photo-intelligence'
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'en',
 	useTranslations: () => (key: string) => key,
 }))
 

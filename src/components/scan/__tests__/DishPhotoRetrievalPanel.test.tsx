@@ -8,6 +8,16 @@ import { findPhotoDishSubstitutions } from '@/services/photo-substitution'
 import { ApiError } from '@/lib/error-utils'
 import { ALLERGEN_PROFILE_CHANGE_KEY } from '@/lib/allergen-profile-change'
 
+
+jest.mock('@/components/recipe/BackendIngredientPolicy',()=>{
+ const real=jest.requireActual('@/components/recipe/BackendIngredientPolicy')
+ const {assessment}=jest.requireActual('@/components/recipe/test-fixtures/backend-allergen-contract')
+ return {...real,useIngredientPolicies:({candidates,original}:{candidates:string[];original:string})=>({
+    results:Object.fromEntries(candidates.map(candidate=>[candidate,{original,candidate,allergenAssessment:assessment()}])),
+    answers:{},loading:false,unavailable:false,scope:JSON.stringify(candidates),recheck:jest.fn(),
+ })}
+})
+
 jest.mock('next-intl', () => ({
 	useLocale: () => 'en',
 	useTranslations: () => (key: string) => key,
@@ -241,25 +251,15 @@ it('shows exact FooDB IDs for mapped graph candidates and leaves related names u
 		screen.getByLabelText('scanSubstitutionPromptLabel').closest('form')!,
 	)
 
-	expect(
-		await screen.findAllByText('scanSubstitutionFooDbMapping'),
-	).toHaveLength(2)
-	const crosswalks = screen.getAllByTestId('photo-substitution-foodb-crosswalk')
-	expect(crosswalks[0].textContent).toContain(
-		'Lemon · foodb:1.0:food-id:54 → Lime · foodb:1.0:food-id:53',
-	)
-	expect(crosswalks[1].textContent).toContain(
-		'white vinegar · scanSubstitutionFooDbUnmapped',
-	)
-	expect(
-		screen.getAllByRole('button', {
-			name: 'scanSubstitutionPairEvidenceOpen',
-		}),
-	).toHaveLength(1)
-	expect(
-		screen.getByText('scanSubstitutionPairEvidenceUnresolved'),
-	).toBeInTheDocument()
-	await waitFor(() =>
+	const nodes=await screen.findAllByTestId('swap-node')
+    expect(nodes).toHaveLength(2)
+    expect(screen.queryByTestId('photo-substitution-foodb-crosswalk')).toBeNull()
+    fireEvent.click(nodes[0])
+    expect(screen.getByTestId('photo-substitution-foodb-crosswalk')).toHaveTextContent('Lemon · foodb:1.0:food-id:54 → Lime · foodb:1.0:food-id:53')
+    expect(screen.getByRole('button',{name:'View compound graph'})).toBeInTheDocument()
+    fireEvent.click(nodes[1])
+    expect(screen.getByTestId('photo-substitution-foodb-crosswalk')).toHaveTextContent('white vinegar · Unmapped')
+    await waitFor(() =>
 		expect(findPhotoDishSubstitutions).toHaveBeenCalledWith(
 			analysis,
 			intent,

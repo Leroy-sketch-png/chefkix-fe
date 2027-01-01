@@ -14,7 +14,8 @@ import type {
 	PhotoSubstitutionResult,
 } from '@/lib/types/photo-intelligence'
 
-import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
+import { ScanExcludedOptions } from './ScanExcludedOptions'
+import { ScanRecipeStep, type ScanRecipeChoice } from './ScanRecipeStep'
 import { DishRecipeLookup } from './DishRecipeLookup'
 import { useAuthStore } from '@/store/authStore'
 import type { ApiError } from '@/lib/error-utils'
@@ -49,6 +50,7 @@ function DishPhotoSession() {
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const analysisAbortRef = useRef<AbortController | null>(null)
 	const substitutionAbortRef = useRef<AbortController | null>(null)
+	const [recipeMatches,setRecipeMatches]=useState<ScanRecipeChoice[]>([])
 	const [analysis, setAnalysis] = useState<FoodImageAnalysis | null>(null)
 	const [loading, setLoading] = useState(false)
 	const [dishContext, setDishContext] = useState('')
@@ -94,6 +96,7 @@ function DishPhotoSession() {
 		substitutionAbortRef.current?.abort()
 		substitutionAbortRef.current = null
 		setSubstitutionLoading(false)
+		setRecipeMatches([])
 		setAnalysis(null)
 		setError(null)
 		setSubstitutionPrompt('')
@@ -358,7 +361,7 @@ function DishPhotoSession() {
 					</div>
 
 					{analysis.status !== 'not_food' && (
-						<DishRecipeLookup
+						<DishRecipeLookup onMatches={setRecipeMatches}
 							initialName={
 								analysis.status === 'identified' ? analysis.dishName : null
 							}
@@ -523,6 +526,8 @@ function DishPhotoSession() {
 										{substitutionStatusMessage(substitutionResult)}
 									</p>
 								)}
+								<ScanRecipeStep key={substitutionResult.sourceIngredient} original={substitutionResult.sourceIngredient} matches={recipeMatches}>{recipeStep => (<>
+								<ScanExcludedOptions candidates={substitutionResult.candidates} result={substitutionResult} recipeStep={recipeStep} additionalAllergens={substitutionIntent?.allergenConstraints} dietaryTags={substitutionIntent?.dietaryConstraints} />
 								{substitutionResult.status === 'recommendations' && (
 									<>
 										<p className='text-sm font-medium text-text-primary'>
@@ -530,17 +535,11 @@ function DishPhotoSession() {
 												ingredient: substitutionResult.sourceIngredient,
 											})}
 										</p>
-										<ul className='space-y-2'>
-											{substitutionResult.candidates.map((candidate, index) => (
-												<PhotoGraphSubstitutionCard
-													key={`${candidate.alternative}-${index}`}
-													sourceIngredient={substitutionResult.sourceIngredient}
-													candidate={candidate}
-												/>
-											))}
-										</ul>
+
+
 									</>
 								)}
+								</>)}</ScanRecipeStep>
 								<p className='text-xs leading-5 text-text-muted'>
 									{t('scanSubstitutionGraphCaveat')}
 								</p>

@@ -13,8 +13,10 @@ function titleKey(text: string) {
 
 export function DishRecipeLookup({
 	initialName,
+	onMatches,
 }: {
 	initialName: string | null
+	onMatches?: (matches: {recipeId:string;recipeTitle:string}[]) => void
 }) {
 	const t = useTranslations('cooking')
 	const [name, setName] = useState(initialName?.trim().slice(0, 100) ?? '')
@@ -31,6 +33,7 @@ export function DishRecipeLookup({
 		if (!query || active.current) return
 		const request = new AbortController()
 		active.current = request
+		onMatches?.([])
 		setStatus('loading')
 		try {
 			const response = await getAllRecipes(
@@ -55,15 +58,15 @@ export function DishRecipeLookup({
 					continue
 				if (titleKey(item.title).includes(key)) found.set(item.id, item)
 			}
-			setResults(
-				[...found.values()]
+			const visible=[...found.values()]
 					.sort(
 						(a, b) =>
 							Number(titleKey(b.title) === key) -
 							Number(titleKey(a.title) === key),
 					)
-					.slice(0, 5),
-			)
+					.slice(0, 5)
+			setResults(visible)
+			onMatches?.(visible.map(r=>({recipeId:r.id,recipeTitle:r.title})))
 			setStatus('done')
 		} catch {
 			if (!request.signal.aborted) setStatus('error')
@@ -84,6 +87,7 @@ export function DishRecipeLookup({
 						onChange={event => {
 							active.current?.abort()
 							active.current = null
+							onMatches?.([])
 							setResults([])
 							setStatus('idle')
 							setName(event.target.value)

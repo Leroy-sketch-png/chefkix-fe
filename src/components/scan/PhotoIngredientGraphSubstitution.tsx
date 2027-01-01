@@ -5,7 +5,8 @@ import { Loader2, Search } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
-import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
+import { ScanExcludedOptions } from './ScanExcludedOptions'
+import { ScanRecipeStep, type ScanRecipeChoice } from './ScanRecipeStep'
 import type { CulinaryUse } from '@/lib/cooking/saved-substitution-context'
 import { m02Timing, observeM02Suggestion } from '@/lib/scan/m02-timing'
 import { hasPhotoSubstitutionEvidence } from '@/lib/scan/photo-substitution-sources'
@@ -21,6 +22,7 @@ type NonRecommendationResult = Omit<PhotoSubstitutionResult, 'status'> & {
 export function PhotoIngredientGraphSubstitution({
 	consumeRequest,
 	onRequestSettled,
+	recipeMatches,
 	ingredientName,
 	ingredients,
 	allergenConstraints = [],
@@ -30,6 +32,7 @@ export function PhotoIngredientGraphSubstitution({
 }: {
 	consumeRequest?: (requestKey: string) => void
 	onRequestSettled?: (requestKey: string) => void
+	recipeMatches?: ScanRecipeChoice[]
 	ingredientName: string
 	ingredients: string[]
 	allergenConstraints?: string[]
@@ -345,6 +348,8 @@ export function PhotoIngredientGraphSubstitution({
 										})}
 									</p>
 								)}
+							<ScanRecipeStep key={ingredientName + profileRevision} original={result.sourceIngredient} matches={recipeMatches}>{recipeStep => (<>
+							<ScanExcludedOptions candidates={matchingCandidates} result={result} recipeStep={recipeStep} additionalAllergens={allergenConstraints} />
 							{result.status !== 'recommendations' ? (
 								<p className='text-xs text-text-secondary' role='status'>
 									{result.status === 'constraint_evidence_incomplete'
@@ -414,17 +419,11 @@ export function PhotoIngredientGraphSubstitution({
 											{t('scanSubstitutionUseNoMatch')}
 										</p>
 									)}
-									<ul className='space-y-2'>
-										{matchingCandidates.map((candidate, index) => (
-											<PhotoGraphSubstitutionCard
-												key={`${candidate.alternative}-${index}`}
-												sourceIngredient={result.sourceIngredient}
-												candidate={candidate}
-											/>
-										))}
-									</ul>
+
+
 								</>
 							)}
+							</>)}</ScanRecipeStep>
 						</div>
 					)}
 				</div>

@@ -1,8 +1,18 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { IngredientQuestions } from '@/components/recipe/IngredientQuestions'
+import {
+	useIngredientPolicy,
+	PolicyAttribution,
+	type IngredientPolicyInput,
+} from '@/components/recipe/BackendIngredientPolicy'
+
+import type { IngredientPolicyState } from '@/components/recipe/BackendIngredientPolicy'
 
 interface CookSwapSummaryProps {
+	policyState?: IngredientPolicyState
+	policyInput?: IngredientPolicyInput
 	original: string
 	replacement: string
 	amount?: string | null
@@ -12,6 +22,8 @@ interface CookSwapSummaryProps {
 
 /** Display only the amount and method supplied by the reviewed guidance path. */
 export function CookSwapSummary({
+	policyState,
+	policyInput,
 	original,
 	replacement,
 	amount,
@@ -19,6 +31,11 @@ export function CookSwapSummary({
 	change,
 }: CookSwapSummaryProps) {
 	const t = useTranslations('cooking')
+	const vi = useLocale().startsWith('vi')
+	const ownPolicy = useIngredientPolicy(policyState ? undefined : policyInput)
+	const backendPolicy = policyState ?? ownPolicy
+	const backendGuidance = backendPolicy.result?.guidance
+	const backendRequired = Boolean(policyState || policyInput)
 	return (
 		<div className='space-y-3' data-testid='cook-result-summary'>
 			<div>
@@ -32,27 +49,74 @@ export function CookSwapSummary({
 			<dl className='grid gap-3 sm:grid-cols-2'>
 				<div className='rounded-lg border border-border-subtle bg-bg-card p-3'>
 					<dt className='text-xs font-semibold text-text-secondary'>
-						{t('cookSwapAmount')}
+						{t('cookSwapAmount')}{' '}
+						{backendGuidance?.amountStatus === 'calculated_estimate'
+							? vi
+								? ' · Ước tính'
+								: ' · Estimate'
+							: backendGuidance?.amountStatus ===
+								  'calculated_from_verified_reference'
+								? vi
+									? ' · Theo nguồn'
+									: ' · Sourced'
+								: null}
 					</dt>
 					<dd
 						className='mt-1 text-base leading-relaxed text-text-primary'
 						data-testid='cook-result-amount'
 					>
-						{amount?.trim() || t('cookResultAmountUnknown')}
+						{backendRequired
+							? backendGuidance?.amount ||
+								backendGuidance?.evidenceGaps?.[0] ||
+								t('cookResultAmountUnknown')
+							: amount?.trim() || t('cookResultAmountUnknown')}
 					</dd>
 				</div>
 				<div className='rounded-lg border border-border-subtle bg-bg-card p-3'>
 					<dt className='text-xs font-semibold text-text-secondary'>
-						{t('cookResultMethodLabel')}
+						{t('cookResultMethodLabel')}{' '}
+						{backendGuidance?.methodStatus === 'system_procedure'
+							? vi
+								? ' · Hệ thống đề xuất'
+								: ' · System suggestion'
+							: backendGuidance?.methodStatus === 'verified_reference'
+								? vi
+									? ' · Theo nguồn'
+									: ' · Sourced'
+								: null}
 					</dt>
 					<dd
 						className='mt-1 text-base leading-relaxed text-text-primary'
 						data-testid='cook-result-method'
 					>
-						{action?.trim() || t('cookResultMethodUnknown')}
+						{backendRequired
+							? backendGuidance?.method || t('cookResultMethodUnknown')
+							: action?.trim() || t('cookResultMethodUnknown')}
 					</dd>
 				</div>
 			</dl>
+			<IngredientQuestions
+				key={backendPolicy.answerScope + replacement}
+				state={backendPolicy}
+			/>
+			{backendPolicy.result?.allergenAssessment.decision ===
+				'allow_bounded' && (
+				<p className='text-xs leading-5 text-text-secondary'>
+					{vi
+						? 'Chưa thấy trùng hồ sơ trong dữ liệu đã rà. Vẫn cần kiểm tra nhãn.'
+						: 'No profile match in reviewed data. Check the label.'}
+				</p>
+			)}
+			<details className='rounded-xl bg-bg-elevated px-4 py-3 text-sm leading-6'>
+				<summary className='cursor-pointer font-medium'>
+					{vi ? 'Dị ứng và nguồn đối chiếu' : 'Allergen details and references'}
+				</summary>
+				<PolicyAttribution
+					result={backendPolicy.result}
+					loading={backendPolicy.loading}
+					unavailable={backendPolicy.unavailable}
+				/>
+			</details>
 			{change?.trim() && (
 				<p className='text-sm leading-relaxed text-text-secondary'>{change}</p>
 			)}
