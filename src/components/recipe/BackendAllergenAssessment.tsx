@@ -60,10 +60,10 @@ export function BackendAllergenAssessmentView({
 			role='status'
 			data-testid='backend-allergen-assessment'
 			data-decision={a.decision}
-			className={`space-y-2 rounded-lg border p-3 text-xs ${a.decision === 'blocked' ? 'border-error/40 text-error' : 'border-border-subtle text-text-secondary'}`}
+			className={`space-y-4 rounded-xl border p-4 text-sm leading-6 ${a.decision === 'blocked' ? 'border-error/40 text-error' : 'border-border-subtle text-text-secondary'}`}
 		>
 			<EvidenceDetails assessment={a} />
-			<dl className='space-y-2'>
+			<dl className='space-y-4'>
 				<div>
 					<dt className='font-semibold'>
 						{vi ? 'Nhóm nguồn dị ứng' : 'Allergen source groups'}
@@ -124,11 +124,11 @@ export function BackendAllergenAssessmentView({
 				</div>
 			</dl>
 			{sources.length > 0 && (
-				<div className='space-y-1' data-testid='allergen-evidence-sources'>
+				<div className='space-y-3 break-words' data-testid='allergen-evidence-sources'>
 					<p className='font-semibold'>
 						{vi ? 'Nguồn đối chiếu thành phần' : 'Ingredient-source references'}
 					</p>
-					<ul>
+					<ul className="space-y-2 py-1">
 						{sources.map(
 							source =>
 								/^https:\/\//.test(source.url) && (

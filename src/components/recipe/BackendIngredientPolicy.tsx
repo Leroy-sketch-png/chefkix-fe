@@ -186,13 +186,34 @@ export function useIngredientPolicies(input?: BatchInput) {
 	const currentKey=useRef(requestKey)
 	currentKey.current=requestKey
 	useEffect(() => () => { currentKey.current='' },[])
-	const recheck=async (name:string) => {
+	// A pending Cook Now choice can be applied several steps later. Re-read
+	// the saved profile and compare the fully bound answer again at that point.
+	const manualCheckForSave = (name: string) => {
+		const prior = state.results?.[name]?.allergenAssessment
+		const payload: BatchInput | undefined = key ? JSON.parse(key) : undefined
+		return async () => {
+			if (!owner || owner !== useAuthStore.getState().user?.userId || !payload ||
+				!prior?.graphRevision || prior.selectionPolicy?.mode !== 'manual_confirmation') return false
+			try {
+				const result = (await fetchBoundPolicies(payload,[name],locale,answers))[name]?.allergenAssessment
+				return !!result && result.decision === 'unknown' &&
+					result.selectionPolicy?.mode === 'manual_confirmation' &&
+					JSON.stringify(prior) === JSON.stringify(result) &&
+					owner === useAuthStore.getState().user?.userId
+			} catch { return false }
+		}
+	}
+	const recheck=async (name:string,confirmUnknown?: (a:BackendAllergenAssessment)=>boolean) => {
 		if (!key || !owner || !state.results?.[name]) return false
 		try {
 			const rows=await fetchBoundPolicies(JSON.parse(key),[name],locale,answers)
 			if (currentKey.current!==requestKey) return false
 			setState(prev=>prev.requestKey===requestKey ? {...prev,results:{...prev.results,...rows}} : prev)
-			return rows[name]?.allergenAssessment.decision === 'allow_bounded'
+			const fresh=rows[name]?.allergenAssessment
+            const old=state.results?.[name]?.allergenAssessment
+            if(confirmUnknown) return Boolean(fresh && old && old.decision==='unknown' && fresh.decision==='unknown' &&
+                 fresh.selectionPolicy?.mode==='manual_confirmation' && JSON.stringify(old)===JSON.stringify(fresh) && confirmUnknown(fresh))
+            return fresh?.decision === 'allow_bounded' && fresh.selectionPolicy?.mode === 'eligible'
 		} catch {
 			if (currentKey.current===requestKey) setState({requestKey,loading:false,unavailable:true})
 			return false
@@ -200,7 +221,7 @@ export function useIngredientPolicies(input?: BatchInput) {
 	}
 	const fresh = state.requestKey === requestKey
 	return {
-		answers, setAnswers, scope, recheck,
+		answers, setAnswers, scope, recheck, manualCheckForSave,
 		results: fresh ? state.results : undefined,
 		loading: state.loading || Boolean(key && owner && !fresh),
 		unavailable: fresh && state.unavailable,
@@ -275,7 +296,9 @@ export function PolicyAttribution({
 						<details className='rounded-lg border border-border-subtle p-2' data-testid='backend-amount-calculation'>
 							<summary className='cursor-pointer font-medium'>{vi ? 'Lượng này được tính thế nào?' : 'How was this amount calculated?'}</summary>
 							<p className='mt-2'>{guide.calculation.input.quantity} {guide.calculation.input.unit}</p>
-							<p>{guide.calculation.kind === 'source_recipe_scale'
+							<p>{guide.calculation.kind === 'melted_butter_volume' ? (vi?'113 g bơ = 8 thìa canh. Lượng dầu bằng ¾ thể tích bơ đã đun chảy.':'113 g butter = 8 tbsp. Use ¾ of the melted butter volume.')
+                            : guide.calculation.kind==='product_volume' ? (vi?'Cùng thể tích cho đúng loại si rô đã chọn.':'Same volume for the selected syrup only.')
+                            : guide.calculation.kind === 'source_recipe_scale'
 								? vi ? 'Nhân công thức có nguồn theo lượng đầu vào đã xác định.' : 'Scale the sourced recipe by the measured input.'
 								: guide.calculation.kind === 'edible_portion_mass'
 									? vi ? 'Giữ khối lượng phần ăn được ở cùng trạng thái.' : 'Maintain edible mass in the same state.'

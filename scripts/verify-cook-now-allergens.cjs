@@ -26,7 +26,7 @@ const planned = control
 			}))
 	: all
 const plan =
-	onlyCase === undefined ? planned : planned.filter(t => t.no === onlyCase)
+	onlyCase === undefined ? planned : planned.filter(t => onlyCase.split(',').includes(t.no))
 assert.ok(plan.length, 'Unknown test case for this profile')
 fs.mkdirSync(out, { recursive: true })
 assert.equal(base, 'http://localhost:3300')
@@ -62,6 +62,11 @@ function simplify(row) {
 		revision: a.graphRevision,
 		coverage: a.groupEvidence.length,
 		amount: g.amount,
+		amountStatus: g.amountStatus,
+		methodText: g.method,
+		questions: g.questions?.map(q => q.key),
+		sourceRefs: g.amountSourceRefs,
+		methodRefs: g.methodSourceRefs,
 		usesLLM: g.usesLlm,
 		auto: g.canAutoApply,
 		method: g.methodStatus,
@@ -110,6 +115,9 @@ async function runOne(page, t) {
 				cause: body?.data?.discoveryFallbackReason,
 				revision: body?.data?.graphRevision,
 				picks: body?.data?.substitutions?.map(item => item.name),
+				hints: body?.data?.culinaryHints,
+                    model: r.headers()['x-chefkix-ai-model'],
+                    picksWithIds: body?.data?.substitutions?.map(item => [item.candidateId,item.name]),
 				slate: r
 					.request()
 					.postDataJSON()
@@ -190,48 +198,128 @@ async function runOne(page, t) {
 			}
 		row.autoRows = Array.from(uniq.values())
 		assert.ok(row.autoRows.length)
-		row.excluded = await excluded.evaluateAll(ns =>
-			ns.map(n => ({
-				candidate: n.dataset.candidate,
-				decision: n.dataset.decision,
-				disabled: !!n.querySelector('button[disabled]'),
-				why: n.querySelector('[data-testid=allergen-profile-match]')?.innerText,
-			})),
-		)
-		row.visible = await top.evaluateAll(ns =>
-			ns.map(n => ({
-				text: n.innerText.slice(0, 188),
-				amount: n.querySelector('[data-testid=cook-result-amount]')?.innerText,
-			})),
-		)
-		row.autoShown =
-			(await dialog.getByTestId('recipe-grounded-preview').count()) > 0
 		const opts = dialog.getByTestId('cook-recipe-options').first()
-		row.wasOpen = (await opts.getAttribute('open')) !== null
+		row.wasOpen = await opts.evaluate(el => el.open)
 		row.source = await preview.getAttribute('data-source')
-		const cards = preview.getByTestId('cook-discovery-candidate')
 		const rank = row.ranking.at(-1)
+		const nodes = preview.getByTestId('swap-node')
+		await expect(nodes.first()).toBeVisible({ timeout: 15000 })
+		row.visible = []
 		row.cards = []
-		for (let i = 0; i < (await cards.count()); i++) {
-			const card = cards.nth(i)
-			const name = await card.getAttribute('data-candidate')
+		row.excluded = []
+		row.nodeCount = await nodes.count()
+		if (!control && rank.disposition !== 'abstain')
+			assert.equal(row.nodeCount, row.autoRows.length)
+		if (
+			!control &&
+			rank.disposition === 'abstain' &&
+			row.autoRows.some(a => a.decision === 'allow_bounded')
+		)
+			throw Error('Model abstained on an eligible pair')
+		await preview.screenshot({
+			path: path.join(out, t.no + '-nodes.png'),
+			animations: 'disabled',
+		})
+		for (const node of await nodes.all()) {
+			const name = await node.getAttribute('data-candidate')
 			const item = row.autoRows.find(a => norm(a.name) === norm(name))
-			const source = await card.getAttribute('data-source')
-			assert.ok(item, 'Candidate missing from the policy results')
-			assert.equal(item.decision, 'allow_bounded')
-			assert.equal(
-				await card
-					.getByTestId('backend-allergen-assessment')
-					.getAttribute('data-decision'),
-				'allow_bounded',
-			)
-			const visible = await card.isVisible()
-			assert.equal(visible, i === 0)
-			const canPick = await card.locator('button[aria-pressed]').isEnabled()
-			assert.ok(canPick)
-			row.cards.push({ name, source, visible, canPick })
+			assert.ok(item)
+			assert.equal(await node.getAttribute('data-decision'), item.decision)
+			await node.click()
+			const box = preview.getByTestId('swap-selection')
+			await expect(box).toBeVisible()
+			if (item.decision === 'allow_bounded') {
+				const card = box.getByTestId('cook-discovery-candidate')
+				assert.equal(
+					norm(await card.getAttribute('data-candidate')),
+					norm(name),
+				)
+				assert.equal(
+					await card
+						.getByTestId('backend-allergen-assessment')
+						.getAttribute('data-decision'),
+					'allow_bounded',
+				)
+				const amount = await card.getByTestId('cook-result-amount').innerText()
+				const method = await card.getByTestId('cook-result-method').innerText()
+				if (item.amount) assert.equal(amount.trim(), item.amount.trim())
+				if (item.methodText) assert.equal(method.trim(), item.methodText.trim())
+				const canPick = await card.locator('button[aria-pressed]').isEnabled()
+				assert.equal(canPick, item.amountStatus !== 'not_applicable')
+				row.visible.push(name)
+				const tip = await box.getByText(/AI gợi ý thử, chưa xác minh/).first().innerText({timeout:150}).catch(()=>null)
+                row.cards.push({
+                    tip,
+					name,
+					source: await card.getAttribute('data-source'),
+					visible: true,
+					canPick,
+					amount,
+					method,
+				})
+				if (['01', '05', '13'].includes(t.no) && !row.compound) {
+					await box.getByRole('button', { name: /đồ thị hợp chất/i }).click()
+					const modal = page.getByRole('dialog').last()
+					await expect(modal).toContainText(/chưa có dữ liệu|[0-9]+–[0-9]+/i, {
+						timeout: 15000,
+					})
+					row.compound = (await modal.innerText()).slice(0, 320)
+					await modal.screenshot({
+						path: path.join(out, t.no + '-compound.png'),
+					})
+					await page.keyboard.press('Escape')
+				}
+			} else {
+				const entry = box.getByTestId('excluded-ingredient')
+				const button = entry.getByTestId('manual-swap')
+				const manual = await button.count()
+				if (item.decision === 'blocked') {
+					assert.equal(manual, 0)
+					await expect(
+						entry.getByRole('button', { name: 'Không thể chọn', exact: true }),
+					).toBeDisabled()
+				} else if (manual) {
+					await expect(button).toBeDisabled()
+					const confirm = entry.getByRole('checkbox').first()
+					await confirm.check()
+					await expect(button).toBeEnabled()
+					await confirm.uncheck()
+					await expect(button).toBeDisabled()
+				} else
+					await expect(
+						entry.getByRole('button', { name: 'Không thể chọn', exact: true }),
+					).toBeDisabled()
+				row.excluded.push({
+					candidate: name,
+					decision: item.decision,
+					disabled: true,
+					manualAfterConfirmation: !!manual,
+					why: await entry.getByTestId('allergen-profile-match').innerText(),
+				})
+			}
+			await box.screenshot({
+				path: path.join(
+					out,
+					t.no + '-detail-' + (row.cards.length + row.excluded.length) + '.png',
+				),
+				animations: 'disabled',
+			})
+			await node.click()
 		}
-		if (rank.disposition === 'graph_reference') {
+		if (rank.disposition === 'ranked') {
+            assert.equal(rank.http,200)
+            assert.equal(rank.provenance,'model_ranked_v1')
+            assert.ok(rank.picks.length)
+            assert.deepEqual(row.cards.filter(c=>c.source==='ai').map(c=>c.name),rank.picks)
+            for (const c of row.cards) {
+                if (c.tip) {
+                    assert.equal(c.source,'ai')
+                    assert.equal(c.name.toLowerCase(),'shallot')
+                    assert.ok(rank.hints)
+                }
+            }
+        }
+        if (rank.disposition === 'graph_reference') {
 			assert.equal(rank.provenance, 'screened_ingredient_graph_v1')
 			assert.equal(rank.revision, revision)
 			assert.ok(row.cards.length && row.wasOpen)
@@ -252,16 +340,7 @@ async function runOne(page, t) {
 		}
 		if (!row.autoRows.some(a => a.decision === 'allow_bounded'))
 			assert.equal(row.cards.length, 0)
-		if (row.cards.length > 1) {
-			const toggle = preview
-				.locator('li > details > summary')
-				.filter({ hasText: /Lựa chọn khác/ })
-				.first()
-			await toggle.click()
-			for (const card of await cards.all()) await expect(card).toBeVisible()
-			await toggle.click()
-			row.expandedAndChecked = true
-		}
+		row.expandedAndChecked = true
 		if (row.cards.length > 0) {
 			await preview.screenshot({
 				path: path.join(out, t.no + '-options.png'),
@@ -407,6 +486,36 @@ async function runOne(page, t) {
 		}
 		assert.deepEqual(row.uiDifferences, [])
 		assert.ok(!row.networkError, row.networkError)
+		if (process.argv.includes('--manual-confirm') && ['02','16'].includes(t.no)) {
+            const alternative=t.no==='02'?'Coconut aminos':'garlic paste'
+			await own.locator('summary').first().click()
+			await preview
+				.locator('[data-testid=swap-node][data-candidate="'+alternative+'"]')
+				.click()
+			const entry = preview.getByTestId('excluded-ingredient')
+			await entry.getByRole('checkbox').first().check()
+			const policy = page.waitForResponse(
+				r =>
+					r.request().method() === 'POST' &&
+					new URL(r.url()).pathname === policyPath,
+			)
+			await entry.getByTestId('manual-swap').click()
+			const fresh = (await (await policy).json()).data.results[0]
+			assert.equal(fresh.candidate, alternative)
+			assert.equal(fresh.allergenAssessment.decision, 'unknown')
+			await expect(entry).not.toBeVisible({ timeout: 7000 })
+			await sleep(450)
+			await page.screenshot({ path: path.join(out, 'yellow-selected.png') })
+			row.manualChoice = 'unknown acknowledged, rechecked, selection accepted'
+            if(t.no==='16'){
+              const apply=page.getByRole('button',{name:/Thêm lựa chọn của tôi vào bước 1/i})
+              await expect(apply).toBeEnabled({timeout:7000})
+              await apply.click()
+              await expect(page.getByText(messages.ownCookChoiceRecorded,{exact:true}).first()).toBeVisible({timeout:4500})
+              row.applied=true
+              await page.screenshot({ path: path.join(out, 'yellow-applied.png') })
+            }
+		}
 		row.ok = true
 	} catch (err) {
 		row.ok = false
@@ -454,6 +563,8 @@ async function main() {
 		const { page, context, request } = await signedIn(browser, 'chef_minh')
 		if (process.argv.includes('--full-panel'))
 			await page.setViewportSize({ width: 1440, height: 2180 })
+		if (process.argv.includes('--mobile'))
+			await page.setViewportSize({ width: 390, height: 844 })
 		const start = await request(current),
 			before = await request(prefs)
 		assert.ok(!start, 'An active session exists on the demo account')
@@ -483,6 +594,7 @@ async function main() {
 					if (created) assert.equal(prior.sessionId, created.sessionId)
 					for (const t of batch) {
 						if (!(await runOne(page, t))) failed++
+                        if (process.argv.includes('--pace-groq')) await sleep(4600)
 					}
 					const after = await request(current)
 					for (const k of [

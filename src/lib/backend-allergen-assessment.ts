@@ -33,6 +33,10 @@ export interface AllergenGroupEvidence {
 	sources: PolicySource[]
 }
 export interface BackendAllergenAssessment {
+	selectionPolicy?: {
+		mode: 'locked' | 'manual_confirmation' | 'eligible'
+		reason: string
+	}
 	graphRevision?: string
 	clarification?: {
 		mode: string

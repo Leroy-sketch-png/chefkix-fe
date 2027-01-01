@@ -16,7 +16,6 @@ import type {
 
 import { ScanExcludedOptions } from './ScanExcludedOptions'
 import { ScanRecipeStep, type ScanRecipeChoice } from './ScanRecipeStep'
-import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
 import { DishRecipeLookup } from './DishRecipeLookup'
 import { useAuthStore } from '@/store/authStore'
 import type { ApiError } from '@/lib/error-utils'
@@ -528,7 +527,7 @@ function DishPhotoSession() {
 									</p>
 								)}
 								<ScanRecipeStep key={substitutionResult.sourceIngredient} original={substitutionResult.sourceIngredient} matches={recipeMatches}>{recipeStep => (<>
-								<ScanExcludedOptions result={substitutionResult} recipeStep={recipeStep} additionalAllergens={substitutionIntent?.allergenConstraints} dietaryTags={substitutionIntent?.dietaryConstraints} />
+								<ScanExcludedOptions candidates={substitutionResult.candidates} result={substitutionResult} recipeStep={recipeStep} additionalAllergens={substitutionIntent?.allergenConstraints} dietaryTags={substitutionIntent?.dietaryConstraints} />
 								{substitutionResult.status === 'recommendations' && (
 									<>
 										<p className='text-sm font-medium text-text-primary'>
@@ -536,18 +535,7 @@ function DishPhotoSession() {
 												ingredient: substitutionResult.sourceIngredient,
 											})}
 										</p>
-										<ul className='space-y-2'>
-											{substitutionResult.candidates.map((candidate, index) => (
-												<PhotoGraphSubstitutionCard
-													key={`${candidate.alternative}-${index}`}
-													sourceIngredient={substitutionResult.sourceIngredient}
-													candidate={candidate}
-													recipeStep={recipeStep}
-													additionalAllergens={substitutionIntent?.allergenConstraints}
-													dietaryTags={substitutionIntent?.dietaryConstraints}
-												/>
-											))}
-										</ul>
+
 
 									</>
 								)}

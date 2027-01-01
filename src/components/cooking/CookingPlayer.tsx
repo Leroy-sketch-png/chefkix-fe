@@ -2614,6 +2614,7 @@ export const CookingPlayer = () => {
 			substituteIngredient: string,
 			targetStepNumber: number,
 			savedUseContext?: string,
+			verifySelection?: () => Promise<boolean>,
 		): boolean => {
 			if (!recipe?.id || !session?.sessionId) return false
 			return selectSavedUseForCooking({
@@ -2622,13 +2623,15 @@ export const CookingPlayer = () => {
 				substituteIngredient,
 				targetStepNumber,
 				context: savedUseContext,
+				...(verifySelection ? { verifySelection } : {}),
 			})
 		},
 		[recipe?.id, session?.sessionId, selectSavedUseForCooking],
 	)
 
+	const checkingPending = useRef(false)
 	const handleApplyPendingCookChoice = useCallback(
-		(adjustment: CookChoiceAdjustment) => {
+		async (adjustment: CookChoiceAdjustment) => {
 			if (
 				!applicablePendingCookChoice ||
 				!recipe ||
@@ -2642,6 +2645,24 @@ export const CookingPlayer = () => {
 				)
 			)
 				return
+			const verify = applicablePendingCookChoice.verifySelection
+			if (verify) {
+				if (checkingPending.current) return
+				checkingPending.current = true
+				let approved = false
+				try {
+					approved = await verify()
+				} catch { approved = false }
+				finally { checkingPending.current = false }
+				const latest = useCookingStore.getState()
+				if (!approved || latest.pendingCookChoice !== applicablePendingCookChoice ||
+					latest.session?.sessionId !== session?.sessionId ||
+					latest.session?.currentStep !== pendingCookChoiceTargetStep ||
+					!['in_progress', 'paused'].includes(latest.session?.status ?? '')) {
+					toast.error(locale.startsWith('vi') ? 'Không thể xác minh lại. Hãy mở lại phần thay nguyên liệu.' : 'Cannot verify this choice. Reopen substitutions.')
+					return
+				}
+			}
 			const recorded = handleOwnCookChoice(
 				applicablePendingCookChoice.originalIngredient,
 				applicablePendingCookChoice.substituteIngredient,
@@ -2654,6 +2675,8 @@ export const CookingPlayer = () => {
 		},
 		[
 			applicablePendingCookChoice,
+			locale,
+			session?.sessionId,
 			pendingCookChoiceSafety?.status,
 			recipe,
 			handleOwnCookChoice,
@@ -3795,12 +3818,14 @@ export const CookingPlayer = () => {
 																						onUserChoice={(
 																							substituteIngredient,
 																							savedUseContext,
+																							verifySelection,
 																						) =>
 																							handleQueueIngredientDialogChoice(
 																								ing.name,
 																								substituteIngredient,
 																								currentStepNumber,
 																								savedUseContext,
+																							verifySelection,
 																							)
 																						}
 																					/>

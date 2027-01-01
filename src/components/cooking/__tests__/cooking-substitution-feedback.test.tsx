@@ -189,6 +189,7 @@ jest.mock('@/components/recipe/BackendIngredientPolicy', () => {
 	>('@/components/recipe/test-fixtures/backend-allergen-contract')
 	const candidates = new Map<string, string[]>([
 		['ghee', ['milk']],
+        ['oat milk', []],
 		['sour cream', ['milk']],
 		['soy milk', ['soybeans']],
 		['tofu', ['soybeans']],
@@ -225,7 +226,7 @@ jest.mock('@/components/recipe/BackendIngredientPolicy', () => {
 				const value = assessment(
 					matched.length
 						? 'blocked'
-						: flags.includes('custom:maple')
+						: flags.includes('custom:maple') || name.toLowerCase()==='oat milk'
 							? 'unknown'
 							: 'allow_bounded',
 				)
@@ -4692,7 +4693,8 @@ describe('compact screened pantry swap', () => {
 			target: { value: 'Nothing added.' },
 		})
 		fireEvent.click(screen.getByRole('button', { name: 'cookFindUsingInputs' }))
-		const rejected = await screen.findByTestId('excluded-ingredient')
+		fireEvent.click(await screen.findByRole('button',{name:/tofu.*Blocked/i}))
+        const rejected = await screen.findByTestId('excluded-ingredient')
 		expect(rejected).toHaveAttribute('data-candidate', 'tofu')
 		expect(rejected).toHaveAttribute('data-decision', 'blocked')
 		expect(
@@ -4777,7 +4779,11 @@ describe('M454 mounted Cook Now discovery guards', () => {
 				message: 'service unavailable',
 			})
 			sample()
-			const offered = await screen.findAllByTestId('cook-discovery-candidate')
+			const available=(await screen.findAllByTestId('swap-node')).filter(n=>n.dataset.decision==='allow_bounded')
+            expect(available.map(n=>n.dataset.candidate)).toEqual(['coconut oil'])
+            expect(screen.getAllByTestId('swap-node').find(n=>n.dataset.candidate==='oat milk')).toHaveAttribute('data-decision','unknown')
+            fireEvent.click(available[0])
+            const offered = await screen.findAllByTestId('cook-discovery-candidate')
 			expect(offered).toHaveLength(1)
 			expect(offered[0]).toHaveAttribute('data-candidate', 'coconut oil')
 			expect(offered[0]).toHaveAttribute('data-source', 'knowledge_graph')
@@ -4787,7 +4793,8 @@ describe('M454 mounted Cook Now discovery guards', () => {
 			expect(
 				screen.queryByRole('button', { name: 'cookConfirmAndApply' }),
 			).toBeNull()
-			expect(screen.getByTestId('excluded-ingredient')).toHaveAttribute(
+			fireEvent.click(screen.getAllByTestId('swap-node').find(n=>n.dataset.candidate==='Ghee')!)
+            expect(screen.getByTestId('excluded-ingredient')).toHaveAttribute(
 				'data-candidate',
 				'Ghee',
 			)
@@ -4840,7 +4847,10 @@ describe('M454 mounted Cook Now discovery guards', () => {
 			},
 		})
 		sample()
-		const offered = await screen.findAllByTestId('cook-discovery-candidate')
+		const available=(await screen.findAllByTestId('swap-node')).filter(n=>n.dataset.decision==='allow_bounded')
+            expect(available.map(n=>n.dataset.candidate)).toEqual(['coconut oil'])
+            fireEvent.click(available[0])
+            const offered = await screen.findAllByTestId('cook-discovery-candidate')
 		expect(offered.map(row => row.dataset.candidate)).toEqual(['coconut oil'])
 	})
 	it('keeps an empty graph response visible with the policy reason and no AI label', async () => {
@@ -4857,7 +4867,8 @@ describe('M454 mounted Cook Now discovery guards', () => {
 			},
 		})
 		sample()
-		expect(await screen.findByText('cookDiscoveryPolicy')).toBeVisible()
+		expect(await screen.findByText(/No suggestions passed the filter|Chưa có gợi ý qua bộ lọc|cookDiscoveryPolicy/)).toBeVisible()
+        expect(screen.queryAllByTestId('swap-node').every(n=>n.dataset.decision!=='allow_bounded')).toBe(true)
 		expect(screen.queryByTestId('cook-discovery-candidate')).toBeNull()
 	})
 
@@ -4974,7 +4985,8 @@ describe('M454 mounted Cook Now discovery guards', () => {
 				currentStep: 'Trộn thịt heo xay với bắp cải.',
 			}),
 		)
-		fireEvent.click(screen.getByRole('button', { name: 'cookConfirmStock' }))
+		fireEvent.click(await screen.findByTestId('swap-node'))
+        fireEvent.click(screen.getByRole('button', { name: 'cookConfirmStock' }))
 		expect(
 			await screen.findByRole('button', { name: 'cookConfirmedStock' }),
 		).toBeVisible()
@@ -5029,7 +5041,8 @@ describe('M454 mounted Cook Now discovery guards', () => {
 		)
 
 		expect(await screen.findByText('nước cốt chanh vàng')).toBeVisible()
-		const card = within(screen.getByTestId('recipe-grounded-guidance'))
+		fireEvent.click(await screen.findByTestId('swap-node'))
+        const card = within(screen.getByTestId('recipe-grounded-guidance'))
 		expect(card.getByTestId('cook-result-amount')).toHaveTextContent(
 			'Chưa có lượng dùng được xác minh.',
 		)
@@ -5099,7 +5112,8 @@ describe('M454 mounted Cook Now discovery guards', () => {
 			screen.getByRole('button', { name: /findSubstituteForIngredient/u }),
 		)
 		await screen.findByText('nước cốt chanh vàng')
-		fireEvent.click(screen.getByRole('button', { name: 'cookConfirmAndApply' }))
+		fireEvent.click(await screen.findByTestId('swap-node'))
+        fireEvent.click(screen.getByRole('button', { name: 'cookConfirmAndApply' }))
 		await waitFor(() => expect(onChoice).toHaveBeenCalledTimes(1))
 		expect(
 			screen.getByRole('button', { name: 'cookConfirmAndApply' }),

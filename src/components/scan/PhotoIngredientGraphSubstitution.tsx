@@ -7,7 +7,6 @@ import type { PhotoSubstitutionResult } from '@/lib/types/photo-intelligence'
 import { findIngredientGraphSubstitutions } from '@/services/photo-substitution'
 import { ScanExcludedOptions } from './ScanExcludedOptions'
 import { ScanRecipeStep, type ScanRecipeChoice } from './ScanRecipeStep'
-import { PhotoGraphSubstitutionCard } from './PhotoGraphSubstitutionCard'
 import type { CulinaryUse } from '@/lib/cooking/saved-substitution-context'
 import { m02Timing, observeM02Suggestion } from '@/lib/scan/m02-timing'
 import { hasPhotoSubstitutionEvidence } from '@/lib/scan/photo-substitution-sources'
@@ -350,7 +349,7 @@ export function PhotoIngredientGraphSubstitution({
 									</p>
 								)}
 							<ScanRecipeStep key={ingredientName + profileRevision} original={result.sourceIngredient} matches={recipeMatches}>{recipeStep => (<>
-							<ScanExcludedOptions result={result} recipeStep={recipeStep} additionalAllergens={allergenConstraints} />
+							<ScanExcludedOptions candidates={matchingCandidates} result={result} recipeStep={recipeStep} additionalAllergens={allergenConstraints} />
 							{result.status !== 'recommendations' ? (
 								<p className='text-xs text-text-secondary' role='status'>
 									{result.status === 'constraint_evidence_incomplete'
@@ -420,17 +419,7 @@ export function PhotoIngredientGraphSubstitution({
 											{t('scanSubstitutionUseNoMatch')}
 										</p>
 									)}
-									<ul className='space-y-2'>
-										{matchingCandidates.map((candidate, index) => (
-											<PhotoGraphSubstitutionCard
-												key={`${candidate.alternative}-${index}`}
-												sourceIngredient={result.sourceIngredient}
-												candidate={candidate}
-												recipeStep={recipeStep}
-												additionalAllergens={allergenConstraints}
-											/>
-										))}
-									</ul>
+
 
 								</>
 							)}

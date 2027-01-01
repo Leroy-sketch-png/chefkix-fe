@@ -38,7 +38,8 @@ import {
 	CompoundExplanation,
 } from '@/components/recipe/CompoundExplanation'
 import { USDAFoundationInlineDifference } from '@/components/recipe/USDAFoundationInlineDifference'
-import { ExcludedIngredientOptions } from '@/components/recipe/IngredientEvidence'
+import { SwapMap, CompoundMap, ReviewNode, manualReview, Hint } from '@/components/recipe/SwapMap'
+import type {SwapHint} from '@/services/cook-discovery'
 import { CheckIngredientAllergens } from '@/components/recipe/CheckIngredientAllergens'
 import { useIngredientPolicies } from '@/components/recipe/BackendIngredientPolicy'
 import { AllergenSafetyIndicator } from '@/components/recipe/AllergenSafetyIndicator'
@@ -113,6 +114,7 @@ interface CookingSubstitutionButtonProps {
 	onUserChoice?: (
 		substituteIngredient: string,
 		savedUseContext?: string,
+		verifySelection?: () => Promise<boolean>,
 	) => boolean
 }
 
@@ -628,7 +630,9 @@ export function CookingSubstitutionButton({
 		allergenFlagsKey,
 	})
 
-	const closeDialog = useCallback(() => {
+	const [mapPick,setMapPick]=useState({scope:'',name:''})
+    const closeDialog = useCallback(() => {
+        setMapPick({scope:'',name:''})
 		requestGenerationRef.current += 1
 		setLoading(false)
 		setOpen(false)
@@ -908,7 +912,7 @@ export function CookingSubstitutionButton({
 					ingredientIdentityKey(item.name) !==
 					ingredientIdentityKey(ingredientName),
 			)
-			setGraphNames({scope:evidenceScope,names:[...graphEntries.map(entry => entry.alternative),...unfilteredModelCandidates.map(item => item.name)]})
+			setGraphNames({scope:evidenceScope,edges:graphEntries.map(entry=>entry.alternative),names:[...graphEntries.map(entry => entry.alternative),...unfilteredModelCandidates.map(item => item.name)]})
 			const modelCandidates = pantryContextOverride?.trim()
 				? unfilteredModelCandidates.filter(
 						item => !isExplicitlyExcluded(item.name, pantryContextOverride),
@@ -1019,7 +1023,16 @@ export function CookingSubstitutionButton({
 					})
 					.filter((item): item is Substitution => item !== null)
 				if (ranked.length) {
-					setProactiveSubstitutions(ranked)
+					setRankHints({scope:evidenceScope,ranked:ranked.map(x=>x.name),items:Object.fromEntries(modelData.substitutions.flatMap(item=>{
+                            const local=item.candidateId?candidateById.get(item.candidateId):null
+                            const hint=item.candidateId?modelData.culinaryHints?.[item.candidateId]:null
+                            return local&&hint?[[local.name,hint]]:[]
+                        }))})
+                        // Separately label reviewed graph alternatives. Never treat them as AI picks.
+                        const otherEdges = graphSlate.filter(edge => graphEntries.some(g=>g.alternative===edge.name) &&
+                            !ranked.some(r=>boundName(r.name)===boundName(edge.name)) &&
+                            resolveAllergenSafety(edge,authoredFlags).status!=='blocked')
+                        setProactiveSubstitutions([...ranked,...otherEdges])
 					setProactiveSource('ai')
 					setProactiveDisposition(null)
 					return
@@ -1082,7 +1095,8 @@ export function CookingSubstitutionButton({
 	const cookStepContext = stepContext || activeStepContext
 
 	const evidenceScope = JSON.stringify([user?.userId, allergenFlagsKey, restrictionView, recipeId, sessionId, stepNumber, cookStepContext, ingredientName])
-	const [graphNames,setGraphNames] = useState<{ scope: string; names: string[] }>()
+	const [rankHints,setRankHints]=useState<{scope:string;items:Record<string,SwapHint>;ranked:string[]}>()
+    const [graphNames,setGraphNames] = useState<{ scope: string; names: string[]; edges?: string[] }>()
 	const policyNames = new Map<string,string>()
 	for (const name of [...[...substitutions, ...proactiveSubstitutions].map(item => item.name), ...(graphNames?.scope === evidenceScope ? graphNames.names : [])]) {
 		const key = name.trim().toLowerCase()
@@ -2311,7 +2325,28 @@ export function CookingSubstitutionButton({
 		</section>
 	)
 
-	const renderProactiveCandidate = (item: Substitution) => {
+	const vi=locale.startsWith('vi')
+    const mapRows=[
+        ...visibleProactive.map(item=>({incompatible:policyFor(item.name).result?.guidance?.amountStatus==='not_applicable',name:boundName(item.name),label:displayIngredient(item.name),assessment:policyFor(item.name).result!.allergenAssessment})),
+        ...excluded.map(x=>({name:x.alternative,label:displayIngredient(x.alternative),assessment:x.allergenAssessment,disabled:explicitVetoes.has(x.alternative)}))
+    ]
+    const mayQueue=stepNumber!=null&&activeStepNumber!=null&&stepNumber>=activeStepNumber
+    const userPick=async(name:string)=>{
+        const gen=requestGenerationRef.current
+        if(!onUserChoice||!mayQueue||submitting||!authoredPreferences||authoredSettingsUnverified||profileRefreshing||
+           explicitVetoes.has(name)||panPastFatChoice||hasBatterLiquidConflict(ingredientName,name,cookStepContext)||
+           resolveAllergenSafety({name,ratio:null,notes:'',confidenceScore:null},authoredFlags).status==='blocked'||
+           !manualReview(policyFor(name).result?.allergenAssessment))return false
+        setSubmitting(true)
+        try{
+           if(!await candidateAllergenPolicy.recheck(name,manualReview)||profileValidationRef.current||gen!==requestGenerationRef.current)return false
+           const done=onUserChoice(name,vi?'Tự chọn · Chưa xác minh dị ứng':'Manual choice · Allergens unverified',candidateAllergenPolicy.manualCheckForSave(name))
+           if(done)setOpen(false)
+           return done
+        }finally{setSubmitting(false)}
+    }
+    const isRanked=(name:string)=>proactiveSource==='ai'&&rankHints?.scope===evidenceScope&&rankHints.ranked.includes(name)
+    const renderProactiveCandidate = (item: Substitution) => {
 		const assessment = policyFor(item.name).result?.allergenAssessment
 		if (assessment && assessment.decision !== 'allow_bounded') return null
 		if (explicitVetoes.has(boundName(item.name))) return vetoNotice(item.name)
@@ -2327,14 +2362,15 @@ export function CookingSubstitutionButton({
 			unit: stepUnit,
 			locale,
 		})
-		const blockedBySafety = !backendAllowed(item.name)
+		const incompatible=policyFor(item.name).result?.guidance?.amountStatus==='not_applicable'
+        const blockedBySafety = incompatible || !backendAllowed(item.name)
 		const blockedByStepConflict = hasBatterLiquidConflict(
 			ingredientName,
 			item.name,
 			cookStepContext,
 		)
 		const directApplyEligible = Boolean(
-			proactiveSource === 'ai' &&
+			isRanked(item.name) &&
 			confirmCookInputs &&
 				!referenceOnly &&
 				!confirmed &&
@@ -2351,9 +2387,10 @@ export function CookingSubstitutionButton({
 		)
 		return (
 			<li key={item.name} data-testid='cook-discovery-candidate' data-candidate={item.name}
-				data-source={proactiveSource === 'local' ? 'knowledge_graph' : 'ai'}
+				data-source={isRanked(item.name) ? 'ai':'knowledge_graph'}
 				className='flex flex-col gap-3'>
-				<div data-testid={guidance ? 'recipe-grounded-guidance' : undefined}>
+				{proactiveSource==='ai'&&!isRanked(item.name)&&<p className="text-xs text-text-secondary">{vi?'Tham khảo từ đồ thị. AI chưa xếp hạng lựa chọn này.':'Graph alternative. Not ranked by AI.'}</p>}
+                <div data-testid={guidance ? 'recipe-grounded-guidance' : undefined}>
 					<CookSwapSummary
 						policyState={policyFor(item.name)}
 						policyInput={{
@@ -2392,7 +2429,7 @@ export function CookingSubstitutionButton({
 				<button
 					type='button'
 					disabled={
-						!backendAllowed(item.name) ||
+						blockedBySafety ||
 						submitting ||
 						confirmed ||
 						cookActionState === 'finished' ||
@@ -2400,7 +2437,7 @@ export function CookingSubstitutionButton({
 					}
 					aria-pressed={confirmed}
 					onClick={async () => {
-						if (confirmed || !backendAllowed(item.name)) return
+						if (confirmed || blockedBySafety) return
 						if (directApplyEligible) {
 							void applyRecipeGroundedChoice(item.name)
 							return
@@ -2418,7 +2455,7 @@ export function CookingSubstitutionButton({
 					}}
 					className='min-h-10 rounded-lg border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-60'
 				>
-					{confirmed
+					{incompatible?(vi?'Không phù hợp với bước này':'Unsuitable for this step'):confirmed
 						? t('cookConfirmedStock')
 						: directApplyEligible
 							? t('cookConfirmAndApply')
@@ -2475,7 +2512,7 @@ export function CookingSubstitutionButton({
 					if (submitting) event.preventDefault()
 				}}
 				overlayClassName='bg-black/60'
-				className='max-h-[min(90dvh,48rem)] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-modal'
+				className='max-h-[92dvh] w-[calc(100%-1rem)] sm:max-w-4xl overflow-y-auto rounded-2xl border border-border-subtle bg-bg-card p-3 sm:p-6 shadow-modal'
 			>
 				{profileRefreshing &&
 					confirmCookInputs &&
@@ -2537,9 +2574,11 @@ export function CookingSubstitutionButton({
 						<X className='size-5' />
 					</button>
 				</header>
-				{confirmCookInputs && open && <ExcludedIngredientOptions entries={excluded}
-					scope={candidateAllergenPolicy.scope} onAnswer={candidateAllergenPolicy.setAnswers} />}
-				{confirmCookInputs && open && <CheckIngredientAllergens key={evidenceScope}
+				{confirmCookInputs&&open&&excluded.length>0&&!proactiveHasRun&&!proactiveLoading&&<SwapMap scope={candidateAllergenPolicy.scope} original={displayIngredient(ingredientName)} rows={mapRows} render={name=>{
+     const row=policyFor(name).result
+     return row?<ReviewNode row={row} submit={fields=>candidateAllergenPolicy.setAnswers(name,fields)}/>:null
+    }}/>}
+    {confirmCookInputs && open && <CheckIngredientAllergens key={evidenceScope}
 					original={ingredientName} recipeId={recipeId} stepNumber={stepNumber}
 					step={cookStepContext} recipeTitle={recipeTitle} profileRevision={restrictionView}
 					additionalAllergens={authoredPreferences?.allergies}
@@ -2671,7 +2710,7 @@ export function CookingSubstitutionButton({
 									<details
 										open={
 											proactiveLoading || discoveryPending ||
-											visibleProactive.length > 0 ||
+											visibleProactive.length > 0 || excluded.length > 0 ||
 											proactiveSource === 'local' ||
 											proactiveDisposition === 'policy' ||
 											proactiveDisposition === 'excluded' ||
@@ -2723,29 +2762,22 @@ export function CookingSubstitutionButton({
 														)}
 													</p>
 												)}
-												{visibleProactive.length > 0 ? (
-													<ul className='space-y-2'>
-														{visibleProactive
-															.slice(0, 1)
-															.map(renderProactiveCandidate)}
-														{visibleProactive.length > 1 && (
-															<li>
-																<details className='rounded-lg border border-border-subtle'>
-																	<summary className='cursor-pointer px-3 py-2 text-sm font-semibold text-text-primary'>
-																		{t('cookDiscoveryOtherOptions', {
-																			count: visibleProactive.length - 1,
-																		})}
-																	</summary>
-																	<ul className='space-y-2 px-3 pb-3'>
-																		{visibleProactive
-																			.slice(1)
-																			.map(renderProactiveCandidate)}
-																	</ul>
-																</details>
-															</li>
-														)}
-													</ul>
-												) : !proactiveLoading ? (
+												  {proactiveDisposition==='policy'&&excluded.length>0&&<p className="text-sm">{vi?'Chưa có gợi ý qua bộ lọc. Chọn từng nút để xem lý do.':'No suggestions passed the filter. Select a node to see why.'}</p>}
+    {mapRows.length > 0 && !discoveryUnverified && !authoredSettingsUnverified && !profileRefreshing ? (
+    <SwapMap selection={mapPick} onPick={setMapPick} original={displayIngredient(ingredientName)} scope={candidateAllergenPolicy.scope} rows={mapRows} render={name=>{
+        const row=policyFor(name).result
+        const opt=visibleProactive.find(x=>boundName(x.name)===name)
+        if(!row)return null
+        return <>
+         {opt?<><ul>{renderProactiveCandidate(opt)}</ul><Hint row={row} hint={proactiveSource==='ai'&&rankHints?.scope===evidenceScope?rankHints.items[opt.name]:undefined}/></>:
+          <ReviewNode row={row} disabled={explicitVetoes.has(name)} submit={fields=>candidateAllergenPolicy.setAnswers(name,fields)}
+            choose={mayQueue&&onUserChoice&&!referenceOnly&&!panPastFatChoice&&(cookActionState===null||cookActionState==='unfinished')&&
+            graphNames?.scope===evidenceScope&&graphNames.edges?.includes(name)&&!isExplicitlyExcluded(name,availableDraft)&&
+            (!fallbackRevision||fallbackRevision===row.allergenAssessment.graphRevision)?()=>userPick(name):undefined}/>}
+         <CompoundMap original={ingredientName} name={name}/>
+        </>
+    }}/>
+    ) : !proactiveLoading ? (
 													<div className='space-y-2'>
 														<p className='text-sm text-text-secondary'>
 															{t(

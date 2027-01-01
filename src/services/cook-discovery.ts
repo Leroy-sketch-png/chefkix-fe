@@ -26,7 +26,9 @@ export type CookDiscoverySubstitution = Substitution & {
 	candidateId?: string
 }
 
+export type SwapHint={role:'aromatic'|'garnish';tspPerClove?:number}
 export type CookDiscoveryResponse = {
+ culinaryHints?:Record<string,SwapHint>
 	originalIngredient: string
 	reason: string
 	substitutions: CookDiscoverySubstitution[]
