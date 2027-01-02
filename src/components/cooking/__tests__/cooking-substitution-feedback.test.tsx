@@ -4835,6 +4835,7 @@ describe('M454 mounted Cook Now discovery guards', () => {
 			expect(offered).toHaveLength(1)
 			expect(offered[0]).toHaveAttribute('data-candidate', 'coconut oil')
 			expect(offered[0]).toHaveAttribute('data-source', 'knowledge_graph')
+			expect(within(offered[0]).getByText(/Compare nutrition · USDA|So sánh dinh dưỡng · USDA/)).toBeVisible()
 			expect(
 				within(offered[0]).getByRole('button', { name: 'cookConfirmStock' }),
 			).toBeEnabled()

@@ -59,6 +59,8 @@ export interface IngredientIdentity {
 		| 'unknown'
 	nativeGraphNodeId?: string | null
 	chefkixIdentityId?: string | null
+	graphCkiId?: string | null
+	graphCkiStatus?: string | null
 	foodbFoodId?: string | null
 	foodbOfficialName?: string | null
 	foodbPublicId?: string | null

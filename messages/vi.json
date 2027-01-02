@@ -1958,6 +1958,7 @@
 		"inlineTitle": "Dinh dưỡng tham chiếu USDA",
 		"chooseReferenceForms": "So sánh các dạng tham chiếu USDA đã chọn",
 		"referenceWarning": "Đây là các dạng nguyên bản từ USDA, không phải kết luận rằng chúng trùng với nguyên liệu hay là khuyến nghị. Việc chọn dạng là lựa chọn tham chiếu rõ ràng; ChefKix không tự suy ra đó là nguyên liệu trong công thức.",
+		"identityConflict": "Tên và mã nguyên liệu chưa khớp. Hệ thống chưa tự chọn hồ sơ USDA; bạn có thể nhập và chọn dạng tham chiếu để so sánh.",
 		"sourceReferenceLabel": "Dạng tham chiếu nguồn",
 		"candidateReferenceLabel": "Dạng tham chiếu thay thế",
 		"referencePlaceholder": "Nhập đúng tên dạng USDA",

@@ -34,12 +34,14 @@ import { IngredientQuestions } from '@/components/recipe/IngredientQuestions'
 import { SubstitutionNutrition } from '@/components/recipe/SubstitutionNutrition'
 import { manualReview } from '@/components/recipe/SwapMap'
 import { confirmedPantryName } from '@/lib/cooking/confirmed-pantry-names'
+import { graphCkiForLookup } from '@/lib/ingredient-identity'
 import { getExplicitStepChoice } from '@/lib/explicit-recipe-option'
 import type { CookingSubstitutionButtonProps } from './CookingSubstitutionButton'
 
 type Option = {
 	name: string
 	origin: 'graph' | 'recipe' | 'ai'
+	candidateCkiId?: string
 	ai?: CookContextOption
 }
 type Profile = { allergies: string[]; dietaryRestrictions: string[] }
@@ -72,6 +74,7 @@ export function CookNowSubstitutionDialog(
 	const sequence = useRef(0)
 	const pendingAI = useRef<AbortController | null>(null)
 	const step = props.stepContext || props.activeStepContext || ''
+	const sourceCkiId = graphCkiForLookup(props.ingredientIdentity)
 	const scope = JSON.stringify([
 		user?.userId,
 		user?.allergenFlags,
@@ -102,7 +105,9 @@ export function CookNowSubstitutionDialog(
 		setSaving(false)
 		setError('')
 		void Promise.all([
-			getSubstitutions(confirmedPantryName(props.ingredientName) ?? cookingIngredientDisplay('en', props.ingredientName)),
+			(sourceCkiId
+				? getSubstitutions(confirmedPantryName(props.ingredientName) ?? cookingIngredientDisplay('en', props.ingredientName), sourceCkiId)
+				: getSubstitutions(confirmedPantryName(props.ingredientName) ?? cookingIngredientDisplay('en', props.ingredientName))),
 			getCookingPreferences(),
 		])
 			.then(([response, preferences]) => {
@@ -131,7 +136,10 @@ export function CookNowSubstitutionDialog(
 						item =>
 							item.name.toLowerCase() !== props.ingredientName.toLowerCase(),
 					)
-					.map(item => ({ name: item.name, origin: 'graph' }))
+					.map(item => ({
+						name: item.name, origin: 'graph',
+						candidateCkiId: response.data?.find(edge => edge.alternative.trim().toLowerCase() === item.name.toLowerCase())?.alternativeCkiId ?? undefined,
+					}))
 				const authored = getExplicitStepChoice(
 					step,
 					props.ingredientName,
@@ -590,6 +598,8 @@ export function CookNowSubstitutionDialog(
 											<SubstitutionNutrition
 												originalIngredient={props.ingredientName}
 												candidateIngredient={option.name}
+									originalCkiId={sourceCkiId}
+						candidateCkiId={option.candidateCkiId}
 												context={step}
 												ingredientAmount={inputQuantity != null ? `${inputQuantity} ${inputUnit || ''}`.trim() : undefined}
 											/>

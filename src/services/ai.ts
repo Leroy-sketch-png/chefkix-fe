@@ -227,6 +227,9 @@ export interface SubstitutionEvidenceAssessment {
 
 export interface ProductGraphPairIdentity {
 	status: 'resolved' | 'unresolved' | 'ambiguous' | 'unavailable'
+	/** Graph identities can be present even when an exact FooDB form is unavailable. */
+	originalChefKixIdentityId?: string | null
+	candidateChefKixIdentityId?: string | null
 	originalFoodId: string | null
 	candidateFoodId: string | null
 	/** Exact source labels supplied by the trusted FooDB crosswalk. */

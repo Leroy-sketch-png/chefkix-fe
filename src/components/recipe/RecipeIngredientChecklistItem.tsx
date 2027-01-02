@@ -7,6 +7,7 @@ import { IngredientCheck } from '@/components/cooking/IngredientCheck'
 import { SavedUseSourceText } from '@/components/cooking/SavedUseSourceText'
 import { SavedTechniqueEvidenceCard } from '@/components/cooking/SavedTechniqueEvidenceCard'
 import type { Ingredient } from '@/lib/types/recipe'
+import { graphCkiForLookup } from '@/lib/ingredient-identity'
 import type { IngredientSubstitution } from '@/lib/types/search'
 import { getSubstitutions } from '@/services/search'
 import { SubstitutionButton } from './SubstitutionButton'
@@ -137,7 +138,8 @@ export function RecipeIngredientChecklistItem({
 		const generation = ++requestGeneration.current
 		setSavedNotesLoading(true)
 		setSavedNotesError(false)
-		void getSubstitutions(ingredient.name)
+		const ckiId = graphCkiForLookup(ingredient.identity)
+		void (ckiId ? getSubstitutions(ingredient.name, ckiId) : getSubstitutions(ingredient.name))
 			.then(response => {
 				if (generation !== requestGeneration.current) return
 				if (response.success && Array.isArray(response.data)) {

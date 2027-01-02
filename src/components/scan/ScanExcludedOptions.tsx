@@ -312,6 +312,8 @@ export function ScanExcludedOptions({
 											originalIngredient={original}
 											candidateIngredient={name}
 											context={card?.context ?? undefined}
+											originalCkiId={card?.productGraphIdentity?.originalChefKixIdentityId ?? undefined}
+											candidateCkiId={card?.productGraphIdentity?.candidateChefKixIdentityId ?? undefined}
 										/>
 									</details>
 								</>

@@ -6940,6 +6940,7 @@
 		"inlineTitle": "USDA nutrient reference",
 		"chooseReferenceForms": "Compare explicit USDA reference forms",
 		"referenceWarning": "These are source-native USDA forms, not an identity match or a recommendation. Selecting a form is an explicit reference choice; ChefKix does not infer that it is the recipe ingredient.",
+		"identityConflict": "The ingredient name and identity do not match. No USDA form was selected automatically. You can enter and select a reference form for comparison.",
 		"sourceReferenceLabel": "Source reference form",
 		"candidateReferenceLabel": "Candidate reference form",
 		"referencePlaceholder": "Type an exact USDA form",

@@ -1,0 +1,1610 @@
+{
+  "schema": "chefkix.graph-usda-cki/1",
+  "catalogSha256": "beffd18aaac86266449edc80773bb1b3bd2cf83006d8e7ae7b34ec826794f9e2",
+  "sourceRulesSha256": "5ed4da2a58d1f56f294f6666f293f2d86b07c919f221ff0cbec4ab55eed634e9",
+  "bindings": [
+    {
+      "graphName": "agave nectar",
+      "ckiId": "CKI-0080",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "aleppo pepper + cayenne (3:1)",
+      "ckiId": "CKI-0081",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "almond flour",
+      "ckiId": "CKI-0001",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "almond flour"
+    },
+    {
+      "graphName": "almond meal",
+      "ckiId": "CKI-0002",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "almond meal"
+    },
+    {
+      "graphName": "almond milk",
+      "ckiId": "CKI-0003",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "almond milk"
+    },
+    {
+      "graphName": "ancho chili powder",
+      "ckiId": "CKI-0082",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "annatto oil",
+      "ckiId": "CKI-0083",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "apple",
+      "ckiId": "CKI-0084",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "apple cider vinegar",
+      "ckiId": "CKI-0085",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "applesauce",
+      "ckiId": "CKI-0004",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "applesauce"
+    },
+    {
+      "graphName": "aquafaba (3 tbsp)",
+      "ckiId": "CKI-0086",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "arctic char",
+      "ckiId": "CKI-0087",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "arrowroot powder",
+      "ckiId": "CKI-0088",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "avocado",
+      "ckiId": "CKI-0089",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "avocado oil",
+      "ckiId": "CKI-0005",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "avocado oil"
+    },
+    {
+      "graphName": "baby spinach",
+      "ckiId": "CKI-0090",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "baking powder",
+      "ckiId": "CKI-0091",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "baking soda",
+      "ckiId": "CKI-0092",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "baking soda + cream of tartar (1:2)",
+      "ckiId": "CKI-0093",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "banana",
+      "ckiId": "CKI-0094",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "banana blossom",
+      "ckiId": "CKI-0095",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "basmati rice",
+      "ckiId": "CKI-0096",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "bbq sauce + soy sauce (2:1)",
+      "ckiId": "CKI-0097",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "bean sprouts",
+      "ckiId": "CKI-0098",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "beef",
+      "ckiId": "CKI-0099",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "beef bones",
+      "ckiId": "CKI-0100",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "bell pepper",
+      "ckiId": "CKI-0101",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "black pepper",
+      "ckiId": "CKI-0006",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "black pepper"
+    },
+    {
+      "graphName": "breadcrumbs",
+      "ckiId": "CKI-0007",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "breadcrumbs"
+    },
+    {
+      "graphName": "broccoli slaw",
+      "ckiId": "CKI-0102",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "brown sugar",
+      "ckiId": "CKI-0103",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "bucatini",
+      "ckiId": "CKI-0104",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "bulgur wheat",
+      "ckiId": "CKI-0105",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "butter",
+      "ckiId": "CKI-0008",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "butter"
+    },
+    {
+      "graphName": "buttermilk",
+      "ckiId": "CKI-0009",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "buttermilk"
+    },
+    {
+      "graphName": "butternut squash",
+      "ckiId": "CKI-0106",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "cabbage",
+      "ckiId": "CKI-0107",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "cacao powder",
+      "ckiId": "CKI-0108",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "canned tomatoes",
+      "ckiId": "CKI-0010",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "canned tomatoes"
+    },
+    {
+      "graphName": "caraway seeds",
+      "ckiId": "CKI-0109",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "carrot",
+      "ckiId": "CKI-0110",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "cashew cream",
+      "ckiId": "CKI-0011",
+      "status": "existing_v1",
+      "kind": "recipe",
+      "ruleKey": "cashew cream"
+    },
+    {
+      "graphName": "cashew cream cheese",
+      "ckiId": "CKI-0111",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "cauliflower rice",
+      "ckiId": "CKI-0012",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "cauliflower rice"
+    },
+    {
+      "graphName": "cayenne pepper",
+      "ckiId": "CKI-0112",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "chia eggs",
+      "ckiId": "CKI-0013",
+      "status": "existing_v1",
+      "kind": "recipe",
+      "ruleKey": "chia eggs"
+    },
+    {
+      "graphName": "chicken",
+      "ckiId": "CKI-0014",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "chicken"
+    },
+    {
+      "graphName": "chicken breast",
+      "ckiId": "CKI-0113",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "chicken thigh",
+      "ckiId": "CKI-0114",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "chili",
+      "ckiId": "CKI-0115",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "chili flakes",
+      "ckiId": "CKI-0116",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "chives",
+      "ckiId": "CKI-0117",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "cilantro",
+      "ckiId": "CKI-0015",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "cilantro"
+    },
+    {
+      "graphName": "cinnamon",
+      "ckiId": "CKI-0118",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "cocoa powder",
+      "ckiId": "CKI-0119",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "coconut aminos",
+      "ckiId": "CKI-0016",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "coconut aminos"
+    },
+    {
+      "graphName": "coconut cream",
+      "ckiId": "CKI-0017",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "coconut cream"
+    },
+    {
+      "graphName": "coconut flour",
+      "ckiId": "CKI-0018",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "coconut flour"
+    },
+    {
+      "graphName": "coconut milk",
+      "ckiId": "CKI-0019",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "coconut milk"
+    },
+    {
+      "graphName": "coconut oil",
+      "ckiId": "CKI-0020",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "coconut oil"
+    },
+    {
+      "graphName": "coconut sugar",
+      "ckiId": "CKI-0021",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "coconut sugar"
+    },
+    {
+      "graphName": "coconut yogurt",
+      "ckiId": "CKI-0120",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "cornstarch",
+      "ckiId": "CKI-0121",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "couscous",
+      "ckiId": "CKI-0122",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "crab",
+      "ckiId": "CKI-0123",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "cream cheese",
+      "ckiId": "CKI-0124",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "crushed cornflakes",
+      "ckiId": "CKI-0125",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "crushed crackers",
+      "ckiId": "CKI-0022",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "crushed crackers"
+    },
+    {
+      "graphName": "cumin",
+      "ckiId": "CKI-0126",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "cumin + coriander + cardamom blend",
+      "ckiId": "CKI-0127",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "daikon",
+      "ckiId": "CKI-0128",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "doenjang",
+      "ckiId": "CKI-0129",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "dried bird eye chillies",
+      "ckiId": "CKI-0130",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "eggplant",
+      "ckiId": "CKI-0131",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "eggs",
+      "ckiId": "CKI-0023",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "eggs"
+    },
+    {
+      "graphName": "fish sauce",
+      "ckiId": "CKI-0024",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "fish sauce"
+    },
+    {
+      "graphName": "five spice powder (1/4 tsp per star)",
+      "ckiId": "CKI-0132",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "flat-leaf parsley",
+      "ckiId": "CKI-0133",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "flax egg (1 tbsp ground flax + 3 tbsp water)",
+      "ckiId": "CKI-0134",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "flax eggs",
+      "ckiId": "CKI-0025",
+      "status": "existing_v1",
+      "kind": "recipe",
+      "ruleKey": "flax eggs"
+    },
+    {
+      "graphName": "flour",
+      "ckiId": "CKI-0026",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "flour"
+    },
+    {
+      "graphName": "galangal",
+      "ckiId": "CKI-0135",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "garam masala",
+      "ckiId": "CKI-0136",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "garlic",
+      "ckiId": "CKI-0027",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "garlic"
+    },
+    {
+      "graphName": "garlic paste",
+      "ckiId": "CKI-0028",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "garlic paste"
+    },
+    {
+      "graphName": "garlic powder",
+      "ckiId": "CKI-0029",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "garlic powder"
+    },
+    {
+      "graphName": "ghee",
+      "ckiId": "CKI-0033",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "ghee"
+    },
+    {
+      "graphName": "ginger",
+      "ckiId": "CKI-0030",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "ginger"
+    },
+    {
+      "graphName": "glass noodles",
+      "ckiId": "CKI-0137",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "gluten-free flour blend",
+      "ckiId": "CKI-0031",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "gluten-free flour blend"
+    },
+    {
+      "graphName": "gluten-free spaghetti",
+      "ckiId": "CKI-0138",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "goat meat",
+      "ckiId": "CKI-0139",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "gochugaru",
+      "ckiId": "CKI-0140",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "gochujang",
+      "ckiId": "CKI-0141",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "granny smith apple",
+      "ckiId": "CKI-0142",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "greek yogurt",
+      "ckiId": "CKI-0032",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "greek yogurt"
+    },
+    {
+      "graphName": "green onion",
+      "ckiId": "CKI-0143",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "ground beef",
+      "ckiId": "CKI-0144",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "ground ginger",
+      "ckiId": "CKI-0034",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "ground ginger"
+    },
+    {
+      "graphName": "ground turkey",
+      "ckiId": "CKI-0145",
+      "status": "proposed_new",
+      "kind": "food",
+      "ruleKey": "turkey"
+    },
+    {
+      "graphName": "gyoza wrappers",
+      "ckiId": "CKI-0146",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "halloumi",
+      "ckiId": "CKI-0147",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "heavy cream",
+      "ckiId": "CKI-0035",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "heavy cream"
+    },
+    {
+      "graphName": "hoisin sauce",
+      "ckiId": "CKI-0148",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "honey",
+      "ckiId": "CKI-0036",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "honey"
+    },
+    {
+      "graphName": "impossible meat",
+      "ckiId": "CKI-0149",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "jalapeno",
+      "ckiId": "CKI-0150",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "jasmine rice",
+      "ckiId": "CKI-0151",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "jicama",
+      "ckiId": "CKI-0152",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "kale",
+      "ckiId": "CKI-0153",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "kasuri methi",
+      "ckiId": "CKI-0154",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "ketchup",
+      "ckiId": "CKI-0037",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "ketchup"
+    },
+    {
+      "graphName": "kiwi",
+      "ckiId": "CKI-0155",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "korean radish",
+      "ckiId": "CKI-0156",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "leek",
+      "ckiId": "CKI-0157",
+      "status": "proposed_new",
+      "kind": "food",
+      "ruleKey": "leeks"
+    },
+    {
+      "graphName": "leeks",
+      "ckiId": "CKI-0038",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "leeks"
+    },
+    {
+      "graphName": "lemon",
+      "ckiId": "CKI-0039",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "lemon"
+    },
+    {
+      "graphName": "lemongrass",
+      "ckiId": "CKI-0158",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "lettuce",
+      "ckiId": "CKI-0159",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "lime",
+      "ckiId": "CKI-0040",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "lime"
+    },
+    {
+      "graphName": "liquid aminos",
+      "ckiId": "CKI-0041",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "liquid aminos"
+    },
+    {
+      "graphName": "mango",
+      "ckiId": "CKI-0160",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "maple syrup",
+      "ckiId": "CKI-0042",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "maple syrup"
+    },
+    {
+      "graphName": "mascarpone",
+      "ckiId": "CKI-0161",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "milk",
+      "ckiId": "CKI-0043",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "milk"
+    },
+    {
+      "graphName": "milk + lemon juice",
+      "ckiId": "CKI-0044",
+      "status": "existing_v1",
+      "kind": "recipe",
+      "ruleKey": "milk + lemon juice"
+    },
+    {
+      "graphName": "milk + vinegar",
+      "ckiId": "CKI-0045",
+      "status": "existing_v1",
+      "kind": "recipe",
+      "ruleKey": "milk + vinegar"
+    },
+    {
+      "graphName": "miso paste",
+      "ckiId": "CKI-0162",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "miso paste + anchovy paste",
+      "ckiId": "CKI-0163",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "monk fruit sweetener",
+      "ckiId": "CKI-0164",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "mozzarella",
+      "ckiId": "CKI-0165",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "mushroom oyster sauce",
+      "ckiId": "CKI-0166",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "mushrooms",
+      "ckiId": "CKI-0167",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "napa cabbage",
+      "ckiId": "CKI-0168",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "nutritional yeast",
+      "ckiId": "CKI-0046",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "nutritional yeast"
+    },
+    {
+      "graphName": "oat cream",
+      "ckiId": "CKI-0047",
+      "status": "existing_v1",
+      "kind": "recipe",
+      "ruleKey": "oat cream"
+    },
+    {
+      "graphName": "oat milk",
+      "ckiId": "CKI-0048",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "oat milk"
+    },
+    {
+      "graphName": "olive oil",
+      "ckiId": "CKI-0049",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "olive oil"
+    },
+    {
+      "graphName": "onion",
+      "ckiId": "CKI-0050",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "onion"
+    },
+    {
+      "graphName": "oyster",
+      "ckiId": "CKI-0169",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "oyster sauce",
+      "ckiId": "CKI-0170",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "paneer",
+      "ckiId": "CKI-0171",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "panko",
+      "ckiId": "CKI-0051",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "panko"
+    },
+    {
+      "graphName": "paprika",
+      "ckiId": "CKI-0172",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "paprika in oil",
+      "ckiId": "CKI-0173",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "parmesan",
+      "ckiId": "CKI-0052",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "parmesan"
+    },
+    {
+      "graphName": "parsley",
+      "ckiId": "CKI-0053",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "parsley"
+    },
+    {
+      "graphName": "pasta",
+      "ckiId": "CKI-0054",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "pasta"
+    },
+    {
+      "graphName": "pea",
+      "ckiId": "CKI-0174",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "peach",
+      "ckiId": "CKI-0175",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "pear",
+      "ckiId": "CKI-0176",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "pecorino romano",
+      "ckiId": "CKI-0055",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "pecorino romano"
+    },
+    {
+      "graphName": "plain yogurt",
+      "ckiId": "CKI-0056",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "plain yogurt"
+    },
+    {
+      "graphName": "poblano pepper",
+      "ckiId": "CKI-0177",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "pork",
+      "ckiId": "CKI-0178",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "pork belly",
+      "ckiId": "CKI-0179",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "pork bones",
+      "ckiId": "CKI-0180",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "pork hock",
+      "ckiId": "CKI-0181",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "pork shoulder",
+      "ckiId": "CKI-0182",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "potato",
+      "ckiId": "CKI-0183",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "potato starch",
+      "ckiId": "CKI-0184",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "provolone",
+      "ckiId": "CKI-0185",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "quinoa",
+      "ckiId": "CKI-0057",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "quinoa"
+    },
+    {
+      "graphName": "ramen noodles",
+      "ckiId": "CKI-0186",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "regular breadcrumbs",
+      "ckiId": "CKI-0187",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "rice",
+      "ckiId": "CKI-0058",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "rice"
+    },
+    {
+      "graphName": "rice noodles",
+      "ckiId": "CKI-0059",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "rice noodles"
+    },
+    {
+      "graphName": "rice vinegar",
+      "ckiId": "CKI-0188",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "roasted red peppers",
+      "ckiId": "CKI-0060",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "roasted red peppers"
+    },
+    {
+      "graphName": "rock sugar",
+      "ckiId": "CKI-0189",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "saffron",
+      "ckiId": "CKI-0190",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "saffron + paprika",
+      "ckiId": "CKI-0191",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "salmon",
+      "ckiId": "CKI-0192",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "salt",
+      "ckiId": "CKI-0061",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "salt"
+    },
+    {
+      "graphName": "sambal oelek",
+      "ckiId": "CKI-0193",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "savoy cabbage",
+      "ckiId": "CKI-0194",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "scallops",
+      "ckiId": "CKI-0195",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "serrano pepper",
+      "ckiId": "CKI-0196",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "sesame oil",
+      "ckiId": "CKI-0197",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "shallot",
+      "ckiId": "CKI-0062",
+      "status": "proposed_alias",
+      "kind": "food",
+      "ruleKey": "shallots"
+    },
+    {
+      "graphName": "shallots",
+      "ckiId": "CKI-0062",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "shallots"
+    },
+    {
+      "graphName": "shiitake mushrooms",
+      "ckiId": "CKI-0198",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "shredded cabbage",
+      "ckiId": "CKI-0199",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "shrimp",
+      "ckiId": "CKI-0200",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "shrimp paste",
+      "ckiId": "CKI-0201",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "sour cream",
+      "ckiId": "CKI-0202",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "sourdough starter",
+      "ckiId": "CKI-0203",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "soy sauce",
+      "ckiId": "CKI-0063",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "soy sauce"
+    },
+    {
+      "graphName": "soy sauce (diluted)",
+      "ckiId": "CKI-0204",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "soy sauce + lime",
+      "ckiId": "CKI-0064",
+      "status": "existing_v1",
+      "kind": "recipe",
+      "ruleKey": "soy sauce + lime"
+    },
+    {
+      "graphName": "soy sauce + pinch salt",
+      "ckiId": "CKI-0205",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "spaghetti",
+      "ckiId": "CKI-0206",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "spinach",
+      "ckiId": "CKI-0207",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "sriracha",
+      "ckiId": "CKI-0208",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "sriracha + miso (2:1)",
+      "ckiId": "CKI-0209",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "star anise",
+      "ckiId": "CKI-0210",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "stevia",
+      "ckiId": "CKI-0065",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "stevia"
+    },
+    {
+      "graphName": "sugar",
+      "ckiId": "CKI-0066",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "sugar"
+    },
+    {
+      "graphName": "sun-dried tomatoes",
+      "ckiId": "CKI-0067",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "sun-dried tomatoes"
+    },
+    {
+      "graphName": "sunflower seed butter",
+      "ckiId": "CKI-0211",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "sweet basil + mint",
+      "ckiId": "CKI-0212",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "sweet potato",
+      "ckiId": "CKI-0213",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "swiss chard",
+      "ckiId": "CKI-0214",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "tahini",
+      "ckiId": "CKI-0215",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "tahini + soy sauce",
+      "ckiId": "CKI-0216",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "tamari",
+      "ckiId": "CKI-0068",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "tamari"
+    },
+    {
+      "graphName": "tempeh",
+      "ckiId": "CKI-0217",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "thai basil",
+      "ckiId": "CKI-0069",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "thai basil"
+    },
+    {
+      "graphName": "tipo 00 flour",
+      "ckiId": "CKI-0218",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "tofu",
+      "ckiId": "CKI-0073",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "tofu"
+    },
+    {
+      "graphName": "tomato",
+      "ckiId": "CKI-0070",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "tomato"
+    },
+    {
+      "graphName": "tomato paste",
+      "ckiId": "CKI-0071",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "tomato paste"
+    },
+    {
+      "graphName": "tomato sauce (reduced)",
+      "ckiId": "CKI-0072",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "tomato sauce (reduced)"
+    },
+    {
+      "graphName": "trout",
+      "ckiId": "CKI-0219",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "turkey",
+      "ckiId": "CKI-0074",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "turkey"
+    },
+    {
+      "graphName": "turmeric",
+      "ckiId": "CKI-0220",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "turmeric + paprika",
+      "ckiId": "CKI-0221",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "udon noodles",
+      "ckiId": "CKI-0222",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "vanilla bean paste",
+      "ckiId": "CKI-0223",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "vanilla extract",
+      "ckiId": "CKI-0224",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "vegetable oil",
+      "ckiId": "CKI-0075",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "vegetable oil"
+    },
+    {
+      "graphName": "white pepper",
+      "ckiId": "CKI-0076",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "white pepper"
+    },
+    {
+      "graphName": "white sugar + molasses (1 cup + 1 tbsp)",
+      "ckiId": "CKI-0225",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "white vinegar",
+      "ckiId": "CKI-0077",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "white vinegar"
+    },
+    {
+      "graphName": "wonton wrappers",
+      "ckiId": "CKI-0226",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "worcestershire sauce",
+      "ckiId": "CKI-0078",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "worcestershire sauce"
+    },
+    {
+      "graphName": "yeast",
+      "ckiId": "CKI-0227",
+      "status": "reserved_needs_review",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "zucchini",
+      "ckiId": "CKI-0228",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "zucchini noodles",
+      "ckiId": "CKI-0079",
+      "status": "existing_v1",
+      "kind": "food",
+      "ruleKey": "zucchini noodles"
+    }
+  ]
+}

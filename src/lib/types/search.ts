@@ -90,6 +90,7 @@ export interface UnifiedSearchResponse {
 
 export interface IngredientSubstitution {
 	alternative: string
+	alternativeCkiId?: string | null
 	context: string
 	/** Null when the source does not establish a conversion ratio. */
 	ratio: number | null

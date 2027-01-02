@@ -370,6 +370,7 @@ export const API_ENDPOINTS = {
 		INGREDIENT: (name: string) => `${API_PREFIX}/knowledge/ingredients/${name}`,
 		SUBSTITUTIONS: (name: string) =>
 			`${API_PREFIX}/knowledge/ingredients/${name}/substitutions`,
+		RESOLVE_SUBSTITUTIONS: `${API_PREFIX}/knowledge/substitutions/resolve`,
 		TECHNIQUES: `${API_PREFIX}/knowledge/techniques`,
 		TECHNIQUE: (name: string) => `${API_PREFIX}/knowledge/techniques/${name}`,
 	},

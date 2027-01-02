@@ -3,7 +3,7 @@
 import { CookNowSubstitutionDialog } from './CookNowSubstitutionDialog'
 import { hasBatterLiquidConflict } from '@/lib/cooking/batter-liquid-conflict'
 import { useScanIngredientDraftStore } from '@/store/scanIngredientDraftStore'
-import { ingredientIdentityKey } from '@/lib/ingredient-identity'
+import { graphCkiForLookup, ingredientIdentityKey } from '@/lib/ingredient-identity'
 
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, Check, ChevronDown, Loader2, X } from 'lucide-react'
@@ -18,6 +18,7 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { PantryCheck } from './PantryCheck'
 import { CookSwapSummary } from './CookSwapSummary'
+import { SubstitutionNutrition } from '@/components/recipe/SubstitutionNutrition'
 import { cookingSuggestionErrorKey } from '@/lib/cooking/suggestion-error'
 import {
 	exactNamedOilKey,
@@ -154,6 +155,7 @@ function ingredientIdentityFingerprint(identity?: IngredientIdentity) {
 	if (!identity) return undefined
 	return [
 		identity.resolution,
+		identity.graphCkiId,
 		identity.chefkixIdentityId,
 		identity.nativeGraphNodeId,
 		identity.foodbFoodId,
@@ -424,6 +426,10 @@ function StandardCookingSubstitutionButton({
 	onUserChoice,
 }: CookingSubstitutionButtonProps) {
 	const t = useTranslations('cooking')
+	const sourceCkiId = graphCkiForLookup(ingredientIdentity)
+	const getGraphSubstitutions = (name: string) => sourceCkiId
+		? getSubstitutions(name, sourceCkiId)
+		: getSubstitutions(name)
 	const locale = useLocale()
 	const decisionCopy = swapDecisionCopy(locale)
 	const displayIngredient = (name: string) =>
@@ -881,7 +887,7 @@ function StandardCookingSubstitutionButton({
 			// only maintained complete aliases for lookup; keep the localized
 			// original in the model contract and in the user's UI.
 			const graphIngredient = graphLookupIngredient(ingredientName)
-			const response = await getSubstitutions(graphIngredient)
+			const response = await getGraphSubstitutions(graphIngredient)
 			if (requestGeneration !== requestGenerationRef.current) return
 			const graphEntries =
 				response.success && Array.isArray(response.data) ? response.data : []
@@ -1190,7 +1196,7 @@ function StandardCookingSubstitutionButton({
 		requestIdentity: CookingRequestIdentity,
 	) => {
 		try {
-			const response = await getSubstitutions(
+			const response = await getGraphSubstitutions(
 				graphLookupIngredient(requestIdentity.ingredientName),
 			)
 			if (
@@ -1617,7 +1623,7 @@ function StandardCookingSubstitutionButton({
 						let savedEvidence = savedSubstitutions
 						if (savedEvidence.length === 0) {
 							try {
-								const savedResponse = await getSubstitutions(
+								const savedResponse = await getGraphSubstitutions(
 									graphLookupIngredient(requestIdentity.ingredientName),
 								)
 								if (
@@ -1719,7 +1725,7 @@ function StandardCookingSubstitutionButton({
 		setPanStage('')
 		setSavedLoading(true)
 		try {
-			const response = await getSubstitutions(
+			const response = await getGraphSubstitutions(
 				graphLookupIngredient(ingredientName),
 			)
 			if (requestGeneration !== requestGenerationRef.current) return
@@ -2443,6 +2449,14 @@ function StandardCookingSubstitutionButton({
 					/>
 
 				</div>
+				<SubstitutionNutrition
+					originalIngredient={ingredientName}
+					candidateIngredient={item.name}
+					context={cookStepContext}
+					ingredientAmount={displayedAmount}
+					originalCkiId={item.productGraphIdentity?.originalChefKixIdentityId ?? undefined}
+					candidateCkiId={item.productGraphIdentity?.candidateChefKixIdentityId ?? undefined}
+				/>
 
 				{directApplyEligible && (
 					<p className='text-sm text-text-secondary'>

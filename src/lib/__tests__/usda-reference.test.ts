@@ -10,6 +10,7 @@ import foundation from '@/features/graph-explorer/data/usdaFoundationIndex.json'
 import legacy from '@/features/graph-explorer/data/usdaSrLegacySeedIndex.json'
 import reviewed from '@/features/graph-explorer/data/usdaReviewedReferenceIndex.json'
 import rules from '@/features/graph-explorer/data/ingredientSourceRules.json'
+import graphCkiBindings from '@/features/graph-explorer/data/graphUsdaCkiBindings.json'
 import type { UsdaFoundationFood } from '../usda-foundation'
 import { compareExactFoundationFoods } from '../usda-foundation'
 
@@ -18,6 +19,33 @@ const foods = [
 	...legacy.foods,
 	...reviewed.foods,
 ] as UsdaFoundationFood[]
+
+it('preserves the existing USDA resolver for every graph CKI binding', () => {
+	for (const { graphName, ckiId } of graphCkiBindings.bindings) {
+		expect(resolveUsdaReference(foods, graphName, undefined, undefined, ckiId)).toEqual(
+			resolveUsdaReference(foods, graphName),
+		)
+	}
+})
+
+it('keeps USDA forms and pinned records when the CKI matches', () => {
+	for (const [label, cki] of [
+		['chicken', 'CKI-0014'], ['rice', 'CKI-0058'],
+		['unsalted butter', 'CKI-0008'], ['cooked rice noodles', 'CKI-0059'],
+	]) {
+		expect(resolveUsdaReference(foods, label, undefined, undefined, cki)).toEqual(
+			resolveUsdaReference(foods, label),
+		)
+	}
+})
+
+it('never falls back by name for a conflicting or unknown CKI', () => {
+	for (const [label, cki] of [['rice', 'CKI-0014'], ['chicken breast', 'CKI-0014'], ['butter', 'CKI-9999']]) {
+		const result = resolveUsdaReference(foods, label, undefined, undefined, cki)
+		expect(result).toMatchObject({ status: 'unavailable', identityConflict: true, candidates: [] })
+		expect(result.food).toBeUndefined()
+	}
+})
 
 it('keeps a truncated source barcode visible without treating it as a validated GTIN', () => {
 	const candidates = resolveUsdaReference(foods, 'coconut aminos').candidates

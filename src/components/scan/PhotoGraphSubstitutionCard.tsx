@@ -113,6 +113,8 @@ export function PhotoGraphSubstitutionCard({
 					originalIngredient={sourceIngredient}
 					candidateIngredient={candidate.alternative}
 					context={candidate.context ?? undefined}
+				originalCkiId={identity?.originalChefKixIdentityId ?? undefined}
+				candidateCkiId={identity?.candidateChefKixIdentityId ?? undefined}
 				/>
 		</li>
 	)

@@ -814,6 +814,8 @@ export function SubstitutionButton({
 															<USDAFoundationInlineDifference
 																originalIngredient={ingredientName}
 																candidateIngredient={sub.name}
+										originalCkiId={sub.productGraphIdentity?.originalChefKixIdentityId ?? undefined}
+										candidateCkiId={sub.productGraphIdentity?.candidateChefKixIdentityId ?? undefined}
 																context={stepContext}
 																ingredientAmount={ingredientAmount}
 															/>
@@ -875,6 +877,8 @@ export function SubstitutionButton({
 													<USDAFoundationInlineDifference
 														originalIngredient={ingredientName}
 														candidateIngredient={sub.name}
+														originalCkiId={sub.productGraphIdentity?.originalChefKixIdentityId ?? undefined}
+														candidateCkiId={sub.productGraphIdentity?.candidateChefKixIdentityId ?? undefined}
 														context={stepContext}
 														ingredientAmount={ingredientAmount}
 													/>

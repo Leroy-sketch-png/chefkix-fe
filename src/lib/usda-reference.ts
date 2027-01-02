@@ -1,4 +1,5 @@
 import sourceRules from '@/features/graph-explorer/data/ingredientSourceRules.json'
+import graphCkiBindings from '@/features/graph-explorer/data/graphUsdaCkiBindings.json'
 import {
 	parseIngredientReference,
 	sourceHasQualifiers,
@@ -72,6 +73,26 @@ export type UsdaReferenceResolution = {
 		| 'qualified'
 		| 'explicit_source'
 		| 'confirmed_reference'
+	identityConflict?: boolean
+}
+
+// CKI chooses the graph binding. Form qualifiers still go through the existing
+// USDA resolver and its pinned record checks. A mismatched ID never falls back.
+function graphUsdaBinding(ckiId: string, label: string) {
+	const normalized = normalizeIngredientReference(label).replace(
+		/^(?:\d+(?:\.\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞])\s*(?:(?:kg|g|mg|ml|l|oz|lb|tsp|tbsp|cups?|grams?|cloves?)\b\.?\s*(?:of\s+)?)?/i,
+		'',
+	).trim()
+	const forms = /^(?:raw|uncooked|cooked|boiled|steamed|dry|dried|dehydrated|canned|roasted|frozen|unsalted|salted|unsweetened|sweetened|nonfat|low fat|fresh)\s+|\s+(?:raw|uncooked|cooked|boiled|steamed|dry|dried|dehydrated|canned|roasted|frozen|unsalted|salted|unsweetened|sweetened|nonfat|low fat|fresh)$/i
+	const labels = new Set([normalized])
+	let reduced = normalized
+	for (let i = 0; i < 4 && forms.test(reduced); i++) {
+		reduced = reduced.replace(forms, '').trim()
+		labels.add(reduced)
+	}
+	return graphCkiBindings.bindings.find(binding =>
+		binding.ckiId === ckiId && labels.has(normalizeIngredientReference(binding.graphName)),
+	)
 }
 
 function selectionScope(label: string, context?: string) {
@@ -120,8 +141,13 @@ export function resolveUsdaReference(
 	label: string,
 	context?: string,
 	selection?: UsdaReferenceSelection,
+	ckiId?: string,
 ): UsdaReferenceResolution {
 	const parsed = parseIngredientReference(label)
+	const binding = ckiId ? graphUsdaBinding(ckiId, label) : undefined
+	if (ckiId && (!binding || (binding.ruleKey !== null && binding.ruleKey !== parsed.name)))
+		return { status: 'unavailable', candidates: [], components: [], identityConflict: true }
+	const ruleKey = binding?.ruleKey ?? parsed.name
 	const byId = new Map<number, UsdaFoundationFood[]>()
 	for (const food of foods)
 		byId.set(food.fdcId, [...(byId.get(food.fdcId) ?? []), food])
@@ -150,7 +176,7 @@ export function resolveUsdaReference(
 				matchKind: 'explicit_source',
 			}
 		}
-		const recipe = recipes[parsed.name]
+		const recipe = recipes[ruleKey]
 		return {
 			status: 'mixture',
 			candidates: [],
@@ -169,7 +195,7 @@ export function resolveUsdaReference(
 				: {}),
 		}
 	}
-	const rule = rules[parsed.name]
+	const rule = rules[ruleKey]
 	if (
 		rule?.resolution === 'related_only' ||
 		rule?.resolution === 'requires_yield'

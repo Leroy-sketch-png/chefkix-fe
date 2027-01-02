@@ -14,6 +14,8 @@ export function SubstitutionNutrition(props: {
 	candidateIngredient: string
 	context?: string
 	ingredientAmount?: string
+	originalCkiId?: string
+	candidateCkiId?: string
 }) {
 	const vi = useLocale().startsWith('vi')
 	const [open, setOpen] = useState(false)

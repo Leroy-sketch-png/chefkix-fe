@@ -19,6 +19,15 @@ describe('saved ingredient graph lookups', () => {
 		expect(get).toHaveBeenCalledWith(API_ENDPOINTS.KNOWLEDGE.SUBSTITUTIONS('butter'))
 	})
 
+	it('sends a supplied CKI to the resolver and never retries a conflict by name', async () => {
+		get.mockResolvedValueOnce({ data: { success: false, statusCode: 400, message: 'CKI conflict' } })
+		expect(await getSubstitutions('chicken', 'CKI-0058')).toMatchObject({ success: false, statusCode: 400 })
+		expect(get).toHaveBeenCalledTimes(1)
+		expect(get).toHaveBeenCalledWith(API_ENDPOINTS.KNOWLEDGE.RESOLVE_SUBSTITUTIONS, {
+			params: { name: 'chicken', ckiId: 'CKI-0058' },
+		})
+	})
+
 	it('keeps fractional names out of the path and rejects aliases, self edges and partial matches', async () => {
 		get.mockResolvedValueOnce(ok([
 			{ canonicalName: 'other', substitutions: [{ alternative: 'salt' }] },

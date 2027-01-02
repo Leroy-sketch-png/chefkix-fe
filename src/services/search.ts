@@ -154,8 +154,15 @@ export async function getIngredientByName(
 
 export async function getSubstitutions(
 	ingredientName: string,
+	ckiId?: string,
 ): Promise<ApiResponse<IngredientSubstitution[]>> {
 	try {
+		if (ckiId) {
+			const response = await api.get(API_ENDPOINTS.KNOWLEDGE.RESOLVE_SUBSTITUTIONS, {
+				params: { name: ingredientName, ckiId },
+			})
+			return response.data
+		}
 		// Fractional quantities such as "1/4 tsp" cannot be a path segment.
 		// Search uses a query parameter. Only one exact identity may supply
 		// edges, and each candidate still goes through the shared policy.

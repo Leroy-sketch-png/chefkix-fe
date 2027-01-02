@@ -30,6 +30,8 @@ type Props = {
 	candidateIngredient: string
 	context?: string
 	ingredientAmount?: string
+	originalCkiId?: string
+	candidateCkiId?: string
 	showFoodbEvidence?: boolean
 	compact?: boolean
 }
@@ -260,6 +262,8 @@ function FoundationReference({
 	candidateIngredient,
 	context,
 	ingredientAmount,
+	originalCkiId,
+	candidateCkiId,
 	showFoodbEvidence = true,
 	compact = false,
 }: Props) {
@@ -317,7 +321,7 @@ function FoundationReference({
 		setCandidateReference(candidateIngredient)
 		setOriginalSelection(undefined)
 		setCandidateSelection(undefined)
-	}, [originalIngredient, candidateIngredient, sourceContext])
+	}, [originalIngredient, candidateIngredient, sourceContext, originalCkiId, candidateCkiId])
 
 	const originalResolution = index
 		? resolveUsdaReference(
@@ -325,6 +329,7 @@ function FoundationReference({
 				originalReference,
 				sourceContext,
 				originalSelection,
+				originalReference === originalIngredient ? originalCkiId : undefined,
 			)
 		: null
 	const candidateResolution = index
@@ -333,6 +338,7 @@ function FoundationReference({
 				candidateReference,
 				undefined,
 				candidateSelection,
+				candidateReference === candidateIngredient ? candidateCkiId : undefined,
 			)
 		: null
 	const pair =
@@ -345,10 +351,10 @@ function FoundationReference({
 
 	const automaticPair = useMemo(() => {
 		if (!index || !exactPairPossible) return null
-		const first = resolveUsdaReference(index.foods, originalIngredient, sourceContext).food
-		const second = resolveUsdaReference(index.foods, candidateIngredient).food
+		const first = resolveUsdaReference(index.foods, originalIngredient, sourceContext, undefined, originalCkiId).food
+		const second = resolveUsdaReference(index.foods, candidateIngredient, undefined, undefined, candidateCkiId).food
 		return first && second ? referencePair(first, second) : null
-	}, [index, exactPairPossible, originalIngredient, candidateIngredient, sourceContext])
+	}, [index, exactPairPossible, originalIngredient, candidateIngredient, sourceContext, originalCkiId, candidateCkiId])
 
 	const filteredFoods = (query: string) => {
 		const normalized = query.trim().toLocaleLowerCase('en-US')
@@ -416,7 +422,9 @@ function FoundationReference({
 					data-reference-status={resolution?.status ?? 'loading'}
 					data-reference-fdc-id={resolution?.food?.fdcId ?? ''}
 				>
-					{resolution?.status === 'mixture' ? (
+					{resolution?.identityConflict ? (
+						<p role='status'>{t('identityConflict')}</p>
+					) : resolution?.status === 'mixture' ? (
 						<p>
 							{completionProfilesFor(input).length
 								? t('completionAvailable')
