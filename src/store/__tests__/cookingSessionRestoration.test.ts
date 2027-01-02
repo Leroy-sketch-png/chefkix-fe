@@ -6,6 +6,7 @@ import {
 	startSession,
 } from '@/services/cookingSession'
 import { getRecipeById } from '@/services/recipe'
+import { getRoom } from '@/services/cookingRoom'
 import type { Recipe } from '@/lib/types/recipe'
 import { writeAcceptedCookChoice } from '@/lib/cooking/accepted-choice-storage'
 
@@ -632,8 +633,8 @@ describe('cooking session restoration', () => {
 		const persistedDuringHydration = useCookingStore.persist
 			.getOptions()
 			.partialize?.(rehydrated as never) as {
-				cookChoiceNotes?: unknown[]
-			}
+			cookChoiceNotes?: unknown[]
+		}
 		expect(persistedDuringHydration?.cookChoiceNotes).toEqual([
 			{ ...note, ownerId: 'cook-1' },
 		])
@@ -721,10 +722,15 @@ describe('cooking session restoration', () => {
 			substituteIngredient: 'olive oil',
 			persistedProviderChoice: true,
 		})
-		mockCurrentSession.mockResolvedValue({ success: true, data: restoredSession })
+		mockCurrentSession.mockResolvedValue({
+			success: true,
+			data: restoredSession,
+		})
 		mockRecipe.mockResolvedValue({ success: true, data: recipe })
 
-		await expect(useCookingStore.getState().resumeExistingSession()).resolves.toBe(true)
+		await expect(
+			useCookingStore.getState().resumeExistingSession(),
+		).resolves.toBe(true)
 		expect(useCookingStore.getState().cookChoiceNotes).toEqual([
 			expect.objectContaining({
 				stepNumber: 3,
@@ -1135,5 +1141,147 @@ describe('cooking session restoration', () => {
 		} finally {
 			jest.useRealTimers()
 		}
+	})
+
+	describe('room reconciliation after an owned resume', () => {
+		const member = { userId: 'owner-a', sessionId: 'session-1', role: 'COOK' }
+		const room = {
+			roomCode: 'ROOM01',
+			sessionId: 'session-1',
+			participants: [member],
+		}
+		beforeEach(() => {
+			useAuthStore.setState({
+				isAuthenticated: true,
+				isLoggingOut: false,
+				user: { userId: 'owner-a' } as never,
+			})
+			useCookingStore.setState({
+				session: restoredSession as never,
+				sessionOwnerId: 'owner-a',
+				recipe,
+				isInRoom: true,
+				roomCode: 'ROOM01',
+				participants: [member] as never,
+				isHost: true,
+			})
+			mockCurrentSession.mockResolvedValue({
+				success: true,
+				data: restoredSession,
+			})
+			mockRecipe.mockResolvedValue({ success: true, data: recipe })
+		})
+
+		it.each([
+			['matching session', room, true],
+			[
+				'different session',
+				{
+					...room,
+					sessionId: 'other',
+					participants: [{ ...member, sessionId: 'other' }],
+				},
+				false,
+			],
+			['not a member', { ...room, sessionId: null, participants: [] }, false],
+			[
+				'spectator with no session',
+				{
+					...room,
+					sessionId: null,
+					participants: [{ ...member, sessionId: null, role: 'SPECTATOR' }],
+				},
+				true,
+			],
+			['inconsistent membership', { ...room, sessionId: 'other' }, true],
+			[
+				'malformed participants',
+				{ ...room, sessionId: null, participants: [{}] },
+				true,
+			],
+		])('handles %s', async (_label, data, expected) => {
+			;(getRoom as jest.Mock).mockResolvedValue({ success: true, data })
+			await expect(
+				useCookingStore.getState().resumeExistingSession(),
+			).resolves.toBe(true)
+			await Promise.resolve()
+			expect(getRoom).toHaveBeenCalledWith('ROOM01')
+			expect(useCookingStore.getState().isInRoom).toBe(expected)
+		})
+
+		it('retains the guard on a failed room request', async () => {
+			;(getRoom as jest.Mock).mockResolvedValue({
+				success: false,
+				statusCode: 503,
+			})
+			await useCookingStore.getState().resumeExistingSession()
+			await Promise.resolve()
+			expect(useCookingStore.getState().isInRoom).toBe(true)
+		})
+
+		it('keeps the guard while the room request is pending', async () => {
+			const result = deferred<unknown>()
+			;(getRoom as jest.Mock).mockReturnValue(result.promise)
+			await useCookingStore.getState().resumeExistingSession()
+			expect(useCookingStore.getState().isInRoom).toBe(true)
+		})
+
+		it('reconciles a previous room after a new solo session starts', async () => {
+			useCookingStore.setState({ session: null, recipe: null })
+			mockStartSession.mockResolvedValue(startedSessionResponse)
+			;(getRoom as jest.Mock).mockResolvedValue({
+				success: true,
+				data: { ...room, sessionId: null, participants: [] },
+			})
+			await expect(
+				useCookingStore.getState().startCooking('recipe-1', recipe),
+			).resolves.toBe(true)
+			await Promise.resolve()
+			expect(useCookingStore.getState().isInRoom).toBe(false)
+		})
+
+		it('ignores a late room response after the room changes', async () => {
+			const result = deferred<unknown>()
+			;(getRoom as jest.Mock).mockReturnValue(result.promise)
+			await useCookingStore.getState().resumeExistingSession()
+			useCookingStore.setState({ roomCode: 'ROOM02' })
+			result.resolve({
+				success: true,
+				data: { ...room, sessionId: null, participants: [] },
+			})
+			await Promise.resolve()
+			expect(useCookingStore.getState()).toMatchObject({
+				roomCode: 'ROOM02',
+				isInRoom: true,
+			})
+		})
+
+		it('ignores a late room response after the account changes', async () => {
+			const result = deferred<unknown>()
+			;(getRoom as jest.Mock).mockReturnValue(result.promise)
+			await useCookingStore.getState().resumeExistingSession()
+			useAuthStore.setState({ user: { userId: 'owner-b' } as never })
+			result.resolve({
+				success: true,
+				data: { ...room, sessionId: null, participants: [] },
+			})
+			await Promise.resolve()
+			expect(useCookingStore.getState().isInRoom).toBe(true)
+		})
+
+		it('ignores a late room response after the active session changes', async () => {
+			const result = deferred<unknown>()
+			;(getRoom as jest.Mock).mockReturnValue(result.promise)
+			await useCookingStore.getState().resumeExistingSession()
+			useCookingStore.setState({
+				session: { ...restoredSession, sessionId: 'new-session' } as never,
+			})
+			result.resolve({
+				success: true,
+				data: { ...room, sessionId: null, participants: [] },
+			})
+			await Promise.resolve()
+			expect(useCookingStore.getState().isInRoom).toBe(true)
+		})
 	})
 })

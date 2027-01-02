@@ -555,6 +555,79 @@ export const useCookingStore = create<CookingState>()(
 				return true
 			}
 
+			// A persisted room can outlive the session that created it. Reconcile
+			// only after an authenticated session has been restored; an unavailable
+			// or inconsistent room response must leave the shared-room guard intact.
+			const reconcileResumedRoom = async (
+				ownerId: string | null,
+				sessionId: string,
+			) => {
+				const initial = get()
+				const code = initial.roomCode
+				const participants = initial.participants
+				const initialAuth = useAuthStore.getState()
+				if (
+					!ownerId ||
+					!initialAuth.isAuthenticated ||
+					initialAuth.isLoggingOut ||
+					initialAuth.user?.userId !== ownerId ||
+					initial.sessionOwnerId !== ownerId ||
+					initial.session?.sessionId !== sessionId ||
+					!initial.isInRoom ||
+					!code
+				)
+					return
+				try {
+					const response = await apiGetRoom(code)
+					const current = get()
+					const auth = useAuthStore.getState()
+					if (
+						!auth.isAuthenticated ||
+						auth.isLoggingOut ||
+						auth.user?.userId !== ownerId ||
+						current.sessionOwnerId !== ownerId ||
+						current.session?.sessionId !== sessionId ||
+						!current.isInRoom ||
+						current.roomCode !== code ||
+						current.participants !== participants
+					)
+						return
+					const room = response?.success ? response.data : null
+					if (
+						!room ||
+						room.roomCode !== code ||
+						!Array.isArray(room.participants) ||
+						!room.participants.every(
+							p => p && typeof p.userId === 'string' && p.userId.length > 0,
+						) ||
+						!Object.prototype.hasOwnProperty.call(room, 'sessionId')
+					)
+						return
+					const members = room.participants.filter(p => p.userId === ownerId)
+					if (members.length > 1) return
+					const member = members[0]
+					if (room.sessionId === sessionId) return
+					if (room.sessionId === null) {
+						// A spectator is still a member even without a cooking session.
+						if (member) return
+					} else if (
+						typeof room.sessionId !== 'string' ||
+						!room.sessionId ||
+						!member ||
+						member.sessionId !== room.sessionId
+					)
+						return
+					set({
+						roomCode: null,
+						participants: [],
+						isInRoom: false,
+						isHost: false,
+					})
+				} catch {
+					// Network errors and timeouts do not prove the room is stale.
+				}
+			}
+
 			return {
 				session: null,
 				sessionOwnerId: null,
@@ -730,8 +803,8 @@ export const useCookingStore = create<CookingState>()(
 									item.sessionId !== note.sessionId ||
 									item.recipeId !== note.recipeId ||
 									item.stepNumber !== note.stepNumber ||
-							item.originalIngredient !== note.originalIngredient ||
-							item.substituteIngredient !== note.substituteIngredient,
+									item.originalIngredient !== note.originalIngredient ||
+									item.substituteIngredient !== note.substituteIngredient,
 							),
 							savedNote,
 						],
@@ -924,6 +997,10 @@ export const useCookingStore = create<CookingState>()(
 											localTimers,
 											interactionMode: 'ACTIVE', // Already in-progress session
 										})
+										void reconcileResumedRoom(
+											authOwnerId,
+											existingSession.sessionId,
+										)
 										return true // Successfully resumed!
 									}
 								}
@@ -983,6 +1060,7 @@ export const useCookingStore = create<CookingState>()(
 							localTimers: new Map(),
 							interactionMode: 'PREP', // New session → PREP until user engages
 						})
+						void reconcileResumedRoom(authOwnerId, session.sessionId)
 
 						return true
 					} catch (error) {
@@ -1206,6 +1284,7 @@ export const useCookingStore = create<CookingState>()(
 							)) {
 								get().recordCookChoiceNote(note)
 							}
+							void reconcileResumedRoom(userIdAtStart, session.sessionId)
 
 							return true
 						} catch (error) {
