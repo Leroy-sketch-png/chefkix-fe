@@ -28,6 +28,10 @@ type Props = {
 	protectedIndices: ReadonlySet<number>
 	isCurrent: () => boolean
 	verifyProfile?: () => Promise<boolean>
+	prepareReviewedTechnique?: (
+		report: string,
+		supplies: string[],
+	) => Promise<RecoveryProposal | null>
 	onApply: (
 		proposal: RecoveryProposal,
 		localizedProposals?: Partial<Record<string, RecoveryProposal>>,
@@ -81,6 +85,7 @@ export function CookStepRecoveryPanel({
 	protectedIndices,
 	isCurrent,
 	verifyProfile,
+	prepareReviewedTechnique,
 	onApply,
 	onRevert,
 	hasRecovery,
@@ -110,6 +115,7 @@ export function CookStepRecoveryPanel({
 		conflict?: boolean
 	} | null>(null)
 	const mounted = useRef(false)
+	const reviewedGeneration = useRef(0)
 	useEffect(() => {
 		mounted.current = true
 		return () => {
@@ -146,6 +152,7 @@ export function CookStepRecoveryPanel({
 	}
 
 	function clearProposal() {
+		reviewedGeneration.current++
 		setNotice(null)
 		setSupplyConflict(false)
 		setProposal(null)
@@ -164,10 +171,11 @@ export function CookStepRecoveryPanel({
 			!isCurrent()
 		)
 			return
+		const generation = ++reviewedGeneration.current
 		if (verifyProfile) {
 			setState('loading')
 			const verified = await verifyProfile()
-			if (!mounted.current) return
+			if (!mounted.current || generation !== reviewedGeneration.current) return
 			if (!verified || !isCurrent()) {
 				setState('error')
 				return
@@ -216,6 +224,26 @@ export function CookStepRecoveryPanel({
 			setNotice({ text: t('recoveryRecipeConflict'), conflict: true })
 			setState('idle')
 			return
+		}
+		if (
+			snapshot.allergen_flags.length &&
+			prepareReviewedTechnique &&
+			!confirmed.length
+		) {
+			setState('loading')
+			const reviewed = await prepareReviewedTechnique(mistake, confirmed)
+			if (
+				!mounted.current ||
+				generation !== reviewedGeneration.current ||
+				!isCurrent()
+			)
+				return
+			setState('idle')
+			if (reviewed) {
+				proposalLocaleRef.current = localeKey(locale)
+				setProposal(reviewed)
+				return
+			}
 		}
 		const localSimulation = simulateRecovery(
 			{

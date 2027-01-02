@@ -1198,7 +1198,9 @@ export const CookingPlayer = () => {
 						? {
 								amount: guidance.amount,
 								change: guidance.change,
-								screenedSource: !!note.screenedPantry && note.stepNumber === currentStepNumber,
+								screenedSource:
+									!!note.screenedPantry &&
+									note.stepNumber === currentStepNumber,
 								action: guidance.action,
 								continuation:
 									note.screenedFromStepNumber != null &&
@@ -2670,14 +2672,24 @@ export const CookingPlayer = () => {
 				let approved = false
 				try {
 					approved = await verify()
-				} catch { approved = false }
-				finally { checkingPending.current = false }
+				} catch {
+					approved = false
+				} finally {
+					checkingPending.current = false
+				}
 				const latest = useCookingStore.getState()
-				if (!approved || latest.pendingCookChoice !== applicablePendingCookChoice ||
+				if (
+					!approved ||
+					latest.pendingCookChoice !== applicablePendingCookChoice ||
 					latest.session?.sessionId !== session?.sessionId ||
 					latest.session?.currentStep !== pendingCookChoiceTargetStep ||
-					!['in_progress', 'paused'].includes(latest.session?.status ?? '')) {
-					toast.error(locale.startsWith('vi') ? 'Không thể xác minh lại. Hãy mở lại phần thay nguyên liệu.' : 'Cannot verify this choice. Reopen substitutions.')
+					!['in_progress', 'paused'].includes(latest.session?.status ?? '')
+				) {
+					toast.error(
+						locale.startsWith('vi')
+							? 'Không thể xác minh lại. Hãy mở lại phần thay nguyên liệu.'
+							: 'Cannot verify this choice. Reopen substitutions.',
+					)
 					return
 				}
 			}
@@ -3376,8 +3388,8 @@ export const CookingPlayer = () => {
 											{getTotalTime(recipe) > 0 && (
 												<>
 													<span className='flex items-center gap-1.5'>
-														<Clock className='size-4' />{' '}
-														{getTotalTime(recipe)} {t('unitMin')}
+														<Clock className='size-4' /> {getTotalTime(recipe)}{' '}
+														{t('unitMin')}
 													</span>
 												</>
 											)}
@@ -3843,7 +3855,7 @@ export const CookingPlayer = () => {
 																								substituteIngredient,
 																								currentStepNumber,
 																								savedUseContext,
-																							verifySelection,
+																								verifySelection,
 																							)
 																						}
 																					/>
@@ -4077,6 +4089,9 @@ export const CookingPlayer = () => {
 														protectedIndices={recoveryContext.protectedIndices}
 														isCurrent={recovery.isCurrent}
 														verifyProfile={recovery.verifyProfile}
+														prepareReviewedTechnique={
+															recovery.prepareReviewedTechnique
+														}
 														onApply={recovery.onApply}
 														onRevert={recovery.onRevert}
 														hasRecovery={recovery.hasRecovery}

@@ -72,6 +72,7 @@ export interface CookingSession {
 }
 
 export type CookingRecoveryIntent =
+	| 're_emulsify_dressing'
 	| 'liquid_thin'
 	| 'liquid_thick'
 	| 'oversalted'
@@ -81,6 +82,7 @@ export type CookingRecoveryQualifier = 'unseasoned' | 'plain' | 'exact'
 export interface CookingRecoveryDecision {
 	operationId: string
 	recipeRevision: string
+	profileRevision?: string | null
 	currentStep: number
 	intent: CookingRecoveryIntent
 	supplyIndexes: number[]
@@ -90,6 +92,7 @@ export interface CookingRecoveryDecision {
 export interface CookingRecoveryDecisionRequest {
 	operationId: string
 	recipeRevision: string
+	profileRevision?: string
 	currentStep: number
 	intent: CookingRecoveryIntent
 	supplyIndexes: number[]
@@ -375,6 +378,25 @@ export const getSessionById = async (
 			message: 'Failed to get session',
 			statusCode: 500,
 		}
+	}
+}
+
+export type ReviewedRecoveryOffer = {
+	intent: 're_emulsify_dressing'
+	recipeRevision: string
+	profileRevision: string
+	currentStep: number
+	futureStep: number
+}
+
+export const getReviewedRecoveryOffer = async (sessionId: string) => {
+	try {
+		const response = await api.get<ApiResponse<ReviewedRecoveryOffer>>(
+			`${API_ENDPOINTS.COOKING_SESSIONS.RECOVERY(sessionId)}/reviewed-technique`,
+		)
+		return response.data.success ? (response.data.data ?? null) : null
+	} catch {
+		return null
 	}
 }
 

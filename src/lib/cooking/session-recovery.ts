@@ -60,6 +60,7 @@ export function replayChoice(
 		currentStep > context.steps.length ||
 		context.protectedIndices?.size ||
 		context.allergenFlags.length ||
+		intent === 're_emulsify_dressing' || // Reviewed actions replay only through their server-bound offer.
 		!intents.includes(intent) ||
 		!Array.isArray(indexes) ||
 		!Array.isArray(qualifiers) ||

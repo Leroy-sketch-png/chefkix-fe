@@ -31,10 +31,12 @@ import {
 } from '@/lib/cooking/step-recovery'
 import {
 	getCurrentSession,
+	getReviewedRecoveryOffer,
 	undoCookingRecoveryDecision,
 	saveCookingRecoveryDecision,
 	type CookingRecoveryDecisionRequest,
 	type CookingRecoveryDecision,
+	type ReviewedRecoveryOffer,
 } from '@/services/cookingSession'
 import {
 	identifyChoice,
@@ -43,6 +45,10 @@ import {
 } from '@/lib/cooking/session-recovery'
 import type { CookStepRecoveryRequest } from '@/services/ai'
 import { useRecoveryProfile } from './useRecoveryProfile'
+import {
+	reviewedDressingReport,
+	reviewedRecoveryVariants,
+} from '@/lib/cooking/reviewed-recovery-technique'
 
 type Options = {
 	enabled: boolean
@@ -143,6 +149,113 @@ export function useCookStepRecovery(options: Options) {
 	const savedRevision = useCookingStore(
 		state => state.session?.recoveryRevision,
 	)
+	const techniqueContextClean = (
+		state: ReturnType<typeof useCookingStore.getState>,
+	) =>
+		!state.isInRoom &&
+		!state.isPreviewMode &&
+		!state.recoveryOverlay &&
+		!state.cookChoiceNotes.some(
+			note => note.sessionId === sessionId && note.recipeId === recipeId,
+		) &&
+		!(state.pendingCookChoice && state.pendingCookChoice.recipeId === recipeId)
+	const techniqueClean = useCookingStore(techniqueContextClean)
+	const techniqueEligible = Boolean(
+		scope &&
+			profileAllowed &&
+			isVerified() &&
+			allergenFlags.length &&
+			techniqueClean &&
+			!appliedSwaps.length &&
+			!protectedIndices.size,
+	)
+	const [techniqueProof, setTechniqueProof] = useState<{
+		scope: string
+		profile: typeof profile
+		decision: CookingRecoveryDecision
+		variants: Record<'en' | 'vi', RecoveryProposal>
+	} | null>(null)
+	const techniquePreview = useRef<{
+		scope: string
+		profile: typeof profile
+		offer: ReviewedRecoveryOffer
+		proposal: RecoveryProposal
+	} | null>(null)
+	const sessionStep = useCookingStore(state => state.session?.currentStep)
+	const techniqueOriginCompleted = useCookingStore(
+		state =>
+			!!savedDecision &&
+			Boolean(
+				state.session?.completedSteps?.includes(savedDecision.currentStep),
+			),
+	)
+	const techniqueFutureCompleted = useCookingStore(
+		state =>
+			!!savedDecision &&
+			Boolean(
+				state.session?.completedSteps?.includes(savedDecision.currentStep + 1),
+			),
+	)
+	useEffect(() => {
+		if (
+			!techniqueEligible ||
+			!scope ||
+			!sessionId ||
+			!recipe ||
+			!savedDecision ||
+			savedDecision.intent !== 're_emulsify_dressing' ||
+			savedDecision.decisionRevision !== savedRevision
+		)
+			return
+		let cancelled = false
+		void Promise.all([
+			getReviewedRecoveryOffer(sessionId),
+			recoveryRecipeRevision(recipe),
+		])
+			.then(([offer, hash]) => {
+				const state = useCookingStore.getState()
+				if (
+					cancelled ||
+					!isVerified() ||
+					!offer ||
+					hash !== offer.recipeRevision ||
+					hash !== savedDecision.recipeRevision ||
+					!savedDecision.profileRevision ||
+					offer.profileRevision !== savedDecision.profileRevision ||
+					offer.currentStep !== savedDecision.currentStep ||
+					state.isInRoom ||
+					state.isPreviewMode ||
+					state.sessionOwnerId !== ownerId ||
+					state.session?.sessionId !== sessionId ||
+					state.recipe !== recipe ||
+					state.session.recoveryDecision !== savedDecision
+				)
+					return
+				const variants = reviewedRecoveryVariants(recipe, offer)
+				if (variants)
+					setTechniqueProof({
+						scope,
+						profile,
+						decision: savedDecision,
+						variants,
+					})
+			})
+			.catch(() => undefined)
+		return () => {
+			cancelled = true
+		}
+	}, [
+		techniqueEligible,
+		scope,
+		profile,
+		recipe,
+		savedDecision,
+		savedRevision,
+		sessionId,
+		ownerId,
+		isVerified,
+		sessionStep,
+	])
 	useEffect(() => {
 		if (
 			!scope ||
@@ -230,10 +343,33 @@ export function useCookStepRecovery(options: Options) {
 		if (applied && applied.scope !== scope)
 			useCookingStore.getState().clearRecoveryOverlay()
 	}, [applied, scope])
+	const techniqueLocale = recoveryLocaleKey(locale) === 'vi' ? 'vi' : 'en'
+	const activeTechnique =
+		techniqueEligible &&
+		!techniqueFutureCompleted &&
+		techniqueProof?.scope === scope &&
+		techniqueProof.profile === profile &&
+		techniqueProof.decision === savedDecision &&
+		(sessionStep === savedDecision?.currentStep ||
+			sessionStep === (savedDecision?.currentStep ?? -1) + 1)
+	const techniqueProposal = activeTechnique
+		? techniqueProof.variants[techniqueLocale]
+		: null
 	const overlay: Overlay =
-		applied?.scope === scope && profileAllowed
-			? (recoveryContentForLocale(applied, locale) ?? applied.overlay)
-			: { instructions: {}, cues: {} }
+		techniqueProposal && savedDecision
+			? techniqueOriginCompleted
+				? {
+						instructions: Object.fromEntries(
+							techniqueProposal.steps
+								.filter(step => step.step_index > savedDecision.currentStep - 1)
+								.map(step => [step.step_index, step.instruction]),
+						),
+						cues: {},
+					}
+				: proposalContent(techniqueProposal, savedDecision.currentStep - 1)
+			: applied?.scope === scope && profileAllowed
+				? (recoveryContentForLocale(applied, locale) ?? applied.overlay)
+				: { instructions: {}, cues: {} }
 	const { instructions, cues } = overlay
 	const revision = JSON.stringify(overlay)
 	const live = useRef({ scope, currentIndex, revision, active, locale })
@@ -581,6 +717,63 @@ export function useCookStepRecovery(options: Options) {
 			!profileCurrent()
 		)
 			return false
+		const preview = techniquePreview.current
+		if (preview?.proposal === proposal) {
+			techniquePreview.current = null
+			if (
+				!techniqueEligible ||
+				preview.scope !== scope ||
+				preview.profile !== profile ||
+				confirmedAvailable.length ||
+				!sessionId ||
+				!recipe ||
+				!ownerId ||
+				savedDecision ||
+				preview.offer.currentStep !== currentIndex + 1 ||
+				!techniqueContextClean(useCookingStore.getState())
+			)
+				return false
+			const request: CookingRecoveryDecisionRequest = {
+				intent: preview.offer.intent,
+				recipeRevision: preview.offer.recipeRevision,
+				profileRevision: preview.offer.profileRevision,
+				currentStep: preview.offer.currentStep,
+				operationId: crypto.randomUUID(),
+				expectedDecisionRevision: savedRevision ?? 0,
+				supplyIndexes: [],
+				supplyQualifiers: [],
+			}
+			busy.current = true
+			try {
+				const response = await saveCookingRecoveryDecision(sessionId, request)
+				const state = useCookingStore.getState()
+				const data = response.data
+				if (
+					!response.success ||
+					!data ||
+					!matchesSave(request, data) ||
+					!isCurrent() ||
+					!profileCurrent() ||
+					!techniqueContextClean(state) ||
+					state.recipe !== recipe ||
+					!state.session ||
+					state.session.recoveryDecision ||
+					(state.session.recoveryRevision ?? 0) !==
+						request.expectedDecisionRevision
+				)
+					return false
+				useCookingStore.setState({
+					session: {
+						...state.session,
+						recoveryDecision: data,
+						recoveryRevision: data.decisionRevision,
+					},
+				})
+				return true
+			} finally {
+				busy.current = false
+			}
+		}
 		setRejected(false)
 		const parsed = parseRecoveryProposal(
 			{ status: 'proposed', proposal },
@@ -780,6 +973,45 @@ export function useCookStepRecovery(options: Options) {
 			),
 		}
 	}
+	const prepareReviewedTechnique = async (
+		report: string,
+		supplies: string[],
+	) => {
+		techniquePreview.current = null
+		if (
+			!techniqueEligible ||
+			!scope ||
+			!sessionId ||
+			!recipe ||
+			savedDecision ||
+			supplies.length ||
+			!reviewedDressingReport(report) ||
+			!isCurrent() ||
+			!canEditCurrent()
+		)
+			return null
+		const [offer, hash] = await Promise.all([
+			getReviewedRecoveryOffer(sessionId),
+			recoveryRecipeRevision(recipe).catch(() => null),
+		])
+		if (
+			!offer ||
+			!/^[a-f0-9]{64}$/u.test(offer.profileRevision) ||
+			hash !== offer.recipeRevision ||
+			offer.currentStep !== currentIndex + 1 ||
+			!isCurrent() ||
+			!profileCurrent() ||
+			!canEditCurrent() ||
+			!techniqueContextClean(useCookingStore.getState()) ||
+			useCookingStore.getState().recipe !== recipe
+		)
+			return null
+		const variants = reviewedRecoveryVariants(recipe, offer)
+		if (!variants) return null
+		const proposal = variants[techniqueLocale]
+		techniquePreview.current = { scope, profile, offer, proposal }
+		return proposal
+	}
 	return {
 		scope,
 		request,
@@ -787,6 +1019,7 @@ export function useCookStepRecovery(options: Options) {
 		cues,
 		snapshotRequest,
 		verifyProfile: verifyFresh,
+		prepareReviewedTechnique,
 		isCurrent: () => isCurrent() && profileCurrent(),
 		onApply,
 		onRevert,

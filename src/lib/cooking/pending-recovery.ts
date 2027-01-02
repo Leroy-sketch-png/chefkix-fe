@@ -107,6 +107,7 @@ export function matchesSave(
 		data.operationId === request.operationId &&
 		data.decisionRevision === (request.expectedDecisionRevision ?? 0) + 1 &&
 		data.recipeRevision === request.recipeRevision &&
+		(data.profileRevision ?? null) === (request.profileRevision ?? null) &&
 		data.currentStep === request.currentStep &&
 		data.intent === request.intent &&
 		JSON.stringify(data.supplyIndexes) ===
