@@ -90,14 +90,27 @@ export async function leaveRoom(
  */
 export async function getRoom(
 	roomCode: string,
-): Promise<ApiResponse<CookingRoom>> {
+): Promise<ApiResponse<CookingRoom> & { roomMissing?: true }> {
 	try {
 		const response = await api.get(API_ENDPOINTS.COOKING_ROOMS.GET(roomCode))
-		return response.data
+		return { ...response.data, roomMissing: undefined }
 	} catch (error) {
 		logDevError('response failed:', error)
 		if (error instanceof AxiosError && error.response) {
-			return error.response.data
+			const body = error.response.data
+			if (
+				error.response.status === 404 &&
+				body?.success === false &&
+				body?.statusCode === 404 &&
+				body?.message === 'Cooking room not found or expired'
+			) {
+				return { ...body, roomMissing: true }
+			}
+			return {
+				success: false,
+				statusCode: error.response.status,
+				message: body?.message,
+			}
 		}
 		return {
 			success: false,

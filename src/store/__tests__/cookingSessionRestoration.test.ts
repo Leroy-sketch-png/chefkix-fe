@@ -1219,6 +1219,17 @@ describe('cooking session restoration', () => {
 			expect(useCookingStore.getState().isInRoom).toBe(true)
 		})
 
+		it('clears a stale room only for the verified missing-room contract', async () => {
+			;(getRoom as jest.Mock).mockResolvedValue({
+				success: false,
+				statusCode: 404,
+				roomMissing: true,
+			})
+			await useCookingStore.getState().resumeExistingSession()
+			await Promise.resolve()
+			expect(useCookingStore.getState().isInRoom).toBe(false)
+		})
+
 		it('keeps the guard while the room request is pending', async () => {
 			const result = deferred<unknown>()
 			;(getRoom as jest.Mock).mockReturnValue(result.promise)

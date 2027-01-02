@@ -592,6 +592,15 @@ export const useCookingStore = create<CookingState>()(
 						current.participants !== participants
 					)
 						return
+					if (!response?.success && response?.roomMissing === true) {
+						set({
+							roomCode: null,
+							participants: [],
+							isInRoom: false,
+							isHost: false,
+						})
+						return
+					}
 					const room = response?.success ? response.data : null
 					if (
 						!room ||
