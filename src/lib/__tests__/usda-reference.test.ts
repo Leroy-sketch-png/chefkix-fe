@@ -47,6 +47,25 @@ it('never falls back by name for a conflicting or unknown CKI', () => {
 	}
 })
 
+it('keeps repaired target forms distinct from their former parent CKIs', () => {
+	for (const [label, correct, parent] of [
+		['lemon juice', 'CKI-0230', 'CKI-0039'],
+		['lemon zest', 'CKI-0231', 'CKI-0039'],
+		['red onion', 'CKI-0232', 'CKI-0050'],
+		['all-purpose flour', 'CKI-0233', 'CKI-0026'],
+		['white sugar', 'CKI-0234', 'CKI-0066'],
+		['red miso', 'CKI-0235', 'CKI-0162'],
+		['lamb', 'CKI-0229', 'CKI-0139'],
+	]) {
+		expect(resolveUsdaReference(foods, label, undefined, undefined, correct)).toEqual(
+			resolveUsdaReference(foods, label),
+		)
+		// A parent still describes another graph record even if the old parser
+		// recognized this exact source form.
+		expect(resolveUsdaReference(foods, label, undefined, undefined, parent).identityConflict).toBe(true)
+	}
+})
+
 it('keeps a truncated source barcode visible without treating it as a validated GTIN', () => {
 	const candidates = resolveUsdaReference(foods, 'coconut aminos').candidates
 	const truncated = candidates.find(food => food.fdcId === 2412517)!

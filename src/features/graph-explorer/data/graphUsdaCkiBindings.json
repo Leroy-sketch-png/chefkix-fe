@@ -1,6 +1,6 @@
 {
   "schema": "chefkix.graph-usda-cki/1",
-  "catalogSha256": "beffd18aaac86266449edc80773bb1b3bd2cf83006d8e7ae7b34ec826794f9e2",
+  "catalogSha256": "047824fc36665747d8c1ff7e1abcdb7f3427a6f48002bacb59541252c497f92e",
   "sourceRulesSha256": "5ed4da2a58d1f56f294f6666f293f2d86b07c919f221ff0cbec4ab55eed634e9",
   "bindings": [
     {
@@ -16,6 +16,13 @@
       "status": "reserved_needs_review",
       "kind": "unmapped",
       "ruleKey": null
+    },
+    {
+      "graphName": "all-purpose flour",
+      "ckiId": "CKI-0233",
+      "status": "proposed_new",
+      "kind": "food",
+      "ruleKey": "flour"
     },
     {
       "graphName": "almond flour",
@@ -802,6 +809,13 @@
       "ruleKey": null
     },
     {
+      "graphName": "lamb",
+      "ckiId": "CKI-0229",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
       "graphName": "leek",
       "ckiId": "CKI-0157",
       "status": "proposed_new",
@@ -821,6 +835,20 @@
       "status": "existing_v1",
       "kind": "food",
       "ruleKey": "lemon"
+    },
+    {
+      "graphName": "lemon juice",
+      "ckiId": "CKI-0230",
+      "status": "proposed_new",
+      "kind": "food",
+      "ruleKey": "lemon juice"
+    },
+    {
+      "graphName": "lemon zest",
+      "ckiId": "CKI-0231",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
     },
     {
       "graphName": "lemongrass",
@@ -1147,6 +1175,20 @@
     {
       "graphName": "ramen noodles",
       "ckiId": "CKI-0186",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "red miso",
+      "ckiId": "CKI-0235",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
+    },
+    {
+      "graphName": "red onion",
+      "ckiId": "CKI-0232",
       "status": "proposed_new",
       "kind": "unmapped",
       "ruleKey": null
@@ -1556,6 +1598,13 @@
       "status": "existing_v1",
       "kind": "food",
       "ruleKey": "white pepper"
+    },
+    {
+      "graphName": "white sugar",
+      "ckiId": "CKI-0234",
+      "status": "proposed_new",
+      "kind": "unmapped",
+      "ruleKey": null
     },
     {
       "graphName": "white sugar + molasses (1 cup + 1 tbsp)",
